@@ -52,7 +52,7 @@ export function makeMap(o) {
   };
   calc();
   const reach = () => { // do all bases still connect?
-    if (!bases.length) return true;
+    if (!bases.length) { map.reachable = map.cliff.map(c => 1 - c); return true; }
     const seen = new Uint8Array(N * N), st = [Math.floor(bases[0].y) * N + Math.floor(bases[0].x)];
     seen[st[0]] = 1;
     while (st.length) { const c = st.pop(); for (const d of [1, -1, N, -N]) { const n = c + d; if (!seen[n] && !map.cliff[n]) { seen[n] = 1; st.push(n); } } }

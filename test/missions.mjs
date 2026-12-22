@@ -1,0 +1,26 @@
+// Plays every campaign mission headless with a bot in the player's seat. Usage: node test/missions.mjs [id ...]
+import { spawn } from 'child_process'; import os from 'os'; import { fileURLToPath } from 'url';
+import { Sim } from '../src/sim.js'; import { AI } from '../src/ai.js'; import { makeMap } from '../src/map.js'; import { MISSIONS, Session } from '../src/missions.js';
+const arg = process.argv.slice(2), one = arg.find(a => a.startsWith('run='));
+if (one) {
+  const id = one.slice(4), M = MISSIONS[id], g = new Session(M, makeMap(M.map), Sim, 7), s = g.sim, bot = s.builds(0).length && M.map.bases[0].ore !== 0 ? new AI(s, 0, 'normal', { workers: 40, first: M.map.N && /2$/.test(id) && id !== 'c2' ? 9999 : 200, wave: 34, income: 1 }) : null;
+  const max = 25 * 1200, log = [];
+  while (!g.result && s.tick < max) {
+    bot?.update(); g.step(); s.events.length = 0;
+    const G = M.goal(g), own = s.units(0, u => !u.def.worker);
+    if (!bot && s.tick % 40 === 0 && G) { // no base: fight forward together, rest until healed, then step onto the goal
+      const foes = own.some(u => s.near(u.x, u.y, 11, e => e.pl === 1 && !e.def.inert).length), rest = own.filter(u => u.hp + u.sh < (u.hpMax + u.shMax) * .75).length > own.length * .3; if (!foes && rest) { s.order(own.map(u => u.id), { t: 'stop' }); continue; }
+      s.order(own.map(u => u.id), { t: 'amove', x: G.x, y: G.y });
+    } else if (bot && id === 'c2' && s.tick % 160 === 0 && G) { // spread the mycelium along the walking path
+      const P = s.players[0]; P.seen.fill(1); const F = s.field(G.x, G.y), w = bot.freeWorker(G); let best = null, bd = 1e9; if (!w || P.res[0] < 100 || s.units(0, u => u.q.some(o => o.def === 'c_sup')).length) continue;
+      for (const b of s.builds(0, b => b.def.creep && b.prog >= 1)) for (let a = 0; a < 6.28; a += .4) { const x = Math.round(b.x + Math.cos(a) * 7), y = Math.round(b.y + Math.sin(a) * 7), c = s.ci(Math.max(1, Math.min(s.N - 2, x)), Math.max(1, Math.min(s.N - 2, y))); if (F[c] < bd && !s.canPlace(0, 'c_sup', x, y)) { bd = F[c]; best = [x, y]; } }
+      if (best) s.orderBuild(w.id, 'c_sup', ...best);
+    } else if (bot && g.m.ring && s.tick % 200 === 0) s.order(own.map(u => u.id), { t: 'amove', ...g.m.ring });
+    if (s.tick % 2400 === 0) log.push(`${s.tick / 1200}m sup ${s.players[0].sup}`);
+  }
+  console.log(`${id} ${g.result ? (g.result.win ? 'WIN ' : 'LOSE ' + g.result.why) : 'TIMEOUT'} at ${(g.time / 60).toFixed(1)} min | army left ${s.units(0, u => !u.def.worker).length} | ${[...g.objs.values()].map(o => (o.done ? '[x] ' : '[ ] ') + o.text).join('; ')}`, arg.includes('-v') ? log.join(', ') : '');
+} else {
+  const ids = arg.filter(a => MISSIONS[a]).length ? arg.filter(a => MISSIONS[a]) : Object.keys(MISSIONS); let k = 0;
+  const run = () => new Promise(r => { if (k >= ids.length) return r(); const p = spawn(process.execPath, [fileURLToPath(import.meta.url), 'run=' + ids[k++], ...arg.filter(a => a === '-v')]); let o = ''; p.stdout.on('data', d => (o += d)); p.stderr.on('data', d => (o += d)); p.on('close', () => { console.log(o.trim()); r(run()); }); });
+  await Promise.all(Array.from({ length: Math.max(1, os.cpus().length >> 1) }, run));
+}

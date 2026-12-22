@@ -61,8 +61,8 @@ export class Sim {
     const def = UNITS[id];
     if (!def.air && this.blocked(x, y)) [x, y] = this.freeSpot(x, y);
     const u = this.add({
-      kind: 'u', def, pl, x, y, px: x, py: y, ang: opt.ang ?? 0, r: def.r * (opt.scale || 1), scale: opt.scale || 1, hpMax: Math.round(def.hp * (opt.hpx || 1)), shMax: Math.round(def.sh * (opt.hpx || 1)),
-      q: [], cd: 0, ab: {}, gx: x, gy: y, born: this.tick, shotAt: -99, hurtAt: -999, move: 0, die: def.life ? this.tick + def.life * TICK : 0, hero: opt.hero || null, dmgx: opt.dmgx || 1,
+      kind: 'u', def, pl, x, y, px: x, py: y, ang: opt.ang ?? 0, r: def.r * (opt.scale || 1), scale: opt.scale || 1, hpMax: def.hp, shMax: def.sh,
+      q: [], cd: 0, ab: {}, gx: x, gy: y, born: this.tick, shotAt: -99, hurtAt: -999, move: 0, die: def.life ? this.tick + def.life * TICK : 0,
     });
     u.hp = u.hpMax; u.sh = u.shMax;
     this.ev('spawn', { id: u.id, x, y, pl, def: id, warp: opt.warp });
@@ -137,6 +137,7 @@ export class Sim {
     if (u.stim > this.tick) s *= 1.5;
     if (u.dash > this.tick) s *= 2;
     if (u.slow > this.tick) s *= .55;
+    if (u.snare > this.tick) s *= .3;
     if (u.def.f === 'c' && !u.def.air && this.creep[this.ci(u.x, u.y)]) s *= 1.25;
     return s;
   }
@@ -208,49 +209,49 @@ export class Sim {
   release(u) { const o = u.q[0]; if (o?.t === 'gather') { const n = this.get(o.node || o.id); if (n && n.busy === u.id) n.busy = 0; } u.mine = 0; }
   canPlace(pl, id, x, y, ignoreFog) {
     const d = BUILDINGS[id], s = d.size, x0 = Math.round(x - s / 2), y0 = Math.round(y - s / 2), p = this.players[pl], N = this.N, W = N + 1;
-    if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return 'Außerhalb der Karte';
+    if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return 'Outside the map';
     if (d.gas) {
       const g = this.list.find(e => e.kind === 'n' && e.t === 'gas' && !e.dead && hyp(e.x - x, e.y - y) < .6);
-      return !g ? 'Nur auf einer Ätherquelle' : g.cover ? 'Quelle ist belegt' : null;
+      return !g ? 'Must be on an aether well' : g.cover ? 'Well is taken' : null;
     }
     const h0 = this.map.H[y0 * W + x0];
-    for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (Math.abs(this.map.H[(y0 + j) * W + x0 + i] - h0) > .05) return 'Boden ist nicht eben';
+    for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (Math.abs(this.map.H[(y0 + j) * W + x0 + i] - h0) > .05) return 'Ground is not level';
     let creep = 0;
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
       const c = (y0 + j) * N + x0 + i;
-      if (this.occ[c] || this.map.cliff[c]) return 'Platz ist blockiert';
-      if (!ignoreFog && !p.seen[c]) return 'Gebiet ist unerforscht';
+      if (this.occ[c] || this.map.cliff[c]) return 'Space is blocked';
+      if (!ignoreFog && !p.seen[c]) return 'Area is unexplored';
       if (this.creep[c]) creep++;
     }
-    if (d.hq) for (const e of this.list) if (e.kind === 'n' && !e.dead && hyp(e.x - x, e.y - y) < 5.4) return 'Zu nah an Rohstoffen';
-    if (d.f === 'c' && !d.free && creep < (d.near ? 1 : s * s)) return 'Braucht Myzel';
-    if (d.f === 'o' && !d.free && !this.powered(pl, x, y)) return 'Braucht ein Kraftfeld';
+    if (d.hq) for (const e of this.list) if (e.kind === 'n' && !e.dead && hyp(e.x - x, e.y - y) < 5.4) return 'Too close to resources';
+    if (d.f === 'c' && !d.free && creep < (d.near ? 1 : s * s)) return 'Needs mycelium';
+    if (d.f === 'o' && !d.free && !this.powered(pl, x, y)) return 'Needs a power field';
     return null;
   }
   powered(pl, x, y) { return this.list.some(e => e.kind === 'b' && !e.dead && e.def.power && e.prog >= 1 && (e.pl === pl) && hyp(e.x - x, e.y - y) <= e.def.power); }
   pay(pl, c) {
     const p = this.players[pl];
-    if (p.res[0] < c[0]) return this.err(pl, 'Nicht genug Erz'); if (p.res[1] < c[1]) return this.err(pl, 'Nicht genug Äther');
+    if (p.res[0] < c[0]) return this.err(pl, 'Not enough ore'); if (p.res[1] < c[1]) return this.err(pl, 'Not enough aether');
     p.res[0] -= c[0]; p.res[1] -= c[1]; return true;
   }
   orderBuild(uid, id, x, y, queue) {
     const u = this.get(uid); if (!u) return false; const d = BUILDINGS[id];
-    if (!this.has(u.pl, d.req)) return this.err(u.pl, `Benötigt: ${BUILDINGS[d.req].n}`);
+    if (!this.has(u.pl, d.req)) return this.err(u.pl, `Requires: ${BUILDINGS[d.req].n}`);
     const bad = this.canPlace(u.pl, id, x, y); if (bad) return this.err(u.pl, bad);
     this.order([uid], { t: 'build', def: id, x, y }, queue); return true;
   }
   train(bid, uid) {
     const b = this.get(bid), d = UNITS[uid]; if (!b || b.prog < 1 || !trains(b.def.id).includes(d)) return false; const p = this.players[b.pl];
-    if (!this.has(b.pl, d.req)) return this.err(b.pl, `Benötigt: ${BUILDINGS[d.req].n}`);
-    if (b.def.larva ? b.larva < 1 : b.q.length >= 5) return this.err(b.pl, b.def.larva ? 'Keine Larve bereit' : 'Warteschlange voll');
-    if (p.sup + d.sup * (d.pair || 1) > p.cap) return this.err(b.pl, p.cap >= MAX_SUPPLY ? 'Maximale Versorgung erreicht' : `Mehr Versorgung nötig: ${BUILDINGS[FACTIONS[p.f].supply].n}`);
+    if (!this.has(b.pl, d.req)) return this.err(b.pl, `Requires: ${BUILDINGS[d.req].n}`);
+    if (b.def.larva ? b.larva < 1 : b.q.length >= 5) return this.err(b.pl, b.def.larva ? 'No larva ready' : 'Queue is full');
+    if (p.sup + d.sup * (d.pair || 1) > p.cap) return this.err(b.pl, p.cap >= MAX_SUPPLY ? 'Supply limit reached' : `More supply needed: ${BUILDINGS[FACTIONS[p.f].supply].n}`);
     if (!this.pay(b.pl, d.cost)) return false;
     if (b.def.larva) b.larva--;
     b.q.push({ u: uid, t: 0, T: d.t }); this.count(); return true;
   }
   research(bid, up) {
     const b = this.get(bid); if (!b || b.prog < 1 || !b.def.up) return false; const p = this.players[b.pl], l = p.up[up];
-    if (l >= UPGRADES[up].max || p.busy[up]) return false; if (b.q.length) return this.err(b.pl, 'Gebäude ist beschäftigt');
+    if (l >= UPGRADES[up].max || p.busy[up]) return false; if (b.q.length) return this.err(b.pl, 'Building is busy');
     if (!this.pay(b.pl, upCost(l))) return false; p.busy[up] = true; b.q.push({ up, t: 0, T: upTime(l) }); return true;
   }
   cancel(bid, i) {
@@ -267,13 +268,21 @@ export class Sim {
     if (!ready.length) return false;
     if (A.type === 'self') { ready.forEach(u => this.cast(u, ab, u.x, u.y)); return true; }
     const go = u => { if (!queue) { this.release(u); u.q = []; } u.q.push({ t: 'cast', ab, x, y }); };
-    if (ab === 'blink') ready.forEach(go); else go(ready.sort((a, b) => hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y))[0]);
+    if (A.each) ready.forEach(go); else go(ready.sort((a, b) => hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y))[0]);
     return true;
   }
   cast(u, ab, x, y) {
     const A = ABILITIES[ab], T = this.tick; u.ab[ab] = T + A.cd * TICK;
     this.ev('cast', { ab, id: u.id, x, y, x0: u.x, y0: u.y, pl: u.pl, r: A.r });
     if (ab === 'stim') { if (u.hp > 12) { u.hp -= 10; u.stim = T + 6 * TICK; } }
+    else if (ab === 'vent') for (const e of this.near(u.x, u.y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.air)) { if (e.stasis > T || e.def.inert) continue; e.slow = T + 60; this.damage(e, 22, u.id, u.pl); }
+    else if (ab === 'snare') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
+    else if (ab === 'leap') { const d = hyp(x - u.x, y - u.y) || 1; let k = Math.min(1, A.rg / d); while (k > .05 && !this.clear(u.x, u.y, u.x + (x - u.x) * k, u.y + (y - u.y) * k, .1)) k *= .7; u.leap = { t: 0, x0: u.x, y0: u.y, x: u.x + (x - u.x) * k, y: u.y + (y - u.y) * k }; }
+    else if (ab === 'pool') this.zones.push({ k: ab, x, y, r: A.r, end: T + 100, dps: 13, pl: u.pl, ground: 1 });
+    else if (ab === 'gravity') this.zones.push({ k: ab, x, y, r: A.r, end: T + 60, dps: 0, pl: u.pl, ground: 1, pull: 1 });
+    else if (ab === 'detonate') { const w = u.def.w[0]; this.land({ w, src: u.id, pl: u.pl, mul: 1 + .1 * this.players[u.pl].up.atk }, null, u.x, u.y); this.kill(u, null); }
+    else if (ab === 'focus') u.focus = 1;
+    else if (ab === 'stampede') { u.dash = T + 60; u.trample = T + 60; }
     else if (ab === 'dash') u.dash = T + 2.5 * TICK;
     else if (ab === 'siege') { u.sieged = !u.sieged; u.siegeAt = T; u.busy = T + 30; u.q = []; u.cd = Math.max(u.cd, 1.5); u.gx = u.x; u.gy = u.y; }
     else if (ab === 'brood') for (let i = 0; i < 4; i++) { const b = this.spawn('c_brood', u.pl, u.x + Math.cos(i * 1.57) * 1.2, u.y + Math.sin(i * 1.57) * 1.2, { ang: u.ang }); b.q = u.q.filter(o => o.t === 'amove').map(o => ({ ...o })); }
@@ -320,7 +329,7 @@ export class Sim {
   fire(u, e, w) {
     u.cd = w.cd * (u.stim > this.tick ? .66 : 1) * (.95 + this.rand() * .1); u.shotAt = this.tick; u.shots = (u.shots || 0) + 1;
     this.ev('shot', { id: u.id, to: e.id, fx: w.fx, x: u.x, y: u.y, tx: e.x, ty: e.y, air: !!u.def.air, tair: !!e.def.air, v: w.v || 0 });
-    const hit = { w, src: u.id, pl: u.pl, mul: (1 + .1 * this.players[u.pl].up.atk) * (u.dmgx || 1) };
+    const hit = { w, src: u.id, pl: u.pl, mul: (1 + .1 * this.players[u.pl].up.atk) * (u.focus ? 3 : 1) }; u.focus = 0;
     if (w.v) this.proj.push({ ...hit, id: this.nextId++, x: u.x, y: u.y, x0: u.x, y0: u.y, to: e.id, tx: e.x, ty: e.y, air: !!e.def.air, a0: !!u.def.air, big: u.r });
     else this.land(hit, e, e.x, e.y);
     if (w.suicide) this.kill(u, null);
@@ -350,7 +359,7 @@ export class Sim {
       for (const j of e.q) if (j.up) this.players[e.pl].busy[j.up] = false;
     }
     if (e.pl >= 0 && !quiet) { this.players[e.pl].stats.lost++; if (pl >= 0 && pl !== null) this.players[pl].stats.kills++; }
-    if (e.def) this.ev('die', { id: e.id, def: e.def.id, x: e.x, y: e.y, ang: e.ang, pl: e.pl, scale: e.scale, quiet, by: pl, hero: e.hero });
+    if (e.def) this.ev('die', { id: e.id, def: e.def.id, x: e.x, y: e.y, ang: e.ang, pl: e.pl, scale: e.scale, quiet, by: pl });
     this.count();
   }
 
@@ -369,7 +378,8 @@ export class Sim {
       if (L <= s) { p.done = 1; this.land(p, e && !e.dead && hyp(e.x - p.tx, e.y - p.ty) < 1.5 + e.r ? e : null, p.tx, p.ty); this.ev('hit', { fx: p.w.fx, x: p.tx, y: p.ty, air: p.air, spl: p.w.spl }); } else { p.x += dx / L * s; p.y += dy / L * s; }
     }
     if (this.proj.length) this.proj = this.proj.filter(p => !p.done);
-    if (T % 5 === 0) for (const z of this.zones) for (const e of this.near(z.x, z.y, z.r, e => this.hostile(z.pl, e.pl) && !(z.ground && e.def.air))) {
+    for (const z of this.zones) if (z.pull) for (const e of this.near(z.x, z.y, z.r, e => e.kind === 'u' && !e.def.air && !e.sieged && this.hostile(z.pl, e.pl))) { const d = hyp(z.x - e.x, z.y - e.y); if (d < .5) continue; const k = (has(e.def, 'massive') ? .02 : .065) / d, x = e.x + (z.x - e.x) * k, y = e.y + (z.y - e.y) * k; if (!this.blocked(x, y)) { e.x = x; e.y = y; } }
+    if (T % 5 === 0) for (const z of this.zones) if (z.dps) for (const e of this.near(z.x, z.y, z.r, e => this.hostile(z.pl, e.pl) && !(z.ground && e.def.air))) {
       if (!(e.stasis > T) && !e.def.inert) this.damage(e, z.dps / 4 * (e.kind === 'b' && !z.ground ? .3 : 1), 0, z.pl); if (z.slow) e.slow = T + 10;
     }
     if (this.zones.length) this.zones = this.zones.filter(z => z.end > T);
@@ -428,6 +438,8 @@ export class Sim {
     if (u.cd > 0) u.cd -= DT;
     if (u.sh < u.shMax && T - u.hurtAt > 160) u.sh = Math.min(u.shMax, u.sh + 10 * DT);
     if (d.f === 'c' && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + (this.creep[this.ci(u.x, u.y)] ? 2.5 : .4) * DT);
+    if (u.leap) { const L = u.leap; L.t += .1; const k = Math.min(1, L.t); u.x = L.x0 + (L.x - L.x0) * k; u.y = L.y0 + (L.y - L.y0) * k; u.move = 2; if (k >= 1) { u.leap = null; u.gx = u.x; u.gy = u.y; u.wp = null; } return; }
+    if (u.trample > T && T % 5 === 0) for (const e of this.near(u.x, u.y, u.r + .4, e => this.hostile(u.pl, e.pl) && !e.def.air)) if (!(e.stasis > T) && !e.def.inert) this.damage(e, 9, u.id, u.pl);
     if (u.busy > T) return;
     if (!d.air && this.blocked(u.x, u.y) && T % 3 === 0) { const [x, y] = this.freeSpot(u.x, u.y); const L = hyp(x - u.x, y - u.y) || 1, s = Math.min(L, .4); u.x += (x - u.x) / L * s; u.y += (y - u.y) / L * s; }
     if (d.heal && this.mend(u)) return;
@@ -443,7 +455,7 @@ export class Sim {
       case 'attack': { const e = this.get(o.id); if (!e || !this.engage(u, e)) next(); break; }
       case 'follow': { const e = this.get(o.id); if (!e) next(); else if (!this.fight(u, 0)) this.go(u, e.x, e.y, u.r + e.r + 1); break; }
       case 'hold': { const e = (T + u.id) % 4 ? this.get(u.tgt) : this.acquire(u); u.tgt = e?.id; if (e) this.engage(u, e, false); u.gx = u.x; u.gy = u.y; break; }
-      case 'cast': { const A = ABILITIES[o.ab]; if (u.sieged) { next(); break; } if (o.ab === 'blink' || hyp(o.x - u.x, o.y - u.y) <= A.rg) { u.ang = Math.atan2(o.y - u.y, o.x - u.x); this.cast(u, o.ab, o.x, o.y); u.busy = T + 6; next(); } else this.go(u, o.x, o.y, A.rg - .1); break; }
+      case 'cast': { const A = ABILITIES[o.ab]; if (u.sieged) { next(); break; } if (A.each || hyp(o.x - u.x, o.y - u.y) <= A.rg) { u.ang = Math.atan2(o.y - u.y, o.x - u.x); this.cast(u, o.ab, o.x, o.y); u.busy = T + 6; next(); } else this.go(u, o.x, o.y, A.rg - .1); break; }
       case 'gather': this.gather(u, o, next); break;
       case 'build': {
         const B = BUILDINGS[o.def], reach = B.size / 2 + u.r + .7, dx = Math.abs(u.x - o.x), dy = Math.abs(u.y - o.y);

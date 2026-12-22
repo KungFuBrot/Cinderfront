@@ -5,10 +5,10 @@ import * as THREE from 'three';
 // colour, metalness, roughness, glow, team tint
 const MAT = {
   iron: [0x5a5c63, .85, .48], dark: [0x2a2b31, .7, .6], brass: [0xc08a3c, .95, .34], copper: [0xa85c34, .9, .42], rust: [0x7a4127, .45, .85], leather: [0x54392a, 0, .9], coal: [0x18161a, .1, .95],
-  flesh: [0x9a6458, 0, .62], pale: [0xb9a58c, 0, .68], bone: [0xddd0b0, 0, .55], sinew: [0x5e2f35, 0, .5], moss: [0x4d5a2a, 0, .95],
+  flesh: [0x74483f, 0, .62], pale: [0x9c8a72, 0, .68], bone: [0xddd0b0, 0, .55], sinew: [0x5e2f35, 0, .5], moss: [0x4d5a2a, 0, .95],
   stone: [0x3f4454, .25, .7], slate: [0x272b38, .4, .55], silver: [0xaab4c8, .95, .28], ivory: [0xe2dfd2, .3, .4], gold: [0xd9b061, 1, .27],
   rock: [0x51473f, 0, .95], ore: [0x6fb6c9, .7, .25, .25],
-  team: [0xffffff, .35, .45, .12, 1], glowO: [0xff8a2a, 0, .5, 2.6], glowG: [0xa4ff3a, 0, .5, 2.1], glowB: [0x5cc4ff, 0, .5, 2.6], glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
+  team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7], glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
 };
 const mtx = new THREE.Matrix4(), eul = new THREE.Euler(), qua = new THREE.Quaternion(), V = (x, y, z) => new THREE.Vector3(x, y, z);
 function sh(g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
@@ -246,3 +246,4 @@ const prop = (id, ...s) => def(id, { a: ['', [0, 0, 0], ...s] });
 prop('p_ash0', C('rust', .4, .55, 3.4, 0, 1.6, 0, .05, 0, .1), R('iron', .48, .06, .1, 2.6, 0, 1.57), C('rust', .3, .3, 1.4, .9, .4, .3, 0, .4, 1.4)); prop('p_ash1', ...gear('rust', 1.5, 14, .25).map(s => (s.g.rotateX(1.2).translate(0, .6, 0), s))); prop('p_ash2', L('iron', .12, .1, [-1, 0, -.5], [-.3, 3.2, 0], 4), L('iron', .12, .1, [1, 0, -.5], [.3, 3.2, 0], 4), B('rust', 1.6, .1, .1, 0, 1.4, -.25), B('rust', 1.2, .1, .1, 0, 2.2, -.12)); prop('p_ash3', sh(new THREE.DodecahedronGeometry(1), 'rock', 0, .3, 0, .3, .5, 0, 1.2, .9, 1), sh(new THREE.DodecahedronGeometry(.6), 'rock', 1, .1, .4));
 prop('p_rot0', L('sinew', .35, .18, [0, 0, 0], [.2, 2, .1], 8), S('pale', .9, .2, 2.1, .1, 1.2, .4, 1.2), ...ringOf(5, a => [S('glowG', .1, .2 + ca(a) * .7, 1.95, .1 + sa(a) * .7)])); prop('p_rot1', ...[-.8, -.3, .2, .7].flatMap(x => [L('bone', .14, .05, [x, 0, .8], [x + .1, 1.9, .2]), L('bone', .14, .05, [x, 0, -.8], [x + .1, 1.9, -.2])])); prop('p_rot2', S('sinew', .7, 0, .2, 0, 1.2, .7, 1), S('glowG', .22, .3, .6, .2), S('glowG', .15, -.4, .5, -.1), C('rust', .15, .2, 1.4, -.3, .7, .5, .3)); prop('p_rot3', L('moss', .25, .05, [0, 0, 0], [.4, 2.6, 0]), L('moss', .1, .02, [.2, 1.4, 0], [1, 2, .5]), L('moss', .1, .02, [.25, 1.7, 0], [-.5, 2.4, -.4]));
 prop('p_aether0', O('aether', .7, 0, 1, 0, .8, 2.2, .8), O('aether', .4, .7, .5, .3, .8, 1.8, .8), sh(new THREE.DodecahedronGeometry(.7), 'stone', 0, .1, 0)); prop('p_aether1', sh(new THREE.CylinderGeometry(.4, .55, 2.6, 6), 'stone', 0, 1.2, 0, .1, 0, .16), B('gold', 1.1, .12, 1.1, -.2, 2.2, 0, .1, 0, .16)); prop('p_aether2', ...gear('silver', 1.4, 12, .2).map(s => (s.g.rotateZ(1.1).translate(0, .7, 0), s))); prop('p_aether3', B('slate', 2, 1.4, .4, 0, .6, 0, 0, .3, .08), B('gold', 1, .1, .42, 0, 1.2, .05, 0, .3, .08), sh(new THREE.DodecahedronGeometry(.5), 'stone', 1, .1, .5));
+for (const [id, sc] of Object.entries({ c_worker: 1.4, c_rip: 1.45, c_spit: 1.4, c_bloat: 1.4, c_moth: 1.4, c_mother: 1.3, c_brood: 1.4, k_worker: 1.15, o_worker: 1.2 })) MODELS[id].sc = sc;

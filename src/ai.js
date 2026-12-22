@@ -16,14 +16,14 @@ const MIX = {
   o: { o_blade: 5, o_stalk: 5, o_lens: 3, o_weaver: 1, o_mono: 1.5, o_seraph: 1.2 },
 };
 export const LEVELS = {
-  leicht: { every: 34, workers: 22, first: 420, wave: 14, grow: 7, income: 1, micro: 0, bases: 2 },
-  mittel: { every: 18, workers: 34, first: 300, wave: 20, grow: 10, income: 1, micro: 1, bases: 3 },
-  schwer: { every: 9, workers: 46, first: 240, wave: 26, grow: 12, income: 1.25, micro: 1, bases: 3 },
+  easy: { every: 34, workers: 22, first: 420, wave: 14, grow: 7, income: 1, micro: 0, bases: 2 },
+  normal: { every: 18, workers: 34, first: 300, wave: 20, grow: 10, income: 1, micro: 1, bases: 3 },
+  hard: { every: 9, workers: 46, first: 240, wave: 26, grow: 12, income: 1.25, micro: 1, bases: 3 },
 };
 
 export class AI {
   // opt overrides level values; opt.passive = never attacks, opt.target = {x,y} to attack
-  constructor(sim, pl, level = 'mittel', opt = {}) {
+  constructor(sim, pl, level = 'normal', opt = {}) {
     this.s = sim; this.pl = pl; this.L = { ...LEVELS[level], ...opt }; this.f = sim.players[pl].f; this.F = FACTIONS[this.f];
     sim.players[pl].income = this.L.income; sim.players[pl].seen.fill(1); // knows the terrain
     this.wave = this.L.wave; this.mode = 'gather'; this.lastPlace = -999; this.off = pl * 3;
@@ -125,7 +125,7 @@ export class AI {
     return this.rp;
   }
   army() {
-    const s = this.s, pl = this.pl, T = s.tick, us = s.units(pl, u => !u.def.worker && !u.hero && !u.guard); if (!us.length) return;
+    const s = this.s, pl = this.pl, T = s.tick, us = s.units(pl, u => !u.def.worker && !u.guard); if (!us.length) return;
     const pow = us.reduce((n, u) => n + (u.def.sup || 0), 0);
     if (T % 20 < 10) { // defend
       const foe = s.list.find(e => e.kind === 'u' && s.hostile(pl, e.pl) && s.sees(pl, e) && s.near(e.x, e.y, 9, b => b.kind === 'b' && b.pl === pl).length);
@@ -151,6 +151,11 @@ export class AI {
       if ((u.ab[ab] || 0) > T || u.q[0]?.t === 'cast') continue; const id = [u.id];
       if (ab === 'stim') { if (u.hp > 35 && T - u.shotAt < 15) s.ability(id, ab); }
       else if (ab === 'siege') { const n = foes(u, u.sieged ? 13.5 : 11, e => !e.def.air).length; if (!!n !== !!u.sieged) s.ability(id, ab); }
+      else if (ab === 'vent') { if (foes(u, 2.6, e => !e.def.air).length > 1) s.ability(id, ab); }
+      else if (ab === 'focus') { if (T - u.shotAt < 12) s.ability(id, ab); }
+      else if (ab === 'stampede') { if (foes(u, 7, e => !e.def.air).length > 1) s.ability(id, ab); }
+      else if (ab === 'detonate') { if (foes(u, 1.9, e => e.kind === 'u' && !e.def.air).length > 3) s.ability(id, ab); }
+      else if (ab === 'leap') { const e = s.get(u.tgt), d = e ? hyp(e.x - u.x, e.y - u.y) : 0; if (e?.kind === 'u' && d > 2 && d < 5.5) { const q = u.q; s.ability(id, ab, e.x, e.y); u.q.push(...q.filter(o => o.t === 'amove')); } }
       else if (ab === 'brood') { if (foes(u, 9).length > 1) s.ability(id, ab); }
       else if (ab === 'surge') { if (s.near(u.x, u.y, 6, e => e.pl === pl && e.shMax && e.sh < e.shMax * .4).length > 3) s.ability(id, ab); }
       else if (ab === 'blink') { const e = s.get(u.hurtBy); if (u.sh <= 0 && u.hp < u.hpMax * .7 && e && T - u.hurtAt < 20) { const a = Math.atan2(u.y - e.y, u.x - e.x); s.ability(id, ab, u.x + Math.cos(a) * 7, u.y + Math.sin(a) * 7); s.order(id, { t: 'amove', x: e.x, y: e.y }, true); } }

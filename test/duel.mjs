@@ -1,7 +1,7 @@
 // AI against AI without graphics. Usage: node test/duel.mjs [rounds] [level] [-v] — one process per game, prints the win matrix.
 import { spawn } from 'child_process'; import os from 'os'; import { fileURLToPath } from 'url';
 import { Sim } from '../src/sim.js'; import { AI } from '../src/ai.js'; import { makeMap, MAPS } from '../src/map.js';
-const rounds = +process.argv[2] || 1, level = process.argv[3] || 'mittel', verbose = process.argv.includes('-v'), wins = {};
+const rounds = +process.argv[2] || 1, level = process.argv.slice(3).find(a => /^(easy|normal|hard)$/.test(a)) || 'normal', verbose = process.argv.includes('-v'), wins = {};
 export function duel(a, b, mapId, seed, max = 40) {
   const map = makeMap(MAPS[mapId].opts), s = new Sim(map, [{ faction: a }, { faction: b }], seed);
   s.base(0, map.bases[0]); s.base(1, map.bases[1]); s.vision();

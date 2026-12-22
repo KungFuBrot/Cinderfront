@@ -32,7 +32,7 @@ const col = new THREE.Color(), tm = new M4(), tm2 = new M4(), tq = new THREE.Qua
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
 const KICK = { rivet: .5, broadside: .25, cannon: 1.6, shell: 2, harpoon: 2, acid: 1, bolt: .9, ray: 1.6, beam: .6, claw: -1.6, melee: -1, blade: -2.4, smash: -2.2 };
 // Seconds that a giant staggers before it goes down
-const AGONY = { k_tank: .55, k_zep: 1.5, c_plow: .75, o_mono: .9, o_seraph: 1.4 };
+const AGONY = { k_tank: .55, k_zep: 1.5, c_plow: .75, c_amal: .45, o_mono: .9, o_seraph: 1.4 };
 const FXCOL = { k: [1, .5, .12], c: [.55, 1, .15], o: [.3, .7, 1], x: [.7, .4, 1] };
 
 export class View {
@@ -103,7 +103,7 @@ export class View {
     const sun = this.sun = new THREE.DirectionalLight(T.sun, T.sunI); sun.castShadow = this.quality !== 'low'; sun.shadow.mapSize.setScalar(this.quality === 'high' ? 2048 : 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
     Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 5, far: 90 }); S.add(sun, sun.target);
     const rim = new THREE.DirectionalLight(T.rim, 1.5); rim.position.set(-20, 14, -30); S.add(rim);
-    this.batch = new Map(); this.st = new Map(); this.corpses = []; this.beams = []; this.marks = []; this.waves = []; this.fowv = new Float32Array(N * N);
+    this.batch = new Map(); this.st = new Map(); this.corpses = []; this.beams = []; this.marks = []; this.waves = []; this.echoes = []; this.pipes = []; this.fowv = new Float32Array(N * N);
     this.fowData = new Uint8Array(N * N * 4); const ft = this.fowTex = new THREE.DataTexture(this.fowData, N, N); ft.magFilter = ft.minFilter = THREE.LinearFilter; ft.needsUpdate = true;
     this.uni.tFow.value = ft; this.uni.uN.value = N; this.uni.uFow.value = 1;
     this.terrain(); this.props();
@@ -270,6 +270,9 @@ export class View {
       if (!this.lit(x, z)) continue;
       const M = b.M; if (M.smoke?.length && e.prog !== 0 && !(e.prog < 1) && (st.smoke += dt * (e.kind === 'b' ? 4.5 + st.wk * 4 : 3 + st.mv * 6 + (e.stim > s.tick ? 14 : 0))) > 1) { st.smoke = 0; const q = M.smoke[Math.floor(Math.random() * M.smoke.length)], c = Math.cos(st.yaw), n = Math.sin(st.yaw), X = q[0] * sc, Z = q[2] * sc; this.pSmoke.add(x + X * c - Z * n, st.y + q[1] * sc, z + X * n + Z * c, .35, 1.1, .1, e.kind === 'b' ? 3 : 1.1, q[3] * 1.2, q[3] * (e.kind === 'b' ? 5 : 3.5), .2, .18, .17, .5); }
       if (e.kind === 'b' && e.prog >= 1 && e.hp < e.hpMax * .55 && Math.random() < dt * 9 * (1.2 - e.hp / e.hpMax)) { const a = st.seed * 40 + Math.floor(T) * 2.4, r = e.r * .5; const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (e.def.f === 'k') this.pAdd.add(X, g + 1.1, Z, 0, 1.5, 0, .7, .6, .15, 1, .45, .1, .8); else this.pAdd.add(X, g + 1, Z, 0, .7, 0, .8, .3, .05, ...C, .9); this.pSmoke.add(X, g + 1.4, Z, .3, 1.4, 0, 2, .4, 1.6, .08, .07, .07, .6); }
+      if (e.leak) { if (Math.random() < dt * 26) { const a = Math.random() * 6.28; this.pSmoke.add(x + Math.cos(a) * .6, g + .8, z + Math.sin(a) * .6, Math.cos(a) * 2.6, 2 + Math.random() * 2, Math.sin(a) * 2.6, 1.1, .3, 1.5, .85, .82, .78, .6, 0, 1.5); } if (Math.sin(T * 14) > 0) this.pAdd.add(x, g + 1, z, 0, 0, 0, .06, 2.6, 2.2, 1, .22, .06, .5); }
+      if (e.kind === 'b' && frozen) { ring(x, g, z, e.r * 1.3 + Math.sin(T * 2) * .06, 0x6cc4ff); if (Math.random() < dt * 14) { const a = Math.random() * 6.28, r = e.r * 1.2; this.pAdd.add(x + Math.cos(a) * r, g + Math.random() * b.M.h, z + Math.sin(a) * r, 0, .12, 0, 1.2, .16, .03, .4, .75, 1, 1); } }
+      if (e.fuse && Math.random() < dt * 30) { const f = e.fuse, y = st.y + .4; this.pAdd.add(x, y, z, (f.x - x) * 2, .8, (f.y - z) * 2, .5, .3, .06, .6, 1, .2, 1); if (Math.random() < .25) this.gore(x, y, z, 2, 0, 0, 1.5); }
       if (e.dash > s.tick) e.def.f === 'o' ? this.pAdd.add(x, st.y + .6, z, 0, 0, 0, .3, .7, .1, .2, .5, 1, .35) : this.pSmoke.add(x, g + .2, z, 0, .4, 0, .8, .8, 2, .3, .25, .2, .4);
       if (e.focus) this.pAdd.add(x + Math.cos(st.yaw) * .8, st.y + .9, z + Math.sin(st.yaw) * .8, 0, 0, 0, .1, .7, .3, .5, .85, 1, .9);
       if (e.snare > s.tick && Math.random() < dt * 9) this.pAdd.add(x + (Math.random() - .5), st.y + .2, z + (Math.random() - .5), 0, .3, 0, .4, .22, .05, 1, .7, .3, 1);
@@ -277,7 +280,7 @@ export class View {
       if (e.kind === 'u' && e.def.id === 'k_worker' && busy && Math.random() < dt * 14 && e.q[0]?.t === 'repair') { const f = e.r + .5; for (let i = 0; i < 3; i++) this.pAdd.add(x + Math.cos(st.yaw) * f, st.y + .5, z + Math.sin(st.yaw) * f, (Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3, .4, .1, .02, 1, .8, .4, 1, 9); }
       if (e.kind === 'u' && e.load) { const o = e.load[0] ? [.6, .4, 1] : [.4, .85, 1]; if (Math.random() < dt * 12) this.pAdd.add(x + Math.cos(st.yaw) * .35, st.y + .5, z + Math.sin(st.yaw) * .35, 0, .1, 0, .35, .3, .12, ...o, .8); }
     }
-    this.drawCorpses(dt, near); this.drawProj(alpha); this.drawZones(dt);
+    this.drawPipes(dt, near); this.drawRemains(dt, near); this.drawEchoes(dt); this.drawCorpses(dt, near); this.drawProj(alpha); this.drawZones(dt);
     if (ui?.ghost) { const G = ui.ghost, b = this.model(G.def.id); this.put(b, this.solve(b, G.x, this.groundY(G.x, G.y), G.y, 0, 1, { t: T, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 }), [1, 1, 1], 999, 0, G.bad ? 3 : 2); if (G.def.w) ring(G.x, this.groundY(G.x, G.y), G.y, G.def.w[0].rg, 0xffffff); }
     if (ui?.aim) ring(ui.aim.x, this.groundY(ui.aim.x, ui.aim.y), ui.aim.y, ui.aim.r, 0x88ccff);
     for (const m of this.marks) { m.t += dt; ring(m.x, this.groundY(m.x, m.y), m.y, .75 * (1 - m.t / .45) + .1, m.c); } this.marks = this.marks.filter(m => m.t < .45);
@@ -340,6 +343,35 @@ export class View {
       else { this.pAdd.add(x, y, z, 0, 0, 0, .06, .55, .4, .35, .75, 1, 1); this.beam(x - X * .7, y - dyy * .7, z - Z * .7, x, y, z, .08, [.3, .7, 1], .08, 1.6); }
     }
   }
+  // Steam pipes: laid along the ground with one bend, rebuilt when the network of a player changes
+  drawPipes(dt, near) {
+    const s = this.sim, one = [.6, .5, .4], R = Math.random; for (const p of s.players) {
+      if (!p.pipes.length) continue; let N = this.pipes[p.id]; if (N?.src !== p.pipes) N = this.pipes[p.id] = { src: p.pipes, runs: p.pipes.map(l => this.layPipe(l)).filter(Boolean) };
+      for (const r of N.runs) {
+        const a = s.get(r.a), b = s.get(r.b); if (!a || !b || !r.seg.length || !near(r.seg[0].x, r.seg[0].z, 9) || !(this.shows(a) && this.shows(b))) continue;
+        const P = this.model('pipe'), J = this.model('pipeJ'); for (const g of r.seg) { tm.compose(tp.set(g.x, g.y, g.z), tq.setFromEuler(te.set(0, -g.yaw, g.up, 'YXZ')), ts.set(g.len, 1, 1)); this.put(P, [tm], one); } for (const j of r.joint) { tm.makeTranslation(j[0], j[1], j[2]); this.put(J, [tm], one); }
+        const g = r.seg[Math.floor(R() * r.seg.length)], pr = a.press || 0; if (!pr || !this.lit(g.x, g.z)) continue; // how lively a pipe looks shows its pressure
+        if (R() < dt * pr * 2.2) this.pSmoke.add(g.x, g.y + .3, g.z, (R() - .5) * .8, 1.3, (R() - .5) * .8, .9, .1, .7, .8, .76, .7, .45, 0, 1); if (R() < dt * pr * r.seg.length * 1.6) this.pAdd.add(g.x, g.y + .38, g.z, Math.cos(g.yaw) * 2, 0, Math.sin(g.yaw) * 2, .5, .3, .12, 1, .5, .12, .8);
+      }
+    }
+  }
+  layPipe([a, b]) {
+    const s = this.sim, A = s.get(a), B = s.get(b); if (!A || !B) return null; const own = (x, y) => { const e = s.byId.get(s.occ[s.ci(x, y)]); return e && e.kind === 'b'; };
+    const run = cor => { const L = [[A.x, A.y], cor, [B.x, B.y]], out = { a, b, seg: [], joint: [], bad: 0 }; for (let k = 0; k < 2; k++) { const [x0, y0] = L[k], [x1, y1] = L[k + 1], d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d); for (let i = 0; i < n; i++) { const m = (i + .5) / n, x = x0 + (x1 - x0) * m, z = y0 + (y1 - y0) * m, dx = (x1 - x0) / n, dz = (y1 - y0) / n; if (own(x, z)) { const id = s.occ[s.ci(x, z)]; if (id !== a && id !== b) out.bad += 3; continue; } if (s.blocked(x, z)) out.bad++; const h0 = this.groundY(x - dx / 2, z - dz / 2), h1 = this.groundY(x + dx / 2, z + dz / 2), l = d / n; out.seg.push({ x, z, y: (h0 + h1) / 2, yaw: Math.atan2(dz, dx), up: Math.atan2(h1 - h0, l), len: Math.hypot(l, h1 - h0) }); } } if (!own(...cor)) out.joint.push([cor[0], this.groundY(...cor), cor[1]]); return out; };
+    const p = run([B.x, A.y]), q = run([A.x, B.y]); return q.bad < p.bad ? q : p;
+  }
+  drawRemains(dt, near) {
+    const s = this.sim, R = Math.random; if (!s.remains.length) return; const b = this.model('meat'), A = this.pAdd;
+    for (const r of s.remains) {
+      if (!near(r.x, r.y) || !this.lit(r.x, r.y)) continue; const g = this.groundY(r.x, r.y), age = (s.tick - r.born) * DT, k = Math.min(1, age / 1.4) * Math.min(1, (r.end - s.tick) / 40) * (.35 + .65 * r.v / r.max), sc = (.6 + Math.min(1.5, Math.sqrt(r.max) * .13)) * k, sink = r.sink > s.tick - 11;
+      this.put(b, this.solve(b, r.x, g - (1 - r.v / r.max) * .12, r.y, r.id * 2.4, sc), [.6, .5, .4], 999, 0, 0, r.id % 7 / 7); if (sink && R() < dt * 9) { const a = R() * 6.28, d = .3 + R() * .5; A.add(r.x + Math.cos(a) * d, g + .5 + R() * .4, r.y + Math.sin(a) * d, -Math.cos(a) * d, -.7, -Math.sin(a) * d, .7, .2, .05, .6, 1, .25, 1); }
+    }
+  }
+  // Rewind: a pale copy of the unit runs its own path backwards
+  drawEchoes(dt) {
+    for (const e of this.echoes) { e.t += dt; const k = Math.min(1, e.t / .45), P = e.pts, i = Math.max(0, Math.min(P.length - 1.001, (1 - k) * (P.length - 1))), j = Math.floor(i), f = i - j, [x0, y0] = P[j], [x1, y1] = P[Math.min(P.length - 1, j + 1)], x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, b = this.model(e.def); this.put(b, this.solve(b, x, this.groundY(x, y), y, e.yaw, 1.15, { t: 0, w: -k * 9, mv: 1, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 }), [.3, .6, 1], 999, 0, 1); this.pAdd.add(x, this.groundY(x, y) + .7, y, 0, 0, 0, .35, .8, .1, .3, .65, 1, .5); }
+    this.echoes = this.echoes.filter(e => e.t < .45);
+  }
   drawZones(dt) {
     const T = this.time, A = this.pAdd, R = Math.random; for (const z of this.sim.zones) {
       if (!this.lit(z.x, z.y)) continue; const g = this.groundY(z.x, z.y), pt = () => { const a = R() * 6.28, r = Math.sqrt(R()) * z.r; return [z.x + Math.cos(a) * r, z.y + Math.sin(a) * r]; };
@@ -401,9 +433,14 @@ export class View {
       if (e.fx === 'shell') { this.boom(e.x, g - .3, e.y, 1.6, c.k); this.dust(e.x, g - .4, e.y, 2); this.shakeAt(e.x, e.y, .42); } else if (e.fx === 'cannon') this.boom(e.x, g, e.y, .6, c.k); else if (e.fx === 'harpoon') this.spark(e.x, g, e.y, 9, [1, .8, .4], 4); else if (e.fx === 'acid' || e.fx === 'spore') { this.spark(e.x, g, e.y, 7, c.c, 2.4, .17); this.pSmoke.add(e.x, g, e.y, 0, .5, 0, .8, .3, .9, .35, .55, .1, .45); } else { this.spark(e.x, g, e.y, 6, c.o, 3); this.pAdd.add(e.x, g, e.y, 0, 0, 0, .15, 1, .2, ...c.o, .9); }
     } else if (e.t === 'hurt') this.struck(e);
     else if (e.t === 'die') this.die(e);
+    else if (e.t === 'blast') { if (!this.lit(e.x, e.y)) return; const g = this.groundY(e.x, e.y); this.boom(e.x, g + .4, e.y, 2.4, c.k); this.dust(e.x, g, e.y, 3); this.wave(e.x, g, e.y, e.r * 1.5, [1, .8, .6], .55, 1); this.shakeAt(e.x, e.y, .7); for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; this.pSmoke.add(e.x, g + .6, e.y, Math.cos(a) * v, 1 + Math.random() * 3, Math.sin(a) * v, 1.4 + Math.random(), .6, 2.6, .8, .76, .72, .6, 0, 1.6); } }
+    else if (e.t === 'feed') { const u = s.byId.get(e.id); if (u && this.lit(e.x, e.y)) { const g = this.groundY(e.x, e.y) + .3; for (let i = 0; i < 3; i++) this.pAdd.add(e.x + (Math.random() - .5) * .4, g, e.y + (Math.random() - .5) * .4, (u.x - e.x) * 2, 1, (u.y - e.y) * 2, .5, .22, .05, .55, 1, .25, 1); this.gore(e.x, g, e.y, 2, 0, 0, 1.2); } }
+    else if (e.t === 'fuse') { if (!this.lit(e.x, e.y)) return; const g = this.groundY(e.x, e.y); this.gore(e.x, g + .7, e.y, 30, 0, 0, 3.6); this.spark(e.x, g + .6, e.y, 26, c.c, 4, .2); this.wave(e.x, g, e.y, 2.6, [.5, 1, .2], .45, .8); }
+    else if (e.t === 'rewind') { const u = s.byId.get(e.id); if (!u || !this.lit(u.x, u.y)) return; if (this.echoes.length < 24) this.echoes.push({ def: u.def.id, pts: e.pts, yaw: u.ang, t: 0 }); for (const [x, y] of [e.pts[0], e.pts[e.pts.length - 1]]) { const g = this.groundY(x, y); this.spark(x, g + .8, y, 9, c.o, 3); this.wave(x, g, y, 1.5, [.3, .65, 1], .4, .7); } }
     else if (e.t === 'cast') {
       if (!this.lit(e.x, e.y)) return; const g = this.groundY(e.x, e.y);
       if (e.ab === 'blink') for (const [x, y] of [[e.x0, e.y0], [e.x, e.y]]) { const Y = this.groundY(x, y); this.pAdd.add(x, Y + .8, y, 0, 0, 0, .3, 2.6, .3, .3, .6, 1, 1); this.spark(x, Y + .8, y, 14, c.o, 4); }
+      else if (e.ab === 'lock') { this.beam(e.x, g, e.y, e.x, g + 11, e.y, .35, [.3, .65, 1], .7, 1.6); this.wave(e.x, g, e.y, 3.4, [.35, .7, 1], .6, 1); for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283, r = 2.4; this.pAdd.add(e.x + Math.cos(a) * r, g + .3 + i * .05, e.y + Math.sin(a) * r, -Math.sin(a) * 2, 0, Math.cos(a) * 2, 1, .3, .06, ...c.o, 1); } }
       else if (e.ab === 'stasis' || e.ab === 'surge') { const R = e.r || 6; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; this.pAdd.add(e.x + Math.cos(a) * R * (e.ab === 'surge' ? .1 : 1), g + .4, e.y + Math.sin(a) * R * (e.ab === 'surge' ? .1 : 1), e.ab === 'surge' ? Math.cos(a) * R * 1.8 : 0, e.ab === 'surge' ? 0 : 2.2, e.ab === 'surge' ? Math.sin(a) * R * 1.8 : 0, .6, .45, .1, ...c.o, 1); } }
       else if (e.ab === 'brood') this.spark(e.x, g + .5, e.y, 24, c.c, 4, .2); else if (e.ab === 'vent') for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28; this.pSmoke.add(e.x, g + .6, e.y, Math.cos(a) * 5, .5, Math.sin(a) * 5, .9, .5, 1.7, .75, .7, .66, .6, 0, 2); }
       else if (e.ab === 'snare') { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; this.beam(e.x, g + .3, e.y, e.x + Math.cos(a) * e.r, g + .15, e.y + Math.sin(a) * e.r, .05, [1, .7, .35], .7, 1.4); } this.spark(e.x, g + .3, e.y, 14, c.k, 4); }

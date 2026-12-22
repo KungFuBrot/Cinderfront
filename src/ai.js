@@ -5,13 +5,13 @@ import { DEF, UNITS, BUILDINGS, FACTIONS, TICK, trains, upCost, MAX_SUPPLY } fro
 const hyp = Math.hypot;
 // Building goals in order: [building, count]
 const PLAN = {
-  k: [['k_sup', 1], ['k_bar', 1], ['k_gas', 1], ['k_bar', 2], ['k_fac', 1], ['k_tech', 1], ['k_fac', 2], ['HQ', 2], ['k_gas', 2], ['k_bar', 3], ['k_tur', 2], ['k_air', 1], ['k_gas', 4], ['HQ', 3], ['k_bar', 5], ['k_air', 2]],
+  k: [['k_sup', 1], ['k_bar', 1], ['k_gas', 1], ['k_bar', 2], ['k_fac', 1], ['k_tech', 1], ['k_gas', 2], ['HQ', 2], ['k_fac', 2], ['k_bar', 3], ['k_tur', 2], ['k_air', 1], ['k_gas', 4], ['HQ', 3], ['k_bar', 5], ['k_air', 2]],
   c: [['c_sup', 1], ['c_pit', 1], ['c_gas', 1], ['c_aci', 1], ['HQ', 2], ['c_tech', 1], ['c_gas', 2], ['c_pit', 2], ['c_tur', 2], ['c_nest', 1], ['c_gra', 1], ['c_gas', 4], ['HQ', 3], ['c_pit', 4]],
-  o: [['o_sup', 1], ['o_gate', 1], ['o_gas', 1], ['o_gate', 2], ['o_tech', 1], ['HQ', 2], ['o_gas', 2], ['o_ob', 1], ['o_gate', 3], ['o_tur', 2], ['o_gas', 4], ['o_spire', 1], ['HQ', 3], ['o_gate', 5], ['o_ob', 2]],
+  o: [['o_sup', 1], ['o_gate', 1], ['o_gas', 1], ['o_gate', 2], ['o_tech', 1], ['o_gate', 3], ['HQ', 2], ['o_gas', 2], ['o_ob', 1], ['o_tur', 2], ['o_gas', 4], ['o_spire', 1], ['HQ', 3], ['o_gate', 5], ['o_ob', 2]],
 };
 // Wanted army mix (weights)
 const MIX = {
-  k: { k_guard: 8, k_breaker: 3, k_medic: 1.5, k_hunter: 3, k_tank: 3, k_zep: 1.5 },
+  k: { k_guard: 8, k_breaker: 3, k_medic: 1.5, k_hunter: 3, k_tank: 5, k_zep: 1.5 },
   c: { c_rip: 10, c_spit: 7, c_bloat: 3, c_moth: 3, c_mother: 1, c_plow: 1.6 },
   o: { o_blade: 5, o_stalk: 5, o_lens: 3, o_weaver: 1, o_mono: 1.5, o_seraph: 1.2 },
 };
@@ -127,6 +127,7 @@ export class AI {
   }
   army() {
     const s = this.s, pl = this.pl, T = s.tick, us = s.units(pl, u => !u.def.worker && !u.guard); if (!us.length) return;
+    if (this.squad) for (const u of us) if (u.heir?.some(i => this.squad.has(i))) { this.squad.add(u.id); u.heir = null; } // an Amalgam takes the place of its parts
     const pow = us.reduce((n, u) => n + (u.def.sup || 0), 0);
     if (T % 20 < 10) { // defend
       const foe = s.list.find(e => e.kind === 'u' && s.hostile(pl, e.pl) && s.sees(pl, e) && s.near(e.x, e.y, 9, b => b.kind === 'b' && b.pl === pl).length);
@@ -150,9 +151,16 @@ export class AI {
   }
   micro() {
     const s = this.s, pl = this.pl, T = s.tick, foes = (u, r, f = () => true) => s.near(u.x, u.y, r, e => e.kind !== 'n' && s.hostile(pl, e.pl) && s.sees(pl, e) && f(e));
+    if (this.f === 'c') s.fuse(s.units(pl, u => u.hp < u.hpMax * .55 && u.def.ab?.includes('fuse')), true);
     for (const u of s.units(pl, u => u.def.ab)) for (const ab of u.def.ab) {
       if ((u.ab[ab] || 0) > T || u.q[0]?.t === 'cast') continue; const id = [u.id];
-      if (ab === 'stim') { if (u.hp > 35 && T - u.shotAt < 15) s.ability(id, ab); }
+      if (ab === 'fuse') continue;
+      if (ab === 'rewind') { const p = u.past?.length > 6 && u.past[0], now = u.hp + u.sh, max = u.hpMax + u.shMax; if (p && now < max * .35 && p[2] + p[3] > now + max * .35) s.ability(id, ab); }
+      else if (ab === 'lock') { // silence a tower that shoots at us, or save a building of our own
+        const b = s.near(u.x, u.y, 11, b => b.kind === 'b' && b.prog >= 1 && !b.def.special && !(b.thaw > T) && s.sees(pl, b) && (s.hostile(pl, b.pl) ? b.def.w && T - b.shotAt < 40 : b.pl === pl && b.hp < b.hpMax * .4 && T - b.hurtAt < 20))[0];
+        if (b) { const q = u.q; s.ability(id, ab, b.x, b.y); u.q.push(...q.filter(o => o.t === 'amove')); }
+      }
+      else if (ab === 'stim') { if (u.hp > 35 && T - u.shotAt < 15) s.ability(id, ab); }
       else if (ab === 'siege') { const n = foes(u, u.sieged ? 13.5 : 11, e => !e.def.air).length; if (!!n !== !!u.sieged) s.ability(id, ab); }
       else if (ab === 'vent') { if (foes(u, 2.6, e => !e.def.air).length > 1) s.ability(id, ab); }
       else if (ab === 'focus') { if (T - u.shotAt < 12) s.ability(id, ab); }

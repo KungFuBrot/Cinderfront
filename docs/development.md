@@ -25,6 +25,14 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 
 Faction prefixes: `k` Cartel, `c` Choir, `o` Conclave, `x` neutral.
 
+## Faction rules
+
+The numbers are in `STEAM`, `FLESH` and `TIME` at the top of `src/data.js`, the rules in `src/sim.js`.
+
+- **Steam** (`plumb`, `blast`): finished Cartel buildings with a gap of up to 5 cells are joined by pipes. Pressure = boilers / workshops of that network, at most 1. Badly damaged boilers leak until they are repaired or explode.
+- **Biomass** (`digest`, `fuse`): `sim.remains` holds the fallen. Mycelium turns them into ore, wounded Choir units eat them elsewhere when no longer fighting. Fused units become a `c_amal`, which cannot be trained.
+- **Time** (`rewind`, `lock` in `cast`): Conclave warriors note place and health twice per second in `u.past`. A locked building uses the same `stasis` field as frozen units.
+
 ## Rules worth keeping
 
 - Player, AI and missions use the same commands (`order`, `orderBuild`, `train`, `ability` and so on).
@@ -38,7 +46,7 @@ Faction prefixes: `k` Cartel, `c` Choir, `o` Conclave, `x` neutral.
 | --- | --- |
 | `node test/sim.mjs` | Rules, data, and whether every map is walkable (seconds) |
 | `node test/missions.mjs [id ...] [-v]` | A bot plays the campaign missions |
-| `node test/duel.mjs [rounds] [level] [-v]` | AI against AI, prints who wins which matchup |
+| `node test/duel.mjs [rounds] [level] [pair=ko] [-v]` | AI against AI, prints who wins which matchup |
 
 The bots show that a mission can be won and that no faction is hopeless. They do not show whether it feels fair to a person.
 

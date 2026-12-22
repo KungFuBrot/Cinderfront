@@ -27,6 +27,7 @@ const LORE = {
   c_mother: 'She sings, and the ground answers. Her clouds choke a gun line, her broodlings distract the rest.',
   c_plow: 'Grown around a wrecked locomotive. It does not go around obstacles.',
   c_brood: 'Hatched by a Choirmother in the middle of a fight. It has sixteen seconds and spends them all biting.',
+  c_amal: 'What is left of a pack after a bad fight, holding on to each other until nobody can say where one ends. Whoever tears it apart meets the pieces.',
   c_hq: 'The first heart, sunk deep into the rock. Everything that crawls on this ground was once a pulse in here.',
   c_sup: 'Pumps sweet rot into the soil. Where it stands, the mycelium spreads and the Choir runs faster.',
   c_gas: 'Fastens itself to a well and never lets go again.',
@@ -52,7 +53,7 @@ const LORE = {
   o_spire: 'The tallest needle of the Conclave. The Seraphs come down along it.',
   o_tur: 'Sees for miles, thinks briefly, shoots straight. Goes dark without power nearby.',
 };
-const TAG = { light: 'Light', armored: 'Armoured', bio: 'Organic', mech: 'Machine', massive: 'Massive', building: 'Building' };
+const TAG = { light: 'Light', armored: 'Armoured', bio: 'Organic', mech: 'Machine', massive: 'Massive', shield: 'Shielded', building: 'Building' };
 export const entries = f => [Object.values(UNITS).filter(u => u.f === f), Object.values(BUILDINGS).filter(b => b.f === f && !b.special)];
 
 export class Codex {
@@ -92,7 +93,7 @@ export class Codex {
   }
   modes() {
     const d = DEF[this.id], u = d.kind === 'u', l = [['idle', u ? 'Stand' : 'Rest']]; if (u) l.push(['walk', d.air ? 'Fly' : 'Move']); if (d.w) l.push(['attack', 'Attack']); if (d.siege) l.push(['siege', 'Siege mode']); if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
-    this.root.querySelector('#cxModes').innerHTML = l.map(([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`).join('') + (u && this.id !== 'c_brood' && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '');
+    this.root.querySelector('#cxModes').innerHTML = l.map(([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '');
   }
   frame(dt) { this.yaw += this.spin * dt; this.game.view.portrait(this.cv, this.id, dt, null, voice.talking(this.id), this); }
 }

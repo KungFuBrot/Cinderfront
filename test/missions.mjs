@@ -11,6 +11,7 @@ if (one) {
     if (!save) bot?.update(); g.step();
     if (id === 'c2' && s.tick % 200 === 0 && s.tick > 1200) { const G = M.goal(g) || g.m.pts[2], foe = s.near(17, 17, 24, e => e.pl === 1 && e.kind === 'u')[0], a = s.units(0, u => !u.def.worker); if (a.length > 12 || foe) s.order(a.map(u => u.id), { t: 'amove', x: (foe || G).x, y: (foe || G).y }); } // escort the roots, defend the heart s.events.length = 0;
     const G = M.goal(g), own = s.units(0, u => !u.def.worker);
+    if (!bot) for (const u of own) if (u.past?.length > 6 && u.hp + u.sh < (u.hpMax + u.shMax) * .35 && u.past[0][2] + u.past[0][3] > (u.hpMax + u.shMax) * .7) s.ability([u.id], 'rewind');
     if (!bot && s.tick % 40 === 0 && G) { // no base: fight forward together, rest until healed, then step onto the goal
       const foes = own.some(u => s.near(u.x, u.y, 11, e => e.pl === 1 && !e.def.inert).length), rest = own.filter(u => u.hp + u.sh < (u.hpMax + u.shMax) * .75).length > own.length * .3; if (!foes && rest) { s.order(own.map(u => u.id), { t: 'stop' }); continue; }
       s.order(own.map(u => u.id), { t: 'amove', x: G.x, y: G.y });

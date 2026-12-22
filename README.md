@@ -4,9 +4,9 @@ A dark steampunk real-time strategy game for the browser. Three factions fight o
 
 ![Battle](docs/battle.jpg)
 
-- **Iron Cartel**: steam, steel and gun lines. Workers stay on the building site and repair.
-- **Pale Choir**: a fungal swarm. Grows from larvae, spreads mycelium, spends its workers as buildings.
-- **Conclave of Silence**: few, expensive, shielded machines. Builds inside power fields and warps in troops.
+- **Iron Cartel**: steam, steel and gun lines. Boilers feed the workshops through pipes, and explode when they are hit.
+- **Pale Choir**: a fungal swarm on spreading mycelium. Turns the dead into ore and fuses its wounded into something bigger.
+- **Conclave of Silence**: few, expensive, shielded machines. Warps in troops, steps back in time and freezes buildings.
 
 Nine story missions (three per faction), seven units each, skirmish against the AI on three maps, and a codex of everything you can build.
 

@@ -28,6 +28,22 @@ for (const f of ['k', 'c', 'o']) {
   s.order([w.id], { t: 'move', x: hq.x + 6, y: hq.y + 3 }); run(s, 4); s.order([w.id], { t: 'gather', id: ore.id }); run(s, 12); assert.equal(w.q[0]?.t, 'gather', 'worker keeps mining after the order');
   s.setRally(hq.id, ore.x, ore.y, ore.id); s.train(hq.id, 'k_worker'); run(s, 14); const n = s.units(0, u => u.def.worker).find(u => u !== w); assert.equal(n?.q[0]?.t, 'gather', 'new worker mines at the rally point');
 }
+{ // steam: boilers on the pipe speed up work, and explode when they are shot
+  const m = makeMap({ N: 60, seed: 1, scatter: 0, bases: [] }), s = new Sim(m, [{ faction: 'k', res: [900, 0] }, { faction: 'c' }]); s.build('k_hq', 0, 30, 30); const A = s.build('k_bar', 0, 36.5, 30.5), far = s.build('k_bar', 0, 50.5, 50.5), K = s.build('k_sup', 0, 40, 33);
+  s.step(); assert.equal(s.players[0].pipes.length, 2, 'three buildings, two pipes'); assert(A.press === .5 && !far.press, 'pressure is shared inside the network'); s.train(A.id, 'k_guard'); s.train(far.id, 'k_guard'); run(s, 12); assert(!A.q.length && far.q.length, 'steam makes it faster');
+  const g = s.spawn('k_guard', 0, 43, 33), hp = A.hp; s.step(); K.hp = 100; run(s, 25); assert(K.dead && g.hp < g.hpMax && A.hp < hp, 'a leaking boiler explodes'); assert.equal(A.press, 0);
+}
+{ // biomass: on mycelium it becomes ore, elsewhere it heals; wounded units fuse
+  const m = makeMap({ N: 60, seed: 1, scatter: 0, bases: [] }), s = new Sim(m, [{ faction: 'c', res: [0, 0] }, { faction: 'k' }]); s.build('c_hq', 0, 15, 15); run(s, 6);
+  s.kill(s.spawn('k_guard', 1, 19, 15), 0); run(s, 5); assert(Math.abs(s.players[0].res[0] - 10) < .1, 'mycelium digests the dead');
+  const r = s.spawn('c_rip', 0, 45, 45); r.hp = 5; s.kill(s.spawn('k_guard', 1, 45.5, 45), 0); run(s, 3); assert(r.hp > 20 && s.players[0].res[0] < 13, 'feeding heals'); s.kill(r, 1);
+  const l = Array.from({ length: 9 }, (_, i) => s.spawn('c_rip', 0, 40 + i * .5, 30)); l.forEach(u => (u.hp = 9)); s.step(); assert(s.ability(l.map(u => u.id), 'fuse')); run(s, 4); const a = s.units(0, u => u.def.id === 'c_amal'); assert(a.length === 1 && a[0].hp > 130 && l.filter(u => !u.dead).length === 1, 'eight Rippers make an Amalgam');
+  s.kill(a[0], 1); assert.equal(s.units(0, u => u.def.id === 'c_brood').length, 3);
+}
+{ // time: units go back to where they were, buildings stand still
+  const m = makeMap({ N: 60, seed: 1, scatter: 0, bases: [] }), s = new Sim(m, [{ faction: 'o' }, { faction: 'k', res: [500, 0] }]), u = s.spawn('o_blade', 0, 20, 30); run(s, 5); s.order([u.id], { t: 'move', x: 40, y: 30 }); run(s, 3); u.hp = 10; u.sh = 0; assert(u.x > 27); s.ability([u.id], 'rewind'); assert(u.x < 21 && u.hp === 100 && u.sh === 0, 'rewind');
+  const w = s.spawn('o_weaver', 0, 30, 40), b = s.build('k_bar', 1, 36.5, 40.5); s.build('k_sup', 1, 50, 50); s.count(); s.train(b.id, 'k_guard'); run(s, 1); s.ability([w.id], 'lock', 36, 40); run(s, 1); assert(b.stasis > s.tick); const t = b.q[0].t; run(s, 4); assert.equal(b.q[0].t, t, 'a locked building does not work'); run(s, 6); assert(b.q[0].t > t);
+}
 { // the codex has a text for everything it shows
   const src = (await import('fs')).readFileSync(new URL('../src/codex.js', import.meta.url), 'utf8');
   for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS).filter(b => !b.special)]) assert(src.includes(`  ${d.id}: '`), 'codex text for ' + d.id);

@@ -1,6 +1,6 @@
 // The whole game state and its rules. Fixed 20 ticks per second, deterministic, no DOM and no Three.js.
 // The renderer, the UI, the AI and the tests all talk to it through the same command methods.
-import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, DT, TICK, MAX_SUPPLY, upCost, upTime, trains } from './data.js';
+import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, STEAM, FLESH, TIME, DT, TICK, MAX_SUPPLY, upCost, upTime, trains } from './data.js';
 import { heightAt, rng, LV } from './map.js';
 
 const hyp = Math.hypot, INF = 65535;
@@ -9,13 +9,13 @@ export const has = (d, tag) => d.tags.includes(tag);
 
 export class Sim {
   constructor(map, players, seed = 1) {
-    Object.assign(this, { map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], zones: [], events: [], over: null });
+    Object.assign(this, { map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], zones: [], remains: [], fusions: [], events: [], over: null });
     const n2 = this.N * this.N;
     this.occ = new Int32Array(n2); this.creep = new Uint8Array(n2); this.fields = new Map(); this.ver = 0; this.creepVer = 0;
     this.players = players.map((p, i) => ({
       id: i, f: p.faction, ally: p.ally ?? i, name: p.name || FACTIONS[p.faction].name, res: [...(p.res || [200, 0])], income: p.income || 1,
       up: { atk: 0, arm: 0 }, busy: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
-      stats: { kills: 0, lost: 0, mined: 0 }, out: false, dmgTaken: p.dmgTaken || 1,
+      pipes: [], stats: { kills: 0, lost: 0, mined: 0, fed: 0 }, out: false, dmgTaken: p.dmgTaken || 1,
     }));
     for (const n of map.nodes) {
       const e = this.add({ kind: 'n', t: n.t, x: n.x, y: n.y, px: n.x, py: n.y, amt: n.amt, max: n.amt, pl: -1, r: n.t === 'ore' ? .6 : 1.4, busy: 0 });
@@ -99,7 +99,61 @@ export class Sim {
         for (const j of e.q) if (j.u) p.sup += DEF[j.u].sup * (DEF[j.u].pair || 1);
       } else p.sup += e.def.sup;
     }
-    for (const p of this.players) p.cap = Math.min(MAX_SUPPLY, p.cap);
+    for (const p of this.players) { p.cap = Math.min(MAX_SUPPLY, p.cap); if (p.f === 'k') this.plumb(p); }
+  }
+
+  // ---------- faction rules ----------
+  // Cartel: pipes join neighbouring buildings. The boilers of a network share their steam among its workshops.
+  plumb(p) {
+    const bs = this.builds(p.id, b => b.def.f === 'k' && b.prog >= 1), sig = bs.map(b => b.id).join(); if (sig === p.pipeSig) return;
+    p.pipeSig = sig; p.pipes = []; const net = new Map(bs.map(b => [b, b])), root = b => { while (net.get(b) !== b) b = net.get(b); return b; }, L = [];
+    bs.forEach((a, i) => { for (const b of bs.slice(i + 1)) { const d = this.pipeGap(a, b.x, b.y, b.def); if (d <= STEAM.link) L.push([d, a, b]); } });
+    for (const [, a, b] of L.sort((x, y) => x[0] - y[0])) { const A = root(a), B = root(b); if (A !== B) { net.set(A, B); p.pipes.push([a.id, b.id]); } } // shortest pipes first, no loops
+    const sum = new Map(); for (const b of bs) { const r = root(b), s = sum.get(r) || sum.set(r, [0, 0]).get(r); if (b.def.steam) s[0]++; if (b.def.up || trains(b.def.id).length) s[1]++; }
+    for (const b of bs) { const [boilers, shops] = sum.get(root(b)); b.press = Math.min(1, boilers / Math.max(1, shops)); }
+  }
+  pipeGap(a, x, y, def) { const s = (a.def.size + def.size) / 2; return hyp(Math.max(0, Math.abs(a.x - x) - s), Math.max(0, Math.abs(a.y - y) - s)); }
+  blast(b, pl) { // a boiler goes up and takes friend and foe with it
+    this.ev('blast', { x: b.x, y: b.y, r: STEAM.r });
+    for (const e of this.near(b.x, b.y, STEAM.r, e => e !== b && !(e.stasis > this.tick) && !e.def.inert && !e.def.air)) {
+      const d = (e.kind === 'b' ? STEAM.build : STEAM.unit) * (1 - .5 * Math.min(1, Math.max(0, hyp(e.x - b.x, e.y - b.y) - e.r) / STEAM.r));
+      this.ev('hurt', { id: e.id, by: 0, x: b.x, y: b.y, d, fx: 'shell' }); this.damage(e, d, 0, pl);
+    }
+  }
+  // Choir: remains sink into the mycelium as ore; away from it, wounded units feed on them once the fighting is over
+  digest() {
+    const T = this.tick, cs = this.players.filter(p => p.f === 'c'); if (!cs.length) return;
+    for (const r of this.remains) {
+      if (this.creep[this.ci(r.x, r.y)]) {
+        const v = Math.min(r.v, 2.5); r.v -= v; let p = cs[0];
+        if (cs.length > 1) p = this.players[this.list.filter(b => b.kind === 'b' && b.def.creep && !b.dead).sort((a, b) => hyp(a.x - r.x, a.y - r.y) - hyp(b.x - r.x, b.y - r.y))[0]?.pl ?? p.id];
+        p.res[0] += v; p.stats.fed += v; r.sink = T;
+      } else for (const u of this.near(r.x, r.y, 1.4, e => e.kind === 'u' && e.def.f === 'c' && !e.def.air && !e.def.life && e.hp < e.hpMax && T - e.hurtAt > 40 && T - e.shotAt > 40)) {
+        const v = Math.min(r.v, 2, (u.hpMax - u.hp) / FLESH.heal); if (v <= 0) break; r.v -= v; u.hp = Math.min(u.hpMax, u.hp + v * FLESH.heal); this.ev('feed', { id: u.id, x: r.x, y: r.y });
+      }
+    }
+    this.remains = this.remains.filter(r => r.v > .01 && r.end > T);
+  }
+  // Choir: grow one Amalgam out of the most wounded of these units and their closest neighbours
+  fuse(us, quiet) {
+    let l = us.filter(u => u.def.ab?.includes('fuse') && !u.dead && !u.fuse && !u.leap && !(u.stasis > this.tick)).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax);
+    for (const a of l) {
+      const g = []; let sup = 0; for (const u of l.filter(u => hyp(u.x - a.x, u.y - a.y) < 7).sort((x, y) => hyp(x.x - a.x, x.y - a.y) - hyp(y.x - a.x, y.y - a.y))) { if (sup >= FLESH.fuse) break; g.push(u); sup += u.def.sup; }
+      if (sup < FLESH.fuse) continue;
+      const f = { us: g, x: g.reduce((s, u) => s + u.x, 0) / g.length, y: g.reduce((s, u) => s + u.y, 0) / g.length, end: this.tick + 60 }; if (this.blocked(f.x, f.y)) [f.x, f.y] = this.freeSpot(f.x, f.y);
+      for (const u of g) { this.release(u); u.fuse = f; u.wp = null; } this.fusions.push(f); this.ev('cast', { ab: 'fuse', id: a.id, x: f.x, y: f.y, x0: a.x, y0: a.y, pl: a.pl }); return true;
+    }
+    return quiet ? false : this.err(us[0]?.pl, 'Needs 8 Rippers or 3 Spitters close together');
+  }
+  stepFusions() {
+    for (const f of this.fusions) {
+      const on = f.us.filter(u => !u.dead && u.fuse === f), close = on.filter(u => hyp(u.x - f.x, u.y - f.y) < 1.7), late = this.tick >= f.end; if (close.length < on.length && !late) continue;
+      f.done = 1; for (const u of on) u.fuse = null; if (close.reduce((s, u) => s + u.def.sup, 0) < FLESH.fuse - 1) continue;
+      const a = close[0], k = close.reduce((s, u) => s + u.hp / u.hpMax, 0) / close.length, u = this.spawn('c_amal', a.pl, f.x, f.y, { ang: a.ang });
+      u.hp = u.hpMax * (.25 + .75 * k); u.busy = this.tick + 12; u.guard = a.guard; u.heir = close.map(x => x.id); u.q = a.q.filter(o => o.t === 'amove').map(o => ({ ...o }));
+      for (const x of close) this.kill(x, null, true); this.ev('fuse', { id: u.id, ids: u.heir, x: f.x, y: f.y, pl: a.pl });
+    }
+    this.fusions = this.fusions.filter(f => !f.done);
   }
 
   // ---------- path finding: one distance field per destination, shared by everybody going there ----------
@@ -201,7 +255,7 @@ export class Sim {
       if (o.t === 'gather' && !u.def.worker) { const e = this.get(o.id); n.t = 'move'; n.x = e.x; n.y = e.y; }
       if (o.t === 'repair' && !(u.def.worker && u.def.f === 'k')) continue;
       if (u.sieged && (n.t === 'move' || n.t === 'follow')) { continue; }
-      if (!queue || o.t === 'stop') { this.release(u); u.q = []; u.tgt = 0; u.wp = null; }
+      if (!queue || o.t === 'stop') { this.release(u); u.q = []; u.tgt = 0; u.wp = null; u.fuse = null; }
       if (o.t === 'stop') { u.gx = u.x; u.gy = u.y; continue; }
       u.q.push(n);
     }
@@ -266,7 +320,7 @@ export class Sim {
   // Fire an ability. Self abilities hit the whole selection, point abilities use the closest ready unit.
   ability(ids, ab, x, y, queue) {
     const A = ABILITIES[ab], ready = ids.map(i => this.get(i)).filter(u => u && u.def.ab?.includes(ab) && (u.ab[ab] || 0) <= this.tick && !(u.stasis > this.tick));
-    if (!ready.length) return false;
+    if (!ready.length) return false; if (ab === 'fuse') return this.fuse(ready);
     if (A.type === 'self') { ready.forEach(u => this.cast(u, ab, u.x, u.y)); return true; }
     const go = u => { if (!queue) { this.release(u); u.q = []; } u.q.push({ t: 'cast', ab, x, y }); };
     if (A.each) ready.forEach(go); else go(ready.sort((a, b) => hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y))[0]);
@@ -292,6 +346,11 @@ export class Sim {
     else if (ab === 'storm') this.zones.push({ k: ab, x, y, r: A.r, end: T + 80, dps: 22, pl: u.pl });
     else if (ab === 'spores') this.zones.push({ k: ab, x, y, r: A.r, end: T + 120, dps: 11, pl: u.pl, slow: 1 });
     else if (ab === 'bombs') this.zones.push({ k: ab, x, y, r: A.r, end: T + 32, dps: 50, pl: u.pl, ground: 1 });
+    else if (ab === 'rewind') { // u.past holds a note of place and health twice per second
+      const P = u.past?.length ? u.past : [[u.x, u.y, u.hp, u.sh]], [x, y, hp] = P[0]; this.ev('rewind', { id: u.id, pts: [...P.map(p => [p[0], p[1]]), [u.x, u.y]] });
+      [u.x, u.y] = this.blocked(x, y) && !u.def.air ? this.freeSpot(x, y) : [x, y]; u.px = u.gx = u.x; u.py = u.gy = u.y; u.hp = Math.max(u.hp, hp); u.wp = null; u.best = 0; u.slow = u.snare = 0; u.past = [];
+    }
+    else if (ab === 'lock') for (const b of this.near(x, y, A.r, e => e.kind === 'b' && !e.def.special && !(e.thaw > T))) { b.stasis = T + TIME.lock * TICK; b.thaw = b.stasis + TIME.rest * TICK; }
     else if (ab === 'stasis') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) { e.stasis = T + (has(e.def, 'massive') ? 40 : 80); }
   }
 
@@ -347,7 +406,7 @@ export class Sim {
     d = Math.max(1, d * p.mul * k - (e.def.ar + this.players[e.pl].up.arm)); this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: p.w.fx }); this.damage(e, d, p.src, p.pl);
   }
   damage(e, d, src, pl) {
-    d *= this.players[e.pl].dmgTaken; e.hurtAt = this.tick; e.hurtBy = src;
+    d *= this.players[e.pl].dmgTaken; e.hurtAt = this.tick; e.hurtBy = src; if (e.def.steam) e.hurtPl = pl;
     if (e.sh > 0) { const s = Math.min(e.sh, d); e.sh -= s; d -= s; if (s > 0) this.ev('shield', { id: e.id }); }
     e.hp -= d; if (e.hp <= 0) this.kill(e, pl);
   }
@@ -361,7 +420,13 @@ export class Sim {
     }
     if (e.pl >= 0 && !quiet) { this.players[e.pl].stats.lost++; if (pl >= 0 && pl !== null) this.players[pl].stats.kills++; }
     if (e.def) this.ev('die', { id: e.id, def: e.def.id, x: e.x, y: e.y, ang: e.ang, pl: e.pl, scale: e.scale, quiet, by: pl });
-    this.count();
+    this.count(); if (quiet) return;
+    if (e.def.steam && e.prog >= 1) this.blast(e, pl);
+    for (let i = 0; i < (e.def.young || 0); i++) this.spawn('c_brood', e.pl, e.x + Math.cos(i * 2.1) * .7, e.y + Math.sin(i * 2.1) * .7, { ang: e.ang });
+    if (e.kind === 'u' && !e.def.life && !e.def.w?.[0].suicide && this.players.some(p => p.f === 'c')) {
+      const v = (e.def.sup === 4 && e.def.young ? 200 : (e.def.cost[0] + e.def.cost[1]) / (e.def.pair || 1)) * FLESH.part;
+      this.remains.push({ id: this.nextId++, x: e.x, y: e.y, v, max: v, end: this.tick + FLESH.last * TICK, born: this.tick }); if (this.remains.length > 120) this.remains.shift();
+    }
   }
 
   // ---------- one tick ----------
@@ -370,7 +435,7 @@ export class Sim {
     this.grid.clear();
     for (const e of this.list) { if (e.kind === 'n') continue; const k = Math.floor(e.y / 4) * 1000 + Math.floor(e.x / 4); let g = this.grid.get(k); if (!g) this.grid.set(k, g = []); g.push(e); e.px = e.x; e.py = e.y; }
     if (T % 5 === 1) this.vision();
-    if (T % 10 === 0) this.grow();
+    if (T % 10 === 0) { this.grow(); this.digest(); } if (this.fusions.length) this.stepFusions();
     for (const e of this.list) { if (e.dead) continue; if (e.kind === 'u') this.stepUnit(e); else if (e.kind === 'b') this.stepBuild(e); }
     this.separate();
     for (const p of this.proj) {
@@ -394,6 +459,8 @@ export class Sim {
       if (crew) { const s = DT / d.t; b.prog += s; b.hp = Math.min(b.hpMax, b.hp + s * b.hpMax * .9); if (b.prog >= 1) this.finish(b); }
       return;
     }
+    if (b.stasis > T) return;
+    if (d.steam && b.hp < b.hpMax * STEAM.leak) { if (!b.leak) { b.leak = 1; this.ev('leak', { id: b.id, pl: b.pl }); } b.hp -= 5 * DT; if (b.hp <= 0) { this.kill(b, b.hurtPl ?? null); return; } } else b.leak = 0;
     if (b.sh < b.shMax && T - b.hurtAt > 200) b.sh = Math.min(b.shMax, b.sh + 8 * DT);
     if (d.f === 'c') b.hp = Math.min(b.hpMax, b.hp + 1.2 * DT);
     if (b.cd > 0) b.cd -= DT;
@@ -402,7 +469,7 @@ export class Sim {
     if (d.w) { let e = this.get(b.tgt); if (!this.valid(b, e) || this.gap(b, e) > d.w[0].rg) { e = (T + b.id) % 5 ? null : this.acquire(b); b.tgt = e?.id; } if (e) this.engage(b, e, false); }
     if (d.larva && b.larva < d.larva && (b.larvaT += DT) >= (d.hq ? 7 : 8.5)) { b.larvaT = 0; b.larva++; }
     for (let i = 0; i < b.q.length; i++) {
-      const j = b.q[i]; j.t += DT * (p.speedup || 1);
+      const j = b.q[i]; j.t += DT * (p.speedup || 1) * (1 + STEAM.gain * (b.press || 0));
       if (j.t >= j.T) {
         b.q.splice(i--, 1);
         if (j.up) { p.up[j.up]++; p.busy[j.up] = false; this.ev('upgrade', { pl: b.pl, up: j.up, lvl: p.up[j.up] }); }
@@ -436,6 +503,7 @@ export class Sim {
     if (u.die && T >= u.die) { this.kill(u, null, true); return; }
     if (u.move > 0) u.move--;
     if (u.stasis > T) return;
+    if (d.f === 'o' && !d.worker && T % 10 === 0) { (u.past ||= []).push([u.x, u.y, u.hp, u.sh]); if (u.past.length > TIME.back * 2) u.past.shift(); }
     if (u.cd > 0) u.cd -= DT;
     if (u.sh < u.shMax && T - u.hurtAt > 160) u.sh = Math.min(u.shMax, u.sh + 10 * DT);
     if (d.f === 'c' && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + (this.creep[this.ci(u.x, u.y)] ? 2.5 : .4) * DT);
@@ -443,6 +511,7 @@ export class Sim {
     if (u.trample > T && T % 5 === 0) for (const e of this.near(u.x, u.y, u.r + .4, e => this.hostile(u.pl, e.pl) && !e.def.air)) if (!(e.stasis > T) && !e.def.inert) { this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 14, fx: 'smash' }); this.damage(e, 9, u.id, u.pl); }
     if (u.busy > T) return;
     if (!d.air && this.blocked(u.x, u.y) && T % 3 === 0) { const [x, y] = this.freeSpot(u.x, u.y); const L = hyp(x - u.x, y - u.y) || 1, s = Math.min(L, .4); u.x += (x - u.x) / L * s; u.y += (y - u.y) / L * s; }
+    if (u.fuse) { this.go(u, u.fuse.x, u.fuse.y, .4); return; }
     if (d.heal && this.mend(u)) return;
     const o = u.q[0], next = () => { this.release(u); u.q.shift(); u.wp = null; u.tgt = 0; u.best = 0; u.gx = u.x; u.gy = u.y; };
     if (!o) return this.idle(u);

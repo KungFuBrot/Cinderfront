@@ -1,4 +1,4 @@
-// Living skin for the Pale Choir. The body shapes of a model melt into one distance field, the field is meshed once
+// Living skin for the Mutants. The body shapes of a model melt into one distance field, the field is meshed once
 // ("surface nets"), and every vertex remembers which bones it hangs on, so joints bend softly instead of coming apart.
 import * as THREE from 'three';
 

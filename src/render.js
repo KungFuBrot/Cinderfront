@@ -72,7 +72,7 @@ export class View {
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.x*smoothstep(.1,.45,gr);')
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*(.85+.15*sin(uT*3.+vFx.w*6.));
           totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y; if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
-          if(vFx.z>.5&&vFx.z<1.5){totalEmissiveRadiance*=0.;diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.4)*vec3(.3,.25,.21);} if(vFx.z>1.5)totalEmissiveRadiance+=vFx.z<2.5?vec3(.05,.6,.15):vec3(.8,.06,.02);`)
+          if(vFx.z>.5&&vFx.z<1.5){totalEmissiveRadiance*=0.;diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.4)*vec3(.17,.14,.12);} if(vFx.z>1.5)totalEmissiveRadiance+=vFx.z<2.5?vec3(.05,.6,.15):vec3(.8,.06,.02);`)
         .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=(diffuseColor.rgb*1.1+vec3(.02,.022,.03))*rim*step(vMat.z,1.)${b ? '; outgoingLight+=diffuseColor.rgb*vec3(1.,.3,.2)*pow(rim,.5)*.35' : ''}; // light along the silhouette, and through living skin
 #include <opaque_fragment>\n` + FOW);
     };
@@ -146,12 +146,12 @@ export class View {
           ${sim.map.theme === 'aether' ? 'vec2 gd=abs(fract(vW.xz*.5)-.5);float pl=smoothstep(.47,.5,max(gd.x,gd.y))*step(.45,n1);c*=1.-pl*.5;' : ''}
           c*=.82+.12*vW.y/2.; vec3 rk=${v(th.cliff)}*(.45+vn(vec3(vW.x*1.4,vW.y*5.,vW.z*1.4))*.9+n4*.35); float st=smoothstep(.86,.62,up); c=mix(c,rk,st);
           float cm=smoothstep(.35,.62,fw.g+(n2-.5)*.45+(n3-.5)*.2); vec3 cc=mix(vec3(.17,.075,.085),vec3(.33,.16,.13),n3*n2*1.6)*.62+vec3(.03,.07,.01)*smoothstep(.62,.7,n2); c=mix(c,cc*(.6+fine*.7),cm*(1.-st));
-          float ash=smoothstep(.3,.7,fw.a+(n2-.5)*.5+(n3-.5)*.25); c=mix(c,vec3(.022,.02,.021)*(.5+fine*1.1)+vec3(.05)*smoothstep(.62,.8,n3)*n4,ash*(1.-st)*.92);
+          float ash=smoothstep(.1,.5,fw.a+(n2-.5)*.4+(n3-.5)*.2)*step(.004,fw.a); c=mix(c,vec3(.022,.02,.021)*(.5+fine*1.1)+vec3(.05)*smoothstep(.62,.8,n3)*n4,ash*(1.-st)*.92);
           vec2 b=min(vW.xz,uN-vW.xz); c*=smoothstep(0.,4.,min(b.x,b.y)); diffuseColor.rgb=c;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.93-n4*.12,.42+n3*.3,cm*(1.-st));')
         .replace('#include <normal_fragment_maps>', `vec3 dp=vec3(vn(vW*5.+vec3(.15,0,0))-vn(vW*5.),0.,vn(vW*5.+vec3(0,0,.15))-vn(vW*5.)); normal=normalize(normal-(viewMatrix*vec4(dp*(1.+cm*2.+st*2.),0.)).xyz);`)
         .replace('#include <emissivemap_fragment>', `float vein=smoothstep(.035,.0,abs(n2-.5))*cm*(1.-st); totalEmissiveRadiance+=vec3(.25,.6,.05)*vein*(.5+.5*sin(uT*1.6+n1*12.));
-          float hot=smoothstep(.05,.3,fw.a)*smoothstep(.95,.45,fw.a); totalEmissiveRadiance+=vec3(1.,.27,.05)*(1.-st)*smoothstep(.07,.0,abs(vn(vW*2.1+vec3(0.,uT*.05,0.))-.5))*(hot*1.5+ash*.16)*(.6+.4*sin(uT*2.3+n1*20.)); // embers, brightest along the edge of the burnt ground
+          float hot=smoothstep(.05,.3,fw.a)*smoothstep(.95,.45,fw.a); totalEmissiveRadiance+=vec3(1.,.27,.05)*(1.-st)*smoothstep(.07,.0,abs(vn(vW*2.1+vec3(0.,uT*.05,0.))-.5))*(hot*1.3+ash*.12)*smoothstep(.36,.62,n2*.6+n1*.4)*(.6+.4*sin(uT*2.3+n1*20.)); // embers, brightest along the edge of the burnt ground
           totalEmissiveRadiance+=${v(th.abyss)}*smoothstep(-.6,-3.4,vW.y)*(.35+n2*.5);`)
         .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + FOW);
     };
@@ -401,8 +401,8 @@ export class View {
     for (const r of s.remains) {
       if (!near(r.x, r.y) || !(this.lit(r.x, r.y) || r.seen)) continue; r.seen = this.lit(r.x, r.y) || r.seen; const g = this.groundY(r.x, r.y), age = (s.tick - r.born) * DT, left = Math.min(1, (r.end - s.tick) / 40), sink = r.sink > s.tick - 11;
       if (r.mech) {
-        if (age < 1.2 && r.end < Infinity) continue; const b = this.model(r.def), up = r.fix, v = r.v / r.max, h = r.id * 2.4 % 1; // first the explosion, then the wreck
-        this.put(b, this.solve(b, r.x, g - .12 - (1 - up) * (.1 + (1 - v) * .5) - (1 - left) * 1.2, r.y, r.ang || 0, 1, still, (1 - up) * (.16 + h * .14) * (h > .5 ? 1 : -1), (1 - up) * .16), [.25, .2, .17], 999, 0, 1); if (up) this.put(b, this.solve(b, r.x, g, r.y, r.ang || 0, 1.05, still), this.teamCol(this.pl), g + .1 + b.M.h * 1.15 * up);
+        if (age < 1.2 && r.end < Infinity) continue; const b = this.model(r.def), up = r.fix, v = r.v / r.max, h = r.id * 2.4 % 1, big = DEF[r.def].r, lie = big < .5 ? 1.25 + h * .3 : big < .88 ? .5 + h * .3 : .14 + h * .1; // first the explosion, then the wreck
+        this.put(b, this.solve(b, r.x, g + (big < .5 ? .1 : big < .88 ? -.12 : -.18) * (1 - up) - (1 - up) * (1 - v) * .5 - (1 - left) * 1.2, r.y, r.ang || 0, 1, still, (1 - up) * lie * (h > .5 ? 1 : -1), (1 - up) * .12), [.25, .2, .17], 999, 0, 1); if (up) this.put(b, this.solve(b, r.x, g, r.y, r.ang || 0, 1.05, still), this.teamCol(this.pl), g + .1 + b.M.h * 1.15 * up);
         if (R() < dt * (age < 25 ? 5 : .6)) this.pSmoke.add(r.x + (R() - .5) * .6, g + b.M.h * .5, r.y + (R() - .5) * .6, .3, 1.1, 0, 1.9, .3, 1.5, .07, .065, .06, .45); if (R() < dt * .7) this.spark(r.x + (R() - .5), g + .5, r.y + (R() - .5), 3, [.6, .8, 1], 2, .08);
       } else {
         const b = this.model('meat'), k = Math.min(1, age / 1.4) * left * (.35 + .65 * r.v / r.max), sc = (.6 + Math.min(1.5, Math.sqrt(r.max) * .13)) * k; this.put(b, this.solve(b, r.x, g - (1 - r.v / r.max) * .12, r.y, r.id * 2.4, sc), [.6, .5, .4], 999, 0, 0, r.id % 7 / 7);

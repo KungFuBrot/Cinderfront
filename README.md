@@ -1,14 +1,14 @@
 # Cinderfront
 
-A dark steampunk real-time strategy game for the browser. Three factions fight over Varn, a dying mining world with something asleep in its core.
+A dark real-time strategy game for the browser. The woods eat the cities, the machines eat the woods, and in between people are still alive.
 
 ![Battle](docs/battle.jpg)
 
-- **Iron Cartel**: steam, steel and gun lines. Boilers feed the workshops through pipes, and explode when they are hit.
-- **Pale Choir**: a fungal swarm on spreading mycelium. Turns the dead into ore and fuses its wounded into something bigger.
-- **Conclave of Silence**: few, expensive, shielded machines. Warps in troops, steps back in time and freezes buildings.
+- **Survivors**: few people, many guns. They get the wrecks of enemy machines running again, tame mutants, and dig in with siege tanks.
+- **Mutants**: pick a body and a mutation, and it sprouts anywhere on overgrown ground. Whoever eats the dead grows.
+- **Robots**: no supply, only energy. Harvesters devour plants and corpses, assembly lines get faster the longer they build the same machine.
 
-Nine story missions (three per faction), seven units each, skirmish against the AI on three maps, and a codex of everything you can build.
+Nine story missions (three per faction), skirmish against the AI on three maps, and a codex of everything you can build.
 
 ## Play
 
@@ -25,7 +25,7 @@ Then open http://localhost:5195.
 | Input | Action |
 | --- | --- |
 | Left click, drag | Select |
-| Right click | Move, attack, gather, set rally point |
+| Right click | Move, attack, gather, salvage a wreck, set rally point |
 | Letter keys | Command grid at the bottom right |
 | Ctrl + number | Create a control group |
 | Esc | Cancel, pause |

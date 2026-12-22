@@ -55,7 +55,7 @@ const blast = (b, k) => { // k = size
 // One phrase of machine talk: n tones, each k times as high as the one before
 const chirp = (b, n, k, f = 420) => { let F = f * R(.9, 1.2), t = 0; for (let i = 0; i < n; i++) { const d = R(.03, .07); volt(b, { t, v: .55, a: .004, d: d * .7, f0: F, f1: F * R(.96, 1.05), r: 1.5, i0: 1.6, i1: .7 }); t += d + R(.02, .05); F *= k * R(.9, 1.14); } };
 const S = {
-  // ---- Cartel: powder, steam, plate ----
+  // ---- Survivors: powder, steam, plate ----
   rivet: [.3, 5, .075, b => { gun(b, 0); ring(b, { v: .3, f: R(700, 950), d: .35 }); hiss(b, { t: .025, v: .16, a: .01, d: .035, type: 'hp', f0: 3200 }); }],
   broadside: [.45, 5, .1, b => { gun(b, .22); echo(b, [[.09, .3]]); }],
   cannon: [1.1, 4, .24, b => { gun(b, .5); drive(b, 1.8); echo(b, [[.13, .3], [.29, .18, .12]]); ring(b, { t: .16, v: .13, f: R(210, 250), d: .8 }); }],
@@ -74,7 +74,7 @@ const S = {
   crash: [3.2, 2, .55, b => { blast(b, 1); drive(b, 3); scrap(b, 30, .1, 2.2, .2); for (const t of [.35, .62]) { ring(b, { t, v: .4, f: R(90, 130), d: 2.4 }); thump(b, { t, v: .8, d: .12, f0: 110, f1: 40 }); } rubble(b, 26, .3, 2.2, .16); }],
   boiler: [3, 2, .58, b => { blast(b, .9); drive(b, 3); ring(b, { v: .7, f: 170, d: 3 }); hiss(b, { t: .06, v: .8, a: .05, d: .5, type: 'bp', f0: 3400, f1: 900, fd: .7, q: .5, am: .3 }); scrap(b, 20, .3, 2, .17); echo(b, [[.24, .25, .12]]); }],
   bombs: [3, 1, .4, b => { for (let i = 0; i < 6; i++) blast(b.subarray(Math.round((.05 + i * .27 + R(0, .06)) * RATE)), R(.1, .5)); drive(b, 2); rubble(b, 40, .3, 2.6, .14); }],
-  // ---- Choir: wet, soft, bone ----
+  // ---- Mutants: wet, soft, bone ----
   claw: [.3, 6, .06, b => { hiss(b, { v: .7, a: .018, d: .03, type: 'bp', f0: 900, f1: 2400, fd: .03, q: 1.2 }); hiss(b, { t: .03, v: .9, d: .02, f0: 1500, f1: 300 }); thump(b, { t: .03, v: .5, d: .03, f0: 170, f1: 90 }); }],
   melee: [.3, 4, .06, b => { thump(b, { v: .8, d: .04, f0: 170, f1: 80 }); hiss(b, { v: .8, d: .02, f0: 1700, f1: 400 }); }],
   smash: [1.4, 4, .32, b => { thump(b, { v: 1, d: .15, f0: 170, f1: 52, fd: .05 }); hiss(b, { v: 2.2, d: .09, f0: 2400, f1: 320 }); drive(b, 2.4); many(4, .01, .09, (t, l) => hiss(b, { t, v: .7 * l, d: .008, type: 'bp', f0: R(900, 2200), q: 2 })); rubble(b, 16, .08, .8, .15, 600); }],
@@ -85,7 +85,7 @@ const S = {
   squish: [.7, 6, .13, b => { many(5, 0, .08, (t, l) => hiss(b, { t, v: .8 * l, d: .009, type: 'bp', f0: R(800, 2000), q: 2.5 })); hiss(b, { v: 1.2, d: .07, f0: 1200, f1: 220, q: 1.5 }); thump(b, { v: .8, d: .06, f0: 140, f1: 60 }); drops(b, 12, .03, .4, .3); }],
   burst: [1.2, 3, .28, b => { thump(b, { v: 1.4, d: .12, f0: 200, f1: 48 }); hiss(b, { v: 1.8, d: .1, f0: 2600, f1: 260, q: 1.2 }); drive(b, 2); drops(b, 26, .03, .8, .3); many(16, .1, .8, (t, l) => hiss(b, { t, v: .35 * l, d: .02, f0: 1400, f1: 500 })); }],
   thud: [1.8, 3, .42, b => { thump(b, { v: 1, d: .2, f0: 140, f1: 50, fd: .06 }); hiss(b, { v: 2.2, d: .14, f0: 1500, f1: 260, q: 1.2 }); drive(b, 2.6); many(8, .02, .3, (t, l) => hiss(b, { t, v: .6 * l, d: .012, type: 'bp', f0: R(500, 1500), q: 2.5 })); drops(b, 18, .1, 1, .2); }],
-  // ---- Conclave: brass, crystal, current ----
+  // ---- Robots: current, steel, glass ----
   blade: [.6, 5, .11, b => { hiss(b, { v: .7, a: .03, d: .035, type: 'bp', f0: 700, f1: 2600, fd: .05, q: 1 }); ring(b, { t: .04, v: .3, f: R(820, 980), L: GLASS, d: .9 }); thump(b, { t: .04, v: .8, d: .04, f0: 190, f1: 80 }); hiss(b, { t: .04, v: .6, d: .012, type: 'bp', f0: 2600 }); }],
   bolt: [.5, 5, .11, b => { volt(b, { v: .8, d: .06, f0: 620, f1: 130, fd: .035, i0: 5 }); hiss(b, { v: .5, d: .018, type: 'bp', f0: 2400, f1: 900 }); thump(b, { v: .7, d: .05, f0: 180, f1: 70 }); }],
   zap: [.45, 4, .08, b => { volt(b, { v: .6, d: .05, f0: 260, f1: 90, fd: .03, r: 2.3, i0: 6 }); many(7, 0, .15, (t, l) => hiss(b, { t, v: .7 * l, d: .004, type: 'hp', f0: 2600 })); }],

@@ -7,12 +7,12 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | File | Content |
 | --- | --- |
 | `src/data.js` | Factions, units, buildings, upgrades, abilities. Balance changes go here. |
-| `src/map.js` | Seeded map generator and the three skirmish maps |
+| `src/map.js` | Seeded map generator (terrain, resources, plants, wrecks, wild nests) and the three skirmish maps |
 | `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
 | `src/missions.js` | Nine campaign missions and the session around a match |
 | `src/models.js` | Unit and building models with their animation functions |
-| `src/flesh.js` | Living skin of the Choir: melts the shapes of a model into one mesh that bends with the skeleton |
+| `src/flesh.js` | Living skin of the Mutants: melts the shapes of a model into one mesh that bends with the skeleton |
 | `src/render.js` | Drawing: instancing, terrain, fog of war, effects, picking |
 | `src/ui.js` | HUD, selection, input, command grid, minimap |
 | `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
@@ -24,17 +24,20 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `sfx/` | Recorded sound effects in one mp3 with an index. Sources and how to rebuild it: [sounds.md](sounds.md) |
 | `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. |
 | `src/main.js` | Menus, start and end of a match, main loop |
-| `gallery.html` | All models of a faction: `?f=k|c|o&anim=walk|attack|work|siege` |
+| `gallery.html` | All models of a faction: `?f=s|m|r&anim=walk|attack|work|siege` |
 
-Faction prefixes: `k` Cartel, `c` Choir, `o` Conclave, `x` neutral.
+Faction prefixes: `s` Survivors, `m` Mutants, `r` Robots, `x` neutral. A unit keeps its prefix when it changes sides, so rules about the owner ask for `player.f`, rules about the body for `def.f`.
 
 ## Faction rules
 
-The numbers are in `STEAM`, `FLESH` and `TIME` at the top of `src/data.js`, the rules in `src/sim.js`.
+The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the rules in `src/sim.js`.
 
-- **Steam** (`plumb`, `blast`): finished Cartel buildings with a gap of up to 5 cells are joined by pipes. Pressure = boilers / workshops of that network, at most 1. Badly damaged boilers leak until they are repaired or explode.
-- **Biomass** (`digest`, `fuse`): `sim.remains` holds the fallen. Mycelium turns them into ore, wounded Choir units eat them elsewhere when no longer fighting. Fused units become a `c_amal`, which cannot be trained.
-- **Time** (`rewind`, `lock` in `cast`): Conclave warriors note place and health twice per second in `u.past`. A locked building uses the same `stasis` field as frozen units.
+- **The ground** (`grow`, `burn`): `creep` holds which player has overgrown a cell, `flora` the plants, `ash` until when a cell stays burnt. Overgrowth grows new plants, fire and harvesters remove both.
+- **The fallen** (`fall`): `sim.remains` holds flesh and, with `mech` set, wrecks. On overgrown ground both turn into ore for its owner.
+- **Survivors** (`salvage`, `tame`): Scavengers strip or restore wrecks, the net changes the owner of small, weakened mutants.
+- **Mutants** (`sprout`, `hatch`, `digest`, `bulk`): a pod is a building without a footprint that turns into a unit. The number of pods depends on the overgrown land. Units that eat while unhurt grow twice at most.
+- **Robots** (`power`, `munch`, `graze`): energy is the second resource. When it runs out, `en.volt` drops and slows down movement, fire and production. Assembly lines remember what they built last in `b.run`.
+- **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
 ## Rules worth keeping
 
@@ -49,7 +52,7 @@ The numbers are in `STEAM`, `FLESH` and `TIME` at the top of `src/data.js`, the 
 | --- | --- |
 | `node test/sim.mjs` | Rules, data, and whether every map is walkable (seconds) |
 | `node test/missions.mjs [id ...] [-v]` | A bot plays the campaign missions |
-| `node test/duel.mjs [rounds] [level] [pair=ko] [-v]` | AI against AI, prints who wins which matchup |
+| `node test/duel.mjs [rounds] [level] [pair=sr] [-v]` | AI against AI, prints who wins which matchup |
 
 The bots show that a mission can be won and that no faction is hopeless. They do not show whether it feels fair to a person.
 
@@ -61,4 +64,4 @@ Every model exists in three levels of detail, built from the same shapes in `src
 
 ## Voices
 
-The lines are spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and then filtered per faction: a radio for the Cartel, a whispering crowd for the Choir, a clockwork hall for the Conclave. To change a line, edit `tools/lines.json` and run `tools/voices.py` for that faction. The script lists what it needs.
+The lines are spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and then filtered per faction: a radio for the Survivors, a whispering crowd for the Mutants. To change a line, edit `tools/lines.json` and run `tools/voices.py` for that faction. The script lists what it needs. Units that are newer than the recordings (Handler, Brutes, Vat Colossus, Veil Moth) borrow fitting lines of others in `voice/*.json` until then. The Robots have no recordings: `bot_*` in `src/foley.js` makes their beeps.

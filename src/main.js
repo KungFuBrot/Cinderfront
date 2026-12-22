@@ -77,7 +77,7 @@ class Game {
     requestAnimationFrame(t => this.loop(t)); const dt = Math.min(.1, (t - this.last) / 1000 || 0); this.last = t; const S = this.ses; if (!S) return;
     if (!this.paused) {
       this.acc = Math.min(this.acc + dt * this.speed, DT * 5); while (this.acc >= DT) { this.acc -= DT; S.step(); for (const e of S.sim.events) { this.view.event(e); this.ui?.event(e); this.sound(e); } S.sim.events.length = 0; }
-      if (this.ui) { if ((this.choirT = (this.choirT || 0) - dt) <= 0) { this.choirT = 2; const c = S.sim.creep; let n = 0; for (let i = 0; i < c.length; i++) n += c[i] ? 1 : 0; audio.music.choir = Math.min(1, n / c.length / .35); } this.ui.frame(dt); this.talkStep(dt); } else { this.view.look.x = 49 + Math.sin(t / 9000) * 4; this.view.look.z = 53 + Math.cos(t / 12000) * 3; }
+      if (this.ui) { if ((this.wildT = (this.wildT || 0) - dt) <= 0) { this.wildT = 2; const c = S.sim.creep; let n = 0; for (let i = 0; i < c.length; i++) n += c[i] ? 1 : 0; audio.music.wild = Math.min(1, n / c.length / .35); } this.ui.frame(dt); this.talkStep(dt); } else { this.view.look.x = 49 + Math.sin(t / 9000) * 4; this.view.look.z = 53 + Math.cos(t / 12000) * 3; }
       if (S.result && !S.demo) { this.endT += dt; if (this.endT > 2.2) { this.paused = true; this.ui.og.clearRect(0, 0, innerWidth, innerHeight); this.finish(); } }
     }
     this.cx?.frame(dt); this.view.frame(this.paused ? 0 : dt, this.acc / DT, this.ui);

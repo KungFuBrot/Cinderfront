@@ -1,6 +1,6 @@
 """Speaks tools/lines.json with the free Kokoro model and writes voice/<faction>.mp3 plus voice/<faction>.json.
 
-Only needed when lines change: python tools/voices.py <faction k|c|o> <kokoro.onnx> <voices.bin>
+Only needed when lines change: python tools/voices.py <faction s|m> <kokoro.onnx> <voices.bin>
 Needs: pip install kokoro-onnx soundfile scipy. In the json every unit lists [start, length] per line, in seconds.
 """
 import json, sys, pathlib
@@ -14,12 +14,11 @@ SR = 24000
 rng = np.random.default_rng(7)
 # voice, pace, pitch in semitones
 CAST = {
-    's_worker': ('bm_fable', 1.12, 0), 's_gun': ('am_michael', 1.15, 0), 's_burn': ('am_fenrir', 1.05, -2.5), 's_mend': ('af_river', 1.1, 1),
+    's_worker': ('bm_fable', 1.12, 0), 's_gun': ('am_michael', 1.15, 0), 's_burn': ('am_fenrir', 1.05, -2.5), 's_catch': ('af_river', 1.05, 0),
     's_walk': ('bf_emma', 1.1, 0), 's_tank': ('am_onyx', 1.12, -1), 's_ship': ('bm_george', 1.05, -1),
     'm_worker': ('af_nicole', 1.25, 1), 'm_claw': ('af_nicole', 1.35, 3), 'm_acid': ('am_echo', 1.05, -2), 'm_burst': ('am_adam', 1.0, -3),
     'm_moth': ('af_nicole', 1.2, 4), 'm_spore': ('bf_isabella', .95, -1), 'm_col': ('am_onyx', .95, -5),
-    'o_worker': ('bf_alice', 1.05, 0), 'o_blade': ('bm_daniel', 1.0, 0), 'o_stalk': ('af_sky', 1.08, -1), 'o_lens': ('bf_lily', 1.05, 1),
-    'o_weaver': ('bf_isabella', .95, 0), 'o_mono': ('bm_george', .92, -4), 'o_seraph': ('af_heart', .95, 0),
+    'm_brute': ('am_onyx', .95, -5), 'm_shell': ('am_onyx', .9, -6), 'm_veil': ('af_nicole', 1.1, 3), 'm_vat': ('am_echo', .92, -5),
 }
 tts = Kokoro(MODEL, VOICES)
 
@@ -54,7 +53,7 @@ def room(x, length, wet, lo, hi):
     return mix((x, 1, 0), (fftconvolve(x, ir / np.sqrt((ir ** 2).sum())), wet, .012))
 
 
-def cartel(t, v, p, s):  # speaking tube and radio: narrow, a little overdriven, squelch at both ends
+def survivors(t, v, p, s):  # speaking tube and radio: narrow, a little overdriven, squelch at both ends
     x = speak(t, v, p, s)
     x = x / np.abs(x).max()
     y = np.tanh(band(x, 380, 3300) * 3.2) * .55 + x * .22
@@ -66,7 +65,7 @@ def cartel(t, v, p, s):  # speaking tube and radio: narrow, a little overdriven,
     return y + hiss * env
 
 
-def choir(t, v, p, s):  # many mouths: three voices slightly apart, trembling, in a wet cave
+def mutants(t, v, p, s):  # many mouths: three voices slightly apart, trembling, in a wet cave
     a, b, c = speak(t, v, p, s), speak(t, v, p * 1.02, s - 5), speak(t, 'af_nicole', p * .97, s + 2)
     x = mix((a, .8, .03), (b, .75, 0), (c, .9, .055))
     n = np.arange(len(x)) / SR
@@ -74,13 +73,7 @@ def choir(t, v, p, s):  # many mouths: three voices slightly apart, trembling, i
     return room(x, .7, .4, 150, 2600)
 
 
-def conclave(t, v, p, s):  # clockwork: metallic comb, an octave below as a shadow, long bright hall
-    x, low = speak(t, v, p, s), speak(t, v, p, s - 7)
-    y = mix((x, 1, 0), (x, .42, .0065), (x, -.3, .0118), (low, .25, .01))
-    return room(y, 1.3, .42, 500, 7000)
-
-
-fx = {'k': cartel, 'c': choir, 'o': conclave}[F]
+fx = {'s': survivors, 'm': mutants}[F]
 lines = json.loads((ROOT / 'tools/lines.json').read_text('utf8'))
 parts, index, at = [], {}, 0
 for unit, kinds in lines.items():

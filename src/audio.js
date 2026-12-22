@@ -47,7 +47,7 @@ export function clip(buf, at, len) {
 
 // Generative music. Sparse on purpose; `heat` 0..1 (current fighting) adds pulse and drums.
 const MOOD = { s: { root: 55, sc: [0, 3, 5, 7, 10], w: 'sawtooth' }, m: { root: 49, sc: [0, 1, 5, 6, 8], w: 'sine' }, r: { root: 61.7, sc: [0, 1, 6, 7, 10], w: 'square' } };
-export const music = { heat: 0, choir: 0 }; // choir 0..1: share of the map under mycelium
+export const music = { heat: 0, wild: 0 }; // wild 0..1: share of the map that is overgrown
 // One singer: a buzzing voice shaped into an "ah" by two resonances
 function sing(f, t, d, v, pan) {
   const o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), p = ctx.createStereoPanner(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .985, t); o.frequency.linearRampToValueAtTime(f, t + .7); l.frequency.value = 4.6 + Math.random(); lg.gain.value = f * .006; l.connect(lg).connect(o.frequency);
@@ -63,7 +63,7 @@ export function playMusic(f) {
     if (i % 4 === 2 && R() < .42) { const n = M.sc[Math.floor(R() * 5)] + 24 + (R() < .3 ? 12 : 0); tone(f === 's' ? 'triangle' : 'sine', hz(n), hz(n) * (f === 'm' ? .97 : 1), 1.8, .055, R() - .5, verb, .02, t); }
     if (f === 'r') { hiss('highpass', i % 2 ? 5200 : 6800, 6000, .012, .035, .3, 1, mus, .001, t); if (i % 4 !== 3) tone('square', hz(M.sc[(i * 3) % 5] + 24), hz(M.sc[(i * 3) % 5] + 24), .07, .012 + h * .012, (i % 3 - 1) * .4, verb, .002, t); if (i % 8 === 0) { tone('sine', 70, 40, .22, .15 + h * .12, 0, mus, .003, t); hiss('bandpass', 900, 500, .2, .05, .2, 3, mus, .02, t); } }
     if (f === 's') { if (i % 4 === 0) { tone('sine', 85, 38, .16, .1 + h * .2, 0, mus, .003, t); } if (i % 8 === 4) hiss('bandpass', 2300, 1700, .1, .04 + h * .07, -.2, 5, mus, .001, t); if (i % 16 === 14) hiss('highpass', 2500, 5000, .5, .03, .4, 1, verb, .1, t); }
-    if (f === 'm' && i % 16 === 0) { const ch = M.sc[Math.floor(i / 16) % 4 === 3 ? 2 : Math.floor(i / 32) % 2 ? 4 : 0], n = Math.round(music.choir * 7); [12, 24, 19, 31, 7, 36, 27].slice(0, n).forEach((k, j) => sing(hz(ch + k) * (1 + (R() - .5) * .006), t + R() * .5, 9, k > 30 ? .26 : .4, (j % 2 ? 1 : -1) * (.2 + j * .1))); }
+    if (f === 'm' && i % 16 === 0) { const ch = M.sc[Math.floor(i / 16) % 4 === 3 ? 2 : Math.floor(i / 32) % 2 ? 4 : 0], n = Math.round(music.wild * 7); [12, 24, 19, 31, 7, 36, 27].slice(0, n).forEach((k, j) => sing(hz(ch + k) * (1 + (R() - .5) * .006), t + R() * .5, 9, k > 30 ? .26 : .4, (j % 2 ? 1 : -1) * (.2 + j * .1))); }
     if (f === 'm') { if (i % 8 === 0 || i % 8 === 1) tone('sine', 62, 34, .18, .16 + h * .1, 0, mus, .01, t); if (R() < .07) tone('sawtooth', 200 + R() * 120, 110, 1.4, .02, R() - .5, verb, .3, t); }
     if (h > .25) { if (i % 2 === 0) tone('sawtooth', hz(12), hz(12) * .99, .11, .04 * h, 0, mus, .003, t); if (i % 4 === 2) hiss('lowpass', 2400, 300, .13, .15 * h, 0, 1, mus, .002, t); if (i % 8 === 7) tone('sine', 120, 45, .2, .2 * h, 0, mus, .002, t); }
     music.heat = Math.max(0, music.heat - .02);

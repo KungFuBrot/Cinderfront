@@ -73,7 +73,7 @@ stones = lambda i, t=.25, v=.3: (t, hit(f'rock_falling_0{i}', sec=.9, v=v, p=.8)
 
 # name: (loudness, [versions])
 S = {
-    # ---- Cartel ----
+    # ---- Survivors ----
     'shell': (.52, [mix(2.8, cut(GUN, g, 2.7, .8, .92, tilt=(1500, 1.4)), cut(HOW, h, 2.4, .7, .84), crack(1.5, .008), sub(1.1, 140, 46, .26), (.27, cut('R16-35', .66, .5, .16, .62)), (.55, met('metal_close_01', sec=.5, v=.14, p=.7)), drive=1.5, air=.22, punch=.2) for g, h in ((11.29, 13.55), (18.34, 8.24), (24.99, 38.0))]),
     'impact': (.6, [
         mix(2.9, cut('Heavy_sharp', .03, 1.9, .9, .9), cut(BLAST, .03, 2.8, .7, .95, d=1.6), crack(1.5, .009), sub(1.2, 150, 44, .3), stones(1), stones(3, .7, .22), drive=1.6, air=.3, punch=.2),
@@ -95,7 +95,7 @@ S = {
     'crash': (.52, [mix(3.2, cut(e, t, 2.6, .8, .85), crack(1.2, .008), sub(1.1, 130, 42, .3), (.05, cut('Large_hard_metal', .03, 1.2, .8, .6)), (.35, cut('Metal_objects', .6, 2.8, .5, .62)), (.62, cut('Metal_barrel', .13, .8, .4, .5)), drive=1.6, air=.2, punch=.25) for e, t in (('Heavy_sharp', .03), ('R09-53', .15))]),
     'boiler': (.56, [mix(3.2, cut('R20-34', .04, 3.1, .9, .95), cut('Heavy_sharp', .03, 1.8, .6), crack(1.4, .008), sub(1, 150, 48, .25), (.08, cut(STEAM, 17.76, 1.6, .4, .7, a=.03)), (.45, cut('Metal_objects', 3.1, 2.4, .32, .75)), drive=1.5, air=.2, punch=.25)]),
     'bombs': (.4, [mix(3, *[(.04 + i * .29, mix(1.3, cut(BIG, (3.15, 9.76, 24.7)[i % 3], 1.2, .8, .95 + .08 * (i % 4), d=.4), crack(.9, .006), sub(.7, 150, 50, .14))) for i in range(6)], drive=1.3, air=.2)]),
-    # ---- Choir ----
+    # ---- Mutants ----
     'claw': (.06, [mix(.35, cut(SWISH, w, .2, .4, 1.5), (.03, x)) for w, x in ((2.86, slime('slime_04', sec=.25, v=.8, p=.9)), (5.48, mud(10, sec=.25, v=.8, p=.85)), (10.06, slime('slime_08', sec=.28, v=.8, p=.85)), (11.88, mud(24, sec=.2, v=.8, p=.9)), (13.9, slime('slime_02', sec=.25, v=.8, p=.8)), (16.3, mud(25, sec=.2, v=.8, p=.9)))]),
     'melee': (.06, [mix(.35, hit(h, sec=.3, v=.9, p=.95)) for h in ('hit_06', 'hit_08', 'wood_hit_03')]),
     'smash': (.32, [mix(1.4, hit('hit_07', sec=.7, v=.8, p=.7), cut('Wooden_building', w, .9, .6, .8, d=.35), (.02, hit(r, sec=.9, v=.4, p=.75)), sub(1, 150, 48, .16), crack(.4, .005), drive=1.4) for w, r in ((4.05, 'rock_breaking_01'), (3.78, 'rock_breaking_02'), (4.55, 'rock_falling_02'))]),
@@ -109,7 +109,7 @@ S = {
     'burst': (.28, [mix(1.3, slime('splash_04', sec=1.1, v=.7, p=.75), slime('slime_10', sec=.6, v=.7, p=.7), (.02, mud(m, sec=.6, v=.6, p=.75)), sub(1, 190, 50, .12), crack(.3, .004), (.2, slime(s, sec=.8, v=.25, p=.8)), drive=1.4) for m, s in ((3, 'splash_08'), (12, 'splash_13'))]),
     'thud': (.42, [mix(2.4, cr2('stomp_01', sec=.6, v=.7, p=.7), cut('Wooden_building', 4.05, 1, .5, .7, d=.4), (.02, slime('slime_10', sec=.8, v=.5, p=.6)), (.05, g), (.15, slime('splash_04', sec=1.2, v=.25, p=.6)), sub(1.2, 125, 42, .26), drive=1.5) for g in (cut('Mythical', 3.26, 1.9, .5, .85), cut('Panther', 29.1, 2, .45, .9))]),
     'cast_m': (.13, [mix(1.5, cut('alligator_growls', 1.2, 1.4, .9, .9, a=.05), (.1, slime('slime_06', sec=.5, v=.15, p=.7))), mix(1.1, cut('Panther', 20.18, 1, .9, .9, a=.04))]),
-    # ---- Conclave ----
+    # ---- Robots ----
     'blade': (.11, [mix(.7, cut(SWISH, w, .3, .5, 1.05), (.05, cut(SWORD, h, .5, .6, .72, d=.14)), (.05, sub(.4, 190, 80, .04))) for w, h in ((19.34, 3.42), (13.9, 6.26), (2.86, 15.3), (5.48, 19.85), (11.88, 28.01))]),
     'bolt': (.11, [mix(.5, syn('bolt', .75, i), cut(SPARK, t, .3, .5, .85, d=.06), sub(.3, 180, 75, .05)) for i, t in ((0, .18), (1, .7), (2, 1.3), (3, 2.85))]),
     'zap': (.08, [mix(.45, syn('zap', .5, i), cut(ARC, t, .4, .7, .8, d=.07)) for i, t in ((0, 11.24), (1, 12.77), (2, 23.87), (3, 22.45))]),

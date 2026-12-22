@@ -77,7 +77,7 @@ export const BUILDINGS = {
   s_air: { n: 'Balloon Yard', hp: 1100, ar: 1, size: 4, cost: [150, 150], t: 48, si: 9, req: 's_fac', d: 'Stitches the Iron Cloud together.' },
   s_tur: { n: 'Rivet Tower', hp: 320, ar: 1, size: 2, cost: [80, 0], t: 22, si: 10, req: 's_bar', w: [{ dmg: 13, rg: 7, cd: .8, vs: 'ga', fx: 'rivet' }], d: 'Defence against ground and air.' },
 
-  m_hq: { n: 'Motherheart', hp: 1500, ar: 1, size: 4, cost: [350, 0], t: 70, sup: 15, si: 11, hq: 1, creep: 11, free: 1, d: 'Main building. Decides what grows, and spreads the overgrowth.' },
+  m_hq: { n: 'Motherheart', hp: 1500, ar: 1, size: 4, cost: [350, 0], t: 70, sup: 15, si: 11, hq: 1, creep: 11, free: 1, d: 'Main building. Choose a body, then its mutation.' },
   m_sup: { n: 'Root Spire', hp: 380, size: 2, cost: [100, 0], t: 20, sup: 8, si: 11, creep: 10, near: 1, d: '+8 supply. Spreads the overgrowth, and with it the room for pods.' },
   m_gas: { n: 'Aether Leech', hp: 480, size: 3, cost: [50, 0], t: 20, si: 7, gas: 1, free: 1, d: 'Sucks aether from a well.' },
   m_pit: { n: 'Runner Pit', hp: 800, ar: 1, size: 3, cost: [125, 0], t: 34, si: 8, req: 'm_sup', d: 'Unlocks the Runner body, with claws.' },
@@ -88,7 +88,7 @@ export const BUILDINGS = {
   m_tur: { n: 'Scourge Thorn', hp: 300, ar: 1, size: 2, cost: [90, 0], t: 20, si: 10, req: 'm_pit', w: [{ dmg: 18, rg: 7, cd: 1.2, vs: 'ga', fx: 'acid', v: 18 }], d: 'Defence against ground and air.' },
   m_pod: { n: 'Pod', hp: 110, size: 1, cost: [0, 0], t: 1, si: 3, pod: 1, special: 1, d: 'Something is growing in there.' },
 
-  r_hq: { n: 'Central Core', hp: 1700, ar: 1, size: 4, cost: [400, 0], t: 70, si: 11, hq: 1, make: 'core', d: 'Main building. Generates a little energy, assembles Drudges and Threshers.' },
+  r_hq: { n: 'Central Core', hp: 1700, ar: 1, size: 4, cost: [400, 0], t: 70, si: 11, hq: 1, make: 'core', d: 'Main building. Assembles Drudges and Threshers.' },
   r_pow: { n: 'Dynamo Hall', hp: 380, ar: 1, size: 2, cost: [125, 0], t: 22, si: 8, make: 'dynamo', boom: 1, d: 'Generates energy, anywhere. Explodes when destroyed.' },
   r_gas: { n: 'Core Tap', hp: 520, ar: 1, size: 3, cost: [100, 0], t: 22, si: 7, gas: 1, auto: 1, make: 'tap', d: 'Turns a well into energy. Needs no workers.' },
   r_line: { n: 'Assembly Line', hp: 1250, ar: 1, size: 4, cost: [225, 0], t: 46, si: 9, req: 'r_pow', line: 1, d: 'Automatons and Welders. Gets faster the longer it builds the same.' },

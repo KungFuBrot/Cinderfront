@@ -10,33 +10,78 @@ const MAT = {
   rock: [0x51473f, 0, .95], ore: [0x6fb6c9, .7, .25, .25],
   team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7], glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
 };
-const mtx = new THREE.Matrix4(), eul = new THREE.Euler(), qua = new THREE.Quaternion(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-function sh(g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
-  if (g.index) g = g.toNonIndexed();
-  g.applyMatrix4(mtx.compose(V(x, y, z), qua.setFromEuler(eul.set(rx, ry, rz)), V(sx, sy, sz))); return { g, m };
+// How finely shapes are built: 0 far away and shadows (tiny shapes left out), 1 medium, 2 close up
+let DETAIL = 1;
+const SKIP = [.052, .02, 0];
+const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// A shape is a recipe. It is built when a model is first needed, at the current detail, so call sites can still turn and move it.
+function lazy(m, make, first) {
+  const ops = first ? [first] : [], g = { make, ops, rotateX: a => (ops.push(new THREE.Matrix4().makeRotationX(a)), g), rotateZ: a => (ops.push(new THREE.Matrix4().makeRotationZ(a)), g), translate: (x, y, z) => (ops.push(new THREE.Matrix4().makeTranslation(x, y, z)), g) };
+  return { g, m };
 }
-const B = (m, w, h, d, x, y, z, rx, ry, rz) => sh(new THREE.BoxGeometry(w, h, d), m, x, y, z, rx, ry, rz);
-const C = (m, a, b, h, x, y, z, rx, ry, rz, n = 10) => sh(new THREE.CylinderGeometry(a, b, h, n), m, x, y, z, rx, ry, rz);
-const S = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => sh(new THREE.SphereGeometry(r, 12, 8), m, x, y, z, 0, 0, rz, sx, sy, sz);
-const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => sh(new THREE.TorusGeometry(r, w, 6, n), m, x, y, z, rx, ry, rz);
-const O = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => sh(new THREE.OctahedronGeometry(r), m, x, y, z, 0, ry, 0, sx, sy, sz); // crystal
-const L = (m, r0, r1, a, b, n = 7) => { // tapered rod from a to b
-  const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); const g = new THREE.CylinderGeometry(r1, r0, l, n).toNonIndexed();
-  g.applyMatrix4(mtx.compose(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), qua.setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1))); return { g, m };
+const at = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
+const flat = g => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); return g; };
+// Surface of revolution from [radius, y, normal r, normal y]
+function lathe(pr, n) {
+  const pos = [], nor = [], idx = [], k = pr.length;
+  for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), t = Math.sin(a); for (const [r, y, nr, ny] of pr) { const l = Math.hypot(nr, ny) || 1; pos.push(r * c, y, r * t); nor.push(nr * c / l, ny / l, nr * t / l); } }
+  for (let i = 0; i < n; i++) for (let j = 0; j < k - 1; j++) { const p = i * k + j, q = p + k; if (pr[j][0] > 0) idx.push(p, p + 1, q); if (pr[j + 1][0] > 0) idx.push(q, p + 1, q + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+}
+const round = r => (r < .08 ? [6, 8, 12] : r > .9 ? [16, 24, 36] : [9, 14, 20])[DETAIL];
+function cyl(a, b, h, n) { // cylinder with softened rims
+  if (n <= 4) return flat(new THREE.CylinderGeometry(a, b, h, n));
+  const e = Math.min(h * .3, Math.max(a, b) * .22, .06), sl = (b - a) / h, A = Math.max(0, a - e), B = Math.max(0, b - e);
+  return lathe([[0, -h / 2, 0, -1], [B, -h / 2, 0, -1], [b, -h / 2 + Math.min(e, h * .3), 1, sl], [a, h / 2 - Math.min(e, h * .3), 1, sl], [A, h / 2, 0, 1], [0, h / 2, 0, 1]], Math.max(round(Math.max(a, b)), n > 12 ? n : 0));
+}
+function box(w, h, d) { // box with rounded edges
+  const m = Math.min(w, h, d), r = Math.min(m * .42, .11), k = m < [.13, .035, .02][DETAIL] ? 0 : DETAIL === 2 && m > .12 ? 2 : 1; if (!k) return new THREE.BoxGeometry(w, h, d);
+  const n = k * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, q = g.attributes.normal, H = [w / 2, h / 2, d / 2];
+  const T = x => { const i = Math.round((x + .5) * n); return i <= k ? [-1, i === k ? 0 : 1 - i / k] : [1, i === k + 1 ? 0 : (i - k - 1) / k]; };
+  for (let i = 0; i < p.count; i++) {
+    const c = [p.getX(i), p.getY(i), p.getZ(i)].map(T), v = c.map(([s, o]) => s * Math.tan(o * Math.PI / 4)), l = Math.hypot(...v) || 1, u = v.map(x => x / l);
+    p.setXYZ(i, ...c.map(([s], j) => s * (H[j] - r) + u[j] * r)); q.setXYZ(i, ...u);
+  } return g;
+}
+function ball(r) { const k = r < .07 ? [[6, 4], [8, 6], [12, 8]] : r > .6 ? [[14, 9], [22, 14], [32, 20]] : [[10, 7], [16, 10], [22, 14]]; return new THREE.SphereGeometry(r, ...k[DETAIL]); }
+function gem(r) { // softened octahedron for worked metal and stone
+  const g = ball(Math.max(r, .08)), p = g.attributes.position, q = g.attributes.normal, e = 1.3;
+  for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], l = v.reduce((n, x) => n + Math.abs(x) ** e, 0) ** (1 / e), u = v.map(x => x / l), k = u.map(x => Math.sign(x) * Math.abs(x) ** (e - 1)), m = Math.hypot(...k) || 1; p.setXYZ(i, ...u.map(x => x * r)); q.setXYZ(i, ...k.map(x => x / m)); } return g;
+}
+function rock(r) { const g = flat(new THREE.IcosahedronGeometry(r, DETAIL ? 2 : 1)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, k = 1 + .13 * Math.sin(x * 4.1 + z * 2.3) * Math.cos(y * 3.7 + x) + .07 * Math.sin(z * 9 + y * 7); p.setXYZ(i, x * r * k, y * r * k, z * r * k); } g.computeVertexNormals(); return g; }
+function sh(g, m, ...t) { // plain three.js geometry as a recipe
+  const p = g.parameters, y = g.type;
+  return lazy(m, () => y === 'DodecahedronGeometry' ? rock(p.radius) : y === 'ConeGeometry' && !p.openEnded ? cyl(.004, p.radius, p.height, p.radialSegments) : y === 'CylinderGeometry' && !p.openEnded && p.thetaLength > 6 ? cyl(p.radiusTop, p.radiusBottom, p.height, p.radialSegments) : y === 'CylinderGeometry' ? new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, [10, 18, 28][DETAIL], 1, p.openEnded, p.thetaStart, p.thetaLength) : g.clone(), at(...t));
+}
+const B = (m, w, h, d, ...t) => lazy(m, () => box(w, h, d), at(...t));
+const C = (m, a, b, h, x, y, z, rx, ry, rz, n = 10) => lazy(m, () => cyl(a, b, h, n), at(x, y, z, rx, ry, rz));
+const S = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => lazy(m, () => ball(r), at(x, y, z, 0, 0, rz, sx, sy, sz));
+const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => lazy(m, () => new THREE.TorusGeometry(r, w, [5, 7, 10][DETAIL], Math.round((r < .15 ? 12 : n) * [.8, 1.2, 1.8][DETAIL])), at(x, y, z, rx, ry, rz));
+const O = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => lazy(m, () => MAT[m][3] || m === 'ore' ? new THREE.OctahedronGeometry(r) : gem(r), at(x, y, z, 0, ry, 0, sx, sy, sz)); // crystal
+const METAL = new Set(['iron', 'dark', 'brass', 'copper', 'rust', 'silver', 'gold', 'slate']);
+const L = (m, r0, r1, a, b) => { // tapered limb from a to b: rounded ends, slightly fuller in the middle
+  const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), mid = new THREE.Matrix4().compose(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1));
+  return lazy(m, () => { const k = [1, 2, 4][DETAIL], c = METAL.has(m) ? .4 : .95, sl = (r0 - r1) / l, bulge = METAL.has(m) ? 1 : 1.09, pr = [];
+    for (let i = 0; i <= k; i++) { const t = i / k * Math.PI / 2; pr.push([r0 * Math.sin(t), -l / 2 - r0 * c * Math.cos(t), Math.sin(t) * c, -Math.cos(t)]); }
+    if (bulge > 1) pr.push([(r0 * .6 + r1 * .4) * bulge, -l * .1, 1, sl]);
+    for (let i = k; i >= 0; i--) { const t = i / k * Math.PI / 2; pr.push([r1 * Math.sin(t), l / 2 + r1 * c * Math.cos(t), Math.sin(t) * c, Math.cos(t)]); }
+    return lathe(pr, round(Math.max(r0, r1))); }, mid);
 };
 const gear = (m, r, n, w) => [C(m, r * .82, r * .82, w, 0, 0, 0, 0, 0, 0, 16), ...Array.from({ length: n }, (_, i) => { const a = i / n * 6.283; return B(m, r * .3, w, r * .26, Math.cos(a) * r * .9, 0, Math.sin(a) * r * .9, 0, -a, 0); })];
 const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 6.283, i)).flat();
 const ca = Math.cos, sa = Math.sin;
 
 function bake(shapes) {
-  const flat = shapes.flat(9); let n = 0; for (const s of flat) n += s.g.attributes.position.count;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), mat = new Float32Array(n * 4), c = new THREE.Color(); let o = 0;
-  for (const s of flat) {
-    const g = s.g, k = g.attributes.position.count, M = MAT[s.m]; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); c.set(M[0]);
-    for (let i = 0; i < k; i++) { const ao = M[3] > 1 ? 1 : .72 + .28 * (g.attributes.normal.array[i * 3 + 1] * .5 + .5); col.set([c.r * ao, c.g * ao, c.b * ao], (o + i) * 3); mat.set([M[1], M[2], M[3] || 0, M[4] || 0], (o + i) * 4); }
-    o += k;
+  let all = shapes.flat(9).map(s => { const g = s.g.make(); for (const o of s.g.ops) g.applyMatrix4(o); g.computeBoundingSphere(); return { g, m: s.m }; }); const big = all.filter(s => s.g.boundingSphere.radius >= SKIP[DETAIL]); if (big.length) all = big; let n = 0, t = 0;
+  for (const { g } of all) { n += g.attributes.position.count; t += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), mat = new Float32Array(n * 4), idx = new (n > 65535 ? Uint32Array : Uint16Array)(t), c = new THREE.Color(); let o = 0, q = 0;
+  for (const { g, m } of all) {
+    const k = g.attributes.position.count, M = MAT[m], N = g.attributes.normal.array; pos.set(g.attributes.position.array, o * 3); nor.set(N, o * 3); c.set(M[0]);
+    for (let i = 0; i < k; i++) { const ao = M[3] > 1 ? 1 : .72 + .28 * (N[i * 3 + 1] * .5 + .5); col.set([c.r * ao, c.g * ao, c.b * ao], (o + i) * 3); mat.set([M[1], M[2], M[3] || 0, M[4] || 0], (o + i) * 4); }
+    if (g.index) for (const i of g.index.array) idx[q++] = o + i; else for (let i = 0; i < k; i++) idx[q++] = o + i;
+    o += k; g.dispose();
   }
-  const G = new THREE.BufferGeometry();
+  const G = new THREE.BufferGeometry(); G.setIndex(new THREE.BufferAttribute(idx, 1));
   G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.setAttribute('aMat', new THREE.BufferAttribute(mat, 4));
   return G;
 }
@@ -46,8 +91,10 @@ export const MODELS = {};
 function def(id, parts, anim, opt = {}) {
   const names = Object.keys(parts), ps = names.map(n => ({ n, parent: parts[n][0] ? names.indexOf(parts[n][0]) : -1, p: parts[n][1], shapes: parts[n].slice(2) }));
   const pose = ps.map(() => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 })), P = Object.fromEntries(names.map((n, i) => [n, pose[i]]));
-  MODELS[id] = { id, parts: ps, pose, P, anim: anim || (() => {}), h: 1.4, ...opt, geo() { for (const p of ps) if (!p.geo) { p.geo = bake(p.shapes); p.shapes = null; } return ps; } };
+  MODELS[id] = { id, parts: ps, pose, P, anim: anim || (() => {}), h: 1.4, ...opt, geo(level = 1) { DETAIL = level; for (const p of ps) (p.lod ||= [])[level] ||= bake(p.shapes); return ps.map(p => p.lod[level]); } };
 }
+// Extra shapes for parts that already exist, so the skeletons above stay readable
+function more(id, parts) { for (const [n, shapes] of Object.entries(parts)) { const p = MODELS[id].parts.find(p => p.n === n); if (!p) throw new Error(id + ' has no part ' + n); p.shapes.push(...shapes); } }
 // ---- animation helpers. u: {t time, w walk phase, mv 0..1 moving, a seconds since shot, wk working 0..1, sg siege 0..1, aim, hp 0..1}
 const sin = Math.sin, abs = Math.abs, kick = (a, len = .25) => (a < len ? 1 - a / len : 0), swing = (a, len) => (a < len ? sin(a / len * Math.PI) : 0);
 
@@ -156,7 +203,7 @@ def('c_mother', {
 }, (P, u) => { gait(P, u, 3, 4, .4); P.body.y = sin(u.t * 1.4) * .04; P.bust.rz = sin(u.t * 1.1) * .08 - kick(u.a, .4) * .3; P.head.ry = sin(u.t * .8) * .4; P.head.rz = swing(u.a, .5) * .5; }, { h: 2, muzzle: [.45, 1.4, 0] });
 def('c_plow', {
   body: ['', [0, 1.05, 0], S('flesh', .7, -.2, .1, 0, 1.45, .95, 1), S('team', .5, -.25, .5, 0, 1.5, .6, 1.05), ...[-.9, -.5, -.1, .3].map(x => L('bone', .12, .01, [x, .65, 0], [x - .25, 1.2, 0])), C('rust', .12, .15, .7, -.8, .7, -.4, 0, 0, .4), C('rust', .12, .15, .7, -.8, .7, .4, 0, 0, .4), S('glowG', .15, -1.1, .3, 0), ...[-.6, 0].flatMap(x => [B('rust', .5, .5, .08, x, .1, -.7), B('rust', .5, .5, .08, x, .1, .7)])],
-  head: ['body', [.75, .05, 0], S('pale', .4, .1, 0, 0, 1.1, .9, 1.1), S('glowG', .07, .42, .18, -.2), S('glowG', .07, .42, .18, .2), B('bone', .14, .9, 1.7, .55, -.25, 0, 0, 0, .25), L('bone', .13, .02, [.45, .1, -.75], [1.25, .5, -.95]), L('bone', .13, .02, [.45, .1, .75], [1.25, .5, .95]), ...[-.6, -.2, .2, .6].map(z => L('iron', .07, .01, [.55, -.5, z], [1, -.55, z]))],
+  head: ['body', [.75, .05, 0], S('pale', .4, .1, 0, 0, 1.1, .9, 1.1), S('glowG', .07, .42, .18, -.2), S('glowG', .07, .42, .18, .2), ...[-3, -2, -1, 0, 1, 2, 3].map(i => L('bone', .17 - Math.abs(i) * .012, .06, [.62 - i * i * .04, .14, i * .25], [.92 - i * i * .055, -.62 - (i % 2 ? .05 : 0), i * .28])), S('bone', .3, .5, .02, 0, .7, .6, 2.9), L('bone', .13, .02, [.45, .1, -.75], [1.25, .5, -.95]), L('bone', .13, .02, [.45, .1, .75], [1.25, .5, .95]), ...[-.6, -.2, .2, .6].map(z => L('iron', .07, .01, [.55, -.5, z], [1, -.55, z]))],
   ...cLeg({ n: 3, len: .75, w: .5, up: .3, out: .42, y: 1, r: .16, joint: 'rust' }),
 }, (P, u) => { gait(P, u, 3, 2.6, .35); P.body.y = abs(sin(u.w * 2.6)) * .1 * u.mv + sin(u.t * 1.3) * .03; P.body.rx = sin(u.w * 2.6) * .05 * u.mv; const f = swing(u.a, .55); P.head.rz = -.15 + f * .8; P.head.ry = sin(u.a * 7) * f * .5 + sin(u.t * .6) * .12 * (1 - u.mv); P.body.rz = -f * .12; }, { h: 2.6 });
 def('c_brood', { body: ['', [0, .25, 0], S('sinew', .17, 0, 0, 0, 1.5, .8, .9), S('glowG', .06, .22, .04, 0), S('team', .08, -.05, .11, 0, 1.6, .6, 1), L('bone', .03, .006, [.2, 0, -.06], [.42, -.06, 0]), L('bone', .03, .006, [.2, 0, .06], [.42, -.06, 0])], ...cLeg({ n: 2, len: .13, w: .1, up: .07, out: .13, y: .22, r: .025 }) }, (P, u) => { gait(P, u, 2, 10, .7); P.body.rz = swing(u.a, .3) * -.5; P.body.y = abs(sin(u.w * 5)) * .08 * u.mv; }, { h: .6 });
@@ -190,6 +237,72 @@ def('o_mono', {
 const feather = s => ringOf(1, () => [0, 1, 2, 3, 4].map(i => L(i % 2 ? 'silver' : 'ivory', .06, .015, [-.08 * i, 0, s * .12 * i], [-.35 - i * .2, .1 + i * .02, s * (1.6 - i * .22)], 4)));
 def('o_seraph', { body: ['', [0, .5, 0], O('silver', .5, 0, 0, 0, 2.1, .7, .75), O('ivory', .34, .3, .14, 0, 2, .7, .7), O('glowB', .2, .95, 0, 0), B('team', .7, .05, .4, -.35, .28, 0), R('gold', .4, .04, -.1, 0, 0, 0, 1.57), ...[-.5, -.8].map(x => R('gold', .25, .03, x, 0, 0, 0, 1.57))], wL: ['body', [.1, .1, -.25], ...feather(-1)], wR: ['body', [.1, .1, .25], ...feather(1)], wL2: ['body', [-.4, .05, -.2], ...feather(-1)], wR2: ['body', [-.4, .05, .2], ...feather(1)], halo: ['body', [-.2, .75, 0], ...gear('gold', .55, 14, .04), R('glowB', .36, .02, 0, 0, 0, 1.57)] },
   (P, u) => { const w = sin(u.t * 1.9), f = kick(u.a, .5); P.body.y = -w * .12; P.body.rz = -.08 * u.mv + f * .06; P.wL.rx = w * .35 + .1; P.wR.rx = -w * .35 - .1; const w2 = sin(u.t * 1.9 - .8); P.wL2.rx = w2 * .3 - .15; P.wR2.rx = -w2 * .3 + .15; P.wL2.s = P.wR2.s = .75; P.halo.ry = u.t * .7 + f; P.halo.rz = .12; }, { h: 1.8, muzzle: [1.1, .5, 0] });
+
+// =============================== UNIT DETAILS ===============================
+const pair = f => [...f(-1), ...f(1)], studs = (m, r, n, R0, y, x0 = 0) => ringOf(n, a => [S(m, r, x0 + ca(a) * R0, y, sa(a) * R0)]);
+const boot = [S('dark', .085, .05, -.245, 0, 1.5, .7, 1), S('leather', .075, 0, -.06, 0, 1.05, 1.5, 1.05), R('brass', .07, .013, 0, -.13, 0, 1.57), S('brass', .05, .06, .0, 0, .7, 1, 1)];
+for (const id of ['k_worker', 'k_guard']) more(id, {
+  shinL: boot, shinR: boot, legL: [S('leather', .088, .005, -.09, 0, 1, 1.5, 1)], legR: [S('leather', .088, .005, -.09, 0, 1, 1.5, 1), L('dark', .03, .025, [.02, -.05, .08], [.0, -.2, .085])],
+  hip: [S('leather', .17, 0, .02, 0, .95, .7, 1.15), R('dark', .175, .028, 0, .07, 0, 1.57), S('brass', .04, .17, .07, 0, .5, 1, 1.2), ...pair(s => [B('leather', .09, .1, .07, .08, .02, s * .17)])],
+  armL: [S('leather', .075, .02, -.02, 0, 1, 1, 1), S('dark', .06, .24, -.2, id === 'k_guard' ? .14 : 0, 1.2, .9, .9)], armR: [S('leather', .075, .02, -.02, 0), S('dark', .06, .19, -.2, 0, 1.2, .9, .9)],
+});
+more('k_worker', { torso: [R('leather', .12, .04, 0, .39, 0, 1.57), ...[.1, .24, .38].map(y => R('brass', .095, .012, -.2, y, .09, 1.57)), S('brass', .09, -.2, .44, -.08, 1, .7, 1), S('copper', .09, -.2, .44, .09, 1, .7, 1), L('dark', .02, .02, [-.2, .5, .09], [.02, .42, .12]), ...pair(s => [L('leather', .028, .028, [.12, .1, s * .1], [-.02, .4, s * .12])]), S('brass', .035, .2, .24, 0, .5, 1, 1)], head: [C('dark', .1, .15, .07, 0, .17, 0), R('brass', .16, .014, 0, .125, 0, 1.57), S('leather', .06, .1, -.02, 0, 1, .8, 1.1), R('brass', .055, .012, .15, .07, -.06, 0, 1.57), R('brass', .055, .012, .15, .07, .06, 0, 1.57)] });
+more('k_guard', {
+  hip: [C('leather', .15, .25, .22, -.03, -.09, 0)], torso: [S('iron', .2, .05, .23, 0, .85, .95, 1), S('brass', .05, .2, .26, 0, .5, 1.3, 1), ...pair(s => [S('brass', .02, .19, .33, s * .08), S('brass', .02, .2, .15, s * .09), R('brass', .12, .016, .02, .33, s * .25, 1.2 * s, 0, 0), L('leather', .025, .025, [.15, .12, s * .1], [.02, .39, s * .13])]), R('leather', .11, .045, 0, .4, 0, 1.57), ...[.12, .24, .36].map(y => R('dark', .108, .012, -.22, y, 0, 1.57)), S('brass', .1, -.22, .45, 0, 1, .6, 1), L('copper', .018, .018, [-.18, .46, .08], [.1, .3, .17])],
+  head: [L('brass', .025, .012, [.1, .16, 0], [-.12, .17, 0]), C('iron', .16, .19, .03, 0, .1, 0), S('dark', .07, .1, -.02, 0, .9, .9, 1), ...pair(s => [C('brass', .03, .03, .03, .12, -.03, s * .07, 0, s * .6, 1.57), S('iron', .045, -.01, .05, s * .125, 1, 1.2, .4)])],
+  armR: [S('leather', .06, .1, -.18, 0, 1.6, 1, .7), C('copper', .05, .05, .2, .34, -.1, 0, 0, 0, 1.57), R('brass', .05, .012, .62, -.15, 0, 0, 1.57), R('brass', .05, .012, .74, -.145, 0, 0, 1.57), L('dark', .012, .012, [.44, -.07, 0], [.58, -.07, 0]), C('brass', .05, .04, .05, .88, -.14, 0, 0, 0, -1.57)],
+});
+const bigShin = [S('iron', .13, .02, -.02, 0, 1, 1, 1), C('brass', .14, .15, .04, 0, -.2, 0), S('dark', .15, .12, -.33, 0, 1.5, .6, 1)];
+more('k_breaker', {
+  shinL: bigShin, shinR: bigShin, hip: [S('dark', .24, 0, 0, 0, 1, .8, 1.2), S('brass', .07, .22, .02, 0, .5, 1, 1)],
+  torso: [R('brass', .2, .03, .36, .3, 0, 0, 1.57), ...ringOf(8, a => [S('brass', .025, .385, .3 + sa(a) * .2, ca(a) * .2)]), R('iron', .37, .022, 0, .3, 0, 0, 1.57), R('brass', .3, .025, -.02, .56, 0, 1.57), ...pair(s => [L('copper', .035, .035, [-.3, .7, s * .17], [.12, .56, s * .24]), L('copper', .035, .035, [.12, .56, s * .24], [.3, .36, s * .28]), R('brass', .145, .02, -.36, .3, s * .17, 1.57), R('brass', .145, .02, -.36, .55, s * .17, 1.57), S('copper', .14, -.36, .72, s * .17, 1, .5, 1)]), ...ringOf(5, a => [B('dark', .02, .22, .025, .42, .3, ca(a * .5) * .1)])],
+  head: [R('brass', .17, .025, .05, -.02, 0, 1.57), S('dark', .15, .05, .12, 0, 1, .6, 1), S('brass', .03, .02, .2, 0)], armL: [R('brass', .17, .022, 0, -.06, 0, 1.4), S('dark', .13, .16, -.42, 0), ...[-.08, 0, .08].map(z => L('iron', .035, .03, [.3, -.6, z], [.42, -.66, z]))],
+  armR: [R('brass', .17, .022, 0, -.06, 0, 1.4), S('dark', .12, .2, -.32, 0), R('brass', .125, .02, .35, -.37, 0, 0, 1.57), R('brass', .115, .02, .55, -.375, 0, 0, 1.57), L('copper', .03, .03, [-.1, -.1, .12], [.3, -.26, .1])],
+});
+more('k_medic', { body: [R('brass', .1, .02, .32, .02, 0, 0, 1.57), ...studs('iron', .022, 10, .31, .06), S('brass', .16, -.02, .22, 0, 1, .6, 1), ...pair(s => [C('copper', .07, .07, .26, -.12, -.1, s * .27, 0, 0, 1.57), S('copper', .07, .01, -.1, s * .27, .6, 1, 1), L('dark', .015, .015, [.02, -.06, s * .3], [.14, -.18, s * .18])]), L('iron', .03, .02, [-.28, 0, 0], [-.5, .1, 0]), B('brass', .16, .16, .02, -.52, .12, 0), S('dark', .12, 0, -.24, 0, 1.2, .5, 1)], armL: [S('brass', .045, .18, -.2, -.05), L('iron', .012, .004, [.38, -.3, 0], [.46, -.28, .03]), L('iron', .012, .004, [.38, -.3, 0], [.46, -.34, -.02])], armR: [S('brass', .045, .18, -.2, .05)] });
+more('k_hunter', {
+  hip: [S('dark', .2, 0, 0, 0, 1.1, .8, 1.3), ...pair(s => [S('brass', .15, 0, 0, s * .32, 1, 1, .6), R('dark', .13, .02, 0, 0, s * .36)])],
+  body: [S('iron', .3, .3, .18, 0, .7, .75, .95), ...pair(s => [R('brass', .06, .015, .47, .2, s * .1, 0, 1.57), S('team', .16, -.02, .24, s * .29, 1.7, .9, .4), ...[-.25, -.05, .15].map(x => S('brass', .022, x, .06, s * .3)), L('copper', .03, .03, [-.42, .3, s * .2], [.1, .46, s * .22])]), ...[-.15, 0, .15].map(z => R('brass', .175, .02, -.42, .24, z * 1.3)), S('dark', .08, -.46, .75, .14, 1, .4, 1), S('copper', .17, -.42, .24, .26, 1, 1, .5), S('copper', .17, -.42, .24, -.26, 1, 1, .5)],
+  gun: [S('brass', .15, .02, .08, 0, 1, .8, 1), ...pair(s => [R('brass', .065, .015, .4, .08, s * .1, 0, 1.57), R('brass', .06, .015, .7, .08, s * .1, 0, 1.57), C('iron', .085, .085, .22, .18, .08, s * .1, 0, 0, 1.57)]), L('dark', .03, .03, [-.05, .2, 0], [.25, .24, 0]), S('glowO', .03, .27, .24, 0)],
+  ...Object.fromEntries(['L', 'R'].flatMap(k => [['leg' + k, [L('brass', .03, .03, [.08, -.06, 0], [-.14, -.42, 0]), S('iron', .14, 0, -.02, 0), R('dark', .1, .02, -.28, -.42, 0)]], ['shin' + k, [L('brass', .025, .025, [.09, -.06, 0], [.33, -.42, 0]), S('iron', .09, .3, -.5, 0), S('iron', .13, .36, -.56, 0, 1.6, .55, 1.1), ...[-.08, .08].map(z => L('dark', .04, .02, [.48, -.57, z], [.62, -.61, z * 1.4]))]]])),
+});
+more('k_tank', {
+  hull: [...pair(s => [...[-.7, -.35, 0, .35, .7].map(x => S('brass', .026, x, .22, s * .435)), S('iron', .19, .82, -.12, s * .54, 1, .85, .72), S('iron', .19, -.82, -.12, s * .54, 1, .85, .72), B('iron', 1.5, .05, .34, 0, .07, s * .56), L('copper', .035, .035, [-.6, .28, s * .4], [.3, .28, s * .4]), C('brass', .08, .1, .07, .94, .2, s * .3, 0, 0, 1.57), S('glowO', .06, .97, .2, s * .3, .5, 1, 1)]), ...[-.2, 0, .2].map(z => R('brass', .195, .02, -.66, .38, z)), S('copper', .19, -.66, .38, .35, 1, 1, .4), S('copper', .19, -.66, .38, -.35, 1, 1, .4), ...[-.4, -.25, -.1].map(x => B('dark', .06, .04, .5, x, .34, 0)), B('leather', .25, .1, .3, -.35, .36, -.2)],
+  tur: [S('iron', .36, 0, .22, 0, 1.05, .5, 1), ...studs('brass', .025, 12, .41, .09), R('brass', .11, .018, -.1, .38, .1, 1.57), L('dark', .012, .006, [-.25, .3, -.2], [-.32, .85, -.24]), S('team', .15, -.2, .2, -.22, 1.3, .8, .5), S('team', .15, -.2, .2, .22, 1.3, .8, .5), S('glowO', .035, .3, .3, -.14)],
+  gun: [R('brass', .105, .018, .45, 0, 0, 0, 1.57), R('brass', .1, .018, .7, 0, 0, 0, 1.57)], big: [...[.25, .8, 1.1].map(x => R('brass', .15, .022, x, 0, 0, 0, 1.57)), ...pair(s => [C('copper', .045, .045, .5, .3, .06, s * .17, 0, 0, 1.57)])],
+});
+more('k_zep', { body: [...ringOf(8, a => [L('brass', .02, .02, [-1.45, .75 + ca(a) * .3, sa(a) * .32], [0, .75 + ca(a) * .665, sa(a) * .725]), L('brass', .02, .02, [0, .75 + ca(a) * .665, sa(a) * .725], [1.45, .75 + ca(a) * .3, sa(a) * .32])]), S('team', .5, .1, .82, 0, 2.2, .4, 1.47), R('brass', .1, .02, 1.88, .75, 0, 0, 1.57), ...pair(s => [L('dark', .02, .02, [-.6, .1, s * .28], [-.7, .35, s * .45]), L('dark', .02, .02, [.6, .1, s * .28], [.7, .35, s * .45]), L('brass', .015, .015, [-.75, .2, s * .3], [.85, .2, s * .3]), ...[-.6, -.2, .2, .6].map(x => S('brass', .022, x, -.18, s * .255))]), S('iron', .24, .85, -.08, 0, 1.4, .75, 1), S('glowO', .07, 1.12, -.02, 0, 1, .7, 1.6), C('dark', .16, .1, .2, -.4, -.32, 0), C('dark', .16, .1, .2, .3, -.32, 0), S('brass', .14, -1.75, .75, 0)], propL: [R('brass', .36, .015, -.06, 0, 0, 0, 1.57), S('brass', .06, -.1, 0, 0)], propR: [R('brass', .36, .015, -.06, 0, 0, 0, 1.57), S('brass', .06, -.1, 0, 0)] });
+
+// Choir: overlapping plates, spines, veins and wet sacs
+const plates = (m, xs, r, y, sx, sy, sz) => xs.map((x, i) => S(m, r * (1 - i * .1), x, y - i * .015, 0, sx, sy, sz, .12));
+more('c_worker', { body: [...plates('rust', [.02, -.14, -.28], .2, .1, .75, .95, 1.15), S('flesh', .15, .28, .02, 0, 1.2, .8, 1.1), ...pair(s => [L('sinew', .015, .006, [.36, .2, s * .05], [.6, .36, s * .14]), S('glowG', .022, .37, .19, s * .11), L('bone', .025, .005, [-.05, .2, s * .16], [-.14, .36, s * .26]), S('sinew', .06, .1, -.02, s * .18, 1.4, 1, .8)])], jawL: [L('bone', .018, .005, [.12, -.04, .03], [.2, -.1, .1])], jawR: [L('bone', .018, .005, [.12, -.04, -.03], [.2, -.1, -.1])], sac: [S('pale', .1, .02, .14, 0, 1.2, .5, 1), ...pair(s => [S('glowG', .045, -.1, .08, s * .13)])] });
+more('c_rip', {
+  body: [...plates('rust', [.12, -.04, -.2, -.33], .17, .1, .75, .9, 1.05), S('sinew', .15, .2, .03, 0, 1.1, .9, 1.05), ...[-.38, -.2, 0, .18].map(x => L('bone', .026, .004, [x, .18, 0], [x - .15, .36, 0])), ...pair(s => [L('bone', .022, .004, [.05, .12, s * .13], [-.08, .28, s * .24]), L('bone', .022, .004, [-.14, .12, s * .13], [-.26, .26, s * .22]), S('sinew', .075, .2, 0, s * .13, 1.3, 1, .8), S('sinew', .075, -.2, 0, s * .12, 1.3, 1, .8)])],
+  head: [S('rust', .11, .02, .06, 0, 1.6, .6, .8), S('sinew', .08, .12, -.03, 0, 1.4, .7, .9), ...pair(s => [L('bone', .028, .005, [-.04, .08, s * .07], [-.2, .2, s * .13]), S('glowG', .018, .21, .05, s * .05)]), ...[-.04, 0, .04].map(z => L('bone', .012, .003, [.22, -.02, z], [.23, -.1, z]))],
+  jaw: [...[-.04, .04].flatMap(z => [L('bone', .01, .003, [.16, -.02, z], [.17, .05, z]), L('bone', .01, .003, [.23, -.02, z], [.24, .05, z])])], clawL: [S('sinew', .06, .18, .2, -.05), L('bone', .025, .005, [.28, .12, -.04], [.4, .16, -.05])], clawR: [S('sinew', .06, .18, .2, .05), L('bone', .025, .005, [.28, .12, .04], [.4, .16, .05])], tail: [S('sinew', .065, -.12, .03, 0), S('rust', .055, -.22, .07, 0, 1.2, .8, 1), S('rust', .045, -.32, .1, 0, 1.2, .8, 1)],
+});
+more('c_spit', {
+  body: [...plates('rust', [.12, -.12, -.36], .25, .06, .7, .9, 1.05), ...pair(s => [S('sinew', .12, .12, -.02, s * .2, 1.2, 1, .8), S('sinew', .12, -.28, -.02, s * .2, 1.2, 1, .8), S('glowG', .05, -.1, .06, s * .29), S('glowG', .04, -.24, .05, s * .28), S('glowG', .03, -.44, .44, s * .12), R('dark', .075, .014, -.4, .34, s * .12, 1.57, .5)]), S('glowG', .09, -.5, .04, 0)],
+  neck: [...[.08, .2, .32].map(y => L('bone', .025, .005, [y * .33 - .1, y, 0], [y * .33 - .26, y + .08, 0])), R('sinew', .135, .03, .04, .1, 0, 1.4), R('sinew', .12, .03, .1, .31, 0, 1.4)], head: [S('rust', .13, .02, .06, 0, 1.6, .6, .85), S('sinew', .1, .16, -.04, 0, 1.2, .6, .9), ...pair(s => [L('bone', .03, .006, [-.02, .02, s * .13], [-.2, .02, s * .26]), S('glowG', .02, .26, .04, s * .07)])], jaw: [...pair(s => [L('bone', .016, .004, [.18, 0, s * .05], [.2, .09, s * .05]), S('sinew', .035, .02, 0, s * .06)])], sac: [S('pale', .07, .0, .07, 0, 1, .6, 1)],
+});
+more('c_bloat', { body: [...ringOf(7, a => [L('sinew', .025, .012, [ca(a) * .1, .38, sa(a) * .1], [ca(a) * .33, .1, sa(a) * .33]), L('sinew', .012, .006, [ca(a) * .33, .1, sa(a) * .33], [ca(a) * .24, -.14, sa(a) * .24])]), ...ringOf(9, (a, i) => [S(i % 2 ? 'glowG' : 'sinew', .05, ca(a + .3) * .3, .02 + (i % 3) * .1, sa(a + .3) * .3)]), S('flesh', .1, .34, .0, 0, 1, .8, 1.1), ...pair(s => [S('glowG', .022, .42, .03, s * .05), L('bone', .02, .004, [.38, -.05, s * .04], [.48, -.1, s * .02])]), C('rust', .035, .05, .2, -.12, .42, .1, .3, 0, .4)] });
+const wingMore = s => [L('sinew', .02, .006, [-.02, .02, s * .1], [-.3, .06, s * .85]), L('sinew', .02, .006, [-.06, .02, s * .08], [-.6, .03, s * .5]), S('sinew', .3, -.25, .055, s * .5, .9, .05, 1.35), S('flesh', .18, -.42, .04, s * .4, 1, .06, 1.4), S('glowG', .035, -.32, .075, s * .72, 1, .4, 1), S('glowG', .03, -.42, .065, s * .4, 1, .4, 1), S('sinew', .06, 0, .01, s * .05)];
+more('c_moth', { body: [...plates('rust', [.16, 0, -.16, -.28], .15, .06, .7, .9, 1.05), ...ringOf(9, a => [S('pale', .06, .26 + ca(a) * .03, .03 + sa(a) * .1, ca(a) * .12)]), ...pair(s => [L('sinew', .02, .006, [.15, -.12, s * .08], [.2, -.34, s * .2]), L('sinew', .02, .006, [-.05, -.12, s * .08], [-.1, -.34, s * .2]), S('glowG', .024, .5, .03, s * .05)])], wL: wingMore(-1), wR: wingMore(1), tail: [R('sinew', .085, .02, -.14, -.05, 0, 0, 1.3), R('sinew', .065, .02, -.27, -.1, 0, 0, 1.3), L('bone', .02, .004, [-.44, -.16, 0], [-.56, -.24, 0])] });
+more('c_mother', { body: [...plates('rust', [-.02, -.24, -.48], .26, .1, .62, 1, 1.1), ...[-.62, -.38, -.12].flatMap(x => pair(s => [S('glowG', .07, x, .16, s * .32), S('sinew', .1, x, .02, s * .26, 1.1, 1, .8)])), S('glowG', .13, -.66, .1, 0), ...[-.5, -.3, -.1].map(x => L('bone', .03, .005, [x, .4, 0], [x - .16, .66, 0]))], bust: [S('sinew', .13, .06, .32, 0, .9, 1, 1.4), ...[.1, .18, .26].flatMap(y => pair(s => [L('bone', .016, .01, [y * .2 - .1, y, s * .06], [y * .2 + .12, y - .03, s * .08])])), ...pair(s => [S('pale', .06, .06, .35, s * .16), L('sinew', .02, .008, [.4, .1, s * .3], [.5, .02, s * .26]), L('sinew', .02, .008, [.4, .1, s * .3], [.52, .06, s * .32]), L('sinew', .04, .02, [.02, .18, s * .1], [.26, -.06, s * .22])])], head: [S('rust', .1, -.06, .12, 0, 1, 1.1, 1.1), ...pair(s => [S('glowG', .018, .11, .14, s * .03), L('sinew', .02, .006, [-.08, .02, s * .08], [-.22, -.3, s * .12])])] });
+more('c_plow', { body: [...plates('rust', [.35, -.1, -.55, -.95], .56, .3, .62, .8, 1.08), ...pair(s => [S('sinew', .3, .4, -.05, s * .5, 1.2, 1, .7), S('sinew', .3, -.75, -.1, s * .48, 1.2, 1, .7), ...[-.75, -.45, -.15, .15].map(x => S('dark', .04, x, .28, s * .74)), L('bone', .08, .01, [-.05, .6, s * .4], [-.25, 1, s * .75]), L('bone', .08, .01, [-.5, .6, s * .4], [-.72, .95, s * .7]), S('glowG', .07, -1.1, .1, s * .3), R('dark', .15, .025, -.92, .98, s * .4, 1.57, .4)])], head: [S('rust', .3, .08, .16, 0, 1.2, .6, 1.15), ...pair(s => [L('sinew', .1, .06, [.1, -.1, s * .35], [.5, -.25, s * .55]), S('glowG', .035, .48, .1, s * .13), S('bone', .16, .45, .06, s * .74)]), ...[-.7, -.35, 0, .35, .7].map(z => S('rust', .07, .62, -.02, z, .7, 1, 1)), S('bone', .1, .44, .1, 0, 1.4, .8, 1)] });
+more('c_brood', { body: [S('rust', .11, -.06, .06, 0, 1.2, .7, .9), ...pair(s => [S('glowG', .022, .26, .06, s * .06), L('bone', .015, .004, [-.05, .12, s * .05], [-.14, .24, s * .1])])] });
+
+// Conclave: filigree, layered plates and floating rings
+more('o_worker', { body: [R('gold', .15, .018, .03, .02, 0, 0, 1.57), ...ringOf(4, a => [L('gold', .02, .008, [ca(a) * .1, .22, sa(a) * .1], [ca(a) * .17, .02, sa(a) * .17]), L('gold', .02, .008, [ca(a) * .1, -.2, sa(a) * .1], [ca(a) * .17, 0, sa(a) * .17])]), S('gold', .04, 0, .33, 0, 1, 1.5, 1), S('glowB', .03, 0, -.36, 0, 1, 1.8, 1)], r1: [...ringOf(6, a => [S('gold', .035, ca(a) * .34, 0, sa(a) * .34)])], r2: [...ringOf(3, a => [S('glowB', .025, ca(a) * .28, sa(a) * .28, 0)])], arm: [S('gold', .035, 0, 0, -.08), S('gold', .035, 0, 0, .08)] });
+const oShinM = [S('gold', .045, .03, 0, 0, 1, 1.3, 1), S('silver', .062, .02, -.1, 0, .9, 1.6, 1), S('silver', .07, .05, -.235, 0, 1.6, .6, 1), L('gold', .02, .006, [-.04, -.02, 0], [-.1, .08, 0])], oLegM = [S('silver', .08, .01, -.09, 0, 1, 1.6, 1), S('gold', .05, 0, 0, 0)];
+for (const id of ['o_blade', 'o_lens']) more(id, { legL: oLegM, legR: oLegM, shinL: oShinM, shinR: oShinM, armL: [S('gold', .05, .02, -.01, 0), S('silver', .05, .2, -.14, .12, 1.3, .9, 1)], armR: [S('gold', .05, .02, -.01, 0), S('silver', .05, .18, -.16, 0, 1.3, .9, 1)] });
+more('o_blade', { hip: [R('gold', .13, .02, 0, .06, 0, 1.57), ...pair(s => [S('team', .1, .02, -.12, s * .1, .8, 1.7, .5), S('silver', .09, .08, -.08, s * .07, .5, 1.5, .8)])], torso: [S('silver', .19, .03, .3, 0, .85, .8, 1.1), R('gold', .1, .016, .17, .28, 0, 0, 1.45), R('gold', .17, .02, 0, .4, 0, 1.57), ...pair(s => [S('silver', .11, 0, .47, s * .28, 1.1, .7, 1), S('gold', .08, -.02, .52, s * .29, 1, .6, 1), L('gold', .025, .005, [-.04, .5, s * .3], [-.18, .72, s * .36])]), B('team', .02, .3, .22, -.26, -.24, 0, 0, 0, -.3)], head: [S('silver', .095, 0, .06, 0, 1.05, 1.2, .95), S('gold', .05, .06, .16, 0, .7, 1, .6), L('gold', .025, .006, [-.05, .16, 0], [-.18, .34, 0]), ...pair(s => [L('gold', .018, .004, [0, .12, s * .08], [-.1, .28, s * .13])])], armR: [S('gold', .045, -.35, -.42, 0), ...[.0, .25, .5].map(x => R('gold', .032, .01, x, -.24 + x * .36, 0, 0, 0, 1.2, 10)), L('glowB', .015, .004, [.74, -.02, 0], [1.28, .18, 0])] });
+more('o_lens', { hip: [R('gold', .12, .018, 0, .06, 0, 1.57), ...ringOf(6, a => [L('gold', .012, .012, [ca(a) * .11, .04, sa(a) * .11], [ca(a) * .23, -.24, sa(a) * .23])])], torso: [S('ivory', .15, .02, .26, 0, .85, 1, 1.05), R('gold', .06, .014, .13, .28, 0, 0, 1.5), R('gold', .1, .02, 0, .38, 0, 1.57), ...pair(s => [S('ivory', .075, 0, .36, s * .18, 1.1, .8, 1), S('gold', .04, 0, .41, s * .2)])], head: [S('gold', .05, -.05, .17, 0, 1.2, .7, .9), L('ivory', .05, .015, [-.05, .12, 0], [-.2, .06, 0]), S('glowB', .025, .11, .09, 0, .6, .5, 2.6)], armR: [S('gold', .05, -.1, -.1, 0), R('gold', .05, .012, .2, -.085, 0, 0, 1.57), ...ringOf(4, a => [L('gold', .01, .01, [.55, -.05 + ca(a) * .09, sa(a) * .09], [.82, -.04 + ca(a) * .13, sa(a) * .13])]), L('slate', .025, .02, [.1, -.07, 0], [.32, .02, 0]), S('glowB', .03, .34, .03, 0)] });
+more('o_stalk', { body: [S('silver', .2, .28, .07, 0, 1.2, .75, 1.1), R('gold', .13, .02, .4, .06, 0, 0, 1.57), ...pair(s => [S('silver', .14, -.1, .1, s * .24, 1.9, .8, .6), L('gold', .018, .018, [-.35, .16, s * .16], [.25, .2, s * .18]), S('glowB', .028, .44, .12, s * .11), L('silver', .04, .008, [-.36, .12, s * .1], [-.62, .3, s * .2])]), S('glowB', .08, -.38, .06, 0), L('gold', .02, .005, [0, .28, 0], [-.22, .48, 0])], gunL: [R('gold', .095, .016, 0, 0, 0, 0, 1.57), R('gold', .085, .016, .3, 0, 0, 0, 1.57), S('silver', .1, -.14, 0, 0, 1.2, 1, 1)], gunR: [R('gold', .095, .016, 0, 0, 0, 0, 1.57), R('gold', .085, .016, .3, 0, 0, 0, 1.57), S('silver', .1, -.14, 0, 0, 1.2, 1, 1)] });
+more('o_weaver', { body: [C('slate', .19, .31, .5, 0, -.3, 0), ...ringOf(8, a => [L('gold', .012, .012, [ca(a) * .16, .02, sa(a) * .16], [ca(a) * .31, -.54, sa(a) * .31]), S('gold', .022, ca(a) * .31, -.55, sa(a) * .31)]), R('gold', .31, .016, 0, -.52, 0, 1.57), S('silver', .16, 0, .34, 0, .85, .9, 1.1), R('gold', .09, .016, .13, .3, 0, 0, 1.5), ...pair(s => [S('gold', .075, 0, .44, s * .18, 1.1, .7, 1), S('team', .08, -.06, .2, s * .15, .6, 2, .7)]), S('glowB', .09, 0, -.62, 0, 1, 1.4, 1)], head: [S('slate', .15, -.04, .04, 0, 1, 1.25, 1.1), R('gold', .1, .012, .08, .04, 0, 0, 1.4), S('gold', .03, .1, .15, 0)], armL: [S('gold', .05, 0, 0, 0), L('slate', .06, .1, [.02, -.01, 0], [.24, -.1, -.1]), R('gold', .08, .01, .36, -.05, -.13, 1.57)], armR: [S('gold', .05, 0, 0, 0), L('slate', .06, .1, [.02, -.01, 0], [.24, -.1, .1]), R('gold', .08, .01, .36, -.05, .13, 1.57)] });
+more('o_mono', { body: [...pair(s => [B('glowB', .06, .9, .035, 0, .25, s * .325, s * -.1, 0, 0)]), ...ringOf(4, a => [L('gold', .03, .03, [ca(a + .785) * .47, -.9, sa(a + .785) * .47], [ca(a + .785) * .29, 1.16, sa(a + .785) * .29]), S('gold', .06, ca(a + .785) * .5, -.98, sa(a + .785) * .5)]), B('silver', .5, .05, .5, 0, .95, 0), S('glowB', .06, 0, 1.68, 0, 1, 1.6, 1), S('glowB', .12, 0, -1.8, 0, 1, 1.5, 1)], eye: [R('silver', .27, .018, -.02, 0, 0, 0, 1.57), ...ringOf(6, a => [L('gold', .016, .005, [0, ca(a) * .22, sa(a) * .22], [-.03, ca(a) * .36, sa(a) * .36])])], r1: [...ringOf(16, a => [S('gold', .035, ca(a) * .85, .045, sa(a) * .85)])], r2: [...ringOf(6, a => [S('glowB', .03, ca(a) * .62, 0, sa(a) * .62)])] });
+const wingRoot = s => [S('gold', .09, 0, 0, s * .06, 1.3, .8, 1.2), L('gold', .035, .015, [0, .02, s * .08], [-.3, .13, s * 1.1]), ...[0, 1, 2, 3].map(i => S('silver', .09, -.1 * i - .08, .03, s * (.4 + .06 * i), 1.1, .25, 1.9))];
+more('o_seraph', { body: [S('silver', .3, .62, .02, 0, 1.4, .75, .8), R('gold', .22, .025, .82, 0, 0, 0, 1.57), ...[.35, .1, -.2].map(x => R('gold', .33, .016, x, .02, 0, 0, 1.57)), ...pair(s => [L('gold', .02, .02, [.85, .08, s * .16], [-.7, .2, s * .22]), S('glowB', .05, .3, .02, s * .36), S('glowB', .05, .05, .02, s * .38), S('ivory', .14, .1, .16, s * .24, 2.2, .6, .7)]), L('silver', .12, .02, [-.9, 0, 0], [-1.6, .12, 0]), ...pair(s => [L('gold', .05, .008, [-1, .02, s * .06], [-1.55, .2, s * .32])]), S('glowB', .08, -1.08, 0, 0)], wL: wingRoot(-1), wR: wingRoot(1), wL2: wingRoot(-1), wR2: wingRoot(1) });
 
 // =============================== BUILDINGS ===============================
 const chim = (x, z, h, r = .16) => [C('rust', r * .85, r * 1.15, h, x, h / 2, z), R('brass', r, .035, x, h * .92, z, 1.57), R('brass', r * 1.08, .03, x, h * .55, z, 1.57)];

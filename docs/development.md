@@ -39,4 +39,6 @@ The bots show that a mission can be won and that no faction is hopeless. They do
 
 ## Graphics quality
 
-Low, Medium and High are chosen by graphics chip and can be changed in the settings. If frames take too long, the internal resolution drops automatically.
+Low, Medium and High are chosen by graphics chip and can be changed in the settings. Resolution is a separate setting: Automatic follows the screen and drops when frames take too long, the other values are fixed multiples of the screen resolution.
+
+Every model exists in three levels of detail, built from the same shapes in `src/models.js`. The renderer picks one by zoom and by how much is on screen. Shadows always use the coarsest level.

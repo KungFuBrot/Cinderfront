@@ -15,15 +15,15 @@ const THEMES = {
   rot: { fog: 0x0f150e, sun: 0xd8e0a0, sunI: 2.6, sky: 0x66805a, gnd: 0x1a2012, rim: 0x9a5ab0, a: [.06, .074, .05], b: [.115, .11, .074], cliff: [.075, .075, .06], abyss: [.35, .9, .15], dust: 0xb8ff80 },
   aether: { fog: 0x0e0f1e, sun: 0xb8c8ff, sunI: 2.8, sky: 0x5c68a0, gnd: 0x1a1428, rim: 0xc07040, a: [.062, .068, .095], b: [.11, .112, .15], cliff: [.07, .072, .105], abyss: [.45, .3, 1], dust: 0x90b0ff },
 };
-// Value noise comes from a small tiling texture: far cheaper than computing it per pixel on integrated GPUs
+// Gradient noise (no visible grid) comes from a small tiling texture: far cheaper than computing it per pixel on integrated GPUs
 const NOISE = 'uniform sampler2D tNz;\nfloat vn(vec3 x){return texture2D(tNz,(x.xz+x.y*.371)/32.).r;}\n';
 function noiseTex() {
-  const n = 256, c = 32, k = n / c, R = rng(77), L = Array.from({ length: c * c }, R), d = new Uint8Array(n * n * 4), f = t => t * t * (3 - 2 * t);
+  const n = 512, c = 32, k = n / c, R = rng(77), L = Array.from({ length: c * c }, () => { const a = R() * 6.2832; return [Math.cos(a), Math.sin(a)]; }), d = new Uint8Array(n * n * 4), f = t => t * t * t * (t * (t * 6 - 15) + 10);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = Math.floor(x / k), j = Math.floor(y / k), u = f(x / k - i), v = f(y / k - j), g = (a, b) => L[(b % c) * c + (a % c)], q = (y * n + x) * 4;
-    d[q] = d[q + 1] = d[q + 2] = 255 * ((g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v); d[q + 3] = 255;
+    const i = Math.floor(x / k), j = Math.floor(y / k), u = f(x / k - i), v = f(y / k - j), g = (a, b) => { const G = L[(b % c) * c + (a % c)]; return G[0] * (x / k - a) + G[1] * (y / k - b); }, q = (y * n + x) * 4;
+    d[q] = d[q + 1] = d[q + 2] = 255 * Math.max(0, Math.min(1, .5 + .95 * ((g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v))); d[q + 3] = 255;
   }
-  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 const FOW = 'if(uFow>.5){gl_FragColor.rgb*=texture2D(tFow,vW.xz/uN).r;}';
 const M4 = THREE.Matrix4, V3 = THREE.Vector3;
@@ -32,10 +32,12 @@ const FXCOL = { k: [1, .5, .12], c: [.55, 1, .15], o: [.3, .7, 1], x: [.7, .4, 1
 
 export class View {
   constructor(canvas) {
-    this.canvas = canvas; this.rs = 1; this.slow = 0;
+    this.canvas = canvas; this.res = localStorage.cfRes || 'auto'; this.rs = Math.max(.4, Math.min(1, +localStorage.cfRs || 1)); this.slow = 0;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
     this.quality = localStorage.cfQuality || (/Intel|UHD|Iris|Swift|llvmpipe|Mali|Adreno/i.test(gpu) ? 'mid' : 'high');
+    // Shadows are drawn from the far models: swap them in while the shadow map renders
+    const sm = r.shadowMap, draw = sm.render; sm.render = (...a) => { const bs = this.batch ? [...this.batch.values()].filter(b => b.n || b.meshes[0].count) : []; for (const b of bs) this.useLod(b, 0); draw.apply(sm, a); for (const b of bs) this.useLod(b, b.lod); };
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.cam = new THREE.PerspectiveCamera(38, 1, 1, 160); this.look = new V3(20, 0, 20); this.zoom = 25; this.zoomT = 25; this.shake = 0; this.time = 0;
     this.uni = { tFow: { value: null }, uN: { value: 100 }, uT: { value: 0 }, uFow: { value: 0 }, tNz: { value: noiseTex() } };
@@ -62,19 +64,24 @@ export class View {
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*(.85+.15*sin(uT*3.+vFx.w*6.));
           totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y; if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
           if(vFx.z>.5&&vFx.z<1.5)totalEmissiveRadiance+=vec3(.04,.16,.38); if(vFx.z>1.5)totalEmissiveRadiance+=vFx.z<2.5?vec3(.05,.6,.15):vec3(.8,.06,.02);`)
-        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + FOW);
+        .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=(diffuseColor.rgb*1.1+vec3(.02,.022,.03))*rim*step(vMat.z,1.); // light along the silhouette
+#include <opaque_fragment>\n` + FOW);
     };
     return m;
   }
-  setQuality(q) { this.quality = localStorage.cfQuality = q; this.r.shadowMap.enabled = q !== 'low'; this.rs = 1; if (this.sun) { this.sun.castShadow = q !== 'low'; this.sun.shadow.mapSize.setScalar(q === 'high' ? 2048 : 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } if (this.scene) { this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); this.composer(); } this.resize(); }
+  setQuality(q) {
+    this.quality = localStorage.cfQuality = q; this.r.shadowMap.enabled = q !== 'low'; this.rs = 1; if (this.sun) { this.sun.castShadow = q !== 'low'; this.sun.shadow.mapSize.setScalar(q === 'high' ? 2048 : 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } if (this.scene) { this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); this.composer(); } this.resize(); }
+  setRes(r) { this.res = localStorage.cfRes = r; this.rs = 1; this.resize(); }
+  // Device pixels per CSS pixel: auto follows the screen and adapts, a number is a fixed multiple of the screen's own resolution
+  ratio() { const d = devicePixelRatio || 1, r = this.res === 'auto' ? Math.min(d, this.quality === 'low' ? 1 : 2) * this.rs : d * +this.res; return Math.min(r, Math.sqrt(16e6 / (innerWidth * innerHeight || 1))); }
   // Lower the internal resolution when the machine cannot keep up, raise it again when it can
   adapt(dt) {
-    this.avg = (this.avg || .02) * .96 + Math.min(.1, dt) * .04; this.slow += dt; if (this.slow < 2.5) return;
-    const old = this.rs; if (this.avg > .037) this.rs = Math.max(.6, this.rs - .1); else if (this.avg < .0185) this.rs = Math.min(1, this.rs + .05); this.slow = 0; if (old !== this.rs) this.resize();
+    this.avg = (this.avg || .02) * .96 + Math.min(.1, dt) * .04; this.slow += dt; if (this.slow < 1.5 || this.res !== 'auto') return;
+    const old = this.rs; const lo = Math.min(1, .75 / (devicePixelRatio || 1)); if (this.avg > .037) this.rs = Math.max(lo, this.rs * Math.max(.75, Math.sqrt(.032 / this.avg))); else if (this.avg < .0185) this.rs = Math.min(1, this.rs + .05); this.slow = 0; if (old !== this.rs) { localStorage.cfRs = this.rs.toFixed(2); this.resize(); }
   }
   resize() {
-    const w = innerWidth, h = innerHeight; if (!w || !h) return; this.r.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 1.5 : 1) * this.rs); this.r.setSize(w, h, false);
-    this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.comp) { this.comp.setPixelRatio(this.r.getPixelRatio()); this.comp.setSize(w, h); const k = this.r.getPixelRatio() * (this.quality === 'high' ? 1 : .4); this.bloom.setSize(w * k, h * k); }
+    const w = innerWidth, h = innerHeight; if (!w || !h) return; this.r.setPixelRatio(this.ratio()); this.r.setSize(w, h, false);
+    this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.comp) { this.comp.setPixelRatio(this.r.getPixelRatio()); this.comp.setSize(w, h); const k = this.r.getPixelRatio() * (this.quality === 'high' ? .75 : .4); this.bloom.setSize(w * k, h * k); }
     if (this.pAdd) this.pAdd.mat.uniforms.uS.value = this.pSmoke.mat.uniforms.uS.value = h * this.r.getPixelRatio();
   }
 
@@ -147,15 +154,25 @@ export class View {
   // ---------- instancing ----------
   model(id) {
     let b = this.batch.get(id); if (b) return b; const M = MODELS[id]; if (!M) throw new Error('no model ' + id);
-    b = { M, n: 0, cap: 0, meshes: [], mats: M.parts.map(() => new M4()) }; M.geo(); this.grow(b, id.startsWith('p_') ? 64 : 16); this.batch.set(id, b); return b;
+    b = { M, n: 0, cap: 0, meshes: [], mats: M.parts.map(() => new M4()), lod: 0, lods: [] }; this.grow(b, id.startsWith('p_') ? 64 : 16); this.batch.set(id, b); return b;
   }
   grow(b, cap) {
     const old = b.meshes, team = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3), fx = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
     if (b.team) { team.array.set(b.team.array); fx.array.set(b.fx.array); } b.team = team; b.fx = fx; b.cap = cap;
+    for (const l of b.lods) for (const g of l || []) g.dispose(); b.lods = []; const gs = this.lodGeo(b, b.lod);
     b.meshes = b.M.parts.map((p, i) => {
-      const g = new THREE.BufferGeometry(); for (const k in p.geo.attributes) g.setAttribute(k, p.geo.attributes[k]); g.setAttribute('iTeam', team); g.setAttribute('iFx', fx);
-      const m = new THREE.InstancedMesh(g, this.mat, cap); m.userData.keep = 1; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); this.scene.remove(old[i]); old[i].dispose(); } this.scene.add(m); return m;
+      const m = new THREE.InstancedMesh(gs[i], this.mat, cap); m.userData.keep = 1; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); this.scene.remove(old[i]); old[i].dispose(); } this.scene.add(m); return m;
     });
+  }
+  lodGeo(b, l) { return (b.lods[l] ||= b.M.geo(l).map(G => { const g = new THREE.BufferGeometry(); g.setIndex(G.index); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setAttribute('iTeam', b.team); g.setAttribute('iFx', b.fx); return g; })); }
+  useLod(b, l) { const gs = this.lodGeo(b, l); b.meshes.forEach((m, i) => (m.geometry = gs[i])); }
+  // Finer models when the camera is close, coarser ones when a big battle would exceed the vertex budget
+  pickLods() {
+    const px = this.scale * this.r.getPixelRatio(), top = { low: 0, mid: 1, high: 2 }[this.quality], want = Math.min(top, px > 95 ? 2 : px > 33 || this.quality === 'high' ? 1 : 0), L = [];
+    for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
+    const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0); let sum = L.reduce((n, b) => n + cost(b), 0); const max = this.quality === 'high' ? 9e5 : 2.6e5;
+    while (sum > max) { const b = L.filter(b => b.want > 0).sort((a, c) => cost(c) - cost(a))[0]; if (!b) break; sum -= cost(b); b.want--; sum += cost(b); }
+    for (const b of L) if (b.lod !== b.want) { b.lod = b.want; this.useLod(b, b.lod); }
   }
   // Pose the skeleton into world matrices
   solve(b, x, y, z, yaw, s, u, tilt = 0) {
@@ -235,6 +252,7 @@ export class View {
     for (const m of this.marks) { m.t += dt; ring(m.x, this.groundY(m.x, m.y), m.y, .75 * (1 - m.t / .45) + .1, m.c); } this.marks = this.marks.filter(m => m.t < .45);
     for (const m of s.markers || []) ring(m.x, this.groundY(m.x, m.y), m.y, m.r * (.96 + Math.sin(T * 3) * .04), m.c || 0xffc040);
     this.ringMesh.count = rings; this.ringMesh.instanceMatrix.needsUpdate = this.ringMesh.instanceColor.needsUpdate = true;
+    this.pickLods();
     for (const b of this.batch.values()) { for (const m of b.meshes) { m.count = b.n; m.instanceMatrix.needsUpdate = true; } b.team.needsUpdate = b.fx.needsUpdate = true; }
     let n = 0; for (const b of this.beams) { b.t += dt; const k = 1 - b.t / b.d; if (k <= 0 || n >= 400) continue; const dx = b.x1 - b.x0, dy = b.y1 - b.y0, dz = b.z1 - b.z0, len = Math.hypot(dx, dy, dz) || .01; tq.setFromUnitVectors(ts.set(1, 0, 0), tp.set(dx / len, dy / len, dz / len)); const w = b.w * (.4 + .6 * k); tm.compose(tp.set(b.x0, b.y0, b.z0), tq, ts.set(len, w, w)); this.beamMesh.setMatrixAt(n, tm); this.beamMesh.setColorAt(n++, col.setRGB(b.c[0] * k * b.i, b.c[1] * k * b.i, b.c[2] * k * b.i)); }
     this.beams = this.beams.filter(b => b.t < b.d); this.beamMesh.count = n; this.beamMesh.instanceMatrix.needsUpdate = this.beamMesh.instanceColor.needsUpdate = true;
@@ -339,11 +357,11 @@ export class View {
 
   // ---------- icons: the models photograph themselves ----------
   icons(ids) {
-    const out = {}, S = new THREE.Scene(), c2 = document.createElement('canvas'), W = c2.width = c2.height = 96, g2 = c2.getContext('2d'); S.add(new THREE.HemisphereLight(0xb0b8d0, 0x402818, 1.8)); const k = new THREE.DirectionalLight(0xffc890, 4); k.position.set(4, 6, 5); S.add(k); const k2 = new THREE.DirectionalLight(0x6aa0ff, 2.4); k2.position.set(-5, 3, -4); S.add(k2);
+    const out = {}, S = new THREE.Scene(), c2 = document.createElement('canvas'), W = c2.width = c2.height = 192, g2 = c2.getContext('2d'); S.add(new THREE.HemisphereLight(0xb0b8d0, 0x402818, 1.8)); const k = new THREE.DirectionalLight(0xffc890, 4); k.position.set(4, 6, 5); S.add(k); const k2 = new THREE.DirectionalLight(0x6aa0ff, 2.4); k2.position.set(-5, 3, -4); S.add(k2);
     const cam = new THREE.PerspectiveCamera(30, 1, .1, 50), was = [this.scene, this.batch, this.uni.uFow.value]; this.uni.uFow.value = 0; this.r.setPixelRatio(1); this.r.setSize(W, W, false); S.background = null; this.r.setClearColor(0x15110e, 1);
     for (const id of ids) {
-      this.scene = S; this.batch = new Map(); const b = this.model(id), M = b.M; const mats = this.solve(b, 0, 0, 0, -.65, 1, { t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, aim: -.6, shots: 0 }), f = FACTIONS[id[0]]; col.set(f ? f.color : 0xb090ff); this.put(b, mats, [col.r, col.g, col.b]);
-      const box = new THREE.Box3(), bb = new THREE.Box3(); M.parts.forEach((p, i) => { p.geo.computeBoundingBox(); if (ts.setFromMatrixScale(mats[i]).x > .1) box.union(bb.copy(p.geo.boundingBox).applyMatrix4(mats[i])); }); const ctr = box.getCenter(new V3()), sz = box.getSize(new V3()).length();
+      this.scene = S; this.batch = new Map(); const b = this.model(id), M = b.M; this.useLod(b, 2); const gs2 = b.lods[2]; const mats = this.solve(b, 0, 0, 0, -.65, 1, { t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, aim: -.6, shots: 0 }), f = FACTIONS[id[0]]; col.set(f ? f.color : 0xb090ff); this.put(b, mats, [col.r, col.g, col.b]);
+      const box = new THREE.Box3(), bb = new THREE.Box3(); M.parts.forEach((p, i) => { gs2[i].computeBoundingBox(); if (ts.setFromMatrixScale(mats[i]).x > .1) box.union(bb.copy(gs2[i].boundingBox).applyMatrix4(mats[i])); }); const ctr = box.getCenter(new V3()), sz = box.getSize(new V3()).length();
       cam.position.set(ctr.x + sz * .5, ctr.y + sz * .75, ctr.z + sz * 1.35); cam.lookAt(ctr); for (const m of b.meshes) { m.count = 1; m.castShadow = false; m.instanceMatrix.needsUpdate = true; } this.r.render(S, cam); g2.drawImage(this.canvas, 0, 0); out[id] = c2.toDataURL('image/jpeg', .85); for (const m of b.meshes) { S.remove(m); m.dispose(); }
     }
     [this.scene, this.batch, this.uni.uFow.value] = was; this.resize(); return out;

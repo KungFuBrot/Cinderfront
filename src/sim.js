@@ -18,7 +18,7 @@ export class Sim {
       stats: { kills: 0, lost: 0, mined: 0 }, out: false, dmgTaken: p.dmgTaken || 1,
     }));
     for (const n of map.nodes) {
-      const e = this.add({ kind: 'n', t: n.t, x: n.x, y: n.y, amt: n.amt, max: n.amt, pl: -1, r: n.t === 'ore' ? .6 : 1.4, busy: 0 });
+      const e = this.add({ kind: 'n', t: n.t, x: n.x, y: n.y, px: n.x, py: n.y, amt: n.amt, max: n.amt, pl: -1, r: n.t === 'ore' ? .6 : 1.4, busy: 0 });
       if (n.t === 'ore') this.occ[this.ci(n.x, n.y)] = e.id;
       else this.stamp(n.x, n.y, 3, e.id);
     }

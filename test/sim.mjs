@@ -21,4 +21,11 @@ for (const f of ['k', 'c', 'o']) {
 { // no buildings on cut-off ledges at the map edge
   const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 'o' }, { faction: 'c' }]); s.base(0, m.bases[0]); s.players[0].seen.fill(1); s.step(); assert.equal(s.canPlace(0, 'o_sup', 5, 5), 'Nobody can get there', 'ledges are off limits');
 }
+{ // the player can point at everything, and workers mine after an order or via the rally point
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 'k', res: [500, 0] }, { faction: 'c' }]), hq = s.base(0, m.bases[0], 1);
+  assert(s.list.every(e => Number.isFinite(e.px) && Number.isFinite(e.py)), 'every entity has a drawing position');
+  const ore = s.list.filter(e => e.t === 'ore').sort((a, b) => Math.hypot(a.x - hq.x, a.y - hq.y) - Math.hypot(b.x - hq.x, b.y - hq.y))[0], w = s.units(0, u => u.def.worker)[0];
+  s.order([w.id], { t: 'move', x: hq.x + 6, y: hq.y + 3 }); run(s, 4); s.order([w.id], { t: 'gather', id: ore.id }); run(s, 12); assert.equal(w.q[0]?.t, 'gather', 'worker keeps mining after the order');
+  s.setRally(hq.id, ore.x, ore.y, ore.id); s.train(hq.id, 'k_worker'); run(s, 14); const n = s.units(0, u => u.def.worker).find(u => u !== w); assert.equal(n?.q[0]?.t, 'gather', 'new worker mines at the rally point');
+}
 console.log('sim ok');

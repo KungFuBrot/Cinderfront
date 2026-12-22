@@ -30,7 +30,7 @@ export class UI {
     $('idle').addEventListener('click', () => this.idle(), o); this.baseMap(); this.resize(); addEventListener('resize', () => this.resize(), o);
   }
   destroy() { this.ac.abort(); this.tip(null); }
-  resize() { this.ov.width = innerWidth; this.ov.height = innerHeight; }
+  resize() { const d = Math.min(2, devicePixelRatio || 1); this.ov.width = innerWidth * d; this.ov.height = innerHeight * d; this.og.setTransform(d, 0, 0, d, 0, 0); }
   get p() { return this.sim.players[this.pl]; }
   own(id) { const e = this.sim.get(id); return e && e.pl === this.pl ? e : null; }
   ents() { return this.sel.map(i => this.sim.get(i)).filter(Boolean); }
@@ -43,10 +43,10 @@ export class UI {
   }
   types() { const m = new Map(); for (const e of this.ents()) if (e.pl === this.pl && e.kind !== 'n') m.set(e.def.id, (m.get(e.def.id) || 0) + 1); return [...m.keys()].sort((a, b) => (DEF[b].ab ? 1 : 0) - (DEF[a].ab ? 1 : 0) || (DEF[b].sup || 0) - (DEF[a].sup || 0)); }
   active() { const t = this.types(); return t[this.sub % (t.length || 1)]; }
-  pick(px, py) {
+  pick(px, py, only) {
     let best = null, bs = 1.15; const v = this.view, sc = v.scale;
     for (const e of this.sim.list) {
-      if (e.dead || !v.shows(e) || e.cover) continue; const [x, y, z] = v.posOf(e), h = e.kind === 'b' ? .8 : e.kind === 'n' ? .4 : .6 * e.scale, [sx, sy, sz] = v.screen(x, y + h, z); if (sz > 1) continue;
+      if (e.dead || !v.shows(e) || e.cover || (only && !only(e))) continue; const [x, y, z] = v.posOf(e), h = e.kind === 'b' ? .8 : e.kind === 'n' ? .4 : .6 * e.scale, [sx, sy, sz] = v.screen(x, y + h, z); if (sz > 1) continue;
       const r = (e.kind === 'b' ? e.def.size * .52 : Math.max(.55, e.r * 1.25)) * sc, d = hyp(sx - px, sy - py) / r + (e.kind === 'u' ? 0 : e.kind === 'b' ? .15 : .1); if (d < bs) { bs = d; best = e; }
     } return best;
   }
@@ -57,7 +57,7 @@ export class UI {
   down(e) {
     if (this.game.paused) return; this.mouse.x = e.clientX; this.mouse.y = e.clientY; const g = this.view.ground(e.clientX, e.clientY);
     if (e.button === 1) { e.preventDefault(); this.pan = [e.clientX, e.clientY]; return; }
-    if (e.button === 2) { if (this.mode) { this.mode = null; return; } this.smart(g, this.pick(e.clientX, e.clientY), e.shiftKey); return; }
+    if (e.button === 2) { if (this.mode) { this.mode = null; return; } const t = this.pick(e.clientX, e.clientY), mine = this.ents().filter(o => o.pl === this.pl), res = mine.some(o => o.def.worker || o.def.hq) && !(t && this.sim.hostile(this.pl, t.pl)) && this.resourceAt(e.clientX, e.clientY); this.smart(g, res || t, e.shiftKey); return; }
     if (e.button) return; if (this.mode) { this.target(g, this.pick(e.clientX, e.clientY), e.shiftKey); return; }
     this.drag = [e.clientX, e.clientY];
   }
@@ -72,9 +72,11 @@ export class UI {
     const now = performance.now(), dbl = this.lastPick === t.id && now - this.lastPickT < 350; this.lastPick = t.id; this.lastPickT = now;
     if (t.pl === this.pl && (dbl || e.ctrlKey)) this.select(this.sameType(t.def), e.shiftKey); else if (e.shiftKey && this.sel.includes(t.id)) this.select(this.sel.filter(i => i !== t.id)); else this.select([t.id], e.shiftKey);
   }
+  // Right click with workers or a main building: a resource wins over whoever stands in front of it
+  resourceAt(px, py) { return this.pick(px, py, e => e.kind === 'n' || (e.def?.gas && e.pl === this.pl && e.prog >= 1)); }
   smart(g, t, q) {
     const s = this.sim, es = this.ents().filter(e => e.pl === this.pl); if (!es.length) return; const us = es.filter(e => e.kind === 'u').map(e => e.id);
-    if (!us.length) { for (const b of es) if (trains(b.def.id).length) s.setRally(b.id, t?.kind === 'n' ? t.x : g.x, t?.kind === 'n' ? t.y : g.y, t?.kind === 'n' || t?.def?.gas ? t.id : 0); this.view.mark(g.x, g.y, 0xffd84a); play('order'); return; }
+    if (!us.length) { for (const b of es) if (trains(b.def.id).length) s.setRally(b.id, t?.kind === 'n' ? t.x : g.x, t?.kind === 'n' ? t.y : g.y, t?.kind === 'n' || t?.def?.gas ? t.id : 0); this.view.mark(t?.kind === 'n' ? t.x : g.x, t?.kind === 'n' ? t.y : g.y, 0xffd84a); play('order'); return; }
     play('order');
     if (t && s.hostile(this.pl, t.pl) && !t.def.inert) { s.order(us, { t: 'attack', id: t.id }, q); this.view.mark(t.x, t.y, 0xff4030); return; }
     if (t?.kind === 'n' || (t?.def?.gas && t.pl === this.pl && t.prog >= 1)) { if (t.kind === 'n' && t.t === 'gas') { s.err(this.pl, `Build an ${BUILDINGS[FACTIONS[this.p.f].gas].n} first`); return; } s.order(us, { t: 'gather', id: t.id }, q); this.view.mark(t.x, t.y, 0x5dff6a); return; }
@@ -170,7 +172,7 @@ export class UI {
     v.canvas.style.cursor = this.mode ? 'crosshair' : 'default'; this.ht = (this.ht || 0) + dt; if (this.ht > .1) { this.ht = 0; this.hud(); this.alerts(); this.mini(.1); } this.draw();
   }
   draw() {
-    const g = this.og, v = this.view, s = this.sim; g.clearRect(0, 0, this.ov.width, this.ov.height); const sc = v.scale;
+    const g = this.og, v = this.view, s = this.sim; g.clearRect(0, 0, innerWidth, innerHeight); const sc = v.scale;
     for (const e of s.list) {
       if (e.dead || e.kind === 'n' || !(e.sel || (e.hp < e.hpMax && v.lit(e.x, e.y)) || (e.shMax && e.sh < e.shMax && s.tick - e.hurtAt < 100)) || !v.shows(e) || e.def.inert) continue;
       const [x, y, z] = v.posOf(e), [sx, sy, sz] = v.screen(x, y + (e.kind === 'b' ? e.def.size * .55 + .8 : e.r * 1.1 + 1.05 * e.scale), z); if (sz > 1 || sx < -50 || sx > innerWidth + 50 || sy < -20 || sy > innerHeight) continue;

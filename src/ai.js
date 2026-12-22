@@ -5,8 +5,8 @@ import { DEF, UNITS, BUILDINGS, FACTIONS, TICK, trains, upCost, MAX_SUPPLY } fro
 const hyp = Math.hypot;
 // Building goals in order: [building, count]
 const PLAN = {
-  k: [['k_sup', 1], ['k_bar', 1], ['k_gas', 1], ['k_bar', 2], ['k_fac', 1], ['k_tech', 1], ['HQ', 2], ['k_gas', 2], ['k_tur', 2], ['k_bar', 3], ['k_fac', 2], ['k_air', 1], ['k_gas', 4], ['HQ', 3], ['k_bar', 5], ['k_air', 2]],
-  c: [['c_sup', 1], ['c_pit', 1], ['c_gas', 1], ['HQ', 2], ['c_aci', 1], ['c_tech', 1], ['c_gas', 2], ['c_pit', 2], ['c_tur', 2], ['c_nest', 1], ['c_gra', 1], ['c_gas', 4], ['HQ', 3], ['c_pit', 4]],
+  k: [['k_sup', 1], ['k_bar', 1], ['k_gas', 1], ['k_bar', 2], ['k_fac', 1], ['k_tech', 1], ['k_fac', 2], ['HQ', 2], ['k_gas', 2], ['k_bar', 3], ['k_tur', 2], ['k_air', 1], ['k_gas', 4], ['HQ', 3], ['k_bar', 5], ['k_air', 2]],
+  c: [['c_sup', 1], ['c_pit', 1], ['c_gas', 1], ['c_aci', 1], ['HQ', 2], ['c_tech', 1], ['c_gas', 2], ['c_pit', 2], ['c_tur', 2], ['c_nest', 1], ['c_gra', 1], ['c_gas', 4], ['HQ', 3], ['c_pit', 4]],
   o: [['o_sup', 1], ['o_gate', 1], ['o_gas', 1], ['o_gate', 2], ['o_tech', 1], ['HQ', 2], ['o_gas', 2], ['o_ob', 1], ['o_gate', 3], ['o_tur', 2], ['o_gas', 4], ['o_spire', 1], ['HQ', 3], ['o_gate', 5], ['o_ob', 2]],
 };
 // Wanted army mix (weights)
@@ -95,7 +95,8 @@ export class AI {
       const id = g === 'HQ' ? F.hq : g; if (g === 'HQ' && n > this.L.bases) continue; if (coming(id) >= n) continue;
       const d = BUILDINGS[id]; if (!s.has(pl, d.req)) { if (coming(d.req)) continue; else { if (p.res[0] - pending >= BUILDINGS[d.req].cost[0]) this.place(d.req); break; } }
       if (d.gas && !s.list.some(e => e.kind === 'n' && e.t === 'gas' && !e.cover && bs.some(h => h.def.hq && hyp(e.x - h.x, e.y - h.y) < 11))) continue;
-      if (p.res[0] - pending >= d.cost[0] && p.res[1] >= d.cost[1]) { if (this.place(id)) break; } else hold = d.cost;
+      if (p.res[0] - pending >= d.cost[0] && p.res[1] >= d.cost[1]) { if (this.place(id)) break; } else if (p.res[0] < d.cost[0] + 300) hold = d.cost;
+      if (p.res[0] > d.cost[0] + 300) continue; // stuck on aether or space: do not hoard, look at the next step
       break;
     }
     for (const b of bs) if (b.def.up && b.prog >= 1 && !b.q.length) for (const up of ['atk', 'arm']) if (p.up[up] < 3 && !p.busy[up] && p.res[0] > upCost(p.up[up])[0] + 100 && p.res[1] > upCost(p.up[up])[1] + 25) { s.research(b.id, up); break; }
@@ -106,7 +107,7 @@ export class AI {
       for (let k = 0; k < 3; k++) {
         if (b.def.larva ? b.larva < 1 : b.q.length > (p.res[0] > 600 ? 1 : 0)) break;
         const opt = trains(b.def.id).filter(u => MIX[this.f][u.id] && s.has(pl, u.req) && p.sup + u.sup * (u.pair || 1) <= p.cap).sort((a, c) => (cnt[a.id] || 0) / MIX[this.f][a.id] - (cnt[c.id] || 0) / MIX[this.f][c.id]);
-        const u = opt.find(u => p.res[0] - u.cost[0] >= hold[0] && p.res[1] - u.cost[1] >= hold[1] * .5); if (!u || !s.train(b.id, u.id)) break; cnt[u.id] = (cnt[u.id] || 0) + 1;
+        const u = opt.find(u => p.res[0] - u.cost[0] >= hold[0] && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * .5)); if (!u || !s.train(b.id, u.id)) break; cnt[u.id] = (cnt[u.id] || 0) + 1;
       }
       if (!b.rally && !b.def.hq && trains(b.def.id).length) { const r = this.rallyPoint(); s.setRally(b.id, r.x, r.y); }
     }
@@ -142,7 +143,8 @@ export class AI {
       const e = this.enemy(), free = sq.filter(u => !u.sieged && (!u.q.length || (u.q[0].t === 'amove' && T % 100 < 10)));
       // keep together: leaders wait for the rest
       const lag = sq.filter(u => hyp(u.x - cx, u.y - cy) > 13).length > sq.length * .3 && this.dist(this.front, e) > 18;
-      if (free.length) { const [x, y] = lag ? s.freeSpot(cx, cy) : [e.x, e.y]; s.order(free.map(u => u.id), { t: 'amove', x, y }); }
+      this.lagN = lag ? (this.lagN || 0) + 1 : 0; // wait 15 s at most, the others may have no way to get here
+      if (free.length) { const [x, y] = lag && this.lagN < 30 ? s.freeSpot(cx, cy) : [e.x, e.y]; s.order(free.map(u => u.id), { t: 'amove', x, y }); }
     }
   }
   micro() {

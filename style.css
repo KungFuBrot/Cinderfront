@@ -65,7 +65,7 @@ svg { width: 60%; height: 60%; fill: none; stroke: var(--brass2); stroke-width: 
 
 /* ---- Menus ---- */
 #menu { position: fixed; inset: 0; z-index: 10; overflow: auto; display: none; } #menu.on { display: block; }
-#menu.solid { background: linear-gradient(100deg, #0a0705f5 0%, #0a0705d0 42%, #0a070540 100%); } #menu.pause { background: #0a0705b8; }
+#menu.solid { background: linear-gradient(100deg, #0a0705f5 0%, #0a0705d0 42%, #0a070540 100%); } #menu.pause { background: #0a0705e0; }
 .wrap { min-height: 100%; padding: 6vh 6vw 5vh; max-width: 1180px; display: flex; flex-direction: column; justify-content: center; }
 .title { font: 700 clamp(52px, 8.5vw, 118px)/.95 var(--head); margin: 0; letter-spacing: -.02em; color: #f0dfc0; text-shadow: 0 3px 0 #6b3a14, 0 0 50px #e8862e66; }
 .lead { max-width: 52ch; margin: 18px 0 34px; font-size: 18px; color: #d3c3a6; }

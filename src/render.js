@@ -60,8 +60,8 @@ export class View {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.y+(gr-.5)*.35,.08,1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.x*smoothstep(.1,.45,gr);')
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*(.85+.15*sin(uT*3.+vFx.w*6.));
-          totalEmissiveRadiance+=vec3(1.,.8,.6)*vFx.y; if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
-          if(vFx.z>.5&&vFx.z<1.5)totalEmissiveRadiance+=vec3(.15,.45,.9); if(vFx.z>1.5)totalEmissiveRadiance+=vFx.z<2.5?vec3(.05,.6,.15):vec3(.8,.06,.02);`)
+          totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y; if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
+          if(vFx.z>.5&&vFx.z<1.5)totalEmissiveRadiance+=vec3(.04,.16,.38); if(vFx.z>1.5)totalEmissiveRadiance+=vFx.z<2.5?vec3(.05,.6,.15):vec3(.8,.06,.02);`)
         .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + FOW);
     };
     return m;
@@ -97,7 +97,7 @@ export class View {
     this.updateFow(true); this.resize();
   }
   composer() {
-    this.comp?.dispose(); const S = this.scene, c = this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.quality === 'high' ? 4 : 0 })); c.addPass(new RenderPass(S, this.cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .5, 1); c.addPass(this.bloom); c.addPass(new OutputPass()); if (this.quality !== 'high') c.addPass(new FXAAPass());
+    this.comp?.dispose(); const S = this.scene, c = this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.quality === 'high' ? 4 : 0 })); c.addPass(new RenderPass(S, this.cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .34, .5, 1); c.addPass(this.bloom); c.addPass(new OutputPass()); if (this.quality !== 'high') c.addPass(new FXAAPass());
   }
   dispose() { if (!this.scene) return; this.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); this.scene = null; }
   terrain() {
@@ -129,6 +129,7 @@ export class View {
           totalEmissiveRadiance+=${v(th.abyss)}*smoothstep(-.6,-3.4,vW.y)*(.35+n2*.5);`)
         .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + FOW);
     };
+    m.customProgramCacheKey = () => 'ground-' + sim.map.theme; // the theme is baked into the shader text
     const t = new THREE.Mesh(g, m); t.receiveShadow = true; this.scene.add(t);
     const ab = new THREE.Mesh(new THREE.PlaneGeometry(N * 1, N * 1), new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: 'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}', fragmentShader: `varying vec3 vW;uniform sampler2D tFow;uniform float uN,uT,uFow;${NOISE}void main(){float a=vn(vec3(vW.xz*.6,uT*.12)),b=vn(vec3(vW.xz*1.9+a*3.,uT*.2));float k=smoothstep(.35,.75,b*.6+a*.4);gl_FragColor=vec4(${v(th.abyss)}*(.08+k*k*2.2),1.);${FOW}}` }));
     ab.rotation.x = -Math.PI / 2; ab.position.set(N / 2, -3.3, N / 2); this.scene.add(ab);
@@ -265,7 +266,7 @@ export class View {
     const T = this.time, A = this.pAdd, R = Math.random; for (const z of this.sim.zones) {
       if (!this.lit(z.x, z.y)) continue; const g = this.groundY(z.x, z.y), pt = () => { const a = R() * 6.28, r = Math.sqrt(R()) * z.r; return [z.x + Math.cos(a) * r, z.y + Math.sin(a) * r]; };
       if (z.k === 'storm') { for (let i = 0; i < 2; i++) if (R() < dt * 26) { let [x, y] = pt(), Y = g + 4.5, X = x, Z = y; for (let k = 0; k < 4; k++) { const nx = x + (R() - .5) * 1, nz = y + (R() - .5) * 1, ny = Y - 1.12; this.beam(X, Y, Z, nx, ny, nz, .07, [.4, .7, 1], .16, 2.6); X = nx; Y = ny; Z = nz; } A.add(X, g + .2, Z, 0, 0, 0, .25, 1.1, .2, .4, .7, 1, 1); } if (R() < dt * 25) { const [x, y] = pt(); this.pSmoke.add(x, g + 4 + R(), y, 0, 0, 0, 1, 1, 2, .12, .16, .3, .35); } }
-      else if (z.k === 'spores') { if (R() < dt * 45) { const [x, y] = pt(); this.pSmoke.add(x, g + .3, y, .2, .5, 0, 1.6, .5, 1.7, .32, .55, .1, .32); } if (R() < dt * 30) { const [x, y] = pt(); A.add(x, g + R() * 1.5, y, 0, .5, 0, .9, .12, .02, .7, 1, .3, 1); } }
+      else if (z.k === 'spores') { if (R() < dt * 45) { const [x, y] = pt(); this.pSmoke.add(x, g + .3, y, .2, .5, 0, 1.6, .5, 1.7, .1, .2, .03, .4); } if (R() < dt * 30) { const [x, y] = pt(); A.add(x, g + R() * 1.5, y, 0, .5, 0, .9, .12, .02, .7, 1, .3, 1); } }
       else if (z.k === 'pool') { if (R() < dt * 40) { const [x, y] = pt(); A.add(x, g + .1, y, 0, .25, 0, .8, .5, .15, .35, .8, .08, .6); } if (R() < dt * 16) { const [x, y] = pt(); this.pSmoke.add(x, g + .2, y, 0, .7, 0, 1.2, .3, 1, .3, .45, .1, .3); } }
       else if (z.k === 'gravity') { for (let i = 0; i < 3; i++) if (R() < dt * 40) { const a = R() * 6.28, r = z.r * (.5 + R() * .5); A.add(z.x + Math.cos(a) * r, g + .2 + R(), z.y + Math.sin(a) * r, -Math.cos(a) * r * 2 - Math.sin(a) * 2, 0, -Math.sin(a) * r * 2 + Math.cos(a) * 2, .5, .35, .08, .6, .35, 1, 1, 0, 0); } A.add(z.x, g + .7, z.y, 0, 0, 0, .1, 1.6, 1, .45, .25, 1, .7); }
       else if (z.k === 'bombs' && R() < dt * 15) { const [x, y] = pt(); this.boom(x, g + .2, y, 1, [1, .5, .12]); }
@@ -295,9 +296,9 @@ export class View {
         case 'claw': case 'melee': this.spark(X, Y, Z, 3, to?.def.f === 'k' ? [1, .7, .3] : to?.def.f === 'o' ? [.4, .8, 1] : [.6, .9, .2], 2, .1); break;
         case 'blade': this.spark(X, Y, Z, 6, [.4, .8, 1], 3); this.pAdd.add(X, Y, Z, 0, 0, 0, .12, 1.1, .3, .3, .7, 1, .8); break;
         case 'smash': this.pSmoke.add(X, this.groundY(e.tx, e.ty) + .2, Z, 0, .5, 0, .8, .6, 1.8, .3, .25, .2, .5); this.spark(X, Y, Z, 10, [1, .8, .5], 4); this.shakeAt(X, Z, .12); break;
-        case 'beam': this.beam(x, y, z, e.tx, Y, e.ty, .075, [.45, .8, 1], .28, 3); this.pAdd.add(e.tx, Y, e.ty, 0, 0, 0, .2, 1, .2, .4, .75, 1, 1); this.pAdd.add(x, y, z, 0, 0, 0, .2, .8, .2, .4, .75, 1, 1); break;
-        case 'sweep': { const nx = -Math.sin(a), nz = Math.cos(a), G = this.groundY(e.tx, e.ty) + .15; for (let i = -4; i <= 4; i++) { const px = e.tx + nx * i * .36, pz = e.ty + nz * i * .36; this.beam(x, y, z, px, G, pz, .06, [.5, .6, 1], .16 + (i + 4) * .035, 1.7); this.pAdd.add(px, G + .1, pz, 0, 1.4, 0, .4 + (i + 4) * .04, .7, .1, .45, .5, 1, .9); } break; }
-        case 'ray': this.beam(x, y, z, e.tx, Y, e.ty, .2, [.35, .65, 1], .4, 2.6); this.beam(x, y, z, e.tx, Y, e.ty, .07, [1, 1, 1], .3, 3); this.boom(e.tx, Y - .3, e.ty, .7, c.o, [.1, .12, .2]); break;
+        case 'beam': this.beam(x, y, z, e.tx, Y, e.ty, .05, [.35, .7, 1], .28, 1.7); this.pAdd.add(e.tx, Y, e.ty, 0, 0, 0, .2, 1, .2, .4, .75, 1, 1); this.pAdd.add(x, y, z, 0, 0, 0, .2, .8, .2, .4, .75, 1, 1); break;
+        case 'sweep': { const nx = -Math.sin(a), nz = Math.cos(a), G = this.groundY(e.tx, e.ty) + .15; for (let i = -4; i <= 4; i++) { const px = e.tx + nx * i * .36, pz = e.ty + nz * i * .36; this.beam(x, y, z, px, G, pz, .035, [.4, .55, 1], .16 + (i + 4) * .035, .75); this.pAdd.add(px, G + .1, pz, 0, 1.4, 0, .4 + (i + 4) * .04, .7, .1, .45, .5, 1, .9); } break; }
+        case 'ray': this.beam(x, y, z, e.tx, Y, e.ty, .13, [.25, .55, 1], .4, 1.3); this.beam(x, y, z, e.tx, Y, e.ty, .05, [.8, .9, 1], .3, 1.6); this.boom(e.tx, Y - .3, e.ty, .7, c.o, [.1, .12, .2]); break;
       }
     } else if (e.t === 'hit') {
       if (!this.lit(e.x, e.y)) return; const g = this.groundY(e.x, e.y) + (e.air ? 3.4 : .5);

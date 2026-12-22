@@ -110,24 +110,24 @@ export function heightAt(map, x, y) {
 
 const PI = Math.PI;
 export const MAPS = {
-  kessel: {
-    name: 'Der Kessel', opts: {
+  cauldron: {
+    name: 'The Cauldron', opts: {
       N: 100, seed: 11, theme: 'ash', sym: 1, scatter: 7,
       plateaus: [[18, 18, 15, 2], [50, 50, 9, 2]], chasms: [[72, 24, 7]],
       ramps: [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
       bases: [{ x: 17, y: 17, a: PI * 1.25 }, { x: 40, y: 15, a: -PI / 2 }, { x: 14, y: 50, a: PI, ore: 7, gas: 1 }, { x: 86, y: 12, a: -PI / 4, ore: 6, gas: 1 }],
     },
   },
-  schlund: {
-    name: 'Schlund von Varn', opts: {
+  maw: {
+    name: 'Maw of Varn', opts: {
       N: 112, seed: 23, theme: 'rot', sym: 1, scatter: 9,
       plateaus: [[18, 56, 15, 2], [40, 20, 10, 2]], chasms: [[56, 56, 8]],
       ramps: [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
       bases: [{ x: 17, y: 56, a: PI }, { x: 28, y: 82, a: PI * .75 }, { x: 40, y: 18, a: -PI / 2, ore: 7, gas: 1 }, { x: 14, y: 14, a: -PI * .75, ore: 6, gas: 1 }],
     },
   },
-  uhrwerk: {
-    name: 'Zerbrochenes Uhrwerk', opts: {
+  orrery: {
+    name: 'Broken Orrery', opts: {
       N: 108, seed: 41, theme: 'aether', sym: 1, scatter: 8,
       plateaus: [[20, 86, 15, 2], [54, 54, 7, 3]], chasms: [[24, 40, 7], [54, 78, 5]],
       ramps: [[30, 77, 36, 71, 6]],

@@ -79,9 +79,9 @@ export const MISSIONS = {
     map: { N: 100, seed: 31, theme: 'rot', scatter: 9, plateaus: [[18, 80, 15, 2], [80, 20, 16, 2], [50, 50, 8, 2]], ramps: [[29, 70, 35, 64, 6], [68, 31, 62, 37, 7], [44, 55, 39, 60, 6]], chasms: [[24, 24, 9], [74, 76, 8]], bases: [{ x: 17, y: 82, a: PI * .75 }, { x: 81, y: 18, a: -PI / 4 }, { x: 42, y: 84, a: PI / 2, ore: 7, gas: 1 }, { x: 84, y: 50, a: 0, ore: 7, gas: 1 }] },
     players: [{ faction: 'k', res: [500, 200] }, { faction: 'c', res: [600, 300] }],
     setup(g) {
-      const s = g.sim, [b, e, , e2] = s.map.bases; s.base(0, b, 10); put(g, 0, 'k_sup', b.x + 7, b.y - 5); put(g, 0, 'k_bar', b.x + 5, b.y + 6); put(g, 0, 'k_tur', b.x + 9, b.y - 10); put(g, 0, 'k_tur', b.x + 12, b.y - 7); squad(g, 0, [['k_guard', 7], ['k_breaker', 1], ['k_hunter', 1]], b.x + 8, b.y - 8);
-      s.base(1, e, 12); put(g, 1, 'c_hq', e2.x, e2.y); put(g, 1, 'c_sup', e.x - 7, e.y + 5); put(g, 1, 'c_pit', e.x + 6, e.y + 7); put(g, 1, 'c_tur', e.x - 9, e.y + 9); put(g, 1, 'c_tur', e.x - 6, e.y + 11); put(g, 1, 'c_tur', e2.x - 6, e2.y); squad(g, 1, [['c_rip', 8], ['c_spit', 4]], e2.x - 6, e2.y + 4, { guard: 1 });
-      g.ais.push(new AI(s, 1, 'normal', { first: 420, wave: 13, grow: 5, workers: 18, bases: 2, income: .65 })); g.objective('hq', 'Destroy all Motherhearts');
+      const s = g.sim, [b, e, , e2] = s.map.bases; s.base(0, b, 10); put(g, 0, 'k_sup', b.x + 7, b.y - 5); put(g, 0, 'k_bar', b.x + 5, b.y + 6); put(g, 0, 'k_tur', b.x + 9, b.y - 10); put(g, 0, 'k_tur', b.x + 12, b.y - 7); squad(g, 0, [['k_guard', 9], ['k_breaker', 2], ['k_hunter', 2]], b.x + 8, b.y - 8);
+      s.base(1, e, 12); put(g, 1, 'c_hq', e2.x, e2.y); put(g, 1, 'c_sup', e.x - 7, e.y + 5); put(g, 1, 'c_pit', e.x + 6, e.y + 7); put(g, 1, 'c_tur', e.x - 9, e.y + 9); put(g, 1, 'c_tur', e.x - 6, e.y + 11); put(g, 1, 'c_tur', e2.x - 6, e2.y); squad(g, 1, [['c_rip', 12], ['c_spit', 6], ['c_mother', 1]], e2.x - 6, e2.y + 4, { guard: 1 }); squad(g, 1, [['c_rip', 8], ['c_spit', 4], ['c_plow', 1]], e.x - 7, e.y + 8, { guard: 1 });
+      g.ais.push(new AI(s, 1, 'normal', { first: 450, wave: 11, grow: 4, workers: 16, bases: 2, income: .5 })); g.objective('hq', 'Destroy all Motherhearts');
       g.say(...VAHL, 'There is enough aether down there for a thousand years. Go and get it for me.'); g.say(...MARTA, 'Do you hear that? That is no song. That is a roll call.');
     },
     tick(g) {
@@ -117,9 +117,9 @@ export const MISSIONS = {
     map: { N: 100, seed: 52, theme: 'rot', scatter: 9, plateaus: [[18, 18, 15, 2], [82, 82, 14, 2], [50, 50, 8, 2]], ramps: [[29, 28, 35, 34, 6], [72, 72, 66, 66, 6], [43, 50, 37, 50, 6]], chasms: [[74, 28, 6], [26, 74, 6]], bases: [{ x: 17, y: 17, a: -PI * .75 }, { x: 83, y: 83, a: PI / 4 }, { x: 46, y: 16, a: -PI / 2, ore: 7, gas: 1 }, { x: 54, y: 84, a: PI / 2, ore: 7, gas: 1 }], keep: [[50, 50, 5], [80, 48, 5], [22, 52, 5]] },
     players: [{ faction: 'c', res: [350, 50] }, { faction: 'k', res: [400, 100] }],
     setup(g) {
-      const s = g.sim, [b, e] = s.map.bases; s.base(0, b, 9); put(g, 0, 'c_sup', b.x + 7, b.y + 3); put(g, 0, 'c_pit', b.x - 4, b.y + 7); squad(g, 0, [['c_rip', 12], ['c_spit', 3]], b.x + 7, b.y + 6);
-      s.base(1, e, 10); put(g, 1, 'k_sup', e.x - 6, e.y + 4); put(g, 1, 'k_bar', e.x - 7, e.y - 4); put(g, 1, 'k_tur', 72, 75); g.ais.push(new AI(s, 1, 'normal', { first: 440, wave: 11, grow: 5, workers: 16, bases: 1, income: .7 }));
-      g.m.pts = [[50, 50], [80, 48], [22, 52]].map(([x, y]) => { [x, y] = s.freeSpot(x, y); return { x, y }; }); s.markers = g.m.pts.map(p => ({ ...p, r: 3.5, c: 0xffa040 })); squad(g, 1, [['k_guard', 4]], 50, 50, { guard: 1 }); squad(g, 1, [['k_guard', 5], ['k_breaker', 1]], 80, 48, { guard: 1 });
+      const s = g.sim, [b, e] = s.map.bases; s.base(0, b, 9); put(g, 0, 'c_sup', b.x + 7, b.y + 3); put(g, 0, 'c_pit', b.x - 4, b.y + 7); squad(g, 0, [['c_rip', 14], ['c_spit', 5]], b.x + 7, b.y + 6); put(g, 0, 'c_sup', 36, 36); put(g, 0, 'c_sup', 24, 40); // two old roots show the way
+      s.base(1, e, 10); put(g, 1, 'k_sup', e.x - 6, e.y + 4); put(g, 1, 'k_bar', e.x - 7, e.y - 4); put(g, 1, 'k_tur', 72, 75); g.ais.push(new AI(s, 1, 'normal', { first: 500, wave: 9, grow: 4, workers: 14, bases: 1, income: .5 }));
+      g.m.pts = [[22, 52], [50, 50], [80, 48]].map(([x, y]) => { [x, y] = s.freeSpot(x, y); return { x, y }; }); s.markers = g.m.pts.map(p => ({ ...p, r: 3.5, c: 0xffa040 })); squad(g, 1, [['k_guard', 4]], 50, 50, { guard: 1 }); squad(g, 1, [['k_guard', 5], ['k_breaker', 1]], 80, 48, { guard: 1 });
       g.objective('pts', 'Cover all three veins with mycelium (0/3)'); g.objective('hold', 'Hold all three veins for 60 seconds');
       g.say(...VOICE, 'There. There. And there. The earth breathes in those places.'); g.say(...CHOIR, 'Plant spires. Each spire carries the mycelium to the next. A new heart grows anywhere.');
     },
@@ -154,9 +154,9 @@ export const MISSIONS = {
     map: { N: 84, seed: 73, theme: 'aether', scatter: 13, plateaus: [[14, 14, 9, 1], [42, 24, 9, 2], [66, 66, 10, 2]], mesas: [[42, 50, 6]], chasms: [[24, 46, 6], [62, 40, 5]], ramps: [[36, 31, 32, 36, 6], [50, 27, 56, 30, 6], [58, 60, 53, 55, 6]], bases: [{ x: 14, y: 14, a: 0, ore: 0, gas: 0 }, { x: 42, y: 24, a: 0, ore: 0, gas: 0 }, { x: 20, y: 66, a: 0, ore: 0, gas: 0 }, { x: 67, y: 67, a: 0, ore: 0, gas: 0 }] },
     players: [{ faction: 'o', res: [0, 0] }, { faction: 'c' }],
     setup(g) {
-      const s = g.sim; squad(g, 0, [['o_blade', 5], ['o_stalk', 4], ['o_lens', 2]], 13, 15, { ang: .8 });
+      const s = g.sim; squad(g, 0, [['o_blade', 6], ['o_stalk', 4], ['o_lens', 2]], 13, 15, { ang: .8 });
       g.m.pts = [[42, 22], [20, 66], [67, 67]].map(([x, y]) => { const b = put(g, 1, 'x_relic', x, y); return { x: b.x, y: b.y, b }; }); s.markers = g.m.pts.map(p => ({ x: p.x, y: p.y, r: 2.8, c: 0xb06cff }));
-      squad(g, 1, [['c_rip', 8]], 28, 32, { guard: 1 }); squad(g, 1, [['c_rip', 15], ['c_spit', 4]], 42, 27, { guard: 1 }); squad(g, 1, [['c_rip', 18], ['c_spit', 7], ['c_bloat', 4]], 22, 62, { guard: 1 }); put(g, 1, 'c_tur', 25, 64); squad(g, 1, [['c_rip', 20], ['c_spit', 8], ['c_plow', 2]], 64, 63, { guard: 1 }); put(g, 1, 'c_tur', 62, 66); put(g, 1, 'c_sup', 70, 62); squad(g, 1, [['c_spit', 4], ['c_rip', 4]], 56, 32, { guard: 1 }); squad(g, 1, [['c_rip', 14], ['c_spit', 4]], 48, 62, { guard: 1 }); squad(g, 1, [['c_rip', 8]], 12, 40, { guard: 1 });
+      squad(g, 1, [['c_rip', 8]], 28, 32, { guard: 1 }); squad(g, 1, [['c_rip', 11], ['c_spit', 3]], 42, 27, { guard: 1 }); squad(g, 1, [['c_rip', 13], ['c_spit', 5], ['c_bloat', 3]], 22, 62, { guard: 1 }); put(g, 1, 'c_tur', 25, 64); squad(g, 1, [['c_rip', 17], ['c_spit', 7], ['c_plow', 1]], 64, 63, { guard: 1 }); put(g, 1, 'c_tur', 62, 66); put(g, 1, 'c_sup', 70, 62); squad(g, 1, [['c_spit', 4], ['c_rip', 4]], 56, 32, { guard: 1 }); squad(g, 1, [['c_rip', 10], ['c_spit', 3]], 48, 62, { guard: 1 }); squad(g, 1, [['c_rip', 8]], 12, 40, { guard: 1 });
       g.objective('rel', 'Recover the Hour Relics (0/3)'); g.say(...SEPH, 'Althora. I danced here before the clocks stopped. Clear the circles and bring me the splinters.'); g.say(...AREL, 'Prowlers blink across cliffs, Warden. And your shields mend themselves if you grant them a little peace.');
     },
     tick(g) {

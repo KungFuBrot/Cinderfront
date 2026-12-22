@@ -111,7 +111,7 @@ export class UI {
     const i = KEYS.indexOf(e.code); if (i >= 0 && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); this.press(i, e.shiftKey); }
   }
   idle() { const w = this.sim.units(this.pl, u => u.def.worker && !u.q.length); if (!w.length) return; this.idi = ((this.idi ?? -1) + 1) % w.length; this.select([w[this.idi].id]); this.center(w[this.idi].x, w[this.idi].y); }
-  press(i, shift) { const c = this.cards?.[i]; if (!c) return; play('click'); if (c.off) { if (c.why) this.sim.err(this.pl, c.why); return; } c.run(shift); this.hud(true); }
+  press(i, shift) { this.cards = this.build(); const c = this.cards[i]; if (!c) return; play('click'); if (c.off) { if (c.why) this.sim.err(this.pl, c.why); return; } c.run(shift); this.hud(true); }
 
   // ---------- command card ----------
   build() {

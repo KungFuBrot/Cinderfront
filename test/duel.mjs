@@ -2,7 +2,7 @@
 import { spawn } from 'child_process'; import os from 'os'; import { fileURLToPath } from 'url';
 import { Sim } from '../src/sim.js'; import { AI } from '../src/ai.js'; import { makeMap, MAPS } from '../src/map.js';
 const rounds = +process.argv[2] || 1, level = process.argv.slice(3).find(a => /^(easy|normal|hard)$/.test(a)) || 'normal', verbose = process.argv.includes('-v'), wins = {};
-export function duel(a, b, mapId, seed, max = 40) {
+export function duel(a, b, mapId, seed, max = 25) {
   const map = makeMap(MAPS[mapId].opts), s = new Sim(map, [{ faction: a }, { faction: b }], seed);
   s.base(0, map.bases[0]); s.base(1, map.bases[1]); s.vision();
   const ais = [new AI(s, 0, level), new AI(s, 1, level)], t0 = Date.now(); let peak = 0, used = {};

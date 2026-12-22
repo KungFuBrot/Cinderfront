@@ -1,0 +1,37 @@
+# Cinderfront
+
+A dark steampunk real-time strategy game for the browser. Three factions fight over Varn, a dying mining world with something asleep in its core.
+
+![Battle](docs/battle.jpg)
+
+- **Iron Cartel**: steam, steel and gun lines. Workers stay on the building site and repair.
+- **Pale Choir**: a fungal swarm. Grows from larvae, spreads mycelium, spends its workers as buildings.
+- **Conclave of Silence**: few, expensive, shielded machines. Builds inside power fields and warps in troops.
+
+Nine story missions (three per faction), seven units each, and skirmish against the AI on three maps.
+
+## Play
+
+Needs [Node.js](https://nodejs.org) (only as a local file server) and a browser with WebGL 2.
+
+```
+npm start
+```
+
+Then open http://localhost:5195.
+
+| Input | Action |
+| --- | --- |
+| Left click, drag | Select |
+| Right click | Move, attack, gather, set rally point |
+| Letter keys | Command grid at the bottom right |
+| Ctrl + number | Create a control group |
+| Esc | Cancel, pause |
+
+The full list is in the game under "How to play".
+
+## Development
+
+`npm test` checks the rules. How the code is organised: [docs/development.md](docs/development.md).
+
+Built with [three.js](https://threejs.org) (MIT, in `vendor/`).

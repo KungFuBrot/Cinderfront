@@ -220,6 +220,7 @@ export class Sim {
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
       const c = (y0 + j) * N + x0 + i;
       if (this.occ[c] || this.map.cliff[c]) return 'Space is blocked';
+      if (this.map.reachable && !this.map.reachable[c]) return 'Nobody can get there';
       if (!ignoreFog && !p.seen[c]) return 'Area is unexplored';
       if (this.creep[c]) creep++;
     }

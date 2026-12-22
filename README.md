@@ -36,4 +36,4 @@ The full list is in the game under "How to play".
 
 `npm test` checks the rules. How the code is organised: [docs/development.md](docs/development.md).
 
-Built with [three.js](https://threejs.org) (MIT, in `vendor/`). Unit voices spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
+Built with [three.js](https://threejs.org) (MIT, in `vendor/`). Unit voices spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Sound effects cut from [CC0 recordings](docs/sounds.md), mostly the USC Sound Effects Library.

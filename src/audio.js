@@ -1,11 +1,11 @@
-// Mixer, effects and music. Nothing here is a file; only the unit voices are recordings (voice.js). Every faction has its own drone, scale and tick.
+// Mixer, effects and music. Most effects are recordings (sfx/, made by tools/sfx.py), the rest is synthesised (foley.js), and so is all music. Every faction has its own drone, scale and tick.
 import { RATE } from './foley.js';
 let ctx, master, sfx, small, bed, mus, noise, verb, timer, seq = 0;
 export const vol = { sfx: +(localStorage.cfSfx ?? .7), mus: +(localStorage.cfMus ?? .5) };
 
 export function start() {
   if (ctx) { ctx.resume(); return; } ctx = new AudioContext(); master = ctx.createDynamicsCompressor(); Object.entries({ threshold: -7, knee: 5, ratio: 8, attack: .003, release: .14 }).forEach(([k, v]) => (master[k].value = v)); master.connect(ctx.destination); // only catches peaks, so that loud stays louder than quiet
-  sfx = ctx.createGain(); small = ctx.createGain(); bed = ctx.createGain(); mus = ctx.createGain(); small.connect(sfx); sfx.connect(master); mus.connect(bed); bed.connect(master); setVol(); raw.splice(0).forEach(keep);
+  sfx = ctx.createGain(); small = ctx.createGain(); bed = ctx.createGain(); mus = ctx.createGain(); small.connect(sfx); sfx.connect(master); mus.connect(bed); bed.connect(master); setVol(); raw.splice(0).forEach(keep); slice();
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate); for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 2 - 1) * (1 - i / b.length) ** 3; } verb = ctx.createConvolver(); verb.buffer = ir; const g = ctx.createGain(); g.gain.value = .5; verb.connect(g).connect(mus);
 }
@@ -14,15 +14,24 @@ const env = (g, t, a, v, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.linear
 function tone(type, f0, f1, d, v, pan = 0, out = sfx, a = .004, t = ctx.currentTime) { const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); env(g, t, a, v, d); p.pan.value = pan; o.connect(g).connect(p).connect(out); o.start(t); o.stop(t + a + d + .05); return g; }
 function hiss(type, f0, f1, d, v, pan = 0, q = 1, out = sfx, a = .003, t = ctx.currentTime) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner(); s.buffer = noise; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d); env(g, t, a, v, d); p.pan.value = pan; s.connect(f).connect(g).connect(p).connect(out); s.start(t, Math.random()); s.stop(t + a + d + .05); }
 
-// Effects are computed in the background (foley.js) as soon as the page loads, a few versions of each
+// One long mp3 holds all recordings. Decoders shift it by a few milliseconds, so the click at 0.1 s tells where it really starts.
+// What has no recording, or everything if the file cannot be loaded, is computed in the background.
 const raw = [], bank = {}, near = {}, HEAVY = { shell: .75, impact: .8, boom: .7, crash: .7, boiler: .8, collapse: .7, bombs: .5, thud: .45, ray: .3 };
 const keep = ([n, i, b]) => { const B = ctx.createBuffer(1, b.length, RATE); B.copyToChannel(b, 0); (bank[n] ||= [])[i] = B; };
-try { const w = new Worker(new URL('./foley.worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => (ctx ? keep(e.data) : raw.push(e.data)); } catch { /* no sound is no reason to stop the game */ }
+let tape = null;
+function slice() {
+  if (!ctx || !tape) return; const { index, pcm } = tape, r = pcm.sampleRate, x = pcm.getChannelData(0); let m = 0; for (let i = 0; i < r * .4; i++) if (Math.abs(x[i]) > Math.abs(x[m])) m = i;
+  for (const n in index) bank[n] = index[n].map(([at, len]) => { const a = Math.max(0, m + Math.round((at - .1) * r) - 40), b = ctx.createBuffer(1, Math.ceil(len * r) + 40, r); b.copyToChannel(x.subarray(a, a + b.length), 0); return b; }); tape = null;
+}
+(async () => {
+  let known = []; try { const [index, mp3] = await Promise.all([fetch('sfx/sfx.json').then(r => r.json()), fetch('sfx/sfx.mp3').then(r => r.arrayBuffer())]); tape = { index, pcm: await decode(mp3) }; known = Object.keys(index); slice(); } catch { tape = null; }
+  try { const w = new Worker(new URL('./foley.worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => (ctx ? keep(e.data) : raw.push(e.data)); w.postMessage(known); } catch { /* no sound is no reason to stop the game */ }
+})();
 const GAP = { rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80, glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200 };
 // v = 1 close by .. 0 out of hearing. Distance also takes the brightness away, and a crowd of equal sounds gets quieter each.
 export function play(name, v = 1, pan = 0) {
   const L = bank[name]?.filter(Boolean); if (!ctx || ctx.state !== 'running' || !L?.length || v < .03) return; const t = performance.now(), N = (near[name] ||= { t: -1e9, n: 0, i: 0 });
-  if (t - N.t < (GAP[name] || 40)) return; N.n = N.n * Math.exp(-(t - N.t) / 350) + 1; N.t = t; v = Math.min(1, v);
+  if (t - N.t < (GAP[name] || 40)) return; N.n = N.n * Math.exp(-(t - N.t) / (HEAVY[name] ? 1500 : 350)) + 1; N.t = t; v = Math.min(1, v);
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner(), h = HEAVY[name], ui = /^(click|order|err|built|alarm|radio|objective|sel_.)$/.test(name);
   N.i = (N.i + 1 + Math.floor(Math.random() * Math.max(1, L.length - 1))) % L.length; s.buffer = L[N.i]; s.playbackRate.value = ui ? 1 : (.93 + Math.random() * .14); f.type = 'lowpass'; f.frequency.value = 700 + 17000 * v * v; f.Q.value = .3; g.gain.value = v / (.75 + .25 * N.n); p.pan.value = Math.max(-.8, Math.min(.8, pan));
   s.connect(f).connect(g).connect(p).connect(h ? sfx : small); s.start(); if (h) duck(h * v);

@@ -1,6 +1,6 @@
 # Development notes
 
-Plain ES modules, no build step. Models, textures, sounds and music are generated in code. The only asset files are the unit voices.
+Plain ES modules, no build step. Models, textures, sounds and music are generated in code. The only asset files are the unit voices and most sound effects.
 
 ## Files
 
@@ -16,12 +16,13 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/render.js` | Drawing: instancing, terrain, fog of war, effects, picking |
 | `src/ui.js` | HUD, selection, input, command grid, minimap |
 | `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
-| `src/foley.js` | Recipes for all sound effects, computed from layers. Runs in Node, so the tests can measure them. |
-| `src/foley.worker.js` | Computes the effects in the background after the page has loaded |
+| `src/foley.js` | Synthesised sound effects: used where there is no recording, and for all if the recordings cannot be loaded |
+| `src/foley.worker.js` | Computes them in the background after the page has loaded |
 | `src/audio.js` | Mixer (distance, crowds, heavy blows push the rest aside) and music |
 | `src/voice.js` | When units speak, and how rarely |
 | `voice/` | Unit voices, one mp3 and one index per faction |
-| `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/` |
+| `sfx/` | Recorded sound effects in one mp3 with an index. Sources and how to rebuild it: [sounds.md](sounds.md) |
+| `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. |
 | `src/main.js` | Menus, start and end of a match, main loop |
 | `gallery.html` | All models of a faction: `?f=k|c|o&anim=walk|attack|work|siege` |
 

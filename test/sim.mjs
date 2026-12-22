@@ -39,6 +39,11 @@ for (const f of ['k', 'c', 'o']) {
   for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{(.*?)\};/g)) for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(NAMES.includes(n), 'sound ' + n);
   for (const n of NAMES) { const b = make(n); assert(b.every(Number.isFinite) && loudness(b) > .02 && b.every(x => Math.abs(x) <= 1.51), n + ' is audible and clean'); }
 }
+{ // the index of the recordings fits the game: known names, no overlaps, sensible loudness
+  const fs = await import('fs'), { NAMES } = await import('../src/foley.js'), I = JSON.parse(fs.readFileSync(new URL('../sfx/sfx.json', import.meta.url), 'utf8')); let end = .5;
+  for (const [n, L] of Object.entries(I)) for (const [at, len, loud] of L) { assert(NAMES.includes(n), 'unknown recording ' + n); assert(at >= end && len > .05 && len < 5 && loud > .02 && loud < .8, n + ' is cut cleanly'); end = at + len; }
+  assert(fs.statSync(new URL('../sfx/sfx.mp3', import.meta.url)).size > 5e5);
+}
 { // steam: boilers on the pipe speed up work, and explode when they are shot
   const m = makeMap({ N: 60, seed: 1, scatter: 0, bases: [] }), s = new Sim(m, [{ faction: 'k', res: [900, 0] }, { faction: 'c' }]); s.build('k_hq', 0, 30, 30); const A = s.build('k_bar', 0, 36.5, 30.5), far = s.build('k_bar', 0, 50.5, 50.5), K = s.build('k_sup', 0, 40, 33);
   s.step(); assert.equal(s.players[0].pipes.length, 2, 'three buildings, two pipes'); assert(A.press === .5 && !far.press, 'pressure is shared inside the network'); s.train(A.id, 'k_guard'); s.train(far.id, 'k_guard'); run(s, 12); assert(!A.q.length && far.q.length, 'steam makes it faster');

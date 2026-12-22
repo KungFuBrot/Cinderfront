@@ -401,7 +401,7 @@ export class Sim {
     else if (ab === 'sear') { const dx = (x - u.x) / A.rg, dy = (y - u.y) / A.rg; for (let i = 1; i <= A.rg; i++) this.burn(u.x + dx * i, u.y + dy * i, .8, 20); for (const e of this.near(u.x + dx * 4, u.y + dy * 4, 6, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) { const X = e.x - u.x, Y = e.y - u.y, k = X * dx + Y * dy; if (k < -e.r || k > A.rg + e.r || Math.abs(X * dy - Y * dx) > A.r + e.r) continue; this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 45, fx: 'sweep' }); this.damage(e, 45, u.id, u.pl); } }
     else if (ab === 'assemble') u.fab = { n: 3, at: T + 24 };
     else if (ab === 'spores') this.zones.push({ k: ab, x, y, r: A.r, end: T + 120, dps: 11, pl: u.pl, slow: 1 });
-    else if (ab === 'bombs') this.zones.push({ k: ab, x, y, r: A.r, end: T + 32, dps: 50, pl: u.pl, ground: 1 });
+    else if (ab === 'bombs' || ab === 'barrage') this.zones.push({ k: ab, x, y, r: A.r, end: T + 32, dps: 50, pl: u.pl, ground: 1 });
   }
 
   // ---------- combat ----------
@@ -443,7 +443,7 @@ export class Sim {
     u.cd = w.cd * pace * (.95 + this.rand() * .1); u.shotAt = this.tick; u.shots = (u.shots || 0) + 1;
     this.ev('shot', { hot: u.hot || 0, id: u.id, to: e.id, fx: w.fx, x: u.x, y: u.y, tx: e.x, ty: e.y, air: !!u.def.air, tair: !!e.def.air, v: w.v || 0 });
     const hit = { w, src: u.id, pl: u.pl, mul: k };
-    if (w.v) this.proj.push({ ...hit, id: this.nextId++, x: u.x, y: u.y, x0: u.x, y0: u.y, to: e.id, tx: e.x, ty: e.y, air: !!e.def.air, a0: !!u.def.air, big: u.r });
+    if (w.v) for (let i = 0, n = w.n || 1; i < n; i++) this.proj.push({ ...hit, id: this.nextId++, x: u.x, y: u.y, x0: u.x, y0: u.y, to: e.id, tx: e.x, ty: e.y, air: !!e.def.air, a0: !!u.def.air, big: u.r, wait: i * 3, side: i - (n - 1) / 2 });
     else this.land(hit, e, e.x, e.y);
     if (w.suicide) this.kill(u, null);
   }
@@ -491,6 +491,7 @@ export class Sim {
     for (const e of this.list) { if (e.dead) continue; if (e.kind === 'u') this.stepUnit(e); else if (e.kind === 'b') this.stepBuild(e); }
     this.separate();
     for (const p of this.proj) {
+      if (p.wait > 0) { p.wait--; continue; } // missiles of a salvo leave one after the other
       const e = this.byId.get(p.to); if (e && !p.w.min) { p.tx = e.x; p.ty = e.y; }
       const dx = p.tx - p.x, dy = p.ty - p.y, L = hyp(dx, dy), s = p.w.v * DT;
       if (L <= s) { p.done = 1; this.land(p, e && !e.dead && hyp(e.x - p.tx, e.y - p.ty) < 1.5 + e.r ? e : null, p.tx, p.ty); this.ev('hit', { fx: p.w.fx, x: p.tx, y: p.ty, air: p.air, spl: p.w.spl }); } else { p.x += dx / L * s; p.y += dy / L * s; }

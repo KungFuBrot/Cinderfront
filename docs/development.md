@@ -39,6 +39,12 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Robots** (`power`, `munch`, `graze`): energy is the second resource. When it runs out, `en.volt` drops and slows down movement, fire and production. Assembly lines remember what they built last in `b.run`.
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
+## Looks
+
+- **Robots** are black, angular and lit in red. Their parts are functions in `src/models.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
+- **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
+- **Survivors** reuse robot parts with `place`, together with `skull`, hides and rope. A new unit should show where its parts come from.
+
 ## Rules worth keeping
 
 - Player, AI and missions use the same commands (`order`, `orderBuild`, `train`, `ability` and so on).
@@ -64,4 +70,4 @@ Every model exists in three levels of detail, built from the same shapes in `src
 
 ## Voices
 
-The lines are spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and then filtered per faction: a radio for the Survivors, a whispering crowd for the Mutants. To change a line, edit `tools/lines.json` and run `tools/voices.py` for that faction. The script lists what it needs. Units that are newer than the recordings (Handler, Brutes, Vat Colossus, Veil Moth) borrow fitting lines of others in `voice/*.json` until then. The Robots have no recordings: `bot_*` in `src/foley.js` makes their beeps.
+The lines are spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and then filtered per faction: a radio for the Survivors, a whispering crowd for the Mutants, a humming public address system for the Robots. To change a line, edit `tools/lines.json` and run `tools/voices.py` for that faction. The script lists what it needs.

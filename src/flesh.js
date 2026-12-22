@@ -42,6 +42,7 @@ function surface(f, lo, hi, c) {
 
 // Metal turns to hide and bone, lamps to blisters
 const SKIN = { rust: 'hide', dark: 'hide', iron: 'bone', copper: 'hide', brass: 'bone', team: 'skin', leather: 'hide' };
+const HARD = new Set(['bone', 'coal', 'aether', 'gun', 'plate', 'blade', 'char', 'warn', 'helm', 'glowR', 'shell', 'shellb']); // never melts into the skin
 const FINE = [2.5, 1.5, 1]; // cell size per level of detail, relative to the finest
 
 // parts: skeleton with shapes ({g: recipe, m: material, d: description}); bake: turns leftover hard shapes into one geometry
@@ -54,7 +55,7 @@ export function skinned(parts, level, MAT, bake) {
   const diag = size(box(all.filter(o => o.d && o.m !== 'bone'))), cell = diag * .017 * FINE[level], k = diag * .017, soft = [], hard = [];
   for (const o of all) {
     const e = o.M.elements, s = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])], d = o.d, thin = !d ? 0 : d.y === 'ball' ? d.r * Math.min(...s) : d.y === 'limb' ? Math.min(d.r0, d.r1) : d.w;
-    if (!d || o.m === 'bone' || o.m === 'coal' || o.m === 'aether' || (MAT[o.m][2] && o.m.startsWith('glow') && thin < diag * .034) || thin < cell * .62) { hard.push(o); if (o.m === 'bone' && d?.y === 'limb' && d.r0 > cell * .5) soft.push({ ...o, m: 'flesh', M: o.M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -d.l / 2, 0)), d: { y: 'ball', r: d.r0 * 1.15 }, s: null, sc: [1, 1, 1] }); } // skin swells where a spike breaks through
+    if (!d || HARD.has(o.m) || (MAT[o.m][2] && o.m.startsWith('glow') && thin < diag * .034) || thin < cell * .62) { hard.push(o); if (o.m === 'bone' && d?.y === 'limb' && d.r0 > cell * .5) soft.push({ ...o, m: 'flesh', M: o.M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -d.l / 2, 0)), d: { y: 'ball', r: d.r0 * 1.15 }, s: null, sc: [1, 1, 1] }); } // skin swells where a spike breaks through
     else soft.push({ ...o, sc: s, m: o.m === 'glowG' ? 'pus' : o.m });
   }
   const prims = soft.map(o => ({ ...o.d, bone: o.bone, m: MAT[o.m], c: new THREE.Color(MAT[o.m][0]), s: o.sc, inv: o.M.clone().invert().elements, cx: o.M.elements[12], cy: o.M.elements[13], cz: o.M.elements[14], R: rad(o) }));

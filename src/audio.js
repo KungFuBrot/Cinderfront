@@ -16,7 +16,7 @@ function hiss(type, f0, f1, d, v, pan = 0, q = 1, out = sfx, a = .003, t = ctx.c
 
 // One long mp3 holds all recordings. Decoders shift it by a few milliseconds, so the click at 0.1 s tells where it really starts.
 // What has no recording, or everything if the file cannot be loaded, is computed in the background.
-const raw = [], bank = {}, near = {}, HEAVY = { shell: .75, impact: .8, boom: .7, crash: .7, boiler: .8, collapse: .7, bomb: .5, bombs: .5, thud: .45, ray: .3 };
+const raw = [], bank = {}, near = {}, HEAVY = { shell: .75, impact: .8, boom: .7, crash: .7, boiler: .8, collapse: .7, bombs: .5, thud: .45, ray: .3 };
 const keep = ([n, i, b]) => { const B = ctx.createBuffer(1, b.length, RATE); B.copyToChannel(b, 0); (bank[n] ||= [])[i] = B; };
 let tape = null;
 function slice() {
@@ -27,7 +27,7 @@ function slice() {
   let known = []; try { const [index, mp3] = await Promise.all([fetch('sfx/sfx.json').then(r => r.json()), fetch('sfx/sfx.mp3').then(r => r.arrayBuffer())]); tape = { index, pcm: await decode(mp3) }; known = Object.keys(index); slice(); } catch { tape = null; }
   try { const w = new Worker(new URL('./foley.worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => (ctx ? keep(e.data) : raw.push(e.data)); w.postMessage(known); } catch { /* no sound is no reason to stop the game */ }
 })();
-const GAP = { saw: 110, arc: 90, bomb: 90, glob: 90, eat: 160, rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80, glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200 };
+const GAP = { saw: 110, laser: 45, rocket: 60, glob: 90, eat: 160, rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80, glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200 };
 // v = 1 close by .. 0 out of hearing. Distance also takes the brightness away, and a crowd of equal sounds gets quieter each.
 export function play(name, v = 1, pan = 0) {
   const L = bank[name]?.filter(Boolean); if (!ctx || ctx.state !== 'running' || !L?.length || v < .03) return; const t = performance.now(), N = (near[name] ||= { t: -1e9, n: 0, i: 0 });

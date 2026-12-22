@@ -4,9 +4,9 @@ A dark real-time strategy game for the browser. The woods eat the cities, the ma
 
 ![Battle](docs/battle.jpg)
 
-- **Survivors**: few people, many guns. They get the wrecks of enemy machines running again, tame mutants, and dig in with siege tanks.
-- **Mutants**: pick a body and a mutation, and it sprouts anywhere on overgrown ground. Whoever eats the dead grows.
-- **Robots**: no supply, only energy. Harvesters devour plants and corpses, assembly lines get faster the longer they build the same machine.
+- **Survivors**: everything they use is built from the parts of the other two. They get wrecks running again, tame mutants, strap missiles to a bear, and dig in with siege tanks.
+- **Mutants**: rats, toads, stags, a man who used to be a miner. Eleven different creatures sprout anywhere on overgrown ground, and whoever eats the dead grows.
+- **Robots**: black steel, lasers and missiles. No supply, only energy. Harvesters devour plants and corpses, assembly lines get faster the longer they build the same machine.
 
 Nine story missions (three per faction), skirmish against the AI on three maps, and a codex of everything you can build.
 

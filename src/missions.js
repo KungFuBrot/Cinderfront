@@ -214,7 +214,7 @@ export const WILD = { faction: 'm', wild: 1, ally: 99, color: 0x9a8a60 };
 export const wilds = (s, pl) => { for (const w of s.map.wilds) for (let i = 0; i < w.n; i++) s.spawn(i === 3 ? 'm_acid' : 'm_claw', pl, w.x + Math.cos(i * 2.1) * 1.1, w.y + Math.sin(i * 2.1) * 1.1, { ang: i }); };
 
 export const skirmish = (f, foe, map, level) => ({
-  f, skirmish: 1, title: 'Skirmish', place: map.name, map: map.opts, players: [{ faction: f, res: [200, 0] }, { faction: foe, res: [200, 0], color: f === foe ? 0xd83a4a : undefined }, WILD],
+  f, skirmish: 1, title: 'Skirmish', place: map.name, map: map.opts, players: [{ faction: f, res: [200, 0] }, { faction: foe, res: [200, 0], color: f === foe ? (f === 'r' ? 0x3a8adf : 0xd83a4a) : undefined }, WILD],
   setup(g) { const [a, b] = g.sim.map.bases; g.sim.base(0, a); g.sim.base(1, b); wilds(g.sim, 2); g.ais.push(new AI(g.sim, 1, level)); g.objective('win', 'Destroy all enemy buildings'); },
   tick(g) { if (!alive(g, 1)) { g.done('win'); g.win(); } if (!alive(g, 0)) g.lose('All your buildings are gone.'); },
   goal: g => g.sim.builds(1)[0],

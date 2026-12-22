@@ -52,8 +52,6 @@ const blast = (b, k) => { // k = size
   hiss(b, { v: 1.2, d: .008, type: 'hp', f0: 900 }); hiss(b, { v: 2.2, a: .003, d: .1 + k * .14, f0: 6000, f1: 260, fd: .08 + k * .06 }); hiss(b, { v: 2.2, a: .004, d: .08 + k * .16, type: 'bp', f0: 1100, f1: 330, fd: .1 + k * .1, q: .7 });
   thump(b, { v: .9, d: .14 + k * .16, f0: 190, f1: 54, fd: .06 + k * .03 }); thump(b, { v: .6, d: .1, f0: 340, f1: 120, fd: .05 });
 };
-// One phrase of machine talk: n tones, each k times as high as the one before
-const chirp = (b, n, k, f = 420) => { let F = f * R(.9, 1.2), t = 0; for (let i = 0; i < n; i++) { const d = R(.03, .07); volt(b, { t, v: .55, a: .004, d: d * .7, f0: F, f1: F * R(.96, 1.05), r: 1.5, i0: 1.6, i1: .7 }); t += d + R(.02, .05); F *= k * R(.9, 1.14); } };
 const S = {
   // ---- Survivors: powder, steam, plate ----
   rivet: [.3, 5, .075, b => { gun(b, 0); ring(b, { v: .3, f: R(700, 950), d: .35 }); hiss(b, { t: .025, v: .16, a: .01, d: .035, type: 'hp', f0: 3200 }); }],
@@ -112,11 +110,9 @@ const S = {
   sel_s: [.35, 1, .045, b => { ring(b, { v: .5, f: 330, d: .5 }); hiss(b, { t: .03, v: .4, a: .01, d: .05, type: 'bp', f0: 3400, f1: 2200, q: .6 }); }],
   sel_m: [.4, 1, .045, b => { hiss(b, { v: 1, a: .04, d: .06, type: 'bp', f0: 380, f1: 260, q: 3, am: .5, amf: 30 }); drops(b, 4, .02, .2, .3); }],
   sel_r: [.3, 1, .04, b => { volt(b, { v: .5, d: .05, f0: 880, f1: 860, r: 2, i0: .6, i1: .2 }); volt(b, { t: .08, v: .5, d: .07, f0: 1320, f1: 1310, r: 2, i0: .6, i1: .2 }); }],
-  // Robots talk in short bursts of tones, rising when they ask, falling when they confirm
-  bot_s: [.7, 4, .05, b => chirp(b, 4, 1.18)], bot_o: [.6, 4, .05, b => chirp(b, 3, .84)], bot_a: [.7, 3, .055, b => { chirp(b, 5, .92, 300); hiss(b, { t: .05, v: .2, d: .1, type: 'bp', f0: 1200, q: 4, am: .9, amf: 40 }); }],
   saw: [.4, 4, .09, b => { ring(b, { v: .4, f: R(500, 700), d: .5 }); hiss(b, { v: 1, a: .01, d: .09, type: 'bp', f0: R(1500, 2100), f1: 900, fd: .1, q: 2, am: .8, amf: 75 }); volt(b, { v: .4, a: .01, d: .1, f0: 120, f1: 95, r: 1.02, i0: 3, i1: 2 }); }],
-  arc: [.6, 4, .12, b => { hiss(b, { v: 1.2, d: .012, type: 'hp', f0: 2600 }); volt(b, { v: .8, d: .1, f0: 260, f1: 90, fd: .05, r: 1.37, i0: 7, i1: 2 }); hiss(b, { t: .01, v: 1, d: .12, type: 'bp', f0: 3600, f1: 1600, fd: .1, q: 1, am: .95, amf: 90 }); }],
-  bomb: [.5, 3, .07, b => { ring(b, { v: .4, f: R(210, 260), d: .6 }); hiss(b, { t: .04, v: .6, a: .08, d: .12, type: 'bp', f0: 1500, f1: 700, fd: .2, q: 3 }); }],
+  laser: [.35, 5, .085, b => { volt(b, { v: 1, a: .001, d: .05, f0: R(1500, 1900), f1: 240, fd: .035, r: 1.02, i0: 3, i1: .6 }); hiss(b, { v: .8, d: .03, type: 'bp', f0: 5200, f1: 1800, fd: .04, q: 1.2 }); thump(b, { v: .35, d: .04, f0: 210, f1: 90 }); }],
+  rocket: [1.1, 4, .16, b => { thump(b, { v: .7, d: .07, f0: 170, f1: 70 }); hiss(b, { v: 1.3, a: .012, d: .16, type: 'bp', f0: 900, f1: 2600, fd: .25, q: .8, am: .35, amf: 60 }); hiss(b, { t: .03, v: .7, a: .05, d: .28, type: 'hp', f0: 2400, am: .4, amf: 50 }); }],
   glob: [.8, 3, .13, b => { hiss(b, { v: 1, a: .03, d: .1, type: 'bp', f0: 300, f1: 700, fd: .1, q: 2, am: .5, amf: 22 }); thump(b, { v: .8, a: .01, d: .12, f0: 90, f1: 150, fd: .06 }); drops(b, 9, .05, .45, .4); }],
   splash: [1.2, 3, .2, b => { hiss(b, { v: 1.6, a: .004, d: .12, f0: 2600, f1: 300, fd: .1 }); thump(b, { v: .8, d: .14, f0: 150, f1: 60 }); drops(b, 22, .04, .8, .5); hiss(b, { t: .1, v: .5, a: .05, d: .3, type: 'hp', f0: 3500, am: .7, amf: 40 }); }],
   eat: [.5, 4, .06, b => { rubble(b, 14, 0, .3, .5, 1500); hiss(b, { v: .6, a: .02, d: .12, type: 'bp', f0: 900, f1: 500, fd: .15, q: 1.5, am: .8, amf: 45 }); }],

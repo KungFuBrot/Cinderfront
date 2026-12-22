@@ -1,6 +1,6 @@
 """Speaks tools/lines.json with the free Kokoro model and writes voice/<faction>.mp3 plus voice/<faction>.json.
 
-Only needed when lines change: python tools/voices.py <faction s|m> <kokoro.onnx> <voices.bin>
+Only needed when lines change: python tools/voices.py <faction s|m|r> <kokoro.onnx> <voices.bin>
 Needs: pip install kokoro-onnx soundfile scipy. In the json every unit lists [start, length] per line, in seconds.
 """
 import json, sys, pathlib
@@ -14,11 +14,14 @@ SR = 24000
 rng = np.random.default_rng(7)
 # voice, pace, pitch in semitones
 CAST = {
-    's_worker': ('bm_fable', 1.12, 0), 's_gun': ('am_michael', 1.15, 0), 's_burn': ('am_fenrir', 1.05, -2.5), 's_catch': ('af_river', 1.05, 0),
+    's_worker': ('bm_fable', 1.12, 0), 's_gun': ('am_michael', 1.15, 0), 's_burn': ('am_fenrir', 1.05, -2.5), 's_catch': ('af_river', 1.05, 0), 's_beast': ('am_michael', 1.0, -3),
     's_walk': ('bf_emma', 1.1, 0), 's_tank': ('am_onyx', 1.12, -1), 's_ship': ('bm_george', 1.05, -1),
     'm_worker': ('af_nicole', 1.25, 1), 'm_claw': ('af_nicole', 1.35, 3), 'm_acid': ('am_echo', 1.05, -2), 'm_burst': ('am_adam', 1.0, -3),
     'm_moth': ('af_nicole', 1.2, 4), 'm_spore': ('bf_isabella', .95, -1), 'm_col': ('am_onyx', .95, -5),
-    'm_brute': ('am_onyx', .95, -5), 'm_shell': ('am_onyx', .9, -6), 'm_veil': ('af_nicole', 1.1, 3), 'm_vat': ('am_echo', .92, -5),
+    # Robots: the last number is the note they hum on, in semitones from 130 Hz
+    'r_worker': ('af_sarah', 1.1, 2), 'r_thresh': ('am_fenrir', .95, -9), 'r_auto': ('bm_george', 1.0, -5), 'r_weld': ('af_sky', 1.1, 4),
+    'r_tri': ('bf_emma', .92, -2), 'r_bomb': ('bm_daniel', .92, -7), 'r_moloch': ('am_onyx', .85, -14),
+    'm_brute': ('am_fenrir', .95, -4), 'm_shell': ('am_onyx', .9, -6), 'm_veil': ('af_nicole', 1.1, 3), 'm_vat': ('bm_george', .8, -6),
 }
 tts = Kokoro(MODEL, VOICES)
 
@@ -67,13 +70,31 @@ def survivors(t, v, p, s):  # speaking tube and radio: narrow, a little overdriv
 
 def mutants(t, v, p, s):  # many mouths: three voices slightly apart, trembling, in a wet cave
     a, b, c = speak(t, v, p, s), speak(t, v, p * 1.02, s - 5), speak(t, 'af_nicole', p * .97, s + 2)
-    x = mix((a, .8, .03), (b, .75, 0), (c, .9, .055))
+    x = mix((a, 1.15, 0), (b, .5, .02), (c, .5, .045))  # one of them leads, so that the words can be made out
     n = np.arange(len(x)) / SR
-    x *= 1 - .28 * (.5 + .5 * np.sin(n * 2 * np.pi * 19 + 3 * np.sin(n * 9)))
-    return room(x, .7, .4, 150, 2600)
+    x *= 1 - .2 * (.5 + .5 * np.sin(n * 2 * np.pi * 19 + 3 * np.sin(n * 9)))
+    return room(x, .7, .26, 150, 3600)
 
 
-fx = {'s': survivors, 'm': mutants}[F]
+def robots(t, v, p, s):  # no lungs, no mercy: the words are played by a growling tone that never changes its note
+    x = speak(t, v, p, 0)
+    x = np.concatenate([x / np.abs(x).max(), np.zeros(1200)])
+    n, f = np.arange(len(x)) / SR, 130 * 2 ** (s / 12)
+    buzz = 2 * (n * f % 1) - 1 + .7 * (2 * (n * f * 1.008 % 1) - 1) + .6 * (2 * (n * f / 2 % 1) - 1)
+    edges = np.geomspace(80, 7600, 26)
+    smooth = butter(2, 40, 'lowpass', fs=SR, output='sos')
+    y = np.zeros(len(x))
+    for lo, hi in zip(edges, edges[1:]):
+        env = np.maximum(sosfilt(smooth, np.abs(band(x, lo, hi, 2))), 0)
+        carrier = band(buzz if lo < 3200 else rng.normal(size=len(x)) * .8, lo, hi, 2)
+        y += carrier / np.sqrt(np.mean(carrier ** 2)) * env
+    y = y / np.abs(y).max() * .8 + band(x, 700, 5200) * .5  # the consonants stay human, or nobody would understand them
+    y = mix((y, 1, 0), (y, .35, .0058), (y, .2, .0131))  # tin housing
+    click = (rng.normal(size=900) * .5 + np.sin(2 * np.pi * f * n[:900])) * np.exp(-n[:900] * 160) * .5  # a relay closes
+    return room(mix((click, 1, 0), (np.tanh(y * 1.8) * .7, 1, .05)), .45, .2, 150, 4200)
+
+
+fx = {'s': survivors, 'm': mutants, 'r': robots}[F]
 lines = json.loads((ROOT / 'tools/lines.json').read_text('utf8'))
 parts, index, at = [], {}, 0
 for unit, kinds in lines.items():

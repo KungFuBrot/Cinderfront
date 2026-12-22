@@ -11,7 +11,7 @@ const PLAN = {
 };
 // Wanted army mix (weights)
 const MIX = {
-  s: { s_gun: 8, s_burn: 3, s_catch: 1.5, s_walk: 3, s_tank: 6, s_ship: 1.5 },
+  s: { s_gun: 8, s_burn: 3, s_catch: 1.5, s_walk: 3, s_beast: 2, s_tank: 6, s_ship: 1.5 },
   m: { m_claw: 9, m_acid: 7, m_burst: 2, m_brute: 3, m_shell: 1.5, m_spore: 1, m_moth: 2.5, m_veil: 1, m_col: 1.3, m_vat: 1.2 },
   r: { r_auto: 10, r_tri: 5, r_weld: 1.2, r_moloch: .9, r_bomb: 1.6 },
 };
@@ -191,7 +191,7 @@ export class AI {
       else if (ab === 'leap') { const e = s.get(u.tgt), d = e ? hyp(e.x - u.x, e.y - u.y) : 0; if (e?.kind === 'u' && d > 2 && d < 5.5) { const q = u.q; s.ability(id, ab, e.x, e.y); u.q.push(...q.filter(o => o.t === 'amove')); } }
       else if (ab === 'brood') { if (foes(u, 9).length > 1) s.ability(id, ab); }
       else { // area spells: densest spot
-        const c = foes(u, 11, e => e.kind === 'u' && !(ab === 'bombs' && e.def.air)); let best = null, bn = ab === 'bombs' ? 2 : 3;
+        const c = foes(u, 11, e => e.kind === 'u' && !((ab === 'bombs' || ab === 'barrage') && e.def.air)); let best = null, bn = ab === 'bombs' ? 2 : 3;
         for (const e of c) { const n = c.filter(o => hyp(o.x - e.x, o.y - e.y) < 2.4).reduce((k, o) => k + Math.max(1, o.def.sup), 0); if (n > bn) { bn = n; best = e; } }
         if (best && !s.zones.some(z => z.pl === pl && hyp(z.x - best.x, z.y - best.y) < 3)) { const q = u.q; s.ability(id, ab, best.x, best.y); u.q.push(...q.filter(o => o.t === 'amove')); }
       }

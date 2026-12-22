@@ -10,7 +10,7 @@ import * as audio from './audio.js';
 import { voice } from './voice.js';
 import { Codex } from './codex.js';
 
-const $ = id => document.getElementById(id), menu = $('menu'), wait = ms => new Promise(r => setTimeout(r, ms)), FX = { k: ['k_guard', 'k_hunter', 'k_tank'], c: ['c_rip', 'c_mother', 'c_plow'], o: ['o_blade', 'o_stalk', 'o_mono'] };
+const $ = id => document.getElementById(id), menu = $('menu'), wait = ms => new Promise(r => setTimeout(r, ms)), FX = { k: ['s_gun', 's_walk', 's_tank'], c: ['m_claw', 'm_spore', 'm_col'], o: ['o_blade', 'o_stalk', 'o_mono'] };
 const css = n => '#' + n.toString(16).padStart(6, '0'), save = JSON.parse(localStorage.cfSave || '{}');
 const LEVEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
@@ -26,7 +26,7 @@ class Game {
   }
   // A battle between two computers runs behind the menu
   demo() {
-    const m = MAPS.cauldron.opts, S = (this.ses = new Session({ skirmish: 1, map: m, players: [{ faction: 'k' }, { faction: 'c' }], setup(g) { const s = g.sim; for (const [p, l, x, y] of [[0, [['k_guard', 12], ['k_tank', 3], ['k_breaker', 4], ['k_hunter', 3], ['k_zep', 1]], 40, 58], [1, [['c_rip', 26], ['c_spit', 8], ['c_plow', 2], ['c_mother', 1]], 62, 46]]) for (const [id, n] of l) for (let i = 0; i < n; i++) s.spawn(id, p, x + Math.random() * 7 - 3.5, y + Math.random() * 7 - 3.5); }, tick(g) { const s = g.sim; if (s.tick % 100 === 5) for (const p of [0, 1]) { const f = s.units(1 - p)[0], us = s.units(p); if (f && us.length) s.order(us.map(u => u.id), { t: 'amove', x: f.x, y: f.y }); if (us.length < 14) { const [x, y] = p ? [66, 42] : [36, 62]; for (const [id, n] of p ? [['c_rip', 14], ['c_spit', 5], ['c_plow', 1]] : [['k_guard', 8], ['k_tank', 1], ['k_breaker', 2]]) for (let i = 0; i < n; i++) s.spawn(id, p, x + Math.random() * 5, y + Math.random() * 5); } } } }, makeMap(m), Sim, 3)); S.demo = 1; this.ui = null; this.view.reveal = true; this.view.load(S.sim, 0); this.view.look.set(47, 0, 51); this.view.zoom = this.view.zoomT = 26; $('hud').hidden = true; this.theme('k');
+    const m = MAPS.cauldron.opts, S = (this.ses = new Session({ skirmish: 1, map: m, players: [{ faction: 'k' }, { faction: 'c' }], setup(g) { const s = g.sim; for (const [p, l, x, y] of [[0, [['s_gun', 12], ['s_tank', 3], ['s_burn', 4], ['s_walk', 3], ['s_ship', 1]], 40, 58], [1, [['m_claw', 26], ['m_acid', 8], ['m_col', 2], ['m_spore', 1]], 62, 46]]) for (const [id, n] of l) for (let i = 0; i < n; i++) s.spawn(id, p, x + Math.random() * 7 - 3.5, y + Math.random() * 7 - 3.5); }, tick(g) { const s = g.sim; if (s.tick % 100 === 5) for (const p of [0, 1]) { const f = s.units(1 - p)[0], us = s.units(p); if (f && us.length) s.order(us.map(u => u.id), { t: 'amove', x: f.x, y: f.y }); if (us.length < 14) { const [x, y] = p ? [66, 42] : [36, 62]; for (const [id, n] of p ? [['m_claw', 14], ['m_acid', 5], ['m_col', 1]] : [['s_gun', 8], ['s_tank', 1], ['s_burn', 2]]) for (let i = 0; i < n; i++) s.spawn(id, p, x + Math.random() * 5, y + Math.random() * 5); } } } }, makeMap(m), Sim, 3)); S.demo = 1; this.ui = null; this.view.reveal = true; this.view.load(S.sim, 0); this.view.look.set(47, 0, 51); this.view.zoom = this.view.zoomT = 26; $('hud').hidden = true; this.theme('k');
   }
   theme(f) { document.body.className = 'f-' + f; }
 
@@ -68,7 +68,7 @@ class Game {
     if (e.t === 'shot') { if (e.fx === 'flame') { const F = (this.burn ||= new Map()), T = this.ses.sim.tick; if (T - (F.get(e.id) ?? -99) > 24) audio.play('ignite', ...at(e.x, e.y)); F.set(e.id, T); if (F.size > 200) F.clear(); } audio.play(e.fx, ...at(e.x, e.y)); if (!this.ses.demo) audio.music.heat = Math.min(1, audio.music.heat + .012); } else if (e.t === 'hit') { const n = HIT[e.fx]; if (n) audio.play(n, ...at(e.x, e.y)); }
     else if (e.t === 'hurt') { if (e.d >= 13 && !HIT[e.fx]) { const t = this.ses.sim.byId.get(e.id); if (t) { const [k, p] = at(e.x, e.y); audio.play(e.sh ? 'shield' : t.def.f === 'c' ? 'gore' : t.def.f === 'o' ? 'glass' : 'clang', k * Math.min(1, .35 + e.d / 60), p); } } }
     else if (e.t === 'blast') audio.play('boiler', ...at(e.x, e.y)); else if (e.t === 'leak') { const b = this.ses.sim.get(e.id); if (b) audio.play('steam', ...at(b.x, b.y)); } else if (e.t === 'fuse') audio.play('squish', ...at(e.x, e.y)); else if (e.t === 'feed') audio.play('gore', at(e.x, e.y)[0] * .25);
-    else if (e.t === 'die' && !e.quiet) { const d = DEF[e.def], [k, p] = at(e.x, e.y); if (d.kind === 'b' && d.f === 'c') audio.play('burst', k, p); audio.play(d.kind === 'b' ? { c: 'thud', o: 'collapse' }[d.f] || 'boom' : d.tags.includes('massive') && d.f !== 'c' ? 'pop' : d.f === 'c' ? 'squish' : d.f === 'o' ? 'shatter' : 'die', k, p); if (e.def === 'c_bloat') audio.play('burst', k, p); }
+    else if (e.t === 'die' && !e.quiet) { const d = DEF[e.def], [k, p] = at(e.x, e.y); if (d.kind === 'b' && d.f === 'c') audio.play('burst', k, p); audio.play(d.kind === 'b' ? { c: 'thud', o: 'collapse' }[d.f] || 'boom' : d.tags.includes('massive') && d.f !== 'c' ? 'pop' : d.f === 'c' ? 'squish' : d.f === 'o' ? 'shatter' : 'die', k, p); if (e.def === 'm_burst') audio.play('burst', k, p); }
     else if (e.t === 'cast') audio.play(CAST[e.ab] || 'cast_' + (this.ses.sim.players[e.pl]?.f || 'k'), ...at(e.x, e.y));
   }
   loop(t) {

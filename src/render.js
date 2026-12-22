@@ -32,7 +32,7 @@ const col = new THREE.Color(), tm = new M4(), tm2 = new M4(), tq = new THREE.Qua
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
 const KICK = { rivet: .5, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, bolt: .9, ray: 1.6, beam: .6, claw: -1.6, melee: -1, blade: -2.8, smash: -2.8 };
 // Seconds that a giant staggers before it goes down
-const AGONY = { k_tank: .55, k_zep: 1.5, c_plow: .75, c_amal: .45, o_mono: .9, o_seraph: 1.4 };
+const AGONY = { s_tank: .55, s_ship: 1.5, m_col: .75, m_amal: .45, o_mono: .9, o_seraph: 1.4 };
 const FXCOL = { k: [1, .5, .12], c: [.55, 1, .15], o: [.3, .7, 1], x: [.7, .4, 1] };
 
 export class View {
@@ -287,7 +287,7 @@ export class View {
       if (e.focus) this.pAdd.add(x + Math.cos(st.yaw) * .8, st.y + .9, z + Math.sin(st.yaw) * .8, 0, 0, 0, .1, .7, .3, .5, .85, 1, .9);
       if (e.snare > s.tick && Math.random() < dt * 9) this.pAdd.add(x + (Math.random() - .5), st.y + .2, z + (Math.random() - .5), 0, .3, 0, .4, .22, .05, 1, .7, .3, 1);
       if (e.slow > s.tick && Math.random() < dt * 5) this.pSmoke.add(x, st.y + .5, z, 0, .4, 0, .8, .3, .7, .3, .6, .1, .4);
-      if (e.kind === 'u' && e.def.id === 'k_worker' && busy && Math.random() < dt * 14 && e.q[0]?.t === 'repair') { const f = e.r + .5; for (let i = 0; i < 3; i++) this.pAdd.add(x + Math.cos(st.yaw) * f, st.y + .5, z + Math.sin(st.yaw) * f, (Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3, .4, .1, .02, 1, .8, .4, 1, 9); }
+      if (e.kind === 'u' && e.def.id === 's_worker' && busy && Math.random() < dt * 14 && e.q[0]?.t === 'repair') { const f = e.r + .5; for (let i = 0; i < 3; i++) this.pAdd.add(x + Math.cos(st.yaw) * f, st.y + .5, z + Math.sin(st.yaw) * f, (Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3, .4, .1, .02, 1, .8, .4, 1, 9); }
       if (e.kind === 'u' && e.load) { const o = e.load[0] ? [.6, .4, 1] : [.4, .85, 1]; if (Math.random() < dt * 12) this.pAdd.add(x + Math.cos(st.yaw) * .35, st.y + .5, z + Math.sin(st.yaw) * .35, 0, .1, 0, .35, .3, .12, ...o, .8); }
     }
     this.drawPipes(dt, near); this.drawRemains(dt, near); this.drawEchoes(dt); this.drawScorch(dt); this.drawCorpses(dt, near); this.drawProj(alpha); this.drawZones(dt);
@@ -457,7 +457,7 @@ export class View {
     const s = this.sim, c = FXCOL;
     if (e.t === 'shot') {
       if (!this.lit(e.x, e.y) && !this.lit(e.tx, e.ty)) return; const u = s.byId.get(e.id), to = s.byId.get(e.to), M = u && MODELS[u.def.id], st = u && this.st.get(e.id), a = Math.atan2(e.ty - e.y, e.tx - e.x), k = u?.scale || 1;
-      const mz = u?.def.id === 'k_tur' ? [1, 1.4, 0] : u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0], side = M?.side ? (Math.random() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side ? Math.random() * 2 - .8 : 1), oz = mz[2] * side * k;
+      const mz = u?.def.id === 's_tur' ? [1, 1.4, 0] : u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0], side = M?.side ? (Math.random() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side ? Math.random() * 2 - .8 : 1), oz = mz[2] * side * k;
       const x = e.x + ox * Math.cos(a) - oz * Math.sin(a), z = e.y + ox * Math.sin(a) + oz * Math.cos(a), y = (st?.y ?? this.groundY(e.x, e.y)) + mz[1] * k, tr = to?.r || .4, ts2 = to && this.st.get(e.to), _k = st && KICK[e.fx] && this.shove(st, -Math.cos(a), -Math.sin(a), KICK[e.fx] * (e.fx === 'rivet' || u.def.air ? .6 : 1)), Y = (ts2?.y ?? this.groundY(e.tx, e.ty)) + (to ? (MODELS[to.def.id]?.h || 1) * .45 : .5), j = () => (Math.random() - .5) * tr, X = e.tx + j(), Z = e.ty + j();
       switch (e.fx) {
         case 'rivet': case 'broadside': this.pAdd.add(x, y, z, 0, 0, 0, .07, .6, .2, 1, .7, .3, 1); this.beam(x, y, z, X, Y, Z, .035, [1, .7, .35], .07, 1.8); this.spark(X, Y, Z, 2, [1, .7, .3], 2, .09); if (e.fx === 'broadside') this.pSmoke.add(x, y, z, Math.random() - .5, .3, Math.random() - .5, .8, .2, .7, .3, .28, .26, .4); break;
@@ -507,13 +507,13 @@ export class View {
   shakeAt(x, z, k) { k *= Math.max(0, 1 - Math.hypot(x - this.look.x, z - this.look.z) / Math.max(20, this.zoom * .85)) * this.shakeK; this.shake = Math.min(1, Math.max(this.shake, k + this.shake * .25)); }
   die(e) {
     const D = MODELS[e.def]; if (e.quiet || !this.lit(e.x, e.y) || !D) { this.st.delete(e.id); return; }
-    const st = this.st.get(e.id), b = this.model(e.def), g = st?.y ?? this.groundY(e.x, e.y), f = e.def[0], big = D.h > 2.4 || D.parts.length > 0 && e.def in { k_zep: 1, o_seraph: 1 }, org = f === 'c', R = Math.random;
+    const st = this.st.get(e.id), b = this.model(e.def), g = st?.y ?? this.groundY(e.x, e.y), f = e.def[0], big = D.h > 2.4 || D.parts.length > 0 && e.def in { s_ship: 1, o_seraph: 1 }, org = f === 'c', R = Math.random;
     const mats = this.solve(b, e.x, g, e.y, st?.yaw ?? e.ang, e.scale || 1, st ? { t: st.t || 0, w: st.w, mv: 0, a: 9, wk: 0, sg: st.sg, aim: 0, shots: 0 } : null);
     const a0 = R() * 6.28, hot = st && this.time - (st.hT ?? -9) < .6, dx = hot ? st.hx : Math.cos(a0), dz = hot ? st.hz : Math.sin(a0), pw = hot ? .3 + st.hk : .3, air = DEF[e.def].air, hold = AGONY[e.def] || 0, yaw = st?.yaw ?? e.ang ?? 0;
     if (this.corpses.length < 60) this.corpses.push({ m: e.def, f, flesh: D.flesh, rest: mats.map(m => m.clone()), x: e.x, y: g, z: e.y, dx, dz, pw, far: s_isBuilding(e.def) ? 0 : pw * (hold ? .3 : 1.5), fx: Math.cos(yaw), fz: Math.sin(yaw), air, hold, drop: hold && air ? Math.max(0, g - this.groundY(e.x, e.y) - .3) : 0, r: DEF[e.def].r, h: D.h, roll: (R() - .5) * 1.1, t: 0, d: big ? 4 : 2.6, c: this.teamCol(e.pl).map(v => v * .5), burn: st?.burn > this.time });
     if (hold) { this.st.delete(e.id); if (org) this.gore(e.x, g + D.h * .5, e.y, 16, dx, dz, 4); else this.boom(e.x, g + D.h * .4, e.y, .8, FXCOL[f]); return; } // the rest follows when it goes down
     const Y = g + D.h * .35, bd = b.M.parts.length && s_isBuilding(e.def);
-    if (org) { this.gore(e.x, Y, e.y, bd ? 40 : 12 + pw * 14, dx * pw, dz * pw, bd ? 6 : 3.2); this.spark(e.x, Y, e.y, bd ? 50 : 6, FXCOL.c, bd ? 6 : 3, .2); for (let i = 0; i < (bd ? 14 : 4); i++) this.pSmoke.add(e.x + (R() - .5) * D.h, Y, e.y + (R() - .5) * D.h, R() - .5, .8, R() - .5, 1.1, .4, bd ? 2.4 : 1, .28, .12, .1, .6); if (e.def === 'c_bloat') this.boom(e.x, Y, e.y, 1.3, FXCOL.c, [.25, .4, .08]); }
+    if (org) { this.gore(e.x, Y, e.y, bd ? 40 : 12 + pw * 14, dx * pw, dz * pw, bd ? 6 : 3.2); this.spark(e.x, Y, e.y, bd ? 50 : 6, FXCOL.c, bd ? 6 : 3, .2); for (let i = 0; i < (bd ? 14 : 4); i++) this.pSmoke.add(e.x + (R() - .5) * D.h, Y, e.y + (R() - .5) * D.h, R() - .5, .8, R() - .5, 1.1, .4, bd ? 2.4 : 1, .28, .12, .1, .6); if (e.def === 'm_burst') this.boom(e.x, Y, e.y, 1.3, FXCOL.c, [.25, .4, .08]); }
     else this.boom(e.x, Y - .2, e.y, bd ? 2.4 : big ? 1.9 : D.h * .5, FXCOL[f] || FXCOL.x, f === 'o' ? [.1, .12, .2] : undefined);
     if (bd) { this.shakeAt(e.x, e.y, .85); this.dust(e.x, this.groundY(e.x, e.y), e.y, 3.6); this.wave(e.x, g, e.y, 6, FXCOL[f] || FXCOL.x, .6, 1); for (let i = 0; i < 4; i++) setTimeout(() => this.scene && this.boom(e.x + (R() - .5) * 2.4, g + R(), e.y + (R() - .5) * 2.4, .9, FXCOL[f] || FXCOL.x), 120 + i * 130); }
     this.st.delete(e.id);
@@ -566,7 +566,7 @@ export class View {
   }
 }
 const b0Jet = e => (e.def.w?.[0].fx === 'flame' ? e.def.w[0].cd : 0); // seconds between two bursts of a flamethrower
-const s_isBuilding = id => ['k_hq', 'k_sup', 'k_gas', 'k_bar', 'k_tech', 'k_fac', 'k_air', 'k_tur', 'c_hq', 'c_sup', 'c_gas', 'c_pit', 'c_aci', 'c_tech', 'c_nest', 'c_gra', 'c_tur', 'o_hq', 'o_sup', 'o_gas', 'o_gate', 'o_tech', 'o_ob', 'o_spire', 'o_tur', 'x_seal', 'x_train', 'x_relic'].includes(id);
+const s_isBuilding = id => ['s_hq', 's_sup', 's_gas', 's_bar', 's_tech', 's_fac', 's_air', 's_tur', 'm_hq', 'm_sup', 'm_gas', 'm_pit', 'm_aci', 'm_den', 'm_nest', 'm_bone', 'm_tur', 'o_hq', 'o_sup', 'o_gas', 'o_gate', 'o_tech', 'o_ob', 'o_spire', 'o_tur', 'x_seal', 'x_train', 'x_relic'].includes(id);
 
 class Particles {
   constructor(scene, max, add) {

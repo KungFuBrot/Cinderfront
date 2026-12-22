@@ -1,20 +1,21 @@
 // Computer opponent. Uses the same commands as a human player and only attacks what it can see
 // (it does know where the enemy started, like anyone who has played the map before).
-import { DEF, UNITS, BUILDINGS, FACTIONS, TICK, trains, upCost, MAX_SUPPLY } from './data.js';
+import { DEF, UNITS, BUILDINGS, FACTIONS, WRECK, TICK, trains, needs, drivable, upCost, MAX_SUPPLY } from './data.js';
 
-const hyp = Math.hypot;
+const hyp = Math.hypot, has = (d, t) => d.tags.includes(t);
 // Building goals in order: [building, count]
 const PLAN = {
-  k: [['k_sup', 1], ['k_bar', 1], ['k_gas', 1], ['k_bar', 2], ['k_fac', 1], ['k_tech', 1], ['k_gas', 2], ['HQ', 2], ['k_fac', 2], ['k_bar', 3], ['k_tur', 2], ['k_air', 1], ['k_gas', 4], ['HQ', 3], ['k_bar', 5], ['k_air', 2]],
-  c: [['c_sup', 1], ['c_pit', 1], ['c_gas', 1], ['c_aci', 1], ['HQ', 2], ['c_tech', 1], ['c_gas', 2], ['c_pit', 2], ['c_tur', 2], ['c_nest', 1], ['c_gra', 1], ['c_gas', 4], ['HQ', 3], ['c_pit', 4]],
-  o: [['o_sup', 1], ['o_gate', 1], ['o_gas', 1], ['o_gate', 2], ['o_tech', 1], ['o_gate', 3], ['HQ', 2], ['o_gas', 2], ['o_ob', 1], ['o_tur', 2], ['o_gas', 4], ['o_spire', 1], ['HQ', 3], ['o_gate', 5], ['o_ob', 2]],
+  s: [['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['s_bar', 2], ['s_tur', 1], ['s_fac', 1], ['HQ', 2], ['s_tech', 1], ['s_bar', 3], ['s_fac', 2], ['s_gas', 2], ['s_tur', 2], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_gas', 4], ['s_fac', 3], ['s_air', 2]],
+  m: [['m_sup', 1], ['m_pit', 1], ['m_gas', 1], ['m_aci', 1], ['HQ', 2], ['m_den', 1], ['m_gas', 2], ['m_sup', 4], ['m_tur', 2], ['m_nest', 1], ['m_bone', 1], ['m_gas', 4], ['m_sup', 8], ['HQ', 3], ['m_sup', 11]],
+  r: [['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_tech', 1], ['r_gas', 2], ['r_heavy', 1], ['HQ', 2], ['r_line', 2], ['r_tur', 2], ['r_gas', 4], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_line', 3]],
 };
 // Wanted army mix (weights)
 const MIX = {
-  k: { k_guard: 8, k_breaker: 3, k_medic: 1.5, k_hunter: 3, k_tank: 5, k_zep: 1.5 },
-  c: { c_rip: 10, c_spit: 7, c_bloat: 3, c_moth: 3, c_mother: 1, c_plow: 1.6 },
-  o: { o_blade: 5, o_stalk: 5, o_lens: 3, o_weaver: 1, o_mono: 1.5, o_seraph: 1.2 },
+  s: { s_gun: 8, s_burn: 3, s_catch: 1.5, s_walk: 3, s_tank: 6, s_ship: 1.5 },
+  m: { m_claw: 9, m_acid: 7, m_burst: 2, m_brute: 3, m_shell: 1.5, m_spore: 1, m_moth: 2.5, m_veil: 1, m_col: 1.3, m_vat: 1.2 },
+  r: { r_auto: 10, r_tri: 5, r_weld: 1.2, r_moloch: .9, r_bomb: 1.6 },
 };
+const fights = u => !u.def.worker && u.def.id !== 'r_thresh';
 export const LEVELS = {
   easy: { every: 34, workers: 22, first: 420, wave: 14, grow: 7, income: 1, micro: 0, bases: 2 },
   normal: { every: 18, workers: 34, first: 300, wave: 20, grow: 10, income: 1, micro: 1, bases: 3 },
@@ -47,14 +48,36 @@ export class AI {
     ws.filter(w => !w.q.length).forEach(send);
     const over = load.find(l => l.n > l.ore.length * 2 + 2), under = load.find(l => l.ore.length && l.n < l.ore.length);
     if (over && under) { const w = ws.find(w => w.q[0]?.t === 'gather' && !w.load && over.ore.includes(s.get(w.q[0].id))); if (w) send(w); }
-    for (const g of bs.filter(b => b.def.gas && b.prog >= 1)) {
-      const on = ws.filter(w => w.q[0]?.t === 'gather' && w.q[0].id === g.id); if (on.length < 3 && ws.length > 8) { const w = ws.find(w => w.q[0]?.t === 'gather' && !w.load && s.get(w.q[0].id)?.kind === 'n'); if (w) s.order([w.id], { t: 'gather', id: g.id }); }
+    for (const g of bs.filter(b => b.def.gas && !b.def.auto && b.prog >= 1)) {
+      const on = ws.filter(w => w.q[0]?.t === 'gather' && w.q[0].id === g.id), max = p.res[1] > 350 && p.res[1] > p.res[0] * 1.5 ? 1 : 3; if (on.length > max) { const w = on.find(w => !w.load); if (w) send(w); } // enough aether for now
+      else if (on.length < max && ws.length > 8) { const w = ws.find(w => w.q[0]?.t === 'gather' && !w.load && s.get(w.q[0].id)?.kind === 'n'); if (w) s.order([w.id], { t: 'gather', id: g.id }); }
     }
-    // Finish abandoned construction and repair (Cartel)
-    if (this.f === 'k') for (const b of bs) if ((b.prog < 1 || b.hp < b.hpMax * .6) && !ws.some(w => w.q[0]?.t === 'repair' && w.q[0].id === b.id)) { const w = this.freeWorker(b); if (w) s.order([w.id], { t: 'repair', id: b.id }); }
+    if (this.f === 's') this.scavenge(ws, hqs); if (this.f === 'r') this.feed(hqs);
+    // Finish abandoned construction and repair (Survivors)
+    if (this.f === 's') for (const b of bs) if ((b.prog < 1 || b.hp < b.hpMax * .6) && !ws.some(w => w.q[0]?.t === 'repair' && w.q[0].id === b.id)) { const w = this.freeWorker(b); if (w) s.order([w.id], { t: 'repair', id: b.id }); }
     // Workers
-    const queued = hqs.reduce((n, h) => n + h.q.filter(j => j.u === F.worker).length, 0), want = Math.min(this.L.workers, load.reduce((n, l) => n + l.ore.length * 2, 0) + bs.filter(b => b.def.gas).length * 3 + 2);
-    if (ws.length + queued < want) for (const h of done) if (h.q.filter(j => j.u === F.worker).length < 1 && p.res[0] >= 50 && p.sup < p.cap) { s.train(h.id, F.worker); break; }
+    const queued = hqs.reduce((n, h) => n + h.q.filter(j => j.u === F.worker).length, 0) + s.pods(pl).filter(p => p.uid === F.worker).length, want = Math.min(this.L.workers, load.reduce((n, l) => n + l.ore.length * 2, 0) + bs.filter(b => b.def.gas && !b.def.auto).length * 3 + 2);
+    if (ws.length + queued < want && queued < done.length + (this.f === 'm')) for (const h of done) if (h.q.length < 1 && p.res[0] >= 50 && p.sup < p.cap) { s.train(h.id, F.worker); break; }
+  }
+  // Survivors: send a few workers to wrecks that nobody guards
+  scavenge(ws, hqs) {
+    const s = this.s, p = s.players[this.pl]; let busy = ws.filter(w => w.q[0]?.t === 'salvage').length; if (ws.length < 9) return;
+    for (const r of s.remains) {
+      if (busy > 2) return; if (!r.mech || r.fix || r.v < 12 || ws.some(w => w.q[0]?.id === r.id) || !(hqs.some(h => hyp(h.x - r.x, h.y - r.y) < 34) || this.front && hyp(this.front.x - r.x, this.front.y - r.y) < 12)) continue;
+      if (s.near(r.x, r.y, 9, e => s.hostile(this.pl, e.pl)).length) continue; const d = DEF[r.def], c = s.fixCost(d), w = this.freeWorker(r); if (!w) return;
+      s.order([w.id], { t: 'salvage', id: r.id, how: drivable(d) && p.res[0] >= c[0] && p.res[1] >= c[1] && p.sup + d.sup <= p.cap ? 'fix' : 'strip' }); busy++;
+    }
+  }
+  // Robots: keep harvesters alive and fed
+  feed(hqs) {
+    const s = this.s, pl = this.pl, p = s.players[pl], N = s.N, T = s.tick, us = s.units(pl, u => u.def.id === 'r_thresh'), foe = this.enemy(), done = hqs.filter(h => h.prog >= 1);
+    for (const u of us) {
+      if (u.hp < u.hpMax * .5 && T - u.hurtAt < 60) { s.order([u.id], { t: 'move', x: this.home.x + 4, y: this.home.y + 4 }); continue; } if (!u.starved || u.q.length) continue;
+      let best = null, bd = 1e9; for (let c = 0; c < N * N; c++) if (s.flora[c]) { const x = c % N + .5, y = Math.floor(c / N) + .5, h = this.dist({ x, y }); if (h > hyp(x - foe.x, y - foe.y) || h > 48) continue; const d = hyp(x - u.x, y - u.y) + h * .5; if (d < bd) { bd = d; best = { x, y }; } }
+      u.starved = 0; if (best) s.order([u.id], { t: 'move', ...best }); else this.bare = T;
+    }
+    const want = this.bare > T - 2400 ? 1 : Math.min(this.L.bases + 1, 1 + Math.floor(T / 3600)), n = us.length + hqs.reduce((n, h) => n + h.q.filter(j => j.u === 'r_thresh').length, 0);
+    if (n < want && s.units(pl, u => u.def.worker).length > 9 && p.res[0] >= 125) { const h = done.find(h => !h.q.length); if (h) s.train(h.id, 'r_thresh'); }
   }
   freeWorker(at) { return this.s.units(this.pl, u => u.def.worker && !u.load && (!u.q.length || u.q[0].t === 'gather')).sort((a, b) => this.dist(a, at) - this.dist(b, at))[0]; }
   place(id) {
@@ -66,10 +89,10 @@ export class AI {
       const free = s.map.bases.filter(b => !s.list.some(e => e.kind === 'b' && e.def.hq && hyp(e.x - b.x, e.y - b.y) < 8) && s.list.some(e => e.kind === 'n' && e.t === 'ore' && !e.dead && hyp(e.x - b.x, e.y - b.y) < 11));
       const b = free.sort((a, b) => this.dist(a) - this.dist(b))[0]; if (b) spot = { x: Math.round(b.x), y: Math.round(b.y) };
     } else {
-      const anchors = d.power ? hqs : d.f === 'o' ? s.builds(pl, b => b.def.power && b.prog >= 1) : [...hqs, ...s.builds(pl, b => b.def.creep && b.prog >= 1)];
+      const anchors = [...hqs, ...s.builds(pl, b => b.def.creep && b.prog >= 1)];
       const e = this.enemy(), h0 = anchors[Math.floor(s.rand() * anchors.length)]; if (!h0) return false;
       for (let k = 0; k < 90 && !spot; k++) {
-        const r = 4 + s.rand() * (d.power ? 11 : 9), toFoe = Math.atan2(e.y - h0.y, e.x - h0.x), a = d.w ? toFoe + (s.rand() - .5) * 1.4 : s.rand() * 6.283;
+        const r = 4 + s.rand() * (d.creep ? 11 : d.size > 3 ? 12 : 9), toFoe = Math.atan2(e.y - h0.y, e.x - h0.x), a = d.w ? toFoe + (s.rand() - .5) * 1.4 : s.rand() * 6.283;
         const o = d.size % 2 ? .5 : 0, x = Math.floor(h0.x + Math.cos(a) * r) + o, y = Math.floor(h0.y + Math.sin(a) * r) + o;
         if (s.canPlace(pl, id, x, y)) continue;
         // leave lanes: ring around the building must be free, and nothing between headquarters and ore
@@ -90,10 +113,11 @@ export class AI {
     let hold = [0, 0]; // savings for the next building
     const makers = bs.filter(b => b.prog >= 1 && trains(b.def.id).length).length;
     const supComing = bs.filter(b => b.prog < 1 && b.def.sup).reduce((n, b) => n + b.def.sup, 0) + s.units(pl, u => u.q.some(o => o.t === 'build' && o.def === F.supply)).length * 8;
-    if (p.cap + supComing < MAX_SUPPLY && p.sup + 3 + makers * 1.8 > p.cap + supComing) { if (p.res[0] - pending >= 100) this.place(F.supply); hold = [100, 0]; }
+    const E = p.en; if (this.f === 'r' && coming('r_pow') && !bs.some(b => b.def.id === 'r_pow' && b.prog < 1) && p.res[1] < 90 && (E.make + E.eat * .7 < E.need * 1.15 + .4 || p.res[0] > 700 && coming('r_pow') < 9)) { if (p.res[0] - pending >= 125) this.place('r_pow'); hold = [125, 0]; }
+    else if (p.cap + supComing < MAX_SUPPLY && p.sup + 3 + makers * 1.8 > p.cap + supComing) { if (p.res[0] - pending >= 100) this.place(F.supply); hold = [100, 0]; }
     else for (const [g, n] of PLAN[this.f]) {
       const id = g === 'HQ' ? F.hq : g; if (g === 'HQ' && n > this.L.bases) continue; if (coming(id) >= n) continue;
-      const d = BUILDINGS[id]; if (!s.has(pl, d.req)) { if (coming(d.req)) continue; else { if (p.res[0] - pending >= BUILDINGS[d.req].cost[0]) this.place(d.req); break; } }
+      const d = BUILDINGS[id], miss = needs(d).find(i => !s.has(pl, i)); if (miss) { if (coming(miss)) continue; else { if (p.res[0] - pending >= BUILDINGS[miss].cost[0]) this.place(miss); break; } }
       if (d.gas && !s.list.some(e => e.kind === 'n' && e.t === 'gas' && !e.cover && bs.some(h => h.def.hq && hyp(e.x - h.x, e.y - h.y) < 11))) continue;
       if (p.res[0] - pending >= d.cost[0] && p.res[1] >= d.cost[1]) { if (this.place(id)) break; } else if (p.res[0] < d.cost[0] + 300) hold = d.cost;
       if (p.res[0] > d.cost[0] + 300) continue; // stuck on aether or space: do not hoard, look at the next step
@@ -101,22 +125,24 @@ export class AI {
     }
     for (const b of bs) if (b.def.up && b.prog >= 1 && !b.q.length) for (const up of ['atk', 'arm']) if (p.up[up] < 3 && !p.busy[up] && p.res[0] > upCost(p.up[up])[0] + 100 && p.res[1] > upCost(p.up[up])[1] + 25) { s.research(b.id, up); break; }
     // Train toward the wanted mix
-    const cnt = {}; for (const u of s.units(pl)) cnt[u.def.id] = (cnt[u.def.id] || 0) + (u.def.pair ? .5 : 1); for (const b of bs) for (const j of b.q) if (j.u) cnt[j.u] = (cnt[j.u] || 0) + 1;
+    const cnt = {}; for (const u of s.units(pl)) cnt[u.def.id] = (cnt[u.def.id] || 0) + (u.def.pair ? .5 : 1); for (const b of bs) { for (const j of b.q) if (j.u) cnt[j.u] = (cnt[j.u] || 0) + 1; if (b.uid) cnt[b.uid] = (cnt[b.uid] || 0) + 1; }
+    const ratio = u => (cnt[u.id] || 0) / MIX[this.f][u.id];
     for (const b of bs) {
-      if (b.prog < 1 || !b.on && b.def.f === 'o') continue;
-      for (let k = 0; k < 3; k++) {
-        if (b.def.larva ? b.larva < 1 : b.q.length > (p.res[0] > 600 ? 1 : 0)) break;
-        const opt = trains(b.def.id).filter(u => MIX[this.f][u.id] && s.has(pl, u.req) && p.sup + u.sup * (u.pair || 1) <= p.cap).sort((a, c) => (cnt[a.id] || 0) / MIX[this.f][a.id] - (cnt[c.id] || 0) / MIX[this.f][c.id]);
-        const u = opt.find(u => p.res[0] - u.cost[0] >= hold[0] && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * .5)); if (!u || !s.train(b.id, u.id)) break; cnt[u.id] = (cnt[u.id] || 0) + 1;
+      if (b.prog < 1) continue;
+      for (let k = 0; k < 6; k++) {
+        if (this.f === 'm' ? s.pods(pl).length >= s.slots(pl) : b.q.length > (p.res[0] > 600 ? 1 : 0)) break;
+        const opt = trains(b.def.id).filter(u => MIX[this.f][u.id] && s.has(pl, u.req) && p.sup + s.supOf(u) <= p.cap).sort((a, c) => ratio(a) - ratio(c)), pays = u => p.res[0] - u.cost[0] >= hold[0] && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * .5);
+        let u = opt.find(pays); const run = b.run && opt.find(u => u.id === b.run.u); if (run && pays(run) && ratio(run) < ratio(opt[0]) * 1.6 + .25) u = run; // changing an assembly line over takes time
+        if (!u || !s.train(b.id, u.id)) break; cnt[u.id] = (cnt[u.id] || 0) + 1;
       }
       if (!b.rally && !b.def.hq && trains(b.def.id).length) { const r = this.rallyPoint(); s.setRally(b.id, r.x, r.y); }
     }
   }
   enemy() { // where to go
     const s = this.s; if (this.L.target) return this.L.target;
-    const known = s.list.filter(e => e.kind === 'b' && s.hostile(this.pl, e.pl) && e.spot?.[this.pl] && !e.def.inert); const from = this.front || this.home;
+    const known = s.list.filter(e => e.kind === 'b' && s.hostile(this.pl, e.pl) && !s.players[e.pl].wild && !e.uid && e.spot?.[this.pl] && !e.def.inert); const from = this.front || this.home;
     if (known.length) return known.sort((a, b) => this.dist(a, from) - this.dist(b, from))[0];
-    const all = s.list.filter(e => e.kind !== 'n' && s.hostile(this.pl, e.pl) && !e.def.inert); return all.sort((a, b) => (a.kind > b.kind ? 1 : -1))[0] || { x: s.N / 2, y: s.N / 2 };
+    const all = s.list.filter(e => e.kind !== 'n' && s.hostile(this.pl, e.pl) && !s.players[e.pl].wild && !e.def.inert); return all.sort((a, b) => (a.kind > b.kind ? 1 : -1))[0] || { x: s.N / 2, y: s.N / 2 };
   }
   rallyPoint() {
     if (this.rp && this.s.tick - this.rpAt < 900) return this.rp;
@@ -126,8 +152,7 @@ export class AI {
     return this.rp;
   }
   army() {
-    const s = this.s, pl = this.pl, T = s.tick, us = s.units(pl, u => !u.def.worker && !u.guard); if (!us.length) return;
-    if (this.squad) for (const u of us) if (u.heir?.some(i => this.squad.has(i))) { this.squad.add(u.id); u.heir = null; } // an Amalgam takes the place of its parts
+    const s = this.s, pl = this.pl, T = s.tick, us = s.units(pl, u => fights(u) && !u.guard); if (!us.length) return;
     const pow = us.reduce((n, u) => n + (u.def.sup || 0), 0);
     if (T % 20 < 10) { // defend
       const foe = s.list.find(e => e.kind === 'u' && s.hostile(pl, e.pl) && s.sees(pl, e) && s.near(e.x, e.y, 9, b => b.kind === 'b' && b.pl === pl).length);
@@ -151,26 +176,21 @@ export class AI {
   }
   micro() {
     const s = this.s, pl = this.pl, T = s.tick, foes = (u, r, f = () => true) => s.near(u.x, u.y, r, e => e.kind !== 'n' && s.hostile(pl, e.pl) && s.sees(pl, e) && f(e));
-    if (this.f === 'c') s.fuse(s.units(pl, u => u.hp < u.hpMax * .55 && u.def.ab?.includes('fuse')), true);
     for (const u of s.units(pl, u => u.def.ab)) for (const ab of u.def.ab) {
       if ((u.ab[ab] || 0) > T || u.q[0]?.t === 'cast') continue; const id = [u.id];
-      if (ab === 'fuse') continue;
-      if (ab === 'rewind') { const p = u.past?.length > 6 && u.past[0], now = u.hp + u.sh, max = u.hpMax + u.shMax; if (p && now < max * .35 && p[2] + p[3] > now + max * .35) s.ability(id, ab); }
-      else if (ab === 'lock') { // silence a tower that shoots at us, or save a building of our own
-        const b = s.near(u.x, u.y, 11, b => b.kind === 'b' && b.prog >= 1 && !b.def.special && !(b.thaw > T) && s.sees(pl, b) && (s.hostile(pl, b.pl) ? b.def.w && T - b.shotAt < 40 : b.pl === pl && b.hp < b.hpMax * .4 && T - b.hurtAt < 20))[0];
-        if (b) { const q = u.q; s.ability(id, ab, b.x, b.y); u.q.push(...q.filter(o => o.t === 'amove')); }
-      }
+      if (ab === 'net') { const c = foes(u, 9, e => e.kind === 'u' && !e.def.air), t = c.find(e => e.def.f === 'm' && !has(e.def, 'massive') && e.def.sup <= WRECK.tameSup && e.def.sup > 0 && (s.players[e.pl].wild || e.hp < e.hpMax * WRECK.tame)) || (c.length > 4 && c[0]); if (t) { const q = u.q; s.ability(id, ab, t.x, t.y); u.q.push(...q.filter(o => o.t === 'amove')); } }
+      else if (ab === 'hurl') { if (foes(u, 2.4 + u.r, e => !e.def.air).length > 2) s.ability(id, ab); }
+      else if (ab === 'scorch') { if (T % 5) continue; let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const c = s.ci(u.x + i, u.y + j); n += s.flora[c] + (s.creep[c] && s.creep[c] - 1 !== pl ? .5 : 0) || 0; } if (n > 7) s.ability(id, ab); }
+      else if (ab === 'brace') { if (T - u.hurtAt < 8 && u.hp < u.hpMax * .6 && T - u.shotAt < 25) s.ability(id, ab); }
+      else if (ab === 'assemble') { if (s.players[pl].res[1] > 70 && foes(u, 12).length > 1) s.ability(id, ab); }
       else if (ab === 'stim') { if (u.hp > 35 && T - u.shotAt < 15) s.ability(id, ab); }
       else if (ab === 'siege') { const n = foes(u, u.sieged ? 13.5 : 11, e => !e.def.air).length; if (!!n !== !!u.sieged) s.ability(id, ab); }
       else if (ab === 'vent') { if (foes(u, 2.6, e => !e.def.air).length > 1) s.ability(id, ab); }
-      else if (ab === 'focus') { if (T - u.shotAt < 12) s.ability(id, ab); }
       else if (ab === 'stampede') { if (foes(u, 7, e => !e.def.air).length > 1) s.ability(id, ab); }
       else if (ab === 'detonate') { if (foes(u, 1.9, e => e.kind === 'u' && !e.def.air).length > 3) s.ability(id, ab); }
       else if (ab === 'leap') { const e = s.get(u.tgt), d = e ? hyp(e.x - u.x, e.y - u.y) : 0; if (e?.kind === 'u' && d > 2 && d < 5.5) { const q = u.q; s.ability(id, ab, e.x, e.y); u.q.push(...q.filter(o => o.t === 'amove')); } }
       else if (ab === 'brood') { if (foes(u, 9).length > 1) s.ability(id, ab); }
-      else if (ab === 'surge') { if (s.near(u.x, u.y, 6, e => e.pl === pl && e.shMax && e.sh < e.shMax * .4).length > 3) s.ability(id, ab); }
-      else if (ab === 'blink') { const e = s.get(u.hurtBy); if (u.sh <= 0 && u.hp < u.hpMax * .7 && e && T - u.hurtAt < 20) { const a = Math.atan2(u.y - e.y, u.x - e.x); s.ability(id, ab, u.x + Math.cos(a) * 7, u.y + Math.sin(a) * 7); s.order(id, { t: 'amove', x: e.x, y: e.y }, true); } }
-      else if (ab !== 'dash') { // area spells: densest spot
+      else { // area spells: densest spot
         const c = foes(u, 11, e => e.kind === 'u' && !(ab === 'bombs' && e.def.air)); let best = null, bn = ab === 'bombs' ? 2 : 3;
         for (const e of c) { const n = c.filter(o => hyp(o.x - e.x, o.y - e.y) < 2.4).reduce((k, o) => k + Math.max(1, o.def.sup), 0); if (n > bn) { bn = n; best = e; } }
         if (best && !s.zones.some(z => z.pl === pl && hyp(z.x - best.x, z.y - best.y) < 3)) { const q = u.q; s.ability(id, ab, best.x, best.y); u.q.push(...q.filter(o => o.t === 'amove')); }

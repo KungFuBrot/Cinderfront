@@ -14,7 +14,7 @@ export function rng(seed) {
 }
 
 // opts: {N, seed, theme, sym, plateaus:[[x,y,r,level]], ramps:[[x0,y0,x1,y1,w]], chasms:[[x,y,r]], mesas:[[x,y,r]],
-//        bases:[{x,y,a,ore,gas}], scatter} — with sym, everything is mirrored through the map centre.
+//        bases:[{x,y,a,ore,gas}], scatter, flora (how green, 1 = normal), wrecks, wilds (how many)} — with sym, everything is mirrored through the map centre.
 export function makeMap(o) {
   const N = o.N, W = N + 1, H = new Float32Array(W * W).fill(LV), R = rng(o.seed || 1);
   const phase = [R() * 6, R() * 6, R() * 6];
@@ -99,7 +99,19 @@ export function makeMap(o) {
     if (!big && (keep.some(k => Math.hypot(k[0] - x, k[1] - y) < k[2] * .8) || R() < .35)) continue;
     map.props.push({ x, y, big, k: Math.floor(R() * 4), a: R() * 6.28, s: big ? .8 + R() * .8 : .6 + R() * .6 });
   }
+  alive(map, o);
   return map;
+}
+// What still grows: thickets, old wrecks and the nests of wild mutants. Own random numbers, so the ground itself does not depend on them.
+function alive(map, o) {
+  const { N, bases, cliff, H } = map, R = rng((o.seed || 1) * 31 + 7), F = (map.flora = new Uint8Array(N * N)), both = f => (x, y, ...a) => { f(x, y, ...a); if (o.sym) f(N - x, N - y, ...a); };
+  const free = (x, y) => { const c = Math.floor(y) * N + Math.floor(x); return x > 3 && y > 3 && x < N - 3 && y < N - 3 && !cliff[c] && (!map.reachable || map.reachable[c]) && H[Math.floor(y) * (N + 1) + Math.floor(x)] > -1; };
+  const far = (x, y, d, l = bases) => l.every(b => Math.hypot(b.x - x, b.y - y) > d && (!o.sym || Math.hypot(b.x - N + x, b.y - N + y) > d)), taken = new Set(map.nodes.flatMap(n => [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => (Math.floor(n.y) + j) * N + Math.floor(n.x) + i))));
+  const grove = both((x, y, r, k, s) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const X = Math.floor(x + i), Y = Math.floor(y + j), d = Math.hypot(i, j) / r, h = Math.abs(Math.sin(X * 12.9 + Y * 78.2 + s) * 43758.5) % 1; if (d < 1 && h < k * (1.15 - d) && free(X + .5, Y + .5) && !taken.has(Y * N + X) && far(X, Y, 4.5)) F[Y * N + X] = 1; } });
+  for (let n = Math.round(N * N / 430 * (o.flora ?? 1)), t = 0; n > 0 && t < 400; t++) { const x = 4 + R() * (N - 8), y = 4 + R() * (N - 8); if (!free(x, y) || !far(x, y, 7)) continue; grove(x, y, 3 + Math.floor(R() * 5), .35 + R() * .3, o.sym ? 0 : R() * 9); n -= o.sym ? 2 : 1; }
+  if (o.sym) for (let c = 0; c < N * N; c++) if (F[c]) { const m = N * N - 1 - c; if (!cliff[m] && !taken.has(m)) F[m] = 1; } // fair for both sides
+  map.wrecks = []; map.wilds = []; const spots = (n, d, list, make) => { for (let t = 0; list.length < n && t < 900; t++) { const x = 5 + R() * (N - 10), y = 5 + R() * (N - 10); if (!free(x, y) || !far(x, y, d) || !far(x, y, 13, [...map.wrecks, ...map.wilds]) || !far(x, y, d * 1.7, bases.slice(0, 2))) continue; const e = make(list.length); list.push({ x, y, ...e }); if (o.sym && free(N - x, N - y)) list.push({ x: N - x, y: N - y, ...e }); } };
+  spots(o.wrecks ?? 6, 9, map.wrecks, i => ({ def: ['r_tri', 's_tank', 'r_thresh', 's_walk'][(i >> 1) % 4], a: R() * 6.28 })); spots(o.wilds ?? 0, 13, map.wilds, i => ({ n: 3 + (i >> 1) % 2 }));
 }
 
 export function heightAt(map, x, y) {
@@ -112,7 +124,7 @@ const PI = Math.PI;
 export const MAPS = {
   cauldron: {
     name: 'The Cauldron', opts: {
-      N: 100, seed: 11, theme: 'ash', sym: 1, scatter: 7,
+      N: 100, seed: 11, wilds: 4, theme: 'ash', sym: 1, scatter: 7,
       plateaus: [[18, 18, 15, 2], [50, 50, 9, 2]], chasms: [[72, 24, 7]],
       ramps: [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
       bases: [{ x: 17, y: 17, a: PI * 1.25 }, { x: 40, y: 15, a: -PI / 2 }, { x: 14, y: 50, a: PI, ore: 7, gas: 1 }, { x: 86, y: 12, a: -PI / 4, ore: 6, gas: 1 }],
@@ -120,7 +132,7 @@ export const MAPS = {
   },
   maw: {
     name: 'Maw of Varn', opts: {
-      N: 112, seed: 23, theme: 'rot', sym: 1, scatter: 9,
+      N: 112, seed: 23, wilds: 4, theme: 'rot', sym: 1, scatter: 9,
       plateaus: [[18, 56, 15, 2], [40, 20, 10, 2]], chasms: [[56, 56, 8]],
       ramps: [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
       bases: [{ x: 17, y: 56, a: PI }, { x: 28, y: 82, a: PI * .75 }, { x: 40, y: 18, a: -PI / 2, ore: 7, gas: 1 }, { x: 14, y: 14, a: -PI * .75, ore: 6, gas: 1 }],
@@ -128,7 +140,7 @@ export const MAPS = {
   },
   orrery: {
     name: 'Broken Orrery', opts: {
-      N: 108, seed: 41, theme: 'aether', sym: 1, scatter: 8,
+      N: 108, seed: 41, wilds: 4, theme: 'aether', sym: 1, scatter: 8,
       plateaus: [[20, 86, 15, 2], [54, 54, 7, 3]], chasms: [[24, 40, 7], [54, 78, 5]],
       ramps: [[30, 77, 36, 71, 6]],
       bases: [{ x: 19, y: 88, a: PI * .75 }, { x: 46, y: 94, a: PI / 2 }, { x: 14, y: 60, a: PI, ore: 7, gas: 1 }, { x: 16, y: 18, a: -PI * .75, ore: 6, gas: 1 }],

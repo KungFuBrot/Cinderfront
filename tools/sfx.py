@@ -108,7 +108,7 @@ S = {
         (mud(19, sec=.7, v=.7, p=.9), 'wood_cracking_03', cr2('monster_15', sec=.45, v=.4, p=.75)), (slime('slime_03', sec=.6, v=.7, p=.8), 'wood_breaking_01', cr2('monster_10', sec=.5, v=.38, p=.7)))]),
     'burst': (.28, [mix(1.3, slime('splash_04', sec=1.1, v=.7, p=.75), slime('slime_10', sec=.6, v=.7, p=.7), (.02, mud(m, sec=.6, v=.6, p=.75)), sub(1, 190, 50, .12), crack(.3, .004), (.2, slime(s, sec=.8, v=.25, p=.8)), drive=1.4) for m, s in ((3, 'splash_08'), (12, 'splash_13'))]),
     'thud': (.42, [mix(2.4, cr2('stomp_01', sec=.6, v=.7, p=.7), cut('Wooden_building', 4.05, 1, .5, .7, d=.4), (.02, slime('slime_10', sec=.8, v=.5, p=.6)), (.05, g), (.15, slime('splash_04', sec=1.2, v=.25, p=.6)), sub(1.2, 125, 42, .26), drive=1.5) for g in (cut('Mythical', 3.26, 1.9, .5, .85), cut('Panther', 29.1, 2, .45, .9))]),
-    'cast_c': (.13, [mix(1.5, cut('alligator_growls', 1.2, 1.4, .9, .9, a=.05), (.1, slime('slime_06', sec=.5, v=.15, p=.7))), mix(1.1, cut('Panther', 20.18, 1, .9, .9, a=.04))]),
+    'cast_m': (.13, [mix(1.5, cut('alligator_growls', 1.2, 1.4, .9, .9, a=.05), (.1, slime('slime_06', sec=.5, v=.15, p=.7))), mix(1.1, cut('Panther', 20.18, 1, .9, .9, a=.04))]),
     # ---- Conclave ----
     'blade': (.11, [mix(.7, cut(SWISH, w, .3, .5, 1.05), (.05, cut(SWORD, h, .5, .6, .72, d=.14)), (.05, sub(.4, 190, 80, .04))) for w, h in ((19.34, 3.42), (13.9, 6.26), (2.86, 15.3), (5.48, 19.85), (11.88, 28.01))]),
     'bolt': (.11, [mix(.5, syn('bolt', .75, i), cut(SPARK, t, .3, .5, .85, d=.06), sub(.3, 180, 75, .05)) for i, t in ((0, .18), (1, .7), (2, 1.3), (3, 2.85))]),
@@ -125,8 +125,8 @@ S = {
     'click': (.045, [mix(.12, cut('Metal_clicks', 12.68, .1, 1, .9))]),
     'order': (.035, [mix(.16, met('wood_hit_05', sec=.12, v=1, p=1.1))]),
     'built': (.09, [mix(1.5, cut('Blacksmith', 21.14, .7, .7, .62), (.24, cut('Blacksmith', 8.74, 1.1, .9, .62)))]),
-    'sel_k': (.045, [mix(.45, met('metal_close_01', sec=.3, v=.8, p=.9), (.05, cut(STEAM, 8.02, .35, .25, 1.2, a=.02)))]),
-    'sel_c': (.045, [mix(.7, cr1('burble_01', sec=.6, v=1, p=.75))]),
+    'sel_s': (.045, [mix(.45, met('metal_close_01', sec=.3, v=.8, p=.9), (.05, cut(STEAM, 8.02, .35, .25, 1.2, a=.02)))]),
+    'sel_m': (.045, [mix(.7, cr1('burble_01', sec=.6, v=1, p=.75))]),
 }
 
 parts, index = [np.zeros(int(.1 * SR)), .9 * np.sin(np.linspace(0, 6 * np.pi, 66)), np.zeros(int(.5 * SR))], {}  # a click at 0.1 s: the game finds it again and knows how far the mp3 decoder has shifted everything

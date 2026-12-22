@@ -6,7 +6,7 @@ if (one) {
   const id = one.slice(4), M = MISSIONS[id], g = new Session(M, makeMap(M.map), Sim, 7), s = g.sim, bot = s.builds(0).length && M.map.bases[0].ore !== 0 ? new AI(s, 0, 'normal', { workers: 40, first: M.map.N && /2$/.test(id) && id !== 'c2' ? 9999 : 200, wave: 34, income: 1 }) : null;
   const max = 25 * 1200, log = []; let due = 1200; // c2: when the next spire should be started
   while (!g.result && s.tick < max) {
-    if (s.tick % 2400 === 0) log.push(`${s.tick / 1200}m sup ${s.players[0].sup} vs ${s.players[1].sup}${id === 'c2' ? ' spires ' + s.builds(0, b => b.def.id === 'c_sup').length + ' veins ' + g.m.pts.filter(p => p.ok).length : ''}`);
+    if (s.tick % 2400 === 0) log.push(`${s.tick / 1200}m sup ${s.players[0].sup} vs ${s.players[1].sup}${id === 'c2' ? ' spires ' + s.builds(0, b => b.def.id === 'm_sup').length + ' veins ' + g.m.pts.filter(p => p.ok).length : ''}`);
     const save = id === 'c2' && s.tick > due && M.goal(g) && s.players[0].res[0] < 100; // hold the money for the spire
     if (!save) bot?.update(); g.step();
     if (id === 'c2' && s.tick % 200 === 0 && s.tick > 1200) { const G = M.goal(g) || g.m.pts[2], foe = s.near(17, 17, 24, e => e.pl === 1 && e.kind === 'u')[0], a = s.units(0, u => !u.def.worker); if (a.length > 12 || foe) s.order(a.map(u => u.id), { t: 'amove', x: (foe || G).x, y: (foe || G).y }); } // escort the roots, defend the heart s.events.length = 0;
@@ -16,9 +16,9 @@ if (one) {
       const foes = own.some(u => s.near(u.x, u.y, 11, e => e.pl === 1 && !e.def.inert).length), rest = own.filter(u => u.hp + u.sh < (u.hpMax + u.shMax) * .75).length > own.length * .3; if (!foes && rest) { s.order(own.map(u => u.id), { t: 'stop' }); continue; }
       s.order(own.map(u => u.id), { t: 'amove', x: G.x, y: G.y });
     } else if (bot && id === 'c2' && s.tick > due && s.tick % 20 === 0 && G) { // spread the mycelium along the walking path
-      const P = s.players[0]; P.seen.fill(1); const F = s.field(G.x, G.y), w = bot.freeWorker(G); let best = null, bd = 1e9; if (!w || P.res[0] < 100 || s.units(0, u => u.q.some(o => o.def === 'c_sup')).length) continue;
-      for (const b of s.builds(0, b => b.def.creep && b.prog >= 1)) for (let a = 0; a < 6.28; a += .4) { const x = Math.round(b.x + Math.cos(a) * 9), y = Math.round(b.y + Math.sin(a) * 9), c = s.ci(Math.max(1, Math.min(s.N - 2, x)), Math.max(1, Math.min(s.N - 2, y))); if (F[c] < bd && !s.canPlace(0, 'c_sup', x, y)) { bd = F[c]; best = [x, y]; } }
-      if (best) { s.orderBuild(w.id, 'c_sup', ...best); due = s.tick + 300; }
+      const P = s.players[0]; P.seen.fill(1); const F = s.field(G.x, G.y), w = bot.freeWorker(G); let best = null, bd = 1e9; if (!w || P.res[0] < 100 || s.units(0, u => u.q.some(o => o.def === 'm_sup')).length) continue;
+      for (const b of s.builds(0, b => b.def.creep && b.prog >= 1)) for (let a = 0; a < 6.28; a += .4) { const x = Math.round(b.x + Math.cos(a) * 9), y = Math.round(b.y + Math.sin(a) * 9), c = s.ci(Math.max(1, Math.min(s.N - 2, x)), Math.max(1, Math.min(s.N - 2, y))); if (F[c] < bd && !s.canPlace(0, 'm_sup', x, y)) { bd = F[c]; best = [x, y]; } }
+      if (best) { s.orderBuild(w.id, 'm_sup', ...best); due = s.tick + 300; }
     } else if (bot && g.m.ring && s.tick % 200 === 0) s.order(own.map(u => u.id), { t: 'amove', ...g.m.ring });
   }
   console.log(`${id} ${g.result ? (g.result.win ? 'WIN ' : 'LOSE ' + g.result.why) : 'TIMEOUT'} at ${(g.time / 60).toFixed(1)} min | army left ${s.units(0, u => !u.def.worker).length} | ${[...g.objs.values()].map(o => (o.done ? '[x] ' : '[ ] ') + o.text).join('; ')}`, arg.includes('-v') ? log.join(', ') : '');

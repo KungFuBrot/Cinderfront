@@ -14,10 +14,10 @@ SR = 24000
 rng = np.random.default_rng(7)
 # voice, pace, pitch in semitones
 CAST = {
-    'k_worker': ('bm_fable', 1.12, 0), 'k_guard': ('am_michael', 1.15, 0), 'k_breaker': ('am_fenrir', 1.05, -2.5), 'k_medic': ('af_river', 1.1, 1),
-    'k_hunter': ('bf_emma', 1.1, 0), 'k_tank': ('am_onyx', 1.12, -1), 'k_zep': ('bm_george', 1.05, -1),
-    'c_worker': ('af_nicole', 1.25, 1), 'c_rip': ('af_nicole', 1.35, 3), 'c_spit': ('am_echo', 1.05, -2), 'c_bloat': ('am_adam', 1.0, -3),
-    'c_moth': ('af_nicole', 1.2, 4), 'c_mother': ('bf_isabella', .95, -1), 'c_plow': ('am_onyx', .95, -5),
+    's_worker': ('bm_fable', 1.12, 0), 's_gun': ('am_michael', 1.15, 0), 's_burn': ('am_fenrir', 1.05, -2.5), 's_mend': ('af_river', 1.1, 1),
+    's_walk': ('bf_emma', 1.1, 0), 's_tank': ('am_onyx', 1.12, -1), 's_ship': ('bm_george', 1.05, -1),
+    'm_worker': ('af_nicole', 1.25, 1), 'm_claw': ('af_nicole', 1.35, 3), 'm_acid': ('am_echo', 1.05, -2), 'm_burst': ('am_adam', 1.0, -3),
+    'm_moth': ('af_nicole', 1.2, 4), 'm_spore': ('bf_isabella', .95, -1), 'm_col': ('am_onyx', .95, -5),
     'o_worker': ('bf_alice', 1.05, 0), 'o_blade': ('bm_daniel', 1.0, 0), 'o_stalk': ('af_sky', 1.08, -1), 'o_lens': ('bf_lily', 1.05, 1),
     'o_weaver': ('bf_isabella', .95, 0), 'o_mono': ('bm_george', .92, -4), 'o_seraph': ('af_heart', .95, 0),
 }

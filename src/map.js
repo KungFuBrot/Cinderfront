@@ -1,0 +1,137 @@
+// Map generator. Heights live on cell corners; a cell whose corners differ too much is a cliff.
+// Everything is seeded, so a map is described by a few lines of options.
+
+export const LV = 2; // height of one terrain level
+
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// opts: {N, seed, theme, sym, plateaus:[[x,y,r,level]], ramps:[[x0,y0,x1,y1,w]], chasms:[[x,y,r]], mesas:[[x,y,r]],
+//        bases:[{x,y,a,ore,gas}], scatter} — with sym, everything is mirrored through the map centre.
+export function makeMap(o) {
+  const N = o.N, W = N + 1, H = new Float32Array(W * W).fill(LV), R = rng(o.seed || 1);
+  const phase = [R() * 6, R() * 6, R() * 6];
+  const sym = (list, f) => list.flatMap(e => (o.sym ? [e, f(e)] : [e]));
+  const flip = e => [N - e[0], N - e[1], ...e.slice(2)];
+  const disc = (x, y, r, h, wob = .1) => {
+    for (let j = Math.max(0, Math.floor(y - r * 1.4)); j <= Math.min(N, y + r * 1.4); j++)
+      for (let i = Math.max(0, Math.floor(x - r * 1.4)); i <= Math.min(N, x + r * 1.4); i++) {
+        const dx = i - x, dy = j - y;
+        // point-symmetric wobble keeps mirrored maps fair
+        const a = Math.atan2(dy, dx), w = 1 + wob * (Math.sin(a * 2 + phase[0]) * .5 + Math.sin(a * 4 + phase[1]) * .4 + Math.sin(a * 6 + phase[2]) * .3);
+        if (Math.hypot(dx, dy) < r * w) H[j * W + i] = h;
+      }
+  };
+  const bases = sym(o.bases || [], b => ({ ...b, x: N - b.x, y: N - b.y, a: b.a + Math.PI }));
+  sym(o.plateaus || [], flip).forEach(([x, y, r, l]) => disc(x, y, r, l * LV));
+  sym(o.chasms || [], flip).forEach(([x, y, r]) => disc(x, y, r, -2 * LV, .2));
+  sym(o.mesas || [], flip).forEach(([x, y, r]) => disc(x, y, r, 3.6 * LV, .2));
+  const hAt = (x, y) => H[Math.round(y) * W + Math.round(x)];
+  const ramps = sym(o.ramps || [], ([a, b, c, d, w]) => [N - a, N - b, N - c, N - d, w]);
+  for (const [x0, y0, x1, y1, w] of ramps) {
+    const h0 = hAt(x0, y0), h1 = hAt(x1, y1), dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const t = ((i - x0) * dx + (j - y0) * dy) / L / L, s = Math.abs((i - x0) * dy - (j - y0) * dx) / L;
+      if (t >= 0 && t <= 1 && s <= w / 2 + .3) H[j * W + i] = h0 + (h1 - h0) * t;
+    }
+  }
+  const map = { N, H, theme: o.theme || 'ash', seed: o.seed || 1, bases, nodes: [], props: [], cliff: new Uint8Array(N * N) };
+
+  const calc = () => {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const a = H[y * W + x], b = H[y * W + x + 1], c = H[(y + 1) * W + x], d = H[(y + 1) * W + x + 1];
+      map.cliff[y * N + x] = (x < 2 || y < 2 || x >= N - 2 || y >= N - 2 || Math.max(a, b, c, d) - Math.min(a, b, c, d) > .75) ? 1 : 0;
+    }
+  };
+  calc();
+  const reach = () => { // do all bases still connect?
+    if (!bases.length) return true;
+    const seen = new Uint8Array(N * N), st = [Math.floor(bases[0].y) * N + Math.floor(bases[0].x)];
+    seen[st[0]] = 1;
+    while (st.length) { const c = st.pop(); for (const d of [1, -1, N, -N]) { const n = c + d; if (!seen[n] && !map.cliff[n]) { seen[n] = 1; st.push(n); } } }
+    map.reachable = seen;
+    return bases.every(b => seen[Math.floor(b.y) * N + Math.floor(b.x)]);
+  };
+
+  // Resources: an arc of ore on one side of the base, geysers next to it
+  for (const b of bases) {
+    const n = b.ore ?? 8, amt = b.amt || 1500;
+    for (let i = 0; i < n; i++) {
+      const a = b.a + (i - (n - 1) / 2) * .24, r = 6.6 + (i % 2) * .8;
+      map.nodes.push({ t: 'ore', x: Math.floor(b.x + Math.cos(a) * r) + .5, y: Math.floor(b.y + Math.sin(a) * r) + .5, amt });
+    }
+    for (let i = 0; i < (b.gas ?? 2); i++) {
+      const a = b.a + (i ? -1 : 1) * ((n - 1) / 2 * .24 + .55);
+      map.nodes.push({ t: 'gas', x: Math.floor(b.x + Math.cos(a) * 7.3) + .5, y: Math.floor(b.y + Math.sin(a) * 7.3) + .5, amt: b.gasAmt || 2500 });
+    }
+  }
+  for (const n of map.nodes) { // pull resources off cliffs toward their base
+    const b = bases.reduce((a, c) => (Math.hypot(a.x - n.x, a.y - n.y) < Math.hypot(c.x - n.x, c.y - n.y) ? a : c)), g = n.t === 'gas' ? 1 : 0;
+    const bad = () => { for (let j = -g; j <= g; j++) for (let i = -g; i <= g; i++) if (map.cliff[(Math.floor(n.y) + j) * N + Math.floor(n.x) + i]) return true; return map.nodes.some(m => m !== n && Math.hypot(m.x - n.x, m.y - n.y) < (g || m.t === 'gas' ? 2 : .9)); };
+    for (let k = 0; k < 6 && bad(); k++) { const d = Math.hypot(b.x - n.x, b.y - n.y) || 1; n.x = Math.floor(n.x + (b.x - n.x) / d) + .5; n.y = Math.floor(n.y + (b.y - n.y) / d) + .5; }
+  }
+  const keep = [...bases.map(b => [b.x, b.y, 11]), ...ramps.flatMap(r => [[r[0], r[1], 4], [r[2], r[3], 4]]), ...(o.keep || [])];
+  // Random mesas, each one undone if it cuts the map apart
+  let want = o.scatter ?? 10, tries = 0;
+  while (want > 0 && tries++ < 200) {
+    const x = 6 + R() * (N - 12), y = 6 + R() * (N - 12), r = 1.6 + R() * 2.4;
+    if (keep.some(k => Math.hypot(k[0] - x, k[1] - y) < k[2] + r) || (o.sym && keep.some(k => Math.hypot(k[0] - N + x, k[1] - N + y) < k[2] + r))) continue;
+    if (Math.abs(hAt(x, y) - hAt(x + r + 1 > N ? N : x + r + 1, y)) > .1) continue;
+    const old = H.slice(), h = hAt(x, y) + (R() < .75 ? 3.2 : -6);
+    disc(x, y, r, h, .25);
+    if (o.sym) disc(N - x, N - y, r, h, .25);
+    calc();
+    if (reach()) want--; else { H.set(old); calc(); }
+  }
+  reach();
+  // Decoration: big props sit where nobody walks, small ones anywhere away from bases
+  for (let i = 0; i < N * 2.2; i++) {
+    const x = 2 + R() * (N - 4), y = 2 + R() * (N - 4), c = Math.floor(y) * N + Math.floor(x);
+    if (map.cliff[c] || hAt(x, y) < -1) continue;
+    const big = !map.reachable[c];
+    if (!big && (keep.some(k => Math.hypot(k[0] - x, k[1] - y) < k[2] * .8) || R() < .35)) continue;
+    map.props.push({ x, y, big, k: Math.floor(R() * 4), a: R() * 6.28, s: big ? .8 + R() * .8 : .6 + R() * .6 });
+  }
+  return map;
+}
+
+export function heightAt(map, x, y) {
+  const W = map.N + 1, i = Math.max(0, Math.min(map.N - 1, Math.floor(x))), j = Math.max(0, Math.min(map.N - 1, Math.floor(y)));
+  const fx = Math.max(0, Math.min(1, x - i)), fy = Math.max(0, Math.min(1, y - j)), H = map.H, k = j * W + i;
+  return (H[k] * (1 - fx) + H[k + 1] * fx) * (1 - fy) + (H[k + W] * (1 - fx) + H[k + W + 1] * fx) * fy;
+}
+
+const PI = Math.PI;
+export const MAPS = {
+  kessel: {
+    name: 'Der Kessel', opts: {
+      N: 100, seed: 11, theme: 'ash', sym: 1, scatter: 7,
+      plateaus: [[18, 18, 15, 2], [50, 50, 9, 2]], chasms: [[72, 24, 7]],
+      ramps: [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
+      bases: [{ x: 17, y: 17, a: PI * 1.25 }, { x: 40, y: 15, a: -PI / 2 }, { x: 14, y: 50, a: PI, ore: 7, gas: 1 }, { x: 86, y: 12, a: -PI / 4, ore: 6, gas: 1 }],
+    },
+  },
+  schlund: {
+    name: 'Schlund von Varn', opts: {
+      N: 112, seed: 23, theme: 'rot', sym: 1, scatter: 9,
+      plateaus: [[18, 56, 15, 2], [40, 20, 10, 2]], chasms: [[56, 56, 8]],
+      ramps: [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
+      bases: [{ x: 17, y: 56, a: PI }, { x: 28, y: 82, a: PI * .75 }, { x: 40, y: 18, a: -PI / 2, ore: 7, gas: 1 }, { x: 14, y: 14, a: -PI * .75, ore: 6, gas: 1 }],
+    },
+  },
+  uhrwerk: {
+    name: 'Zerbrochenes Uhrwerk', opts: {
+      N: 108, seed: 41, theme: 'aether', sym: 1, scatter: 8,
+      plateaus: [[20, 86, 15, 2], [54, 54, 7, 3]], chasms: [[24, 40, 7], [54, 78, 5]],
+      ramps: [[30, 77, 36, 71, 6]],
+      bases: [{ x: 19, y: 88, a: PI * .75 }, { x: 46, y: 94, a: PI / 2 }, { x: 14, y: 60, a: PI, ore: 7, gas: 1 }, { x: 16, y: 18, a: -PI * .75, ore: 6, gas: 1 }],
+    },
+  },
+};

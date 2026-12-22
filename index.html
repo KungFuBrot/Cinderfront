@@ -19,11 +19,11 @@
   <div id="goals"><h4>Objectives</h4><ul id="objs"></ul></div>
   <button id="menuBtn" aria-label="Menu">≡</button>
   <div id="toasts" aria-live="polite"></div>
-  <div id="talk" hidden><img id="talkPic" alt=""><div><b id="talkWho"></b><p id="talkText"></p></div></div>
+  <div id="talk" hidden><canvas id="talkPic" width="144" height="144"></canvas><div><b id="talkWho"></b><p id="talkText"></p></div></div>
   <div id="tip" hidden></div>
   <div id="bar">
     <div class="panel map"><canvas id="minimap" width="260" height="260"></canvas></div>
-    <div class="mid"><div class="over"><button id="idle" hidden title="Select idle worker (F1)"></button><div id="groups"></div></div><div class="panel" id="info"></div></div>
+    <div class="mid"><div class="over"><button id="idle" hidden title="Select idle worker (F1)"></button><div id="groups"></div></div><div class="panel" id="info"><canvas id="pic" title="Show on the map" hidden></canvas><div id="about"></div></div></div>
     <div class="panel" id="card"></div>
   </div>
 </div>

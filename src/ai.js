@@ -134,10 +134,11 @@ export class AI {
     }
     if (this.mode === 'gather') {
       const r = this.rallyPoint(), idle = us.filter(u => !u.q.length && !u.sieged && this.dist(u, r) > 9 && T - (this.alarm || -999) > 200); if (idle.length) s.order(idle.map(u => u.id), { t: 'amove', x: r.x, y: r.y });
-      if (!this.L.passive && T > this.L.first * TICK && (pow >= Math.min(this.wave, 85) || s.players[pl].sup > MAX_SUPPLY - 8)) { this.mode = 'attack'; this.start = pow; this.squad = new Set(us.map(u => u.id)); this.front = null; s.ev('wave', { pl }); }
+      const wait = Math.max(0, (T - Math.max(this.since || 0, this.L.first * TICK)) / TICK - 180), need = Math.min(this.wave, 85) * Math.max(.35, 1 - wait / 300); // nobody waits forever for the perfect army
+      if (!this.L.passive && T > this.L.first * TICK && (pow >= need || s.players[pl].sup > MAX_SUPPLY - 8)) { this.mode = 'attack'; this.start = pow; this.squad = new Set(us.map(u => u.id)); this.front = null; s.ev('wave', { pl }); }
     } else {
       const sq = us.filter(u => this.squad.has(u.id)), now = sq.reduce((n, u) => n + u.def.sup, 0);
-      if (now < this.start * .3 || !sq.length) { this.mode = 'gather'; this.wave += this.L.grow; const r = this.rallyPoint(); for (const u of sq) if (u.sieged) s.ability([u.id], 'siege'); s.order(sq.map(u => u.id), { t: 'move', x: r.x, y: r.y }); return; }
+      if (now < this.start * .3 || !sq.length) { this.mode = 'gather'; this.since = T; this.wave += this.L.grow; const r = this.rallyPoint(); for (const u of sq) if (u.sieged) s.ability([u.id], 'siege'); s.order(sq.map(u => u.id), { t: 'move', x: r.x, y: r.y }); return; }
       const cx = sq.reduce((n, u) => n + u.x, 0) / sq.length, cy = sq.reduce((n, u) => n + u.y, 0) / sq.length; this.front = { x: cx, y: cy };
       if (T % 100 < 10 && pow > now * 1.5 + 8) { us.forEach(u => this.squad.add(u.id)); this.start = pow; } // reinforcements
       const e = this.enemy(), free = sq.filter(u => !u.sieged && (!u.q.length || (u.q[0].t === 'amove' && T % 100 < 10)));

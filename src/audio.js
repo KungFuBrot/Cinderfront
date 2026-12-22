@@ -1,4 +1,4 @@
-// All sound is synthesised with WebAudio: no files. Every faction has its own drone, scale and tick.
+// Effects and music are synthesised with WebAudio: no files. Only the unit voices are recordings (voice.js). Every faction has its own drone, scale and tick.
 let ctx, master, sfx, mus, noise, verb, timer, seq = 0; const last = {};
 export const vol = { sfx: +(localStorage.cfSfx ?? .7), mus: +(localStorage.cfMus ?? .5) };
 
@@ -27,6 +27,12 @@ const S = {
 export function play(name, v = 1, pan = 0) {
   if (!ctx || ctx.state !== 'running' || !S[name] || v < .03) return; const t = performance.now(), gap = { rivet: 45, broadside: 60, claw: 55, melee: 60, acid: 60, blade: 60, bolt: 50, die: 60, squish: 60, boom: 90, flame: 120, alarm: 6000, err: 200 }[name] || 40;
   if (t - (last[name] || -1e9) < gap) return; last[name] = t; S[name](Math.min(1, v) * .55, Math.max(-1, Math.min(1, pan)));
+}
+
+// Recorded lines: plays a stretch of a buffer and returns a function that stops it
+export const decode = raw => (ctx || new OfflineAudioContext(1, 1, 44100)).decodeAudioData(raw);
+export function clip(buf, at, len) {
+  if (!ctx || ctx.state !== 'running') return null; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = .85; s.connect(g).connect(sfx); s.start(0, Math.max(0, at - .02), len + .1); return () => { try { s.stop(); } catch {} };
 }
 
 // Generative music. Sparse on purpose; `heat` 0..1 (current fighting) adds pulse and drums.

@@ -7,7 +7,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MODELS } from './models.js';
-import { FACTIONS, DT } from './data.js';
+import { FACTIONS, DT, DEF } from './data.js';
+import { BONES } from './flesh.js';
 import { heightAt, rng, LV } from './map.js';
 
 const THEMES = {
@@ -39,7 +40,7 @@ export class View {
     // Shadows are drawn from the far models: swap them in while the shadow map renders
     const sm = r.shadowMap, draw = sm.render; sm.render = (...a) => { const bs = this.batch ? [...this.batch.values()].filter(b => b.n || b.meshes[0].count) : []; for (const b of bs) this.useLod(b, 0); draw.apply(sm, a); for (const b of bs) this.useLod(b, b.lod); };
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    this.cam = new THREE.PerspectiveCamera(38, 1, 1, 160); this.look = new V3(20, 0, 20); this.zoom = 25; this.zoomT = 25; this.shake = 0; this.time = 0;
+    this.cam = new THREE.PerspectiveCamera(38, 1, 1, 160); this.look = new V3(20, 0, 20); this.zoom = 34; this.zoomT = 34; this.shake = 0; this.time = 0;
     this.uni = { tFow: { value: null }, uN: { value: 100 }, uT: { value: 0 }, uFow: { value: 0 }, tNz: { value: noiseTex() } };
     this.env = this.makeEnv(); this.mat = this.unitMaterial();
     window.addEventListener('resize', () => this.resize());
@@ -49,24 +50,29 @@ export class View {
     s.background = new THREE.Color(0x1c1a20); box(0xffc890, 9, 0, 9, 0, 7, .1, 5); box(0xff8a3a, 5, 9, 2, 2, .1, 3, 7); box(0x5a8cff, 5, -9, 3, -3, .1, 4, 6); box(0x8890a0, 2, 0, 3, -9, 9, 2, .1); box(0x3a2a20, 1, 0, -6, 0, 20, .1, 20);
     const p = new THREE.PMREMGenerator(this.r), t = p.fromScene(s, .04).texture; p.dispose(); return t;
   }
-  unitMaterial() {
+  // b: batch with living skin, otherwise the plain unit material
+  unitMaterial(b) {
+    const own = b && { tBone: { value: b.bones }, uWob: { value: b.wob } };
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMap: this.env, envMapIntensity: .75 });
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, this.uni);
-      s.vertexShader = 'attribute vec4 aMat;attribute vec3 iTeam;attribute vec4 iFx;varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;\n' + s.vertexShader
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat;vTeam=iTeam;vFx=iFx;vL=position;vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');
+      Object.assign(s.uniforms, this.uni, own);
+      s.vertexShader = (b ? BONES : '') + 'attribute vec4 aMat;attribute vec3 iTeam;attribute vec4 iFx;varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;\n' + s.vertexShader
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat;vTeam=iTeam;vFx=iFx;vL=position;' + (b ? 'transformed=(SK*vec4(position+normal*quiver(position,iFx.w),1.)).xyz;vW=transformed;' : 'vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;'));
+      if (b) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'mat4 SK=skin();vec3 objectNormal=normalize(mat3(SK)*normal);');
       s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;uniform sampler2D tFow;uniform float uN,uT,uFow;\n' + NOISE + s.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           float edge=vFx.x-vW.y; if(edge<0.)discard; if(vFx.z>1.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard;
-          float gr=vn(vL*8.)*.6+vn(vL.yzx*21.)*.4; if(vMat.z<1.)diffuseColor.rgb*=.62+gr*.7; diffuseColor.rgb*=mix(vec3(1.),vTeam,vMat.w);`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.y+(gr-.5)*.35,.08,1.);')
+          float gr=vn(vL*8.)*.6+vn(vL.yzx*21.)*.4; if(vMat.z<1.)diffuseColor.rgb*=.62+gr*.7; diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'vMat.w'});` + (b ? `
+          float wet=vn(vL.zxy*5.)*.6+vn(vL*13.)*.4, vein=smoothstep(.035,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.)); if(vMat.z<1.){diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.25,.35),vein*.6); diffuseColor.rgb*=mix(vec3(.82,.72,.7),vec3(1.2,1.1,1.02),wet);}` : ''))
+        .replace('#include <roughnessmap_fragment>', b ? 'float roughnessFactor=clamp(vMat.y+(wet-.55)*.7,.16,1.);' : 'float roughnessFactor=clamp(vMat.y+(gr-.5)*.35,.08,1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.x*smoothstep(.1,.45,gr);')
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*(.85+.15*sin(uT*3.+vFx.w*6.));
           totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y; if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
           if(vFx.z>.5&&vFx.z<1.5)totalEmissiveRadiance+=vec3(.04,.16,.38); if(vFx.z>1.5)totalEmissiveRadiance+=vFx.z<2.5?vec3(.05,.6,.15):vec3(.8,.06,.02);`)
-        .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=(diffuseColor.rgb*1.1+vec3(.02,.022,.03))*rim*step(vMat.z,1.); // light along the silhouette
+        .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=(diffuseColor.rgb*1.1+vec3(.02,.022,.03))*rim*step(vMat.z,1.)${b ? '; outgoingLight+=diffuseColor.rgb*vec3(1.,.3,.2)*pow(rim,.5)*.35' : ''}; // light along the silhouette, and through living skin
 #include <opaque_fragment>\n` + FOW);
     };
+    if (b) { m.customProgramCacheKey = () => 'flesh'; b.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); b.depth.onBeforeCompile = s => { Object.assign(s.uniforms, { uT: this.uni.uT }, own); s.vertexShader = BONES + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=(skin()*vec4(position,1.)).xyz;'); }; b.depth.customProgramCacheKey = () => 'fleshDepth'; }
     return m;
   }
   setQuality(q) {
@@ -87,7 +93,7 @@ export class View {
 
   // ---------- scene for one match ----------
   load(sim, pl) {
-    this.dispose(); this.sim = sim; this.pl = pl; const T = this.th = THEMES[sim.map.theme], S = this.scene = new THREE.Scene(), N = sim.N;
+    this.dispose(); this.shExt = 0; this.sim = sim; this.pl = pl; const T = this.th = THEMES[sim.map.theme], S = this.scene = new THREE.Scene(), N = sim.N;
     S.background = new THREE.Color(T.fog).multiplyScalar(.5); S.fog = new THREE.Fog(T.fog, 42, 105);
     S.add(new THREE.HemisphereLight(T.sky, T.gnd, 1.5));
     const sun = this.sun = new THREE.DirectionalLight(T.sun, T.sunI); sun.castShadow = this.quality !== 'low'; sun.shadow.mapSize.setScalar(this.quality === 'high' ? 2048 : 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
@@ -154,14 +160,15 @@ export class View {
   // ---------- instancing ----------
   model(id) {
     let b = this.batch.get(id); if (b) return b; const M = MODELS[id]; if (!M) throw new Error('no model ' + id);
-    b = { M, n: 0, cap: 0, meshes: [], mats: M.parts.map(() => new M4()), lod: 0, lods: [] }; this.grow(b, id.startsWith('p_') ? 64 : 16); this.batch.set(id, b); return b;
+    b = { M, n: 0, cap: 0, meshes: [], mats: M.parts.map(() => new M4()), lod: 0, lods: [], wob: M.flesh && M.geo(0)[0].userData.k * .3 }; this.grow(b, id.startsWith('p_') ? 64 : 16); this.batch.set(id, b); return b;
   }
   grow(b, cap) {
+    if (b.M.flesh) { const nb = b.M.parts.length, a = new Float32Array(cap * nb * 12); if (b.bones) { a.set(b.bones.image.data); b.bones.dispose(); b.mat.dispose(); b.depth.dispose(); } b.bones = new THREE.DataTexture(a, nb * 3, cap, THREE.RGBAFormat, THREE.FloatType); b.bones.needsUpdate = true; b.mat = this.unitMaterial(b); }
     const old = b.meshes, team = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3), fx = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
     if (b.team) { team.array.set(b.team.array); fx.array.set(b.fx.array); } b.team = team; b.fx = fx; b.cap = cap;
     for (const l of b.lods) for (const g of l || []) g.dispose(); b.lods = []; const gs = this.lodGeo(b, b.lod);
-    b.meshes = b.M.parts.map((p, i) => {
-      const m = new THREE.InstancedMesh(gs[i], this.mat, cap); m.userData.keep = 1; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); this.scene.remove(old[i]); old[i].dispose(); } this.scene.add(m); return m;
+    b.meshes = gs.map((_, i) => {
+      const m = new THREE.InstancedMesh(gs[i], b.mat || this.mat, cap); m.userData.keep = 1; if (b.mat) { m.customDepthMaterial = b.depth; for (let k = 0; k < cap; k++) m.setMatrixAt(k, tm.identity()); } m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); this.scene.remove(old[i]); old[i].dispose(); } this.scene.add(m); return m;
     });
   }
   lodGeo(b, l) { return (b.lods[l] ||= b.M.geo(l).map(G => { const g = new THREE.BufferGeometry(); g.setIndex(G.index); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setAttribute('iTeam', b.team); g.setAttribute('iFx', b.fx); return g; })); }
@@ -177,13 +184,25 @@ export class View {
   // Pose the skeleton into world matrices
   solve(b, x, y, z, yaw, s, u, tilt = 0) {
     const { M, mats } = b, pose = M.parts; for (const p of Object.values(M.P)) { p.x = p.y = p.z = p.rx = p.ry = p.rz = 0; p.s = 1; } if (u) M.anim(M.P, u);
+    if (u?.talk) { const P = M.P, k = u.talk, w = Math.sin(u.t * 23) * Math.sin(u.t * 7.3); if (P.jaw) P.jaw.rz -= Math.abs(w) * .5 * k; const h = P.head || P.bust || P.tur || P.body || P.hull; if (h) { h.rz += w * .07 * k; h.ry += Math.sin(u.t * 3.1) * .12 * k; } }
     tm.compose(tp.set(x, y, z), tq.setFromEuler(te.set(tilt, -yaw, 0, 'YXZ')), ts.set(s, s, s));
     for (let i = 0; i < pose.length; i++) { const p = pose[i], a = M.P[p.n]; tm2.compose(tp.set(p.p[0] + a.x, p.p[1] + a.y, p.p[2] + a.z), tq.setFromEuler(te.set(a.rx, a.ry, a.rz, 'YXZ')), ts.set(a.s, a.s, a.s)); mats[i].multiplyMatrices(p.parent < 0 ? tm : mats[p.parent], tm2); }
     return mats;
   }
   put(b, mats, team, cut = 999, flash = 0, mode = 0, seed = 0) {
-    if (b.n >= b.cap) this.grow(b, b.cap * 2); const i = b.n++; for (let k = 0; k < mats.length; k++) mats[k].toArray(b.meshes[k].instanceMatrix.array, i * 16);
+    if (b.n >= b.cap) this.grow(b, b.cap * 2); const i = b.n++; if (b.bones) this.putBones(b, mats, i); else for (let k = 0; k < mats.length; k++) mats[k].toArray(b.meshes[k].instanceMatrix.array, i * 16);
     b.team.array.set(team, i * 3); b.fx.array.set([cut, flash, mode, seed], i * 4);
+  }
+  // Bones are stored relative to the resting pose
+  putBones(b, mats, i) {
+    const R = b.M.geo(0)[0].userData.rest, a = b.bones.image.data; let o = i * mats.length * 12;
+    for (let k = 0; k < mats.length; k++) { const e = mats[k].elements, [x, y, z] = R[k]; for (let r = 0; r < 3; r++) { a[o++] = e[r]; a[o++] = e[4 + r]; a[o++] = e[8 + r]; a[o++] = e[12 + r] - e[r] * x - e[4 + r] * y - e[8 + r] * z; } }
+    b.bones.needsUpdate = true;
+  }
+  // Box around a posed model
+  bounds(b, mats, gs) {
+    const box = new THREE.Box3(), bb = new THREE.Box3(), R = gs[0].userData.rest || b.M.geo(0)[0].userData.rest; if (b.bones) { gs[0].computeBoundingBox(); return box.copy(gs[0].boundingBox).applyMatrix4(tm2.makeTranslation(-R[0][0], -R[0][1], -R[0][2]).premultiply(mats[0])); }
+    b.M.parts.forEach((p, i) => { gs[i].computeBoundingBox(); if (ts.setFromMatrixScale(mats[i]).x > .1) box.union(bb.copy(gs[i].boundingBox).applyMatrix4(mats[i])); }); return box;
   }
   teamCol(pl) { const p = this.sim?.players[pl]; if (!p) return [.6, .5, .4]; if (p.tc) return p.tc; col.set(p.color ?? FACTIONS[p.f].color); return (p.tc = [col.r, col.g, col.b]); }
 
@@ -205,7 +224,7 @@ export class View {
     const s = this.sim, T = (this.time += dt); this.alpha = alpha; this.uni.uT.value = T;
     this.fowT = (this.fowT || 0) + dt; if (this.fowT > .07) { this.fowT = 0; this.updateFow(); }
     this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 9); this.shake = Math.max(0, this.shake - dt * 2.2);
-    const pitch = .82 + (this.zoom - 25) * .009, L = this.look; const gy = this.camY = (this.camY ?? 2) + ((Math.max(LV, this.groundY(L.x, L.z)) - (this.camY ?? 2)) * Math.min(1, dt * 4)), q = this.shake * this.shake * .5;
+    const pitch = .84 + (this.zoom - 25) * .008, L = this.look, F = this.scene.fog, sh = this.zoom > 40 ? 46 : 32; F.near = this.zoom + 20; F.far = this.zoom * 1.6 + 70; if (this.shExt !== sh) { this.shExt = sh; const c = this.sun.shadow.camera; Object.assign(c, { left: -sh, right: sh, top: sh, bottom: -sh }); c.updateProjectionMatrix(); } const gy = this.camY = (this.camY ?? 2) + ((Math.max(LV, this.groundY(L.x, L.z)) - (this.camY ?? 2)) * Math.min(1, dt * 4)), q = this.shake * this.shake * .5;
     this.cam.position.set(L.x + Math.sin(T * 51) * q, gy + Math.sin(pitch) * this.zoom + Math.sin(T * 63) * q, L.z + Math.cos(pitch) * this.zoom); this.cam.lookAt(L.x + Math.sin(T * 51) * q, gy, L.z);
     this.cam.updateMatrixWorld(); const sx = Math.round(L.x / 2) * 2, sz = Math.round(L.z / 2) * 2; this.sun.target.position.set(sx, 0, sz - 3); this.sun.position.set(sx + 17, 34, sz + 9);
     for (const b of this.batch.values()) b.n = 0;
@@ -224,11 +243,11 @@ export class View {
       if (!this.shows(e) || !near(x, z)) continue;
       if (e.kind === 'u' && !frozen) {
         st.w += d / Math.max(.6, e.scale); st.mv += ((e.move && d > .002 ? 1 : 0) - st.mv) * Math.min(1, dt * 9);
-        let da = e.ang - st.yaw; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; st.yaw += da * Math.min(1, dt * 12); st.bank = (st.bank || 0) + ((air ? -da * .8 : 0) - (st.bank || 0)) * Math.min(1, dt * 5);
-        st.sg += ((e.sieged ? 1 : 0) - st.sg) * Math.min(1, dt * 3.5);
+        let da = e.ang - st.yaw; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; st.yaw += da * Math.min(1, dt * 12); const pull = Math.max(-1.2, Math.min(1.2, da * 1.6)), kd = Math.min(.05, dt); st.sv = (st.sv || 0) + ((pull - (st.sw || 0)) * 70 - (st.sv || 0) * 7) * kd; st.sw = (st.sw || 0) + st.sv * kd; const go = (e.move ? 1 : 0) - st.mv; st.pv = (st.pv || 0) + ((go - (st.pi || 0)) * 60 - (st.pv || 0) * 6) * kd; st.pi = (st.pi || 0) + st.pv * kd; st.bank = (st.bank || 0) + ((air ? -da * .8 : 0) - (st.bank || 0)) * Math.min(1, dt * 5);
+        st.sg = Math.max(0, Math.min(1, st.sg + (e.sieged ? dt : -dt) / 1.4)); if (e.def.siege) { let ta = e.sieged ? (e.aim ?? st.yaw) - st.yaw - (st.tw || 0) : -(st.tw || 0); ta = Math.atan2(Math.sin(ta), Math.cos(ta)); st.tw = (st.tw || 0) + ta * Math.min(1, dt * 6); }
       }
       if (!frozen) st.t = (st.t || st.seed * 20) + dt; const since = (s.tick + alpha - e.shotAt) * DT, busy = e.kind === 'b' ? (e.q.length ? 1 : 0) : s.tick - (e.work || -99) < 4 ? 1 : 0; st.wk += (busy - st.wk) * Math.min(1, dt * 6);
-      Object.assign(u, { t: st.t, w: st.w, mv: st.mv, a: since, wk: st.wk, sg: st.sg, aim: e.aim || 0, shots: e.shots || 0, dash: e.dash > s.tick, hp: e.hp / e.hpMax });
+      Object.assign(u, { t: st.t, w: st.w, mv: st.mv, a: since, wk: st.wk, sg: st.sg, tw: st.tw, sway: st.sw, pitch: st.pi, aim: e.aim || 0, shots: e.shots || 0, dash: e.dash > s.tick, hp: e.hp / e.hpMax });
       const b = this.model(e.def.id), age = T - st.born, C = FXCOL[e.def.f]; let sc = e.scale, cut = 999;
       if (e.kind === 'b' && e.prog < 1) { if (e.def.f === 'c') sc *= .25 + .75 * Math.sqrt(e.prog) + Math.sin(T * 5) * .012; else cut = g + .15 + b.M.h * e.prog * 1.05; if (Math.random() < dt * 7 && this.lit(x, z)) { const a = Math.random() * 6.28, r = e.r * .9; this.pAdd.add(x + Math.cos(a) * r, e.def.f === 'c' ? g + .3 : cut, z + Math.sin(a) * r, 0, .8, 0, .5, .16, .02, ...C, 1); } }
       else if (e.kind === 'u' && e.def.f === 'o' && age < .8 && e.born > s.tick - 40) cut = st.y + 3.4 * age / .8;
@@ -263,6 +282,10 @@ export class View {
   drawCorpses(dt, near) {
     for (const c of this.corpses) {
       c.t += dt; const b = this.model(c.m), out = b.mats; if (!near(c.x, c.z)) continue;
+      if (c.rest) { // flesh stays in one piece: it buckles, spreads and sinks
+        const f = Math.min(1, c.t * 2.4), k = 1 - (1 - f) ** 3, end = Math.max(0, c.t - c.d + 1.4) / 1.4, y = 1 - .62 * k - .2 * end; tm2.makeTranslation(-c.x, -c.y, -c.z); tm.compose(tp.set(c.x, c.y - end * .35, c.z), tq.setFromEuler(te.set(c.roll * k, 0, 0, 'YXZ')), ts.set(1 + .28 * k, y, 1 + .28 * k)).multiply(tm2);
+        c.rest.forEach((m, i) => out[i].multiplyMatrices(tm, m)); this.put(b, out, c.c, 999, Math.max(0, .3 - c.t), 0, .3); continue;
+      }
       c.parts.forEach((p, i) => { p.vy -= 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const fl = this.groundY(p.x, p.z) + .12; if (p.y < fl && p.vy < 0) { p.y = fl; p.vy *= -.3; p.vx *= .55; p.vz *= .55; p.w *= .4; } p.a += p.w * dt; const sink = Math.max(0, c.t - c.d + 1) * .9; tm.compose(tp.set(p.x, p.y - sink, p.z), tq.setFromAxisAngle(p.ax, p.a).multiply(p.q), p.s); out[i].copy(tm); });
       this.put(b, out, c.c, 999, Math.max(0, .4 - c.t), 0, 0);
     }
@@ -304,7 +327,7 @@ export class View {
     const s = this.sim, c = FXCOL;
     if (e.t === 'shot') {
       if (!this.lit(e.x, e.y) && !this.lit(e.tx, e.ty)) return; const u = s.byId.get(e.id), to = s.byId.get(e.to), M = u && MODELS[u.def.id], st = u && this.st.get(e.id), a = Math.atan2(e.ty - e.y, e.tx - e.x), k = u?.scale || 1;
-      const mz = u?.def.id === 'k_tur' ? [1, 1.4, 0] : u?.sieged ? [1.3, 1.9, 0] : M?.muzzle || [.4, (M?.h || 1) * .6, 0], side = M?.side ? (Math.random() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side ? Math.random() * 2 - .8 : 1), oz = mz[2] * side * k;
+      const mz = u?.def.id === 'k_tur' ? [1, 1.4, 0] : u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0], side = M?.side ? (Math.random() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side ? Math.random() * 2 - .8 : 1), oz = mz[2] * side * k;
       const x = e.x + ox * Math.cos(a) - oz * Math.sin(a), z = e.y + ox * Math.sin(a) + oz * Math.cos(a), y = (st?.y ?? this.groundY(e.x, e.y)) + mz[1] * k, tr = to?.r || .4, ts2 = to && this.st.get(e.to), Y = (ts2?.y ?? this.groundY(e.tx, e.ty)) + (to ? (MODELS[to.def.id]?.h || 1) * .45 : .5), j = () => (Math.random() - .5) * tr, X = e.tx + j(), Z = e.ty + j();
       switch (e.fx) {
         case 'rivet': case 'broadside': this.pAdd.add(x, y, z, 0, 0, 0, .07, .6, .2, 1, .7, .3, 1); this.beam(x, y, z, X, Y, Z, .035, [1, .7, .35], .07, 1.8); this.spark(X, Y, Z, 2, [1, .7, .3], 2, .09); if (e.fx === 'broadside') this.pSmoke.add(x, y, z, Math.random() - .5, .3, Math.random() - .5, .8, .2, .7, .3, .28, .26, .4); break;
@@ -340,7 +363,7 @@ export class View {
     const D = MODELS[e.def]; if (e.quiet || !this.lit(e.x, e.y) || !D) { this.st.delete(e.id); return; }
     const st = this.st.get(e.id), b = this.model(e.def), g = st?.y ?? this.groundY(e.x, e.y), f = e.def[0], big = D.h > 2.4 || D.parts.length > 0 && e.def in { k_zep: 1, o_seraph: 1 }, org = f === 'c', R = Math.random;
     const mats = this.solve(b, e.x, g, e.y, st?.yaw ?? e.ang, e.scale || 1, st ? { t: st.t || 0, w: st.w, mv: 0, a: 9, wk: 0, sg: st.sg, aim: 0, shots: 0 } : null);
-    if (this.corpses.length < 60) { const parts = mats.map(m => { const p = { q: new THREE.Quaternion(), s: new V3(), ax: new V3(R() - .5, R() - .5, R() - .5).normalize(), a: 0, w: (R() - .5) * (org ? 7 : 12) }; m.decompose(tp, p.q, p.s); const v = org ? 1.4 : 2.6, a = R() * 6.28; return Object.assign(p, { x: tp.x, y: tp.y, z: tp.z, vx: Math.cos(a) * v * R(), vy: (org ? 1 : 2) + R() * (org ? 2 : 4), vz: Math.sin(a) * v * R() }); }); this.corpses.push({ m: e.def, parts, x: e.x, z: e.y, t: 0, d: big ? 4 : 2.6, c: this.teamCol(e.pl).map(v => v * .5) }); }
+    if (this.corpses.length < 60) { const parts = mats.map(m => { const p = { q: new THREE.Quaternion(), s: new V3(), ax: new V3(R() - .5, R() - .5, R() - .5).normalize(), a: 0, w: (R() - .5) * (org ? 7 : 12) }; m.decompose(tp, p.q, p.s); const v = org ? 1.4 : 2.6, a = R() * 6.28; return Object.assign(p, { x: tp.x, y: tp.y, z: tp.z, vx: Math.cos(a) * v * R(), vy: (org ? 1 : 2) + R() * (org ? 2 : 4), vz: Math.sin(a) * v * R() }); }); this.corpses.push({ m: e.def, parts, rest: D.flesh ? mats.map(m => m.clone()) : null, y: g, roll: (R() - .5) * 1.1, x: e.x, z: e.y, t: 0, d: big ? 4 : 2.6, c: this.teamCol(e.pl).map(v => v * .5) }); }
     const Y = g + D.h * .35, bd = b.M.parts.length && s_isBuilding(e.def);
     if (org) { this.spark(e.x, Y, e.y, bd ? 50 : 14, FXCOL.c, bd ? 6 : 3, .2); for (let i = 0; i < (bd ? 14 : 4); i++) this.pSmoke.add(e.x + (R() - .5) * D.h, Y, e.y + (R() - .5) * D.h, R() - .5, .8, R() - .5, 1.1, .4, bd ? 2.4 : 1, .28, .12, .1, .6); if (e.def === 'c_bloat') this.boom(e.x, Y, e.y, 1.3, FXCOL.c, [.25, .4, .08]); }
     else this.boom(e.x, Y - .2, e.y, bd ? 2.4 : big ? 1.9 : D.h * .5, FXCOL[f] || FXCOL.x, f === 'o' ? [.1, .12, .2] : undefined);
@@ -355,13 +378,36 @@ export class View {
   // px per world unit at the camera target
   get scale() { return innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.zoom); }
 
+  // ---------- moving portrait: the selected unit does up close what it does on the field ----------
+  // The model is drawn into a corner of the main canvas and copied from there; the match is painted over it afterwards.
+  portrait(cv, id, dt, e, talk = 0) {
+    const s = this.sim, d = DEF[id], M = MODELS[id]; if (!M || !dt) return; const T = this.time;
+    if (!this.pS) { const S = this.pS = new THREE.Scene(); S.environment = this.env; S.environmentIntensity = .7; S.add(new THREE.HemisphereLight(0xb0b8d0, 0x402818, 1.3)); const k = new THREE.DirectionalLight(0xffd0a0, 3.6), k2 = this.pRim = new THREE.DirectionalLight(0xffffff, 4); k.position.set(4, 5, 6); k2.position.set(-6, 3, -4); S.add(k, k2); this.pMat = this.unitMaterial(); this.pB = new Map(); this.pF = {}; this.pCam = new THREE.PerspectiveCamera(30, 1, .1, 60); this.pU = new Map(); }
+    let q = this.pU.get(cv); if (!q || q.id !== id || q.e !== e?.id) this.pU.set(cv, (q = { id, e: e?.id, t: Math.random() * 9, w: 0, mv: 0, wk: 0, sg: e?.sieged ? 1 : 0, acc: 1, talk: 0 })); q.acc += dt; if (q.acc < (this.avg > .03 ? .06 : .03)) return; // half as often when the machine is busy
+     dt = Math.min(.1, q.acc); q.acc = 0; q.t += dt;
+    const frozen = e?.stasis > s.tick, idle = !e || (s.tick - (e.shotAt ?? -999)) * DT > 4, busy = e ? (e.kind === 'b' ? !!e.q?.length : s.tick - (e.work || -99) < 4) : 0; if (frozen) dt = 0;
+    q.mv += ((e?.move ? 1 : 0) - q.mv) * Math.min(1, dt * 7); q.w += dt * (d?.sp || 0) * .85 * q.mv; q.wk += (busy - q.wk) * Math.min(1, dt * 6); q.sg = Math.max(0, Math.min(1, q.sg + (e?.sieged ? dt : -dt) / 1.4)); q.talk += (talk - q.talk) * Math.min(1, dt * 12);
+    const beat = (q.t + 3) % 8, flourish = idle && q.mv < .1 && d?.kind === 'u' && (d.f !== 'k' || d.tags.includes('bio')) && !d.w?.[0].suicide && beat < .8, u = { t: q.t, w: q.w, mv: q.mv, a: !e || idle ? (flourish ? beat : 9) : (s.tick + this.alpha - e.shotAt) * DT, wk: q.wk, sg: q.sg, tw: 0, aim: -.6, shots: e?.shots || 0, hp: e ? e.hp / e.hpMax : 1, talk: q.talk };
+    const was = [this.scene, this.batch, this.mat, this.uni.uFow.value], cam = this.pCam, r = this.r, pr = r.getPixelRatio(); this.scene = this.pS; this.batch = this.pB; this.mat = this.pMat; this.uni.uFow.value = 0;
+    const b = this.model(id), lod = this.quality === 'low' || (M.flesh && this.quality !== 'high') ? 1 : 2; if (b.lod !== lod) { b.lod = lod; this.useLod(b, lod); }
+    let F = this.pF[id]; if (!F) { // frame the resting pose once
+      const mats = this.solve(b, 0, 0, 0, -.65, 1, { ...u, t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, talk: 0 }), box = this.bounds(b, mats, b.lods[lod]); F = this.pF[id] = { c: box.getCenter(new V3()), z: box.getSize(new V3()).length() };
+    }
+    for (const o of this.pB.values()) for (const m of o.meshes) { m.count = o === b ? 1 : 0; m.castShadow = false; } b.n = 0; const c = e && e.kind !== 'n' ? this.teamCol(e.pl) : (col.set(FACTIONS[id[0]]?.color ?? 0x8090a0), [col.r, col.g, col.b]), mats = this.solve(b, 0, 0, 0, -.65, 1, u);
+    this.put(b, mats, c, 999, e ? Math.max(0, 1 - (s.tick + this.alpha - (e.hurtAt ?? -99)) * .16) * .22 : 0, frozen ? 1 : 0, .3); for (const m of b.meshes) m.instanceMatrix.needsUpdate = true; b.team.needsUpdate = b.fx.needsUpdate = true;
+    this.pRim.color.setRGB(c[0] * .6 + .4, c[1] * .6 + .4, c[2] * .6 + .4); this.pS.background = (this.pBg ||= new THREE.Color()).setRGB(.012 + c[0] * .018, .012 + c[1] * .018, .014 + c[2] * .018);
+    const un = d?.kind === 'u', D = F.z * (un ? 1.08 : 1.6) * (1 + q.sg * .3), a = 1.2 + Math.sin(q.t * .37) * .3, h = .42 + Math.sin(q.t * .23) * .06; cam.position.set(F.c.x + Math.cos(a) * Math.cos(h) * D, F.c.y + Math.sin(h) * D, F.c.z + Math.sin(a) * Math.cos(h) * D); cam.lookAt(F.c.x, F.c.y + F.z * (un ? .05 : 0) + q.sg * .1, F.c.z);
+    const W = cv.width; r.setRenderTarget(null); r.setViewport(0, 0, W / pr, W / pr); r.setScissor(0, 0, W / pr, W / pr); r.setScissorTest(true); r.render(this.pS, cam); r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight);
+    cv.getContext('2d').drawImage(this.canvas, 0, this.canvas.height - W, W, W, 0, 0, W, W); [this.scene, this.batch, this.mat, this.uni.uFow.value] = was;
+  }
+
   // ---------- icons: the models photograph themselves ----------
   icons(ids) {
     const out = {}, S = new THREE.Scene(), c2 = document.createElement('canvas'), W = c2.width = c2.height = 192, g2 = c2.getContext('2d'); S.add(new THREE.HemisphereLight(0xb0b8d0, 0x402818, 1.8)); const k = new THREE.DirectionalLight(0xffc890, 4); k.position.set(4, 6, 5); S.add(k); const k2 = new THREE.DirectionalLight(0x6aa0ff, 2.4); k2.position.set(-5, 3, -4); S.add(k2);
     const cam = new THREE.PerspectiveCamera(30, 1, .1, 50), was = [this.scene, this.batch, this.uni.uFow.value]; this.uni.uFow.value = 0; this.r.setPixelRatio(1); this.r.setSize(W, W, false); S.background = null; this.r.setClearColor(0x15110e, 1);
     for (const id of ids) {
-      this.scene = S; this.batch = new Map(); const b = this.model(id), M = b.M; this.useLod(b, 2); const gs2 = b.lods[2]; const mats = this.solve(b, 0, 0, 0, -.65, 1, { t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, aim: -.6, shots: 0 }), f = FACTIONS[id[0]]; col.set(f ? f.color : 0xb090ff); this.put(b, mats, [col.r, col.g, col.b]);
-      const box = new THREE.Box3(), bb = new THREE.Box3(); M.parts.forEach((p, i) => { gs2[i].computeBoundingBox(); if (ts.setFromMatrixScale(mats[i]).x > .1) box.union(bb.copy(gs2[i].boundingBox).applyMatrix4(mats[i])); }); const ctr = box.getCenter(new V3()), sz = box.getSize(new V3()).length();
+      this.scene = S; this.batch = new Map(); const b = this.model(id), M = b.M; const top = M.flesh ? 1 : 2; this.useLod(b, top); const gs2 = b.lods[top]; const mats = this.solve(b, 0, 0, 0, -.65, 1, { t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, aim: -.6, shots: 0 }), f = FACTIONS[id[0]]; col.set(f ? f.color : 0xb090ff); this.put(b, mats, [col.r, col.g, col.b]);
+      const box = this.bounds(b, mats, gs2); const ctr = box.getCenter(new V3()), sz = box.getSize(new V3()).length();
       cam.position.set(ctr.x + sz * .5, ctr.y + sz * .75, ctr.z + sz * 1.35); cam.lookAt(ctr); for (const m of b.meshes) { m.count = 1; m.castShadow = false; m.instanceMatrix.needsUpdate = true; } this.r.render(S, cam); g2.drawImage(this.canvas, 0, 0); out[id] = c2.toDataURL('image/jpeg', .85); for (const m of b.meshes) { S.remove(m); m.dispose(); }
     }
     [this.scene, this.batch, this.uni.uFow.value] = was; this.resize(); return out;

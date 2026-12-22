@@ -1,12 +1,12 @@
 <!doctype html><meta charset="utf-8"><title>Cinderfront model gallery</title><style>body{margin:0;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 <script type="module">
-// Developer page: ?f=k|c|o shows every model of a faction, ?anim=walk|attack|work picks the motion.
+// Developer page: ?f=k|c|o shows every model of a faction, ?anim=walk|attack|work|siege picks the motion.
 import { View } from './src/render.js'; import { Sim } from './src/sim.js'; import { makeMap } from './src/map.js'; import { UNITS, BUILDINGS } from './src/data.js';
 const q = new URLSearchParams(location.search), f = q.get('f') || 'k', v = new View(document.getElementById('c')), map = makeMap({ N: 60, seed: 3, theme: q.get('t') || { k: 'ash', c: 'rot', o: 'aether' }[f], scatter: 0, bases: [] });
 const s = new Sim(map, [{ faction: f }, { faction: f === 'k' ? 'c' : 'k' }]); const us = Object.values(UNITS).filter(u => u.f === f), bs = Object.values(BUILDINGS).filter(b => b.f === f || (q.has('x') && b.f === 'x'));
 if (q.get('b') !== '0') bs.forEach((b, i) => s.build(b.id, 0, 14 + (i % 5) * 6 + (b.size % 2 ? .5 : 0), 22 + Math.floor(i / 5) * 6 + (b.size % 2 ? .5 : 0)));
 us.forEach((u, i) => { const e = s.spawn(u.id, 0, 14 + i * 3, 34.5, { ang: 1.1 }); e.die = 0; }); v.reveal = true; v.load(s, 0); v.look.set(+q.get('x0') || 26, 0, +q.get('y0') || 29); v.zoom = v.zoomT = +q.get('z') || 27;
 window.v = v; window.s = s; let last = performance.now(); const anim = q.get('anim');
-const loop = n => { const dt = Math.min(.05, (n - last) / 1000); last = n; s.tick += dt * 20; for (const e of s.list) if (e.kind === 'u') { if (anim === 'walk') { e.move = 2; e.px = e.x = e.x + Math.cos(e.ang) * e.def.sp * dt; e.py = e.y = e.y + Math.sin(e.ang) * e.def.sp * dt; e.ang += dt * .9; } if (anim === 'attack' && s.tick - e.shotAt > 26) { e.shotAt = s.tick; e.shots = (e.shots || 0) + 1; } if (anim === 'work') e.work = s.tick; } v.frame(dt, 0, null); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+const loop = n => { const dt = Math.min(.05, (n - last) / 1000); last = n; s.tick += dt * 20; for (const e of s.list) if (e.kind === 'u') { if (anim === 'walk') { e.move = 2; e.px = e.x = e.x + Math.cos(e.ang) * e.def.sp * dt; e.py = e.y = e.y + Math.sin(e.ang) * e.def.sp * dt; e.ang += dt * .9; } if (anim === 'attack' && s.tick - e.shotAt > 26) { e.shotAt = s.tick; e.shots = (e.shots || 0) + 1; } if (anim === 'work') e.work = s.tick; if (anim === 'siege') { e.sieged = !!e.def.siege; e.aim = .3; } } v.frame(dt, 0, null); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 </script>

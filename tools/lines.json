@@ -1,0 +1,23 @@
+{
+  "k_worker": {"s":["Shift's not over.","Need a hammer?","What broke?"],"o":["On it.","Right away, boss."],"a":["With a shovel?"]},
+  "k_guard": {"s":["Riveter here.","Loaded.","Orders?"],"o":["Moving out.","Copy that."],"a":["Pin them down.","Open fire."]},
+  "k_breaker": {"s":["Pressure's good.","Boiler is hot."],"o":["Heavy steps.","Walking."],"a":["Burn it out.","Feel the steam."]},
+  "k_medic": {"s":["Mender online.","Who needs patching?"],"o":["Adjusting course."]},
+  "k_hunter": {"s":["Harpoons ready.","I see far."],"o":["Striding.","Long legs, short trip."],"a":["Hook them.","Reel them in."],"r":["Stilt Hunter, standing by."]},
+  "k_tank": {"s":["Thunder Roller here.","Engine's warm.","Point me at something."],"o":["Rolling.","Treads turning."],"a":["Target marked.","Bring the thunder."],"x":["Digging in.","Great gun, out."],"y":["Supports up. Rolling."],"r":["Thunder Roller, ready to roll."]},
+  "k_zep": {"s":["Iron Cloud, listening.","The sky is ours."],"o":["Ease her over.","New heading."],"a":["Broadsides, fire.","Open the bomb doors."],"r":["Iron Cloud, cleared for launch."]},
+  "c_worker": {"s":["We dig.","We feed."],"o":["Yes.","It grows."]},
+  "c_rip": {"s":["Hungry.","So hungry."],"o":["Run.","We run."],"a":["Tear.","Meat."]},
+  "c_spit": {"s":["It burns inside.","We drip."],"o":["Crawling."],"a":["Melt them.","Dissolve."]},
+  "c_bloat": {"s":["Full. So full.","Hold us close."],"o":["Careful."],"a":["Embrace them."]},
+  "c_moth": {"s":["Wings are wet.","We hear light."],"o":["Drifting."],"a":["Dust them."]},
+  "c_mother": {"s":["Sing with me, children.","I hear every heart."],"o":["The song moves."],"a":["Let them listen."],"r":["A new voice joins us."]},
+  "c_plow": {"s":["Bone remembers.","Walls are soft."],"o":["The ground shakes."],"a":["Break them.","Through."],"r":["We are heavy now."]},
+  "o_worker": {"s":["I serve the hour.","What shall be built?"],"o":["It is time."]},
+  "o_blade": {"s":["My blade is patient.","I am wound."],"o":["As foretold.","In step."],"a":["Their time is up.","One cut."]},
+  "o_stalk": {"s":["Between two seconds.","I watch."],"o":["Already there."],"a":["Hunt."]},
+  "o_lens": {"s":["The light is focused.","I see it clearly."],"o":["Shifting focus."],"a":["Let there be light."]},
+  "o_weaver": {"s":["The threads are taut.","Speak softly."],"o":["I follow the thread."],"a":["A storm, then."],"r":["The weave is whole."]},
+  "o_mono": {"s":["I have waited ages.","Stone listens."],"o":["Slowly. Surely."],"a":["Be erased."],"r":["The Monolith wakes."]},
+  "o_seraph": {"s":["Every wing, a clock.","We look down."],"o":["The heavens turn."],"a":["Judgement."],"r":["The Seraph has risen."]}
+}

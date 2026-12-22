@@ -1,6 +1,6 @@
 # Development notes
 
-Plain ES modules, no build step, no asset files. Models, textures, sounds and music are generated in code.
+Plain ES modules, no build step. Models, textures, sounds and music are generated in code. The only asset files are the unit voices.
 
 ## Files
 
@@ -12,11 +12,15 @@ Plain ES modules, no build step, no asset files. Models, textures, sounds and mu
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
 | `src/missions.js` | Nine campaign missions and the session around a match |
 | `src/models.js` | Unit and building models with their animation functions |
+| `src/flesh.js` | Living skin of the Choir: melts the shapes of a model into one mesh that bends with the skeleton |
 | `src/render.js` | Drawing: instancing, terrain, fog of war, effects, picking |
 | `src/ui.js` | HUD, selection, input, command grid, minimap |
 | `src/audio.js` | Synthesised sounds and music |
+| `src/voice.js` | When units speak, and how rarely |
+| `voice/` | Unit voices, one mp3 and one index per faction |
+| `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/` |
 | `src/main.js` | Menus, start and end of a match, main loop |
-| `gallery.html` | All models of a faction: `?f=k|c|o&anim=walk|attack|work` |
+| `gallery.html` | All models of a faction: `?f=k|c|o&anim=walk|attack|work|siege` |
 
 Faction prefixes: `k` Cartel, `c` Choir, `o` Conclave, `x` neutral.
 
@@ -42,3 +46,7 @@ The bots show that a mission can be won and that no faction is hopeless. They do
 Low, Medium and High are chosen by graphics chip and can be changed in the settings. Resolution is a separate setting: Automatic follows the screen and drops when frames take too long, the other values are fixed multiples of the screen resolution.
 
 Every model exists in three levels of detail, built from the same shapes in `src/models.js`. The renderer picks one by zoom and by how much is on screen. Shadows always use the coarsest level.
+
+## Voices
+
+The lines are spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and then filtered per faction: a radio for the Cartel, a whispering crowd for the Choir, a clockwork hall for the Conclave. To change a line, edit `tools/lines.json` and run `tools/voices.py` for that faction. The script lists what it needs.

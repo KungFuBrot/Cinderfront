@@ -323,7 +323,7 @@ export class Sim {
       this.go(u, e.x, e.y, .1); return true;
     }
     const a = Math.atan2(e.y - u.y, e.x - u.x); u.aim = a;
-    const ok = u.kind === 'b' || this.face(u, a, 14);
+    const ok = u.kind === 'b' || u.sieged || this.face(u, a, 14); // a dug-in tank only turns its turret
     if (u.cd <= 0 && ok) this.fire(u, e, w);
     return true;
   }

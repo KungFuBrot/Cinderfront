@@ -8,7 +8,7 @@ export const FACTIONS = {
   k: {
     id: 'k', name: 'The Iron Cartel', short: 'Cartel', color: 0xe8862e, glow: 0xff8a2a,
     motto: 'Steam. Steel. Obedience.',
-    style: 'Heavily armoured and slow, with enormous range. Workers build and repair by hand. Dug-in Thunder Rollers hold any line.',
+    style: 'Heavily armoured and slow, with enormous range. Workers build and repair by hand. Thunder Rollers in siege mode hold any line.',
     traits: ['Workers repair machines and buildings', 'Siege mode: the longest range in the game', 'Overpressure: trade health for speed'],
     worker: 'k_worker', hq: 'k_hq', supply: 'k_sup', gas: 'k_gas', tech: 'k_tech', turret: 'k_tur',
   },
@@ -35,7 +35,7 @@ export const UNITS = {
   k_breaker: { n: 'Boilerbreaker', hp: 145, ar: 2, sp: 2.8, r: .6, si: 8, cost: [100, 25], sup: 2, t: 20, tags: ['armored', 'bio'], from: 'k_bar', w: [{ dmg: 10, rg: 2.3, cd: 1.1, vs: 'g', spl: 1.1, bonus: { light: 5 }, fx: 'flame' }], ab: ['vent'], d: 'Exo-suit with a steam flamer. Burns swarms.' },
   k_medic: { n: 'Mender Drone', hp: 70, ar: 1, sp: 3.4, r: .45, si: 9, cost: [75, 50], sup: 2, t: 22, tags: ['light', 'mech'], from: 'k_bar', req: 'k_tech', heal: { rate: 11, rg: 4.5 }, d: 'Automatically patches up flesh and steel of nearby allies.' },
   k_hunter: { n: 'Stilt Hunter', hp: 150, ar: 1, sp: 3.4, r: .75, si: 10, cost: [125, 50], sup: 3, t: 26, tags: ['armored', 'mech'], from: 'k_fac', w: [{ dmg: 15, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 16 }, fx: 'harpoon', v: 20 }], ab: ['snare'], d: 'Walker with harpoons against armour and aircraft.' },
-  k_tank: { n: 'Thunder Roller', hp: 200, ar: 2, sp: 2.6, r: .9, si: 10, cost: [150, 125], sup: 3, t: 34, tags: ['armored', 'mech'], from: 'k_fac', req: 'k_tech', w: [{ dmg: 16, rg: 6.5, cd: 1.1, vs: 'g', bonus: { armored: 9 }, fx: 'cannon', v: 24 }], siege: { dmg: 38, rg: 12, min: 2, cd: 2.3, vs: 'g', spl: 1.7, bonus: { armored: 22 }, fx: 'shell', v: 17 }, ab: ['siege'], d: 'Tracked tank. Dug in, it has enormous range.' },
+  k_tank: { n: 'Thunder Roller', hp: 200, ar: 2, sp: 2.6, r: .9, si: 10, cost: [150, 125], sup: 3, t: 34, tags: ['armored', 'mech'], from: 'k_fac', w: [{ dmg: 16, rg: 6.5, cd: 1.1, vs: 'g', bonus: { armored: 9 }, fx: 'cannon', v: 24 }], siege: { dmg: 38, rg: 12, min: 2, cd: 2.3, vs: 'g', spl: 1.7, bonus: { armored: 22 }, fx: 'shell', v: 17 }, ab: ['siege'], d: 'Siege tank. Twin guns on the move; in siege mode one huge gun with a range of 12.' },
   k_zep: { n: 'Iron Cloud', hp: 460, ar: 3, sp: 2.1, r: 1.5, si: 11, cost: [300, 200], sup: 6, t: 60, tags: ['armored', 'mech', 'massive'], from: 'k_air', air: 1, w: [{ dmg: 9, rg: 6, cd: .28, vs: 'ga', fx: 'broadside' }], ab: ['bombs'], d: 'Battle airship with broadsides and bombs.' },
   // ---- Pale Choir ----
   c_worker: { n: 'Creeper', hp: 40, sp: 3, r: .4, si: 8, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'bio'], from: 'c_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Gathers, and turns itself into buildings.' },
@@ -61,8 +61,8 @@ export const BUILDINGS = {
   k_sup: { n: 'Boiler House', hp: 420, ar: 1, size: 2, cost: [100, 0], t: 20, sup: 8, si: 8, d: '+8 supply.' },
   k_gas: { n: 'Aether Pump', hp: 500, ar: 1, size: 3, cost: [75, 0], t: 20, si: 7, gas: 1, d: 'Extracts aether from a well.' },
   k_bar: { n: 'Barracks', hp: 900, ar: 1, size: 3, cost: [150, 0], t: 42, si: 9, req: 'k_sup', d: 'Infantry and exo-suits.' },
-  k_tech: { n: 'Engineering Bureau', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 'k_bar', up: 1, d: 'Upgrades. Unlocks Mender Drone and Thunder Roller.' },
-  k_fac: { n: 'Rolling Mill', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'k_bar', d: 'Vehicles and walkers.' },
+  k_tech: { n: 'Engineering Bureau', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 'k_bar', up: 1, d: 'Upgrades. Unlocks the Mender Drone.' },
+  k_fac: { n: 'Rolling Mill', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'k_bar', d: 'Siege tanks and walkers.' },
   k_air: { n: 'Airship Yard', hp: 1100, ar: 1, size: 4, cost: [150, 150], t: 48, si: 9, req: 'k_fac', d: 'Builds the Iron Cloud.' },
   k_tur: { n: 'Rivet Tower', hp: 320, ar: 1, size: 2, cost: [100, 0], t: 22, si: 10, req: 'k_bar', w: [{ dmg: 13, rg: 7, cd: .8, vs: 'ga', fx: 'rivet' }], d: 'Defence against ground and air.' },
 
@@ -114,7 +114,7 @@ export const ABILITIES = {
   stim: { n: 'Overpressure', type: 'self', cd: 14, d: '+50% speed and fire rate for 6 s. Costs 10 health.' },
   vent: { n: 'Steam Vent', type: 'self', r: 2.8, cd: 16, d: '22 damage to all ground enemies around the suit and slows them for 3 s.' },
   snare: { n: 'Chain Snare', type: 'point', rg: 8, r: 1.9, cd: 15, d: 'Slows all enemies in the area to a crawl for 5 s, aircraft included.' },
-  siege: { n: 'Dig In / Pull Out', type: 'self', cd: 2.5, d: 'Immobile, but range 12 and splash damage.' },
+  siege: { n: 'Siege Mode', type: 'self', cd: 2.5, d: 'Braces the tank and runs out the great gun: range 12 and splash damage, but it cannot move or hit anything right next to it.', off: { n: 'Tank Mode', d: 'Pulls in the supports. The tank can drive again.' } },
   bombs: { n: 'Carpet Bombing', type: 'point', rg: 5, r: 2.6, cd: 28, d: '80 damage to all ground targets in the area.' },
   leap: { n: 'Leap', type: 'point', rg: 5, cd: 10, each: 1, d: 'Jumps up to 5 cells, straight into the enemy line.' },
   pool: { n: 'Acid Pool', type: 'point', rg: 6.5, r: 1.7, cd: 18, d: 'Leaves a pool: 13 damage/s to ground targets for 5 s.' },

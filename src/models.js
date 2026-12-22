@@ -1,10 +1,12 @@
 // Procedural models. Every model is a small skeleton: named parts with a parent and a pivot, plus an
 // animation function that poses the parts each frame. Forward is +X, up is +Y.
 import * as THREE from 'three';
+import { skinned } from './flesh.js';
 
 // colour, metalness, roughness, glow, team tint
 const MAT = {
   iron: [0x5a5c63, .85, .48], dark: [0x2a2b31, .7, .6], brass: [0xc08a3c, .95, .34], copper: [0xa85c34, .9, .42], rust: [0x7a4127, .45, .85], leather: [0x54392a, 0, .9], coal: [0x18161a, .1, .95],
+  hide: [0x4f2422, 0, .42], skin: [0xc4c4c4, 0, .45, .06, 1], pus: [0x9fd43c, 0, .3, .55],
   flesh: [0x74483f, 0, .62], pale: [0x9c8a72, 0, .68], bone: [0xddd0b0, 0, .55], sinew: [0x5e2f35, 0, .5], moss: [0x4d5a2a, 0, .95],
   stone: [0x3f4454, .25, .7], slate: [0x272b38, .4, .55], silver: [0xaab4c8, .95, .28], ivory: [0xe2dfd2, .3, .4], gold: [0xd9b061, 1, .27],
   rock: [0x51473f, 0, .95], ore: [0x6fb6c9, .7, .25, .25],
@@ -12,12 +14,12 @@ const MAT = {
 };
 // How finely shapes are built: 0 far away and shadows (tiny shapes left out), 1 medium, 2 close up
 let DETAIL = 1;
-const SKIP = [.052, .02, 0];
+const SKIP = [.075, .02, 0];
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // A shape is a recipe. It is built when a model is first needed, at the current detail, so call sites can still turn and move it.
-function lazy(m, make, first) {
+function lazy(m, make, first, d) { // d describes simple shapes, so that they can melt into living skin
   const ops = first ? [first] : [], g = { make, ops, rotateX: a => (ops.push(new THREE.Matrix4().makeRotationX(a)), g), rotateZ: a => (ops.push(new THREE.Matrix4().makeRotationZ(a)), g), translate: (x, y, z) => (ops.push(new THREE.Matrix4().makeTranslation(x, y, z)), g) };
-  return { g, m };
+  return { g, m, d };
 }
 const at = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
 const flat = g => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); return g; };
@@ -28,14 +30,14 @@ function lathe(pr, n) {
   for (let i = 0; i < n; i++) for (let j = 0; j < k - 1; j++) { const p = i * k + j, q = p + k; if (pr[j][0] > 0) idx.push(p, p + 1, q); if (pr[j + 1][0] > 0) idx.push(q, p + 1, q + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
 }
-const round = r => (r < .08 ? [6, 8, 12] : r > .9 ? [16, 24, 36] : [9, 14, 20])[DETAIL];
+const round = r => (r < .08 ? [5, 8, 12] : r > .9 ? [16, 24, 36] : [7, 14, 20])[DETAIL];
 function cyl(a, b, h, n) { // cylinder with softened rims
   if (n <= 4) return flat(new THREE.CylinderGeometry(a, b, h, n));
   const e = Math.min(h * .3, Math.max(a, b) * .22, .06), sl = (b - a) / h, A = Math.max(0, a - e), B = Math.max(0, b - e);
   return lathe([[0, -h / 2, 0, -1], [B, -h / 2, 0, -1], [b, -h / 2 + Math.min(e, h * .3), 1, sl], [a, h / 2 - Math.min(e, h * .3), 1, sl], [A, h / 2, 0, 1], [0, h / 2, 0, 1]], Math.max(round(Math.max(a, b)), n > 12 ? n : 0));
 }
 function box(w, h, d) { // box with rounded edges
-  const m = Math.min(w, h, d), r = Math.min(m * .42, .11), k = m < [.13, .035, .02][DETAIL] ? 0 : DETAIL === 2 && m > .12 ? 2 : 1; if (!k) return new THREE.BoxGeometry(w, h, d);
+  const m = Math.min(w, h, d), r = Math.min(m * .42, .11), k = m < [.3, .035, .02][DETAIL] ? 0 : DETAIL === 2 && m > .12 ? 2 : 1; if (!k) return new THREE.BoxGeometry(w, h, d);
   const n = k * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, q = g.attributes.normal, H = [w / 2, h / 2, d / 2];
   const T = x => { const i = Math.round((x + .5) * n); return i <= k ? [-1, i === k ? 0 : 1 - i / k] : [1, i === k + 1 ? 0 : (i - k - 1) / k]; };
   for (let i = 0; i < p.count; i++) {
@@ -43,7 +45,7 @@ function box(w, h, d) { // box with rounded edges
     p.setXYZ(i, ...c.map(([s], j) => s * (H[j] - r) + u[j] * r)); q.setXYZ(i, ...u);
   } return g;
 }
-function ball(r) { const k = r < .07 ? [[6, 4], [8, 6], [12, 8]] : r > .6 ? [[14, 9], [22, 14], [32, 20]] : [[10, 7], [16, 10], [22, 14]]; return new THREE.SphereGeometry(r, ...k[DETAIL]); }
+function ball(r) { const k = r < .07 ? [[5, 3], [8, 6], [12, 8]] : r > .6 ? [[13, 8], [22, 14], [32, 20]] : [[7, 5], [16, 10], [22, 14]]; return new THREE.SphereGeometry(r, ...k[DETAIL]); }
 function gem(r) { // softened octahedron for worked metal and stone
   const g = ball(Math.max(r, .08)), p = g.attributes.position, q = g.attributes.normal, e = 1.3;
   for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], l = v.reduce((n, x) => n + Math.abs(x) ** e, 0) ** (1 / e), u = v.map(x => x / l), k = u.map(x => Math.sign(x) * Math.abs(x) ** (e - 1)), m = Math.hypot(...k) || 1; p.setXYZ(i, ...u.map(x => x * r)); q.setXYZ(i, ...k.map(x => x / m)); } return g;
@@ -54,9 +56,9 @@ function sh(g, m, ...t) { // plain three.js geometry as a recipe
   return lazy(m, () => y === 'DodecahedronGeometry' ? rock(p.radius) : y === 'ConeGeometry' && !p.openEnded ? cyl(.004, p.radius, p.height, p.radialSegments) : y === 'CylinderGeometry' && !p.openEnded && p.thetaLength > 6 ? cyl(p.radiusTop, p.radiusBottom, p.height, p.radialSegments) : y === 'CylinderGeometry' ? new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, [10, 18, 28][DETAIL], 1, p.openEnded, p.thetaStart, p.thetaLength) : g.clone(), at(...t));
 }
 const B = (m, w, h, d, ...t) => lazy(m, () => box(w, h, d), at(...t));
-const C = (m, a, b, h, x, y, z, rx, ry, rz, n = 10) => lazy(m, () => cyl(a, b, h, n), at(x, y, z, rx, ry, rz));
-const S = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => lazy(m, () => ball(r), at(x, y, z, 0, 0, rz, sx, sy, sz));
-const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => lazy(m, () => new THREE.TorusGeometry(r, w, [5, 7, 10][DETAIL], Math.round((r < .15 ? 12 : n) * [.8, 1.2, 1.8][DETAIL])), at(x, y, z, rx, ry, rz));
+const C = (m, a, b, h, x, y, z, rx, ry, rz, n = 10) => lazy(m, () => cyl(a, b, h, n), at(x, y, z, rx, ry, rz), { y: 'limb', r0: b, r1: a, l: h * .8 });
+const S = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => lazy(m, () => ball(r), at(x, y, z, 0, 0, rz, sx, sy, sz), { y: 'ball', r });
+const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => lazy(m, () => new THREE.TorusGeometry(r, w, [3, 7, 10][DETAIL], Math.round((r < .15 ? 12 : n) * [r > .4 ? .75 : .5, 1.2, 1.8][DETAIL])), at(x, y, z, rx, ry, rz), { y: 'ring', r, w });
 const O = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => lazy(m, () => MAT[m][3] || m === 'ore' ? new THREE.OctahedronGeometry(r) : gem(r), at(x, y, z, 0, ry, 0, sx, sy, sz)); // crystal
 const METAL = new Set(['iron', 'dark', 'brass', 'copper', 'rust', 'silver', 'gold', 'slate']);
 const L = (m, r0, r1, a, b) => { // tapered limb from a to b: rounded ends, slightly fuller in the middle
@@ -65,7 +67,7 @@ const L = (m, r0, r1, a, b) => { // tapered limb from a to b: rounded ends, slig
     for (let i = 0; i <= k; i++) { const t = i / k * Math.PI / 2; pr.push([r0 * Math.sin(t), -l / 2 - r0 * c * Math.cos(t), Math.sin(t) * c, -Math.cos(t)]); }
     if (bulge > 1) pr.push([(r0 * .6 + r1 * .4) * bulge, -l * .1, 1, sl]);
     for (let i = k; i >= 0; i--) { const t = i / k * Math.PI / 2; pr.push([r1 * Math.sin(t), l / 2 + r1 * c * Math.cos(t), Math.sin(t) * c, Math.cos(t)]); }
-    return lathe(pr, round(Math.max(r0, r1))); }, mid);
+    return lathe(pr, round(Math.max(r0, r1))); }, mid, { y: 'limb', r0, r1, l });
 };
 const gear = (m, r, n, w) => [C(m, r * .82, r * .82, w, 0, 0, 0, 0, 0, 0, 16), ...Array.from({ length: n }, (_, i) => { const a = i / n * 6.283; return B(m, r * .3, w, r * .26, Math.cos(a) * r * .9, 0, Math.sin(a) * r * .9, 0, -a, 0); })];
 const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 6.283, i)).flat();
@@ -91,7 +93,7 @@ export const MODELS = {};
 function def(id, parts, anim, opt = {}) {
   const names = Object.keys(parts), ps = names.map(n => ({ n, parent: parts[n][0] ? names.indexOf(parts[n][0]) : -1, p: parts[n][1], shapes: parts[n].slice(2) }));
   const pose = ps.map(() => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 })), P = Object.fromEntries(names.map((n, i) => [n, pose[i]]));
-  MODELS[id] = { id, parts: ps, pose, P, anim: anim || (() => {}), h: 1.4, ...opt, geo(level = 1) { DETAIL = level; for (const p of ps) (p.lod ||= [])[level] ||= bake(p.shapes); return ps.map(p => p.lod[level]); } };
+  MODELS[id] = { id, parts: ps, pose, P, anim: anim || (() => {}), h: 1.4, flesh: id.startsWith('c_'), ...opt, geo(level = 1) { DETAIL = level; if (this.flesh) { const L = (this.fl ||= []); L[level] ||= skinned(ps, level, MAT, bake); return [L[level]]; } for (const p of ps) (p.lod ||= [])[level] ||= bake(p.shapes); return ps.map(p => p.lod[level]); } };
 }
 // Extra shapes for parts that already exist, so the skeletons above stay readable
 function more(id, parts) { for (const [n, shapes] of Object.entries(parts)) { const p = MODELS[id].parts.find(p => p.n === n); if (!p) throw new Error(id + ' has no part ' + n); p.shapes.push(...shapes); } }
@@ -115,8 +117,8 @@ function biped(id, o) {
 }
 // Many-legged crawlers: n leg pairs, each upper + lower segment
 const legParts = (n, o) => { const out = {}; for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const f = n > 1 ? i / (n - 1) * 2 - 1 : 0, nm = `l${i}${s > 0 ? 'r' : 'l'}`, px = -f * o.len, a = o.up, b = o.out;
-  out[nm] = [o.body, [px, 0, s * o.w], L(o.m, o.r, o.r * .75, [0, 0, 0], [-f * o.len * .35, a, s * b]), ...(o.joint ? [S(o.joint, o.r * 1.35, -f * o.len * .35, a, s * b)] : [])];
-  out[nm + 'd'] = [nm, [-f * o.len * .35, a, s * b], L(o.m2 || o.m, o.r * .75, o.r * .2, [0, 0, 0], [-f * o.len * .25, -a - o.y, s * b * .55])]; } return out; };
+  out[nm] = [o.body, [px, 0, s * o.w], L(o.m, o.r * (o.blunt ? 1.35 : 1), o.r * (o.blunt ? .9 : .75), [0, 0, 0], [-f * o.len * .35, a, s * b]), ...(o.blunt ? [S(o.m, o.r * 1.4, -f * o.len * .08, a * .2, s * b * .12, 1.2, 1, 1)] : []), ...(o.joint ? [S(o.joint, o.r * (o.blunt ? .95 : 1.35), -f * o.len * .35, a, s * b)] : [])];
+  out[nm + 'd'] = [nm, [-f * o.len * .35, a, s * b], ...(o.blunt ? [L(o.m2 || o.m, o.r * .95, o.r * .72, [0, 0, 0], [-f * o.len * .3, (-a - o.y) * .5, s * b * .5]), L(o.m2 || o.m, o.r * .72, o.r * .66, [-f * o.len * .3, (-a - o.y) * .5, s * b * .5], [-f * o.len * .25, -a - o.y + o.r * .5, s * b * .55]), S(o.m2 || o.m, o.r * .9, -f * o.len * .25 + o.r * .2, -a - o.y + o.r * .45, s * b * .55, 1.35, .7, 1.2)] : [L(o.m2 || o.m, o.r * .75, o.r * .2, [0, 0, 0], [-f * o.len * .25, -a - o.y, s * b * .55])])]; } return out; };
 const gait = (P, u, n, sp, amp = .4) => { for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const p = u.w * sp + (i + (s > 0 ? 1 : 0)) * Math.PI + i * .4, k = `l${i}${s > 0 ? 'r' : 'l'}`; P[k].ry = -sin(p) * amp * u.mv * s * -1; P[k].rx = -Math.max(0, ca(p)) * .45 * s * u.mv; P[k + 'd'].rx = Math.max(0, ca(p)) * .3 * s * u.mv + sin(u.t * 1.3 + i) * .02; } };
 
 // =============================== IRON CARTEL ===============================
@@ -159,54 +161,75 @@ def('k_hunter', {
   P.hip.y = abs(ca(w)) * .1 * m - .05 * m + sin(u.t * 1.7) * .012; P.body.rz = sin(w * 2) * .04 * m + f * .1; P.body.rx = sin(w) * .06 * m; P.gun.x = -f * .22; P.tip.s = u.a < .7 ? .01 : 1;
 }, { h: 2, muzzle: [1.1, 1.85, 0], smoke: [[-.46, 2, .14, .16]] });
 const wheel = z => [C('dark', .2, .2, .14, 0, 0, z, 1.57, 0, 0, 12), C('brass', .1, .1, .16, 0, 0, z, 1.57, 0, 0, 6), B('brass', .3, .05, .15, 0, 0, z), B('brass', .05, .3, .15, 0, 0, z)];
+const ss = (v, a, b) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+const track = z => [B('dark', 1.62, .4, .3, 0, -.12, z), C('dark', .2, .2, .3, .81, -.12, z, 1.57, 0, 0, 14), C('dark', .2, .2, .3, -.81, -.12, z, 1.57, 0, 0, 14), ...[-.75, -.5, -.25, 0, .25, .5, .75].flatMap(x => [B('iron', .12, .045, .33, x, .09, z), B('iron', .12, .045, .33, x, -.33, z)])];
 def('k_tank', {
-  hull: ['', [0, .4, 0], B('iron', 1.6, .36, .86, 0, .12, 0), B('iron', .4, .3, .84, .84, .06, 0, 0, 0, -.5), B('team', .7, .05, .88, -.1, .31, 0), C('copper', .19, .19, .7, -.66, .38, 0, 1.57), C('dark', .06, .08, .4, -.75, .66, -.22), C('dark', .06, .08, .4, -.75, .66, .22), B('glowO', .04, .1, .4, .96, .12, 0), B('dark', 1.7, .3, .26, 0, -.12, -.54), B('dark', 1.7, .3, .26, 0, -.12, .54)],
-  ...Object.fromEntries([-.62, -.2, .22, .64].flatMap((x, i) => [[`w${i}l`, ['hull', [x, -.18, 0], ...wheel(-.62)]], [`w${i}r`, ['hull', [x, -.18, 0], ...wheel(.62)]]])),
-  tur: ['hull', [0, .34, 0], C('iron', .34, .44, .3, 0, .14, 0, 0, 0, 0, 8), C('brass', .14, .14, .1, -.1, .32, .1), R('brass', .42, .035, 0, .02, 0, 1.57)], gun: ['tur', [.25, .16, 0], L('dark', .11, .08, [0, 0, 0], [1, 0, 0], 9), C('brass', .12, .12, .12, 1, 0, 0, 0, 0, 1.57), C('iron', .14, .14, .3, .15, 0, 0, 0, 0, 1.57)],
-  big: ['tur', [.05, .22, 0], L('iron', .16, .12, [0, 0, 0], [1.5, 0, 0], 10), C('brass', .18, .18, .16, 1.45, 0, 0, 0, 0, 1.57), C('brass', .19, .19, .1, .5, 0, 0, 0, 0, 1.57), C('glowO', .125, .125, .04, .8, 0, 0, 0, 0, 1.57)],
-  ...Object.fromEntries([[.7, -1], [.7, 1], [-.7, -1], [-.7, 1]].map(([x, z], i) => [`foot${i}`, ['hull', [x, .05, z * .5], L('brass', .07, .06, [0, 0, 0], [x * .7, .1, z * .5]), L('iron', .06, .05, [x * .7, .1, z * .5], [x * .85, -.38, z * .62]), B('dark', .3, .07, .3, x * .85, -.41, z * .62)]])),
-}, (P, u) => {
-  const g = u.sg, f = kick(u.a, g > .5 ? .6 : .3); for (let i = 0; i < 4; i++) { P[`w${i}l`].rz = P[`w${i}r`].rz = -u.w * 5; P[`foot${i}`].s = Math.max(.01, g); }
-  P.hull.y = sin(u.w * 9) * .015 * u.mv - .06 * g; P.hull.rz = f * .05; P.gun.s = Math.max(.01, 1 - g * 1.5); P.big.s = Math.max(.01, g * 1.4 - .4); P.big.rz = .55 * g; P.gun.x = -f * .22; P.big.x = -f * .3; P.tur.y = .08 * g;
-}, { h: 1.6, muzzle: [1.3, .9, 0], smoke: [[-.75, 1.3, -.22, .15], [-.75, 1.3, .22, .15]] });
+  hull: ['', [0, .42, 0], B('iron', 1.7, .34, .78, 0, .12, 0), B('iron', .5, .26, .76, .88, .06, 0, 0, 0, -.5), ...track(-.56), ...track(.56), B('team', 1.3, .05, .3, 0, .17, -.56), B('team', 1.3, .05, .3, 0, .17, .56), C('copper', .19, .19, .74, -.74, .36, 0, 1.57), C('dark', .06, .08, .4, -.85, .62, -.24), C('dark', .06, .08, .4, -.85, .62, .24), B('glowO', .04, .09, .4, 1.06, .1, 0)],
+  ...Object.fromEntries([-.62, -.2, .22, .64].flatMap((x, i) => [[`w${i}l`, ['hull', [x, -.14, 0], ...wheel(-.68)]], [`w${i}r`, ['hull', [x, -.14, 0], ...wheel(.68)]]])),
+  tur: ['hull', [-.05, .32, 0], C('iron', .42, .52, .26, 0, .12, 0, 0, 0, 0, 10), B('iron', .62, .24, .8, -.12, .2, 0), C('brass', .14, .14, .1, -.2, .38, .26), R('brass', .5, .035, 0, .01, 0, 1.57)],
+  gun: ['tur', [.32, .16, 0], ...[-.2, .2].flatMap(z => [L('dark', .085, .07, [0, 0, z], [.95, 0, z]), C('brass', .1, .1, .14, .95, 0, z, 0, 0, 1.57), C('iron', .12, .12, .34, .12, 0, z, 0, 0, 1.57)]), B('iron', .16, .16, .5, .02, 0, 0)],
+  big: ['tur', [-.3, .34, 0], C('iron', .2, .22, 1.15, .45, 0, 0, 0, 0, 1.57), C('brass', .235, .235, .1, 1, 0, 0, 0, 0, 1.57), C('brass', .235, .235, .1, .05, 0, 0, 0, 0, 1.57), B('dark', .4, .36, .46, -.2, 0, 0), C('glowO', .225, .225, .04, .55, 0, 0, 0, 0, 1.57)],
+  tube: ['big', [.4, 0, 0], L('dark', .15, .125, [0, 0, 0], [1.5, 0, 0]), C('iron', .17, .17, .1, .85, 0, 0, 0, 0, 1.57), C('brass', .2, .185, .26, 1.5, 0, 0, 0, 0, 1.57), C('dark', .12, .12, .03, 1.645, 0, 0, 0, 0, 1.57)],
+  ...Object.fromEntries([[.72, -1], [.72, 1], [-.72, -1], [-.72, 1]].flatMap(([x, z], i) => { const e = [Math.sign(x) * .3, 0, z * .52]; return [[`arm${i}`, ['hull', [x, .24, z * .42], S('brass', .1, 0, 0, 0), L('iron', .1, .085, [0, 0, 0], e), L('copper', .035, .035, [0, .1, 0], [e[0] * .8, .09, e[2] * .8]), C('brass', .12, .12, .22, ...e)]], [`pad${i}`, [`arm${i}`, e, C('dark', .065, .065, .62, 0, -.2, 0), C('iron', .13, .24, .1, 0, -.53, 0), C('brass', .1, .1, .05, 0, -.46, 0)]]]; })),
+}, (P, u) => { // siege mode in stages: arms swing out, rams lift the hull, then the great barrel runs out
+  const g = u.sg, a = ss(g, 0, .4), l = ss(g, .32, .62), b = ss(g, .5, 1), f = kick(u.a, g > .5 ? .7 : .3), fs = g > .5 ? f * f : 0;
+  for (let i = 0; i < 4; i++) { const z = i % 2 ? 1 : -1; P[`w${i}l`].rz = P[`w${i}r`].rz = -u.w * 5; P[`arm${i}`].rx = -z * 1.5 * (1 - a); P[`arm${i}`].s = .5 + .5 * a; P[`pad${i}`].s = .55 + .45 * a; P[`pad${i}`].y = .3 * (1 - l) - .12 * l; }
+  P.hull.y = sin(u.w * 9) * .015 * u.mv + .12 * l - .05 * fs; P.hull.rz = f * .05; P.tur.ry = -(u.tw || 0) * l;
+  P.gun.x = -f * .22 * (1 - g) - .75 * b; P.gun.s = 1 - .45 * b; P.big.rz = .5 * b; P.big.y = .1 * b; P.big.x = .1 * b - fs * .22; P.tube.x = -.95 * (1 - b) - fs * .5;
+}, { h: 1.7, muzzle: [1.3, .95, 0], siegeMuzzle: [2.15, 2.1, 0], smoke: [[-.85, 1.3, -.24, .15], [-.85, 1.3, .24, .15]] });
 def('k_zep', {
   body: ['', [0, .5, 0], S('leather', 1, 0, .75, 0, 1.75, .66, .72), ...[-1, -.5, 0, .5, 1].map(x => R('brass', .7 * Math.sqrt(1 - (x / 1.8) ** 2), .035, x, .75, 0, 0, 1.57)), S('brass', .3, 1.62, .75, 0, .9, 1, 1), B('team', .7, .5, .03, -1.45, .95, 0), B('team', .6, .03, 1.3, -1.45, .75, 0), B('iron', 1.6, .34, .5, .05, -.08, 0), B('dark', 1.7, .08, .6, .05, .1, 0), sh(new THREE.ConeGeometry(.25, .5, 4), 'iron', 1.05, -.08, 0, 0, 0, -1.57), ...[-.45, -.1, .25, .6].flatMap(x => [L('dark', .06, .05, [x, -.06, .2], [x, -.08, .55]), L('dark', .06, .05, [x, -.06, -.2], [x, -.08, -.55]), B('glowO', .1, .06, .52, x + .17, .02, 0)])],
   propL: ['body', [-1.1, 0, -.6], L('iron', .05, .05, [0, 0, 0], [.1, .1, .45]), B('brass', .03, .7, .09, -.06, 0, 0), B('brass', .03, .09, .7, -.06, 0, 0), C('dark', .09, .12, .3, .1, 0, 0, 0, 0, 1.57)], propR: ['body', [-1.1, 0, .6], L('iron', .05, .05, [0, 0, 0], [.1, .1, -.45]), B('brass', .03, .7, .09, -.06, 0, 0), B('brass', .03, .09, .7, -.06, 0, 0), C('dark', .09, .12, .3, .1, 0, 0, 0, 0, 1.57)],
 }, (P, u) => { P.body.y = sin(u.t * 1.1) * .1; P.body.rx = sin(u.t * .8) * .04 + kick(u.a, .2) * .02; P.body.rz = -.06 * u.mv; P.propL.rx = u.t * 18; P.propR.rx = -u.t * 18; }, { h: 2.2, muzzle: [.1, .4, .6], side: 1, smoke: [[-.9, .5, 0, .24]] });
 
 // =============================== PALE CHOIR ===============================
-const cLeg = (o) => legParts(o.n, { body: 'body', m: 'bone', m2: 'rust', ...o });
+const cLeg = (o) => legParts(o.n, { body: 'body', m: 'flesh', m2: 'hide', blunt: 1, ...o, r: o.r * 1.25 });
+// Living things never move evenly: noise, sudden twitches, weight that swings after every turn, legs that shift while standing
+const nz = (t, k) => (sin(t * 1.31 + k) + sin(t * 2.13 + k * 1.7) + sin(t * .71 + k * 2.9)) / 3, hash = n => { const v = sin(n * 91.7) * 4375.5; return (v - Math.floor(v)) * 2 - 1; };
+const twitch = (t, k, len = 1.6) => { const q = t / len + k * 7.3, i = Math.floor(q), f = Math.min(1, (q - i) * 7), e = f * f * (3 - 2 * f); return hash(i + k * 13 - 1) * (1 - e) + hash(i + k * 13) * e; };
+const creep = (P, u, n, sp, amp = .4) => { for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+  const k = `l${i}${s > 0 ? 'r' : 'l'}`, h = hash(i * 2 + s + 3), q = u.w * sp + (i + (s > 0 ? 1 : 0)) * Math.PI + i * .55 + h * .35, p = q + .45 * sin(q), up = Math.max(0, ca(p)) ** 1.4 * u.mv, c = (u.t * .19 + h * 5 + 9) % 1, step = (1 - u.mv) * (c < .06 ? sin(c / .06 * Math.PI) : 0);
+  P[k].ry = s * (sin(p) * amp * (1 + h * .15) * u.mv + twitch(u.t, i + s * .5 + 2, 5.3) * .1 * (1 - u.mv)); P[k].rx = -s * (up * .5 + step * .35 + nz(u.t, i * 2 + s) * .025); P[k + 'd'].rx = s * (up * .55 + step * .4); P[k + 'd'].rz = -sin(p) * .12 * u.mv;
+} };
+const alive = (P, u, o = {}) => { // call last: adds to whatever the pose already does
+  const sw = u.sway || 0, br = sin(u.t * (o.breath || 1.9)) + .3 * sin(u.t * 4.1), B = P.body, calm = 1 - u.mv;
+  B.rx += nz(u.t * .9, 1) * .05 + sw * .22; B.ry += nz(u.t * .6, 4) * .06 * calm - sw * .18; B.rz += nz(u.t * .8, 7) * .03 + (u.pitch || 0) * .3; B.y += br * .012 * (o.k || 1); B.s *= 1 + br * .012;
+  const H = P.head || P.neck; if (H) { H.ry += twitch(u.t, 1) * .32 * (1 - u.mv * .6) + sw * .55; H.rx += twitch(u.t, 5, 2.3) * .22; H.rz += nz(u.t * 1.4, 2) * .07 - (u.pitch || 0) * .4; }
+  if (P.neck && P.head) { P.neck.rz += nz(u.t * 1.1, 3) * .08; P.neck.rx += nz(u.t * .9, 6) * .08; } if (P.bust) { P.bust.rx += nz(u.t * .8, 5) * .1 + sw * .2; P.bust.ry += nz(u.t * .7, 8) * .15; }
+  if (P.tail) { P.tail.ry += nz(u.t * 1.7, 9) * .25 - sw * 1.1; P.tail.rz += nz(u.t * 1.2, 11) * .15; } if (P.sac && P.sac !== H) P.sac.s *= 1 + .06 * sin(u.t * 3.1) + .04 * sin(u.t * 5.7);
+  if (P.jaw) P.jaw.rz -= Math.max(0, twitch(u.t, 8, 1.1)) * .2;
+};
 def('c_worker', {
   body: ['', [0, .32, 0], S('flesh', .26, 0, .05, 0, 1.35, .85, 1), S('pale', .17, .3, .08, 0), C('rust', .04, .05, .26, -.18, .3, .08, .3), S('glowG', .045, .42, .14, -.08), S('glowG', .045, .42, .14, .08), S('team', .12, -.1, .22, 0, 1.4, .7, 1)],
   jawL: ['body', [.4, 0, -.08], L('bone', .035, .01, [0, 0, 0], [.24, -.08, .06])], jawR: ['body', [.4, 0, .08], L('bone', .035, .01, [0, 0, 0], [.24, -.08, -.06])], sac: ['body', [-.3, .08, 0], S('sinew', .2, -.05, .02, 0), S('glowG', .1, -.17, .06, 0)],
-  ...cLeg({ n: 3, len: .2, w: .16, up: .14, out: .2, y: .28, r: .035 }),
-}, (P, u) => { gait(P, u, 3, 9); const c = sin(u.t * (u.wk ? 14 : 3)) * (u.wk ? .45 : .12); P.jawL.ry = -c; P.jawR.ry = c; P.body.y = abs(sin(u.w * 9)) * .04 * u.mv; P.body.rz = u.wk * -.2; P.sac.s = 1 + sin(u.t * 2.6) * .1; P.jawL.rz = P.jawR.rz = swing(u.a, .3) * -.6; }, { h: .9 });
+  ...cLeg({ n: 3, len: .2, w: .16, up: .14, out: .2, y: .28, r: .048 }),
+}, (P, u) => { creep(P, u, 3, 9); const c = sin(u.t * (u.wk ? 14 : 3)) * (u.wk ? .45 : .12); P.jawL.ry = -c; P.jawR.ry = c; P.body.y = abs(sin(u.w * 9)) * .04 * u.mv; P.body.rz = u.wk * -.2; P.sac.s = 1 + sin(u.t * 2.6) * .1; P.jawL.rz = P.jawR.rz = swing(u.a, .3) * -.6; alive(P, u); }, { h: .9 });
 def('c_rip', {
   body: ['', [0, .42, 0], S('flesh', .22, -.05, .04, 0, 1.7, .8, .85), S('team', .13, -.05, .16, 0, 1.8, .7, .9), ...[-.3, -.1, .1].map(x => L('bone', .035, .005, [x, .16, 0], [x - .12, .4, 0]))],
   head: ['body', [.34, .08, 0], S('pale', .15, .06, 0, 0, 1.4, .8, .8), S('glowG', .035, .16, .06, -.08), S('glowG', .035, .16, .06, .08)], jaw: ['head', [.05, -.06, 0], L('bone', .06, .02, [0, 0, -.05], [.28, -.02, 0]), L('bone', .06, .02, [0, 0, .05], [.28, -.02, 0])],
   clawL: ['body', [.22, .06, -.17], L('sinew', .05, .04, [0, 0, 0], [.18, .2, -.05]), L('bone', .05, .008, [.18, .2, -.05], [.5, -.06, 0])], clawR: ['body', [.22, .06, .17], L('sinew', .05, .04, [0, 0, 0], [.18, .2, .05]), L('bone', .05, .008, [.18, .2, .05], [.5, -.06, 0])], tail: ['body', [-.38, .04, 0], L('sinew', .08, .03, [0, 0, 0], [-.35, .1, 0]), L('bone', .04, .005, [-.35, .1, 0], [-.55, .22, 0])],
-  ...cLeg({ n: 2, len: .2, w: .13, up: .1, out: .16, y: .38, r: .045 }),
-}, (P, u) => { gait(P, u, 2, 6.5, .7); const g = abs(sin(u.w * 3.3)); P.body.y = g * .12 * u.mv; P.body.rz = sin(u.w * 6.5) * .14 * u.mv; const c = u.a < .5 ? sin(u.a * 13) : 0; P.clawL.rz = -c * .9 + sin(u.t * 2) * .06; P.clawR.rz = c * .9 + sin(u.t * 2 + 1) * .06; P.jaw.rz = -.2 - abs(sin(u.t * 5)) * .25 * (u.a < .8 ? 1 : .2); P.tail.ry = sin(u.t * 4) * .35; P.head.ry = sin(u.t * .9) * .25 * (1 - u.mv); }, { h: 1 });
+  ...cLeg({ n: 2, len: .2, w: .13, up: .1, out: .16, y: .38, r: .052 }),
+}, (P, u) => { creep(P, u, 2, 6.5, .7); const g = abs(sin(u.w * 3.3)); P.body.y = g * .12 * u.mv; P.body.rz = sin(u.w * 6.5) * .14 * u.mv; const c = u.a < .5 ? sin(u.a * 13) : 0; P.clawL.rz = -c * .9 + sin(u.t * 2) * .06; P.clawR.rz = c * .9 + sin(u.t * 2 + 1) * .06; P.jaw.rz = -.2 - abs(sin(u.t * 5)) * .25 * (u.a < .8 ? 1 : .2); P.tail.ry = sin(u.t * 4) * .35; alive(P, u); }, { h: 1 });
 def('c_spit', {
   body: ['', [0, .5, 0], S('flesh', .3, -.12, 0, 0, 1.3, .9, 1), S('team', .2, -.1, .18, 0, 1.4, .7, 1.05), C('rust', .06, .08, .34, -.35, .26, -.12, 0, 0, .5), C('rust', .06, .08, .34, -.35, .26, .12, 0, 0, .5)],
   neck: ['body', [.18, .12, 0], L('sinew', .15, .1, [0, 0, 0], [.14, .42, 0]), R('rust', .13, .025, .07, .2, 0, 1.4)], head: ['neck', [.14, .46, 0], S('pale', .17, .08, 0, 0, 1.4, .8, .9), L('bone', .05, .01, [-.05, .08, -.06], [-.36, .26, -.1]), L('bone', .05, .01, [-.05, .08, .06], [-.36, .26, .1]), S('glowG', .04, .2, .07, -.09), S('glowG', .04, .2, .07, .09)], jaw: ['head', [.1, -.08, 0], L('bone', .07, .03, [0, 0, 0], [.24, -.03, 0])], sac: ['neck', [.13, .12, 0], S('glowG', .1, .06, 0, 0)],
   ...cLeg({ n: 2, len: .26, w: .2, up: .16, out: .26, y: .47, r: .06 }),
-}, (P, u) => { gait(P, u, 2, 5, .5); const f = kick(u.a, .4), pre = u.a > .8 ? .5 : 0; P.body.y = sin(u.t * 2) * .015 + abs(sin(u.w * 5)) * .05 * u.mv; P.neck.rz = f * -.7 + pre * .15 + sin(u.t * 1.6) * .05; P.head.rz = f * .3; P.jaw.rz = -f * .8 - .1; P.sac.s = 1 + sin(u.t * 3) * .12 + f * .5; }, { h: 1.4, muzzle: [.6, 1.05, 0] });
-def('c_bloat', { body: ['', [0, .5, 0], S('pale', .33, 0, .1, 0), ...ringOf(6, a => [S('glowG', .1, ca(a) * .24, .2 + sa(a * 2) * .1, sa(a) * .24)]), S('team', .14, 0, .38, 0, 1.2, .5, 1.2), S('sinew', .13, .28, -.04, 0), R('rust', .3, .035, 0, .02, 0, 1.57)], ...cLeg({ n: 2, len: .14, w: .18, up: .06, out: .16, y: .46, r: .05 }) }, (P, u) => { gait(P, u, 2, 7, .6); P.body.s = 1 + sin(u.t * 5) * .05 + sin(u.t * 11) * .02; P.body.rx = sin(u.w * 7) * .18 * u.mv; P.body.y = abs(sin(u.w * 7)) * .08 * u.mv; }, { h: 1.1 });
+}, (P, u) => { creep(P, u, 2, 5, .5); const f = kick(u.a, .4), pre = u.a > .8 ? .5 : 0; P.body.y = sin(u.t * 2) * .015 + abs(sin(u.w * 5)) * .05 * u.mv; P.neck.rz = f * -.7 + pre * .15 + sin(u.t * 1.6) * .05; P.head.rz = f * .3; P.jaw.rz = -f * .8 - .1; P.sac.s = 1 + sin(u.t * 3) * .12 + f * .5; alive(P, u); }, { h: 1.4, muzzle: [.6, 1.05, 0] });
+def('c_bloat', { body: ['', [0, .5, 0], S('pale', .33, 0, .1, 0), ...ringOf(6, a => [S('glowG', .1, ca(a) * .24, .2 + sa(a * 2) * .1, sa(a) * .24)]), S('team', .14, 0, .38, 0, 1.2, .5, 1.2), S('sinew', .13, .28, -.04, 0), R('rust', .3, .035, 0, .02, 0, 1.57)], ...cLeg({ n: 2, len: .14, w: .18, up: .06, out: .16, y: .46, r: .05 }) }, (P, u) => { creep(P, u, 2, 7, .6); P.body.s = 1 + sin(u.t * 5) * .05 + sin(u.t * 11) * .02; P.body.rx = sin(u.w * 7) * .18 * u.mv; P.body.y = abs(sin(u.w * 7)) * .08 * u.mv; alive(P, u, { breath: 3.2 }); }, { h: 1.1 });
 const wing = s => [L('bone', .035, .01, [0, 0, 0], [-.1, .1, s * 1]), L('bone', .025, .008, [0, 0, 0], [-.5, .02, s * .75]), sh(new THREE.CylinderGeometry(.62, .3, .012, 3), 'sinew', -.24, .05, s * .48, 0, s * .4, 0, .75, 1, .9), S('glowG', .05, -.2, .07, s * .5, 1, .4, 1)];
 def('c_moth', { body: ['', [0, .3, 0], S('flesh', .2, 0, 0, 0, 1.9, .85, .9), S('team', .13, -.05, .12, 0, 1.9, .6, .9), S('pale', .14, .38, .03, 0), S('glowG', .05, .47, .07, -.08), S('glowG', .05, .47, .07, .08), L('bone', .02, .004, [.42, .1, -.05], [.66, .3, -.16]), L('bone', .02, .004, [.42, .1, .05], [.66, .3, .16])], wL: ['body', [.05, .1, -.12], ...wing(-1)], wR: ['body', [.05, .1, .12], ...wing(1)], tail: ['body', [-.34, 0, 0], L('sinew', .11, .04, [0, 0, 0], [-.4, -.14, 0]), S('glowG', .07, -.42, -.15, 0)] },
-  (P, u) => { const f = sin(u.t * 15) * .65; P.wL.rx = f; P.wR.rx = -f; P.body.y = -f * .12 + sin(u.t * 2) * .08; P.body.rz = -.2 * u.mv; P.tail.rz = sin(u.t * 3) * .2 + kick(u.a, .3) * 1; }, { h: 1, muzzle: [-.3, .2, 0] });
+  (P, u) => { const f = sin(u.t * 15) * .65; P.wL.rx = f; P.wR.rx = -f; P.body.y = -f * .12 + sin(u.t * 2) * .08; P.body.rz = -.2 * u.mv; P.tail.rz = sin(u.t * 3) * .2 + kick(u.a, .3) * 1; alive(P, u); }, { h: 1, muzzle: [-.3, .2, 0] });
 def('c_mother', {
   body: ['', [0, .72, 0], S('sinew', .3, -.2, .05, 0, 1.5, 1.1, 1.1), S('team', .2, -.25, .32, 0, 1.5, .6, 1.1), ...[-.5, -.25, 0].map(x => S('glowG', .1, x, .28, .24)), ...[-.5, -.25, 0].map(x => S('glowG', .1, x, .28, -.24))],
   bust: ['body', [.2, .2, 0], L('pale', .16, .12, [0, 0, 0], [.08, .42, 0]), R('rust', .15, .03, .05, .28, 0, 1.4), L('sinew', .05, .02, [.05, .3, -.12], [.4, .1, -.3]), L('sinew', .05, .02, [.05, .3, .12], [.4, .1, .3])], head: ['bust', [.1, .5, 0], S('pale', .14, 0, .04, 0, 1, 1.25, .9), S('coal', .06, .1, -.02, 0, .8, 1.3, 1), ...ringOf(7, a => a > 3.3 ? [] : [L('bone', .03, .006, [-.04, .1, 0], [-.18, .1 + sa(a) * .42, ca(a) * .42])]), S('glowG', .03, .12, .09, -.05), S('glowG', .03, .12, .09, .05)],
-  ...cLeg({ n: 3, len: .4, w: .22, up: .3, out: .4, y: .68, r: .055, joint: 'sinew' }),
-}, (P, u) => { gait(P, u, 3, 4, .4); P.body.y = sin(u.t * 1.4) * .04; P.bust.rz = sin(u.t * 1.1) * .08 - kick(u.a, .4) * .3; P.head.ry = sin(u.t * .8) * .4; P.head.rz = swing(u.a, .5) * .5; }, { h: 2, muzzle: [.45, 1.4, 0] });
+  ...cLeg({ n: 3, len: .4, w: .22, up: .27, out: .42, y: .7, r: .06, joint: 'hide' }),
+}, (P, u) => { creep(P, u, 3, 4, .4); P.body.y = sin(u.t * 1.4) * .04; P.bust.rz = sin(u.t * 1.1) * .08 - kick(u.a, .4) * .3; P.head.ry = sin(u.t * .8) * .4; P.head.rz = swing(u.a, .5) * .5; alive(P, u, { breath: 1.4 }); }, { h: 2, muzzle: [.45, 1.4, 0] });
 def('c_plow', {
   body: ['', [0, 1.05, 0], S('flesh', .7, -.2, .1, 0, 1.45, .95, 1), S('team', .5, -.25, .5, 0, 1.5, .6, 1.05), ...[-.9, -.5, -.1, .3].map(x => L('bone', .12, .01, [x, .65, 0], [x - .25, 1.2, 0])), C('rust', .12, .15, .7, -.8, .7, -.4, 0, 0, .4), C('rust', .12, .15, .7, -.8, .7, .4, 0, 0, .4), S('glowG', .15, -1.1, .3, 0), ...[-.6, 0].flatMap(x => [B('rust', .5, .5, .08, x, .1, -.7), B('rust', .5, .5, .08, x, .1, .7)])],
   head: ['body', [.75, .05, 0], S('pale', .4, .1, 0, 0, 1.1, .9, 1.1), S('glowG', .07, .42, .18, -.2), S('glowG', .07, .42, .18, .2), ...[-3, -2, -1, 0, 1, 2, 3].map(i => L('bone', .17 - Math.abs(i) * .012, .06, [.62 - i * i * .04, .14, i * .25], [.92 - i * i * .055, -.62 - (i % 2 ? .05 : 0), i * .28])), S('bone', .3, .5, .02, 0, .7, .6, 2.9), L('bone', .13, .02, [.45, .1, -.75], [1.25, .5, -.95]), L('bone', .13, .02, [.45, .1, .75], [1.25, .5, .95]), ...[-.6, -.2, .2, .6].map(z => L('iron', .07, .01, [.55, -.5, z], [1, -.55, z]))],
-  ...cLeg({ n: 3, len: .75, w: .5, up: .3, out: .42, y: 1, r: .16, joint: 'rust' }),
-}, (P, u) => { gait(P, u, 3, 2.6, .35); P.body.y = abs(sin(u.w * 2.6)) * .1 * u.mv + sin(u.t * 1.3) * .03; P.body.rx = sin(u.w * 2.6) * .05 * u.mv; const f = swing(u.a, .55); P.head.rz = -.15 + f * .8; P.head.ry = sin(u.a * 7) * f * .5 + sin(u.t * .6) * .12 * (1 - u.mv); P.body.rz = -f * .12; }, { h: 2.6 });
-def('c_brood', { body: ['', [0, .25, 0], S('sinew', .17, 0, 0, 0, 1.5, .8, .9), S('glowG', .06, .22, .04, 0), S('team', .08, -.05, .11, 0, 1.6, .6, 1), L('bone', .03, .006, [.2, 0, -.06], [.42, -.06, 0]), L('bone', .03, .006, [.2, 0, .06], [.42, -.06, 0])], ...cLeg({ n: 2, len: .13, w: .1, up: .07, out: .13, y: .22, r: .025 }) }, (P, u) => { gait(P, u, 2, 10, .7); P.body.rz = swing(u.a, .3) * -.5; P.body.y = abs(sin(u.w * 5)) * .08 * u.mv; }, { h: .6 });
+  ...cLeg({ n: 3, len: .75, w: .5, up: .2, out: .4, y: 1, r: .14, joint: 'hide' }),
+}, (P, u) => { creep(P, u, 3, 2.6, .35); P.body.y = abs(sin(u.w * 2.6)) * .1 * u.mv + sin(u.t * 1.3) * .03; P.body.rx = sin(u.w * 2.6) * .05 * u.mv; const f = swing(u.a, .55); P.head.rz = -.15 + f * .8; P.head.ry = sin(u.a * 7) * f * .5 + sin(u.t * .6) * .12 * (1 - u.mv); P.body.rz = -f * .12; alive(P, u, { breath: 1.1, k: 3 }); }, { h: 2.6 });
+def('c_brood', { body: ['', [0, .25, 0], S('sinew', .17, 0, 0, 0, 1.5, .8, .9), S('glowG', .06, .22, .04, 0), S('team', .08, -.05, .11, 0, 1.6, .6, 1), L('bone', .03, .006, [.2, 0, -.06], [.42, -.06, 0]), L('bone', .03, .006, [.2, 0, .06], [.42, -.06, 0])], ...cLeg({ n: 2, len: .13, w: .1, up: .07, out: .13, y: .22, r: .034 }) }, (P, u) => { creep(P, u, 2, 10, .7); P.body.rz = swing(u.a, .3) * -.5; P.body.y = abs(sin(u.w * 5)) * .08 * u.mv; alive(P, u); }, { h: .6 });
 
 // =============================== CONCLAVE OF SILENCE ===============================
 def('o_worker', { body: ['', [0, .75, 0], O('silver', .24, 0, 0, 0, 1, 1.3, 1), O('glowB', .13, .12, .02, 0), B('team', .1, .16, .26, -.12, .14, 0)], r1: ['body', [0, 0, 0], R('gold', .34, .025, 0, 0, 0, 1.57)], r2: ['body', [0, 0, 0], R('gold', .28, .02, 0, 0, 0)], arm: ['body', [.1, -.2, 0], L('silver', .03, .01, [0, 0, -.08], [.3, -.16, -.04]), L('silver', .03, .01, [0, 0, .08], [.3, -.16, .04])] },
@@ -267,9 +290,9 @@ more('k_hunter', {
   ...Object.fromEntries(['L', 'R'].flatMap(k => [['leg' + k, [L('brass', .03, .03, [.08, -.06, 0], [-.14, -.42, 0]), S('iron', .14, 0, -.02, 0), R('dark', .1, .02, -.28, -.42, 0)]], ['shin' + k, [L('brass', .025, .025, [.09, -.06, 0], [.33, -.42, 0]), S('iron', .09, .3, -.5, 0), S('iron', .13, .36, -.56, 0, 1.6, .55, 1.1), ...[-.08, .08].map(z => L('dark', .04, .02, [.48, -.57, z], [.62, -.61, z * 1.4]))]]])),
 });
 more('k_tank', {
-  hull: [...pair(s => [...[-.7, -.35, 0, .35, .7].map(x => S('brass', .026, x, .22, s * .435)), S('iron', .19, .82, -.12, s * .54, 1, .85, .72), S('iron', .19, -.82, -.12, s * .54, 1, .85, .72), B('iron', 1.5, .05, .34, 0, .07, s * .56), L('copper', .035, .035, [-.6, .28, s * .4], [.3, .28, s * .4]), C('brass', .08, .1, .07, .94, .2, s * .3, 0, 0, 1.57), S('glowO', .06, .97, .2, s * .3, .5, 1, 1)]), ...[-.2, 0, .2].map(z => R('brass', .195, .02, -.66, .38, z)), S('copper', .19, -.66, .38, .35, 1, 1, .4), S('copper', .19, -.66, .38, -.35, 1, 1, .4), ...[-.4, -.25, -.1].map(x => B('dark', .06, .04, .5, x, .34, 0)), B('leather', .25, .1, .3, -.35, .36, -.2)],
-  tur: [S('iron', .36, 0, .22, 0, 1.05, .5, 1), ...studs('brass', .025, 12, .41, .09), R('brass', .11, .018, -.1, .38, .1, 1.57), L('dark', .012, .006, [-.25, .3, -.2], [-.32, .85, -.24]), S('team', .15, -.2, .2, -.22, 1.3, .8, .5), S('team', .15, -.2, .2, .22, 1.3, .8, .5), S('glowO', .035, .3, .3, -.14)],
-  gun: [R('brass', .105, .018, .45, 0, 0, 0, 1.57), R('brass', .1, .018, .7, 0, 0, 0, 1.57)], big: [...[.25, .8, 1.1].map(x => R('brass', .15, .022, x, 0, 0, 0, 1.57)), ...pair(s => [C('copper', .045, .045, .5, .3, .06, s * .17, 0, 0, 1.57)])],
+  hull: [...pair(s => [...[-.7, -.35, 0, .35, .7].map(x => S('brass', .026, x, .24, s * .4)), L('copper', .035, .035, [-.6, .32, s * .34], [.4, .32, s * .34]), C('brass', .08, .1, .07, 1.04, .2, s * .28, 0, 0, 1.57), S('glowO', .06, 1.08, .2, s * .28, .5, 1, 1), ...[-.55, -.18, .18, .55].map(x => S('brass', .022, x, .2, s * .69))]), ...[-.2, 0, .2].map(z => R('brass', .195, .02, -.74, .36, z)), S('copper', .19, -.74, .36, .37, 1, 1, .4), S('copper', .19, -.74, .36, -.37, 1, 1, .4), ...[-.42, -.3].map(x => B('dark', .06, .04, .5, x, .31, 0))],
+  tur: [S('iron', .4, .06, .2, 0, 1.05, .45, 1), ...studs('brass', .025, 14, .49, .08), R('brass', .11, .018, -.2, .44, .26, 1.57), L('dark', .012, .006, [-.35, .3, -.3], [-.45, .95, -.34]), S('team', .17, -.12, .22, -.4, 1.5, .8, .4), S('team', .17, -.12, .22, .4, 1.5, .8, .4), S('glowO', .035, .4, .26, -.1), S('glowO', .035, .4, .26, .1)],
+  big: [...[.25, .8].map(x => R('brass', .215, .02, x, 0, 0, 0, 1.57)), ...pair(s => [C('copper', .05, .05, .8, .4, .08, s * .22, 0, 0, 1.57), S('team', .12, -.2, .1, s * .2, 1.5, .8, .5)])], tube: [R('brass', .15, .018, .5, 0, 0, 0, 1.57), R('brass', .145, .018, 1.15, 0, 0, 0, 1.57)],
 });
 more('k_zep', { body: [...ringOf(8, a => [L('brass', .02, .02, [-1.45, .75 + ca(a) * .3, sa(a) * .32], [0, .75 + ca(a) * .665, sa(a) * .725]), L('brass', .02, .02, [0, .75 + ca(a) * .665, sa(a) * .725], [1.45, .75 + ca(a) * .3, sa(a) * .32])]), S('team', .5, .1, .82, 0, 2.2, .4, 1.47), R('brass', .1, .02, 1.88, .75, 0, 0, 1.57), ...pair(s => [L('dark', .02, .02, [-.6, .1, s * .28], [-.7, .35, s * .45]), L('dark', .02, .02, [.6, .1, s * .28], [.7, .35, s * .45]), L('brass', .015, .015, [-.75, .2, s * .3], [.85, .2, s * .3]), ...[-.6, -.2, .2, .6].map(x => S('brass', .022, x, -.18, s * .255))]), S('iron', .24, .85, -.08, 0, 1.4, .75, 1), S('glowO', .07, 1.12, -.02, 0, 1, .7, 1.6), C('dark', .16, .1, .2, -.4, -.32, 0), C('dark', .16, .1, .2, .3, -.32, 0), S('brass', .14, -1.75, .75, 0)], propL: [R('brass', .36, .015, -.06, 0, 0, 0, 1.57), S('brass', .06, -.1, 0, 0)], propR: [R('brass', .36, .015, -.06, 0, 0, 0, 1.57), S('brass', .06, -.1, 0, 0)] });
 
@@ -287,7 +310,7 @@ more('c_spit', {
 });
 more('c_bloat', { body: [...ringOf(7, a => [L('sinew', .025, .012, [ca(a) * .1, .38, sa(a) * .1], [ca(a) * .33, .1, sa(a) * .33]), L('sinew', .012, .006, [ca(a) * .33, .1, sa(a) * .33], [ca(a) * .24, -.14, sa(a) * .24])]), ...ringOf(9, (a, i) => [S(i % 2 ? 'glowG' : 'sinew', .05, ca(a + .3) * .3, .02 + (i % 3) * .1, sa(a + .3) * .3)]), S('flesh', .1, .34, .0, 0, 1, .8, 1.1), ...pair(s => [S('glowG', .022, .42, .03, s * .05), L('bone', .02, .004, [.38, -.05, s * .04], [.48, -.1, s * .02])]), C('rust', .035, .05, .2, -.12, .42, .1, .3, 0, .4)] });
 const wingMore = s => [L('sinew', .02, .006, [-.02, .02, s * .1], [-.3, .06, s * .85]), L('sinew', .02, .006, [-.06, .02, s * .08], [-.6, .03, s * .5]), S('sinew', .3, -.25, .055, s * .5, .9, .05, 1.35), S('flesh', .18, -.42, .04, s * .4, 1, .06, 1.4), S('glowG', .035, -.32, .075, s * .72, 1, .4, 1), S('glowG', .03, -.42, .065, s * .4, 1, .4, 1), S('sinew', .06, 0, .01, s * .05)];
-more('c_moth', { body: [...plates('rust', [.16, 0, -.16, -.28], .15, .06, .7, .9, 1.05), ...ringOf(9, a => [S('pale', .06, .26 + ca(a) * .03, .03 + sa(a) * .1, ca(a) * .12)]), ...pair(s => [L('sinew', .02, .006, [.15, -.12, s * .08], [.2, -.34, s * .2]), L('sinew', .02, .006, [-.05, -.12, s * .08], [-.1, -.34, s * .2]), S('glowG', .024, .5, .03, s * .05)])], wL: wingMore(-1), wR: wingMore(1), tail: [R('sinew', .085, .02, -.14, -.05, 0, 0, 1.3), R('sinew', .065, .02, -.27, -.1, 0, 0, 1.3), L('bone', .02, .004, [-.44, -.16, 0], [-.56, -.24, 0])] });
+more('c_moth', { body: [...plates('rust', [.16, 0, -.16, -.28], .15, .06, .7, .9, 1.05), ...ringOf(9, a => [S('pale', .06, .26 + ca(a) * .03, .03 + sa(a) * .1, ca(a) * .12)]), ...pair(s => [L('sinew', .026, .022, [.15, -.12, s * .08], [.2, -.34, s * .2]), L('sinew', .026, .022, [-.05, -.12, s * .08], [-.1, -.34, s * .2]), S('glowG', .024, .5, .03, s * .05)])], wL: wingMore(-1), wR: wingMore(1), tail: [R('sinew', .085, .02, -.14, -.05, 0, 0, 1.3), R('sinew', .065, .02, -.27, -.1, 0, 0, 1.3), L('bone', .02, .004, [-.44, -.16, 0], [-.56, -.24, 0])] });
 more('c_mother', { body: [...plates('rust', [-.02, -.24, -.48], .26, .1, .62, 1, 1.1), ...[-.62, -.38, -.12].flatMap(x => pair(s => [S('glowG', .07, x, .16, s * .32), S('sinew', .1, x, .02, s * .26, 1.1, 1, .8)])), S('glowG', .13, -.66, .1, 0), ...[-.5, -.3, -.1].map(x => L('bone', .03, .005, [x, .4, 0], [x - .16, .66, 0]))], bust: [S('sinew', .13, .06, .32, 0, .9, 1, 1.4), ...[.1, .18, .26].flatMap(y => pair(s => [L('bone', .016, .01, [y * .2 - .1, y, s * .06], [y * .2 + .12, y - .03, s * .08])])), ...pair(s => [S('pale', .06, .06, .35, s * .16), L('sinew', .02, .008, [.4, .1, s * .3], [.5, .02, s * .26]), L('sinew', .02, .008, [.4, .1, s * .3], [.52, .06, s * .32]), L('sinew', .04, .02, [.02, .18, s * .1], [.26, -.06, s * .22])])], head: [S('rust', .1, -.06, .12, 0, 1, 1.1, 1.1), ...pair(s => [S('glowG', .018, .11, .14, s * .03), L('sinew', .02, .006, [-.08, .02, s * .08], [-.22, -.3, s * .12])])] });
 more('c_plow', { body: [...plates('rust', [.35, -.1, -.55, -.95], .56, .3, .62, .8, 1.08), ...pair(s => [S('sinew', .3, .4, -.05, s * .5, 1.2, 1, .7), S('sinew', .3, -.75, -.1, s * .48, 1.2, 1, .7), ...[-.75, -.45, -.15, .15].map(x => S('dark', .04, x, .28, s * .74)), L('bone', .08, .01, [-.05, .6, s * .4], [-.25, 1, s * .75]), L('bone', .08, .01, [-.5, .6, s * .4], [-.72, .95, s * .7]), S('glowG', .07, -1.1, .1, s * .3), R('dark', .15, .025, -.92, .98, s * .4, 1.57, .4)])], head: [S('rust', .3, .08, .16, 0, 1.2, .6, 1.15), ...pair(s => [L('sinew', .1, .06, [.1, -.1, s * .35], [.5, -.25, s * .55]), S('glowG', .035, .48, .1, s * .13), S('bone', .16, .45, .06, s * .74)]), ...[-.7, -.35, 0, .35, .7].map(z => S('rust', .07, .62, -.02, z, .7, 1, 1)), S('bone', .1, .44, .1, 0, 1.4, .8, 1)] });
 more('c_brood', { body: [S('rust', .11, -.06, .06, 0, 1.2, .7, .9), ...pair(s => [S('glowG', .022, .26, .06, s * .06), L('bone', .015, .004, [-.05, .12, s * .05], [-.14, .24, s * .1])])] });

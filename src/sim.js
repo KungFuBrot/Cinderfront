@@ -197,7 +197,7 @@ export class Sim {
   }
   // Walk toward (tx,ty); true once within `stop`
   go(u, tx, ty, stop = .25) {
-    const D = hyp(tx - u.x, ty - u.y); if (D <= stop) return true;
+    const D = hyp(tx - u.x, ty - u.y); if (D <= stop) return true; if (u.sieged) return false; // braced on its supports
     let wx = tx, wy = ty;
     if (!u.def.air) {
       if (!u.wp || u.wpx !== tx || u.wpy !== ty || (this.tick + u.id) % 4 === 0) {
@@ -254,7 +254,7 @@ export class Sim {
       const n = { ...o }; if (s) { n.x = s[0]; n.y = s[1]; n.size = us.length; if (o.t === 'patrol') { n.x0 = u.x; n.y0 = u.y; } }
       if (o.t === 'gather' && !u.def.worker) { const e = this.get(o.id); n.t = 'move'; n.x = e.x; n.y = e.y; }
       if (o.t === 'repair' && !(u.def.worker && u.def.f === 'k')) continue;
-      if (u.sieged && (n.t === 'move' || n.t === 'follow')) { continue; }
+      if (u.sieged && ['move', 'follow', 'amove', 'patrol'].includes(n.t)) continue; // stays where it is and keeps firing
       if (!queue || o.t === 'stop') { this.release(u); u.q = []; u.tgt = 0; u.wp = null; u.fuse = null; }
       if (o.t === 'stop') { u.gx = u.x; u.gy = u.y; continue; }
       u.q.push(n);
@@ -403,7 +403,7 @@ export class Sim {
   hurt(e, p, k) {
     if (e.dead || e.stasis > this.tick || e.def.inert) return;
     let d = p.w.dmg; if (p.w.bonus) for (const t in p.w.bonus) if (has(e.def, t)) d += p.w.bonus[t];
-    d = Math.max(1, d * p.mul * k - (e.def.ar + this.players[e.pl].up.arm)); this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: p.w.fx }); this.damage(e, d, p.src, p.pl);
+    d = Math.max(1, d * p.mul * k - (e.def.ar + this.players[e.pl].up.arm)); this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: p.w.fx, sh: e.sh > 0 }); this.damage(e, d, p.src, p.pl);
   }
   damage(e, d, src, pl) {
     d *= this.players[e.pl].dmgTaken; e.hurtAt = this.tick; e.hurtBy = src; if (e.def.steam) e.hurtPl = pl;

@@ -1,10 +1,11 @@
-// Effects and music are synthesised with WebAudio: no files. Only the unit voices are recordings (voice.js). Every faction has its own drone, scale and tick.
-let ctx, master, sfx, mus, noise, verb, timer, seq = 0; const last = {};
+// Mixer, effects and music. Nothing here is a file; only the unit voices are recordings (voice.js). Every faction has its own drone, scale and tick.
+import { RATE } from './foley.js';
+let ctx, master, sfx, small, bed, mus, noise, verb, timer, seq = 0;
 export const vol = { sfx: +(localStorage.cfSfx ?? .7), mus: +(localStorage.cfMus ?? .5) };
 
 export function start() {
-  if (ctx) { ctx.resume(); return; } ctx = new AudioContext(); master = ctx.createDynamicsCompressor(); master.connect(ctx.destination);
-  sfx = ctx.createGain(); mus = ctx.createGain(); sfx.connect(master); mus.connect(master); setVol();
+  if (ctx) { ctx.resume(); return; } ctx = new AudioContext(); master = ctx.createDynamicsCompressor(); Object.entries({ threshold: -7, knee: 5, ratio: 8, attack: .003, release: .14 }).forEach(([k, v]) => (master[k].value = v)); master.connect(ctx.destination); // only catches peaks, so that loud stays louder than quiet
+  sfx = ctx.createGain(); small = ctx.createGain(); bed = ctx.createGain(); mus = ctx.createGain(); small.connect(sfx); sfx.connect(master); mus.connect(bed); bed.connect(master); setVol(); raw.splice(0).forEach(keep);
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate); for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 2 - 1) * (1 - i / b.length) ** 3; } verb = ctx.createConvolver(); verb.buffer = ir; const g = ctx.createGain(); g.gain.value = .5; verb.connect(g).connect(mus);
 }
@@ -13,24 +14,21 @@ const env = (g, t, a, v, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.linear
 function tone(type, f0, f1, d, v, pan = 0, out = sfx, a = .004, t = ctx.currentTime) { const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); env(g, t, a, v, d); p.pan.value = pan; o.connect(g).connect(p).connect(out); o.start(t); o.stop(t + a + d + .05); return g; }
 function hiss(type, f0, f1, d, v, pan = 0, q = 1, out = sfx, a = .003, t = ctx.currentTime) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner(); s.buffer = noise; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d); env(g, t, a, v, d); p.pan.value = pan; s.connect(f).connect(g).connect(p).connect(out); s.start(t, Math.random()); s.stop(t + a + d + .05); }
 
-const S = {
-  rivet: (v, p) => { hiss('bandpass', 2600, 900, .06, v * .5, p, 1.2); tone('square', 240, 90, .05, v * .16, p); }, broadside: (v, p) => S.rivet(v * .8, p),
-  flame: (v, p) => hiss('bandpass', 500, 1500, .4, v * .4, p, .7), cannon: (v, p) => { hiss('lowpass', 1800, 150, .3, v * .7, p); tone('sine', 150, 40, .25, v * .6, p); }, shell: (v, p) => { hiss('lowpass', 2500, 100, .6, v, p); tone('sine', 120, 28, .5, v, p); }, harpoon: (v, p) => { hiss('highpass', 1500, 4000, .16, v * .3, p); tone('triangle', 500, 160, .12, v * .3, p); },
-  claw: (v, p) => hiss('bandpass', 1800 + Math.random() * 900, 700, .07, v * .28, p, 3), melee: (v, p) => S.claw(v, p), smash: (v, p) => { tone('sine', 110, 35, .3, v * .8, p); hiss('lowpass', 900, 120, .25, v * .5, p); }, acid: (v, p) => { hiss('bandpass', 700, 1900, .14, v * .4, p, 5); tone('sine', 380, 130, .12, v * .25, p); }, spore: (v, p) => S.acid(v * .7, p), burst: (v, p) => { hiss('lowpass', 1600, 200, .3, v * .8, p); tone('sine', 220, 50, .2, v * .5, p); },
-  blade: (v, p) => { tone('triangle', 2100, 1300, .22, v * .13, p); hiss('highpass', 4000, 6500, .1, v * .22, p); }, bolt: (v, p) => tone('sawtooth', 1300, 260, .14, v * .16, p), beam: (v, p) => { tone('sine', 1700, 1500, .3, v * .16, p); tone('sawtooth', 850, 430, .24, v * .08, p); }, sweep: (v, p) => { tone('sawtooth', 300, 950, .4, v * .18, p); tone('sine', 1100, 500, .4, v * .14, p); }, ray: (v, p) => { tone('sawtooth', 180, 90, .5, v * .3, p); tone('sine', 1400, 700, .4, v * .16, p); },
-  boom: (v, p) => { hiss('lowpass', 1500, 60, .8, v, p); tone('sine', 95, 26, .7, v, p); }, die: (v, p) => { hiss('lowpass', 1200, 150, .25, v * .5, p); }, squish: (v, p) => { hiss('bandpass', 900, 250, .2, v * .6, p, 2); }, shatter: (v, p) => { for (let i = 0; i < 4; i++) tone('sine', 1400 + Math.random() * 2000, 900, .25, v * .09, p, sfx, .002, ctx.currentTime + i * .03); },
-  clang: (v, p) => { tone('triangle', 480 + Math.random() * 260, 300, .13, v * .3, p); hiss('bandpass', 1900, 700, .07, v * .45, p, 2); tone('sine', 130, 60, .1, v * .5, p); }, gore: (v, p) => { hiss('lowpass', 900, 180, .13, v * .8, p, 3); tone('sine', 150, 55, .1, v * .5, p); }, glass: (v, p) => { for (let i = 0; i < 2; i++) tone('sine', 1500 + Math.random() * 1500, 1100, .16, v * .13, p, sfx, .002, ctx.currentTime + i * .025); tone('sine', 140, 60, .1, v * .4, p); },
-  crash: (v, p) => { hiss('lowpass', 2200, 45, 1.5, v * 1.3, p); tone('sine', 80, 20, 1.1, v * 1.4, p); for (let i = 0; i < 4; i++) hiss('bandpass', 1500 - i * 250, 400, .16, v * .4, p, 2, sfx, .002, ctx.currentTime + .18 + i * .13); }, thud: (v, p) => { tone('sine', 85, 24, .7, v * 1.3, p); hiss('lowpass', 700, 60, .6, v, p); },
-  storm: (v, p) => { for (let i = 0; i < 6; i++) hiss('highpass', 2500, 700, .2, v * .4, p, 1, sfx, .002, ctx.currentTime + i * .55); }, blink: (v, p) => tone('sine', 300, 2200, .18, v * .25, p), cast: (v, p) => tone('triangle', 260, 780, .35, v * .3, p),
-  rewind: (v, p) => { tone('sine', 1900, 240, .45, v * .25, p); hiss('highpass', 7000, 1500, .4, v * .2, p); }, lock: (v, p) => { for (let i = 0; i < 4; i++) tone('triangle', 1400 - i * 260, 1380 - i * 260, .5, v * .2, p, sfx, .003, ctx.currentTime + i * .13); tone('sine', 90, 45, .7, v * .5, p); },
-  click: () => { hiss('bandpass', 3000, 2000, .025, .25, 0, 4); tone('square', 900, 700, .02, .04); }, order: () => { tone('triangle', 420, 560, .06, .1); }, err: () => { tone('square', 170, 130, .16, .09); }, built: () => { for (const [i, f] of [330, 440, 660].entries()) tone('triangle', f, f, .3, .1, 0, sfx, .01, ctx.currentTime + i * .09); }, alarm: () => { for (let i = 0; i < 2; i++) tone('sawtooth', 380, 300, .28, .12, 0, sfx, .03, ctx.currentTime + i * .34); }, radio: () => { hiss('bandpass', 1500, 1700, .12, .12, 0, 3); }, objective: () => { for (const [i, f] of [262, 392, 523].entries()) tone('sine', f, f, .7, .12, 0, sfx, .02, ctx.currentTime + i * .13); },
-  // selection voices: a short signature per faction
-  sel_k: () => { tone('sawtooth', 105, 85, .1, .12); hiss('highpass', 3000, 5000, .22, .08); }, sel_c: () => { tone('sawtooth', 130 + Math.random() * 60, 60, .22, .12); hiss('bandpass', 600, 1100, .16, .15, 0, 6); }, sel_o: () => { tone('sine', 660, 662, .4, .07); tone('sine', 992, 990, .4, .05); },
-};
+// Effects are computed in the background (foley.js) as soon as the page loads, a few versions of each
+const raw = [], bank = {}, near = {}, HEAVY = { shell: .75, impact: .8, boom: .7, crash: .7, boiler: .8, collapse: .7, bombs: .5, thud: .45, ray: .3 };
+const keep = ([n, i, b]) => { const B = ctx.createBuffer(1, b.length, RATE); B.copyToChannel(b, 0); (bank[n] ||= [])[i] = B; };
+try { const w = new Worker(new URL('./foley.worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => (ctx ? keep(e.data) : raw.push(e.data)); } catch { /* no sound is no reason to stop the game */ }
+const GAP = { rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80, glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200 };
+// v = 1 close by .. 0 out of hearing. Distance also takes the brightness away, and a crowd of equal sounds gets quieter each.
 export function play(name, v = 1, pan = 0) {
-  if (!ctx || ctx.state !== 'running' || !S[name] || v < .03) return; const t = performance.now(), gap = { rivet: 45, broadside: 60, claw: 55, melee: 60, acid: 60, blade: 60, bolt: 50, die: 60, squish: 60, clang: 90, gore: 90, glass: 90, boom: 90, flame: 120, alarm: 6000, err: 200 }[name] || 40;
-  if (t - (last[name] || -1e9) < gap) return; last[name] = t; S[name](Math.min(1, v) * .55, Math.max(-1, Math.min(1, pan)));
+  const L = bank[name]?.filter(Boolean); if (!ctx || ctx.state !== 'running' || !L?.length || v < .03) return; const t = performance.now(), N = (near[name] ||= { t: -1e9, n: 0, i: 0 });
+  if (t - N.t < (GAP[name] || 40)) return; N.n = N.n * Math.exp(-(t - N.t) / 350) + 1; N.t = t; v = Math.min(1, v);
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner(), h = HEAVY[name], ui = /^(click|order|err|built|alarm|radio|objective|sel_.)$/.test(name);
+  N.i = (N.i + 1 + Math.floor(Math.random() * Math.max(1, L.length - 1))) % L.length; s.buffer = L[N.i]; s.playbackRate.value = ui ? 1 : (.93 + Math.random() * .14); f.type = 'lowpass'; f.frequency.value = 700 + 17000 * v * v; f.Q.value = .3; g.gain.value = v / (.75 + .25 * N.n); p.pan.value = Math.max(-.8, Math.min(.8, pan));
+  s.connect(f).connect(g).connect(p).connect(h ? sfx : small); s.start(); if (h) duck(h * v);
 }
+// A heavy blow pushes everything else aside for a moment: that is what makes it feel loud
+function duck(k) { const t = ctx.currentTime; for (const [b, m] of [[small, k], [bed, k * .8]]) { const g = b.gain, now = g.value; g.cancelScheduledValues(t); g.setValueAtTime(now, t); g.linearRampToValueAtTime(Math.min(now, 1 - m), t + .012); g.setTargetAtTime(1, t + .16, .16); } }
 
 // Recorded lines: plays a stretch of a buffer and returns a function that stops it
 export const decode = raw => (ctx || new OfflineAudioContext(1, 1, 44100)).decodeAudioData(raw);

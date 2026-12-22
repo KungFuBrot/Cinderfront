@@ -28,6 +28,17 @@ for (const f of ['k', 'c', 'o']) {
   s.order([w.id], { t: 'move', x: hq.x + 6, y: hq.y + 3 }); run(s, 4); s.order([w.id], { t: 'gather', id: ore.id }); run(s, 12); assert.equal(w.q[0]?.t, 'gather', 'worker keeps mining after the order');
   s.setRally(hq.id, ore.x, ore.y, ore.id); s.train(hq.id, 'k_worker'); run(s, 14); const n = s.units(0, u => u.def.worker).find(u => u !== w); assert.equal(n?.q[0]?.t, 'gather', 'new worker mines at the rally point');
 }
+{ // a braced siege tank never drives, whatever it is told
+  const m = makeMap({ N: 60, seed: 1, scatter: 0, bases: [] }), s = new Sim(m, [{ faction: 'k' }, { faction: 'c' }]), t = s.spawn('k_tank', 0, 20, 30); s.ability([t.id], 'siege'); run(s, 2);
+  for (const o of ['move', 'amove', 'patrol']) { s.order([t.id], { t: o, x: 45, y: 30 }); run(s, 2); } s.order([t.id], { t: 'attack', id: s.spawn('k_guard', 1, 45, 30).id }); run(s, 2); assert(Math.hypot(t.x - 20, t.y - 30) < .1, 'siege mode stands still');
+  s.ability([t.id], 'siege'); s.order([t.id], { t: 'amove', x: 45, y: 30 }); run(s, 4); assert(t.x > 21, 'tank mode drives again');
+}
+{ // every weapon and every sound the game asks for exists and is audible
+  const { NAMES, make, loudness } = await import('../src/foley.js'), src = (await import('fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) for (const w of [...(d.w || []), d.siege].filter(Boolean)) assert(NAMES.includes(w.fx), 'sound for ' + w.fx);
+  for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{(.*?)\};/g)) for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(NAMES.includes(n), 'sound ' + n);
+  for (const n of NAMES) { const b = make(n); assert(b.every(Number.isFinite) && loudness(b) > .02 && b.every(x => Math.abs(x) <= 1.51), n + ' is audible and clean'); }
+}
 { // steam: boilers on the pipe speed up work, and explode when they are shot
   const m = makeMap({ N: 60, seed: 1, scatter: 0, bases: [] }), s = new Sim(m, [{ faction: 'k', res: [900, 0] }, { faction: 'c' }]); s.build('k_hq', 0, 30, 30); const A = s.build('k_bar', 0, 36.5, 30.5), far = s.build('k_bar', 0, 50.5, 50.5), K = s.build('k_sup', 0, 40, 33);
   s.step(); assert.equal(s.players[0].pipes.length, 2, 'three buildings, two pipes'); assert(A.press === .5 && !far.press, 'pressure is shared inside the network'); s.train(A.id, 'k_guard'); s.train(far.id, 'k_guard'); run(s, 12); assert(!A.q.length && far.q.length, 'steam makes it faster');

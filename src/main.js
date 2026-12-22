@@ -21,7 +21,7 @@ class Game {
     addEventListener('pointerdown', () => { if (!this.sounded) { this.sounded = 1; audio.start(); audio.playMusic(this.ses?.demo ? 'k' : this.fac); } }); $('menuBtn').onclick = () => this.pause(true); $('talk').onclick = () => this.nextTalk();
     menu.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.disabled) { audio.play('click'); const [f, ...a] = b.dataset.go.split(':'); this[f](...a); } });
     addEventListener('keydown', e => { if (!this.cx) return; if (this.cx.key(e)) e.preventDefault(); else if (e.code === 'Escape' && !this.ui) this.home(); });
-    this.view.onCrash = (x, y, flesh) => { const d = Math.hypot(x - this.view.look.x, y - this.view.look.z); audio.play(flesh ? 'thud' : 'crash', Math.max(0, 1 - d / Math.max(30, this.view.zoom * 1.05)) * (this.ses.demo ? .25 : 1), (x - this.view.look.x) / 22); };
+    this.view.onCrash = (x, y, flesh, f) => { const d = Math.hypot(x - this.view.look.x, y - this.view.look.z); audio.play(flesh ? 'thud' : f === 'o' ? 'collapse' : 'crash', Math.max(0, 1 - d / Math.max(30, this.view.zoom * 1.05)) * (this.ses.demo ? .25 : 1), (x - this.view.look.x) / 22); };
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.ui && !this.ses.result) this.pause(true); });
   }
   // A battle between two computers runs behind the menu
@@ -65,11 +65,11 @@ class Game {
   }
   sound(e) {
     const v = this.view, at = (x, y) => { const d = Math.hypot(x - v.look.x, y - v.look.z); return [Math.max(0, 1 - d / Math.max(30, v.zoom * 1.05)) * (v.lit(x, y) ? 1 : 0) * (this.ses.demo ? .25 : 1), (x - v.look.x) / 22]; };
-    if (e.t === 'shot') { audio.play(e.fx, ...at(e.x, e.y)); if (!this.ses.demo) audio.music.heat = Math.min(1, audio.music.heat + .012); } else if (e.t === 'hit' && e.fx === 'shell') audio.play('boom', ...at(e.x, e.y));
-    else if (e.t === 'hurt') { if (e.d >= 13) { const t = this.ses.sim.byId.get(e.id); if (t) { const [k, p] = at(e.x, e.y); audio.play(t.def.f === 'c' ? 'gore' : t.def.f === 'o' ? 'glass' : 'clang', k * Math.min(1, .35 + e.d / 60), p); } } }
-    else if (e.t === 'blast') audio.play('crash', ...at(e.x, e.y)); else if (e.t === 'leak') { const b = this.ses.sim.get(e.id); if (b) audio.play('flame', ...at(b.x, b.y)); } else if (e.t === 'fuse') audio.play('squish', ...at(e.x, e.y)); else if (e.t === 'feed') audio.play('gore', at(e.x, e.y)[0] * .25);
-    else if (e.t === 'die' && !e.quiet) { const d = DEF[e.def], [k, p] = at(e.x, e.y); audio.play(d.kind === 'b' || (d.tags.includes('massive') && d.f !== 'c') ? 'boom' : d.f === 'c' ? 'squish' : d.f === 'o' ? 'shatter' : 'die', k, p); if (e.def === 'c_bloat') audio.play('burst', k, p); }
-    else if (e.t === 'cast') audio.play({ storm: 'storm', blink: 'blink', rewind: 'rewind', lock: 'lock', fuse: 'squish', spores: 'squish', pool: 'acid', siege: 'smash', vent: 'flame', snare: 'harpoon', leap: 'claw', gravity: 'sweep' }[e.ab] || 'cast', ...at(e.x, e.y));
+    if (e.t === 'shot') { if (e.fx === 'flame') { const F = (this.burn ||= new Map()), T = this.ses.sim.tick; if (T - (F.get(e.id) ?? -99) > 24) audio.play('ignite', ...at(e.x, e.y)); F.set(e.id, T); if (F.size > 200) F.clear(); } audio.play(e.fx, ...at(e.x, e.y)); if (!this.ses.demo) audio.music.heat = Math.min(1, audio.music.heat + .012); } else if (e.t === 'hit') { const n = HIT[e.fx]; if (n) audio.play(n, ...at(e.x, e.y)); }
+    else if (e.t === 'hurt') { if (e.d >= 13 && !HIT[e.fx]) { const t = this.ses.sim.byId.get(e.id); if (t) { const [k, p] = at(e.x, e.y); audio.play(e.sh ? 'shield' : t.def.f === 'c' ? 'gore' : t.def.f === 'o' ? 'glass' : 'clang', k * Math.min(1, .35 + e.d / 60), p); } } }
+    else if (e.t === 'blast') audio.play('boiler', ...at(e.x, e.y)); else if (e.t === 'leak') { const b = this.ses.sim.get(e.id); if (b) audio.play('steam', ...at(b.x, b.y)); } else if (e.t === 'fuse') audio.play('squish', ...at(e.x, e.y)); else if (e.t === 'feed') audio.play('gore', at(e.x, e.y)[0] * .25);
+    else if (e.t === 'die' && !e.quiet) { const d = DEF[e.def], [k, p] = at(e.x, e.y); if (d.kind === 'b' && d.f === 'c') audio.play('burst', k, p); audio.play(d.kind === 'b' ? { c: 'thud', o: 'collapse' }[d.f] || 'boom' : d.tags.includes('massive') && d.f !== 'c' ? 'pop' : d.f === 'c' ? 'squish' : d.f === 'o' ? 'shatter' : 'die', k, p); if (e.def === 'c_bloat') audio.play('burst', k, p); }
+    else if (e.t === 'cast') audio.play(CAST[e.ab] || 'cast_' + (this.ses.sim.players[e.pl]?.f || 'k'), ...at(e.x, e.y));
   }
   loop(t) {
     requestAnimationFrame(t => this.loop(t)); const dt = Math.min(.1, (t - this.last) / 1000 || 0); this.last = t; const S = this.ses; if (!S) return;
@@ -81,4 +81,7 @@ class Game {
     this.cx?.frame(dt); this.view.frame(this.paused ? 0 : dt, this.acc / DT, this.ui);
   }
 }
+// Sounds of impacts and abilities; everything else plays the sound named like its weapon
+const HIT = { shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', spore: 'spore', bolt: 'zap' };
+const CAST = { storm: 'storm', blink: 'blink', rewind: 'rewind', lock: 'lock', stasis: 'lock', fuse: 'squish', pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', leap: 'claw', gravity: 'sweep', bombs: 'bombs', detonate: 'burst' };
 const game = (window.game = new Game()); game.boot();

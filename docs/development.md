@@ -16,7 +16,9 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/render.js` | Drawing: instancing, terrain, fog of war, effects, picking |
 | `src/ui.js` | HUD, selection, input, command grid, minimap |
 | `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
-| `src/audio.js` | Synthesised sounds and music |
+| `src/foley.js` | Recipes for all sound effects, computed from layers. Runs in Node, so the tests can measure them. |
+| `src/foley.worker.js` | Computes the effects in the background after the page has loaded |
+| `src/audio.js` | Mixer (distance, crowds, heavy blows push the rest aside) and music |
 | `src/voice.js` | When units speak, and how rarely |
 | `voice/` | Unit voices, one mp3 and one index per faction |
 | `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/` |

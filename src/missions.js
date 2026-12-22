@@ -192,8 +192,8 @@ export const MISSIONS = {
     map: { N: 104, seed: 97, theme: 'aether', scatter: 9, plateaus: [[18, 52, 15, 2], [86, 52, 15, 2], [52, 52, 9, 3]], ramps: [[30, 58, 37, 62, 6], [74, 46, 67, 42, 6], [47, 48, 39, 42, 6], [57, 56, 65, 62, 6]], chasms: [[52, 24, 7], [52, 80, 7]], bases: [{ x: 17, y: 52, a: PI }, { x: 87, y: 52, a: 0 }, { x: 24, y: 84, a: PI * .75, ore: 7, gas: 1 }, { x: 80, y: 20, a: -PI / 4, ore: 7, gas: 1 }], keep: [[52, 52, 8]] },
     players: [{ faction: 'o', res: [600, 250] }, { faction: 'k', res: [500, 200] }, { faction: 'c' }],
     setup(g) {
-      const s = g.sim, [b, e] = s.map.bases; s.base(0, b, 11); put(g, 0, 'o_sup', b.x + 7, b.y + 3); put(g, 0, 'o_gate', b.x + 5, b.y - 7); squad(g, 0, [['o_blade', 5], ['o_stalk', 4]], b.x + 9, b.y);
-      s.base(1, e, 12); put(g, 1, 'k_sup', e.x - 7, e.y + 3); put(g, 1, 'k_bar', e.x - 5, e.y - 7); put(g, 1, 'k_tur', 74, 48); put(g, 1, 'k_tur', 76, 44); g.ais.push(new AI(s, 1, 'normal', { first: 360, wave: 20, grow: 9, workers: 30, bases: 2 }));
+      const s = g.sim, [b, e] = s.map.bases; s.base(0, b, 11); put(g, 0, 'o_sup', b.x + 7, b.y + 3); put(g, 0, 'o_gate', b.x + 5, b.y - 7); squad(g, 0, [['o_blade', 6], ['o_stalk', 5], ['o_lens', 2]], b.x + 9, b.y);
+      s.base(1, e, 12); put(g, 1, 'k_sup', e.x - 7, e.y + 3); put(g, 1, 'k_bar', e.x - 5, e.y - 7); put(g, 1, 'k_tur', 74, 48); put(g, 1, 'k_tur', 76, 44); g.ais.push(new AI(s, 1, 'normal', { first: 390, wave: 18, grow: 7, workers: 20, bases: 2 }));
       g.objective('hq', 'Destroy the Cartel drilling station (Citadel in the east)'); g.say(...AREL, 'My hands are already gone. Do hurry, I would hate to miss my own ending.'); g.say(...SEPH, 'Vahl first. Then the circle.');
     },
     tick(g) {

@@ -12,7 +12,9 @@ Nine story missions (three per faction), seven units each, and skirmish against 
 
 ## Play
 
-Needs [Node.js](https://nodejs.org) (only as a local file server) and a browser with WebGL 2.
+**[Play in the browser](https://kungfubrot.github.io/Cinderfront/)** (desktop with mouse and keyboard, WebGL 2)
+
+To run it locally you need [Node.js](https://nodejs.org) as a small file server:
 
 ```
 npm start

@@ -1,7 +1,7 @@
 // Unit voices: one mp3 per faction with all its lines, plus a json that says where each line starts.
 // Made by tools/voices.py. They stay rare on purpose: one voice at a time, a pause after every line,
-// and most orders are carried out in silence.
-import { clip, decode, vol } from './audio.js';
+// and most orders are carried out in silence. The Robots have no words: they answer in short synthetic phrases.
+import { clip, decode, vol, play } from './audio.js';
 
 // Kinds of lines: s = selected, o = ordered to move, a = ordered to attack, r = ready for duty, x / y = siege mode on / off
 const GAP = { off: [1e9, 0], rare: [10, .2], normal: [5, .35] }; // seconds of silence between lines, share of orders that are answered
@@ -14,11 +14,12 @@ export const voice = {
   hush() { stop?.(); on = stop = null; },
   talking: id => (on === id ? 1 : 0),
   async load(f) {
-    if (pack[f]) return; pack[f] = { lines: {} };
+    if (pack[f] || f === 'r') return; pack[f] = { lines: {} };
     try { const [lines, raw] = await Promise.all([fetch(`voice/${f}.json`).then(r => r.json()), fetch(`voice/${f}.mp3`).then(r => r.arrayBuffer())]); pack[f] = { lines, buf: await decode(raw) }; } catch { delete pack[f]; } // no sound is no reason to stop the game
   },
   // must: a line the player asked for, such as siege mode. It only waits for the current line to end.
   say(id, kind, must) {
+    if (id[0] === 'r') { const t = now(), [gap] = GAP[this.mode]; if (!/^[soar]$/.test(kind) || this.mode === 'off' || on || t < (must ? until - gap + .5 : until)) return false; play('bot_' + (kind === 'r' ? 's' : kind), .8); on = id; until = t + .7 + gap; const me = (stop = () => {}); setTimeout(() => { if (stop === me) on = stop = null; }, 650); return true; }
     const P = pack[id[0]], l = P?.lines[id]?.[kind], t = now(), [gap] = GAP[this.mode]; if (!l || !P.buf || this.mode === 'off' || vol.sfx < .02 || on || t < (must ? until - gap + .5 : until)) return false;
     let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === last[id + kind]) i = (i + 1) % l.length; last[id + kind] = i;
     stop = clip(P.buf, l[i][0], l[i][1]); if (!stop) return false; on = id; until = t + l[i][1] + gap; const me = stop; setTimeout(() => { if (stop === me) on = stop = null; }, l[i][1] * 1000); return true;

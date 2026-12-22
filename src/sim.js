@@ -24,7 +24,7 @@ export class Sim {
     this.players = players.map((p, i) => ({
       id: i, f: p.faction, ally: p.ally ?? i, name: p.name || FACTIONS[p.faction].name, res: [...(p.res || [200, 0])], income: p.income || 1,
       up: { atk: 0, arm: 0 }, busy: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
-      wild: !!p.wild, land: 0, en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 }, stats: { kills: 0, lost: 0, mined: 0, fed: 0 }, dmgTaken: p.dmgTaken || 1,
+      wild: !!p.wild, free: !!p.free, land: 0, en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 }, stats: { kills: 0, lost: 0, mined: 0, fed: 0 }, dmgTaken: p.dmgTaken || 1,
     }));
     for (const n of map.nodes) {
       const e = this.add({ kind: 'n', t: n.t, x: n.x, y: n.y, px: n.x, py: n.y, amt: n.amt, max: n.amt, pl: -1, r: n.t === 'ore' ? .6 : 1.4, busy: 0 });
@@ -175,6 +175,7 @@ export class Sim {
   }
   // Robots: energy. Current comes from the core, dynamos, taps and whatever the harvesters eat; every machine draws some
   power(p) {
+    if (p.free) { p.res[1] = Math.max(p.res[1], 80); return; } // troops without a base, supplied from far away
     let make = 0, need = 0, room = GRID.store; for (const e of this.list) {
       if (e.dead || e.pl !== p.id) continue; if (e.kind === 'u') { need += e.def.sup * GRID.unit; continue; } if (e.prog < 1) continue;
       let m = GRID[e.def.make] || 0; if (e.def.make === 'tap') { const n = this.byId.get(e.node); if (n?.amt > 0) n.amt -= m / 2; else m = GRID.dry; } make += m; if (e.def.make === 'dynamo') room += GRID.cell;

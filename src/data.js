@@ -98,7 +98,7 @@ export const BUILDINGS = {
   r_tur: { n: 'Arc Pylon', hp: 330, ar: 1, size: 2, cost: [125, 0], t: 24, si: 10, req: 'r_line', w: [{ dmg: 19, rg: 7, cd: 1.2, vs: 'ga', fx: 'arc' }], d: 'Defence against ground and air. Slows down without power.' },
 
   // Mission-only structures, never buildable
-  x_seal: { n: 'Dam Gate', hp: 3000, ar: 2, size: 4, cost: [0, 0], t: 1, si: 11, special: 1, d: 'The last working turbine hall on Varn.' },
+  x_seal: { n: 'Turbine Hall Seven', hp: 3000, ar: 2, size: 4, cost: [0, 0], t: 1, si: 11, special: 1, d: 'The last working turbine hall on Varn.' },
   x_train: { n: 'Armoured Train "Last Ember"', hp: 1800, ar: 2, size: 4, cost: [0, 0], t: 1, si: 9, special: 1, d: 'The last train to Varn. It needs time to build up steam.' },
   x_relic: { n: 'Memory Bank', hp: 500, size: 2, cost: [0, 0], t: 1, si: 4, special: 1, inert: 1, d: 'A piece of what the machine once knew.' },
 };

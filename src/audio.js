@@ -16,7 +16,7 @@ function hiss(type, f0, f1, d, v, pan = 0, q = 1, out = sfx, a = .003, t = ctx.c
 
 // One long mp3 holds all recordings. Decoders shift it by a few milliseconds, so the click at 0.1 s tells where it really starts.
 // What has no recording, or everything if the file cannot be loaded, is computed in the background.
-const raw = [], bank = {}, near = {}, HEAVY = { shell: .75, impact: .8, boom: .7, crash: .7, boiler: .8, collapse: .7, bombs: .5, thud: .45, ray: .3 };
+const raw = [], bank = {}, near = {}, HEAVY = { shell: .75, impact: .8, boom: .7, crash: .7, boiler: .8, collapse: .7, bomb: .5, bombs: .5, thud: .45, ray: .3 };
 const keep = ([n, i, b]) => { const B = ctx.createBuffer(1, b.length, RATE); B.copyToChannel(b, 0); (bank[n] ||= [])[i] = B; };
 let tape = null;
 function slice() {
@@ -27,7 +27,7 @@ function slice() {
   let known = []; try { const [index, mp3] = await Promise.all([fetch('sfx/sfx.json').then(r => r.json()), fetch('sfx/sfx.mp3').then(r => r.arrayBuffer())]); tape = { index, pcm: await decode(mp3) }; known = Object.keys(index); slice(); } catch { tape = null; }
   try { const w = new Worker(new URL('./foley.worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => (ctx ? keep(e.data) : raw.push(e.data)); w.postMessage(known); } catch { /* no sound is no reason to stop the game */ }
 })();
-const GAP = { rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80, glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200 };
+const GAP = { saw: 110, arc: 90, bomb: 90, glob: 90, eat: 160, rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80, glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200 };
 // v = 1 close by .. 0 out of hearing. Distance also takes the brightness away, and a crowd of equal sounds gets quieter each.
 export function play(name, v = 1, pan = 0) {
   const L = bank[name]?.filter(Boolean); if (!ctx || ctx.state !== 'running' || !L?.length || v < .03) return; const t = performance.now(), N = (near[name] ||= { t: -1e9, n: 0, i: 0 });
@@ -46,7 +46,7 @@ export function clip(buf, at, len) {
 }
 
 // Generative music. Sparse on purpose; `heat` 0..1 (current fighting) adds pulse and drums.
-const MOOD = { k: { root: 55, sc: [0, 3, 5, 7, 10], w: 'sawtooth' }, c: { root: 49, sc: [0, 1, 5, 6, 8], w: 'sine' }, o: { root: 65.4, sc: [0, 2, 3, 7, 8], w: 'triangle' } };
+const MOOD = { s: { root: 55, sc: [0, 3, 5, 7, 10], w: 'sawtooth' }, m: { root: 49, sc: [0, 1, 5, 6, 8], w: 'sine' }, r: { root: 61.7, sc: [0, 1, 6, 7, 10], w: 'square' } };
 export const music = { heat: 0, choir: 0 }; // choir 0..1: share of the map under mycelium
 // One singer: a buzzing voice shaped into an "ah" by two resonances
 function sing(f, t, d, v, pan) {
@@ -56,15 +56,15 @@ function sing(f, t, d, v, pan) {
   g.connect(p); p.connect(mus); p.connect(verb); o.start(t); l.start(t); o.stop(t + d + .1); l.stop(t + d + .1);
 }
 export function playMusic(f) {
-  if (!ctx) return; clearInterval(timer); const M = MOOD[f] || MOOD.k; seq = 0; const hz = n => M.root * 2 ** (n / 12);
+  if (!ctx) return; clearInterval(timer); const M = MOOD[f] || MOOD.s; seq = 0; const hz = n => M.root * 2 ** (n / 12);
   const beat = () => {
     if (ctx.state !== 'running' || document.hidden) return; const t = ctx.currentTime + .05, i = seq++, h = music.heat, R = Math.random;
-    if (i % 16 === 0) { const ch = M.sc[Math.floor(i / 16) % 4 === 3 ? 2 : Math.floor(i / 32) % 2 ? 4 : 0]; for (const [n, v] of [[ch, .16], [ch + 7, .07], [ch + 12 + (f === 'c' ? 1 : 0), .045]]) { const g = ctx.createGain(), o = ctx.createOscillator(), l = ctx.createBiquadFilter(); o.type = M.w; o.frequency.value = hz(n) * (1 + (R() - .5) * .004); l.type = 'lowpass'; l.frequency.setValueAtTime(180, t); l.frequency.linearRampToValueAtTime(420 + h * 700, t + 4); l.frequency.linearRampToValueAtTime(160, t + 8.5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 2.5); g.gain.linearRampToValueAtTime(0, t + 9); o.connect(l).connect(g); g.connect(mus); g.connect(verb); o.start(t); o.stop(t + 9.2); } }
-    if (i % 4 === 2 && R() < .42) { const n = M.sc[Math.floor(R() * 5)] + 24 + (R() < .3 ? 12 : 0); tone(f === 'k' ? 'triangle' : 'sine', hz(n), hz(n) * (f === 'c' ? .97 : 1), 1.8, .055, R() - .5, verb, .02, t); }
-    if (f === 'o') { hiss('highpass', i % 2 ? 5200 : 6800, 6000, .02, .05, .3, 1, mus, .001, t); if (i % 32 === 0) for (const k of [0, 7.02, 12.1, 19.2]) tone('sine', hz(k + 12), hz(k + 12), 4, .035, 0, verb, .005, t); }
-    if (f === 'k') { if (i % 4 === 0) { tone('sine', 85, 38, .16, .1 + h * .2, 0, mus, .003, t); } if (i % 8 === 4) hiss('bandpass', 2300, 1700, .1, .04 + h * .07, -.2, 5, mus, .001, t); if (i % 16 === 14) hiss('highpass', 2500, 5000, .5, .03, .4, 1, verb, .1, t); }
-    if (f === 'c' && i % 16 === 0) { const ch = M.sc[Math.floor(i / 16) % 4 === 3 ? 2 : Math.floor(i / 32) % 2 ? 4 : 0], n = Math.round(music.choir * 7); [12, 24, 19, 31, 7, 36, 27].slice(0, n).forEach((k, j) => sing(hz(ch + k) * (1 + (R() - .5) * .006), t + R() * .5, 9, k > 30 ? .26 : .4, (j % 2 ? 1 : -1) * (.2 + j * .1))); }
-    if (f === 'c') { if (i % 8 === 0 || i % 8 === 1) tone('sine', 62, 34, .18, .16 + h * .1, 0, mus, .01, t); if (R() < .07) tone('sawtooth', 200 + R() * 120, 110, 1.4, .02, R() - .5, verb, .3, t); }
+    if (i % 16 === 0) { const ch = M.sc[Math.floor(i / 16) % 4 === 3 ? 2 : Math.floor(i / 32) % 2 ? 4 : 0]; for (const [n, v] of [[ch, .16], [ch + 7, .07], [ch + 12 + (f === 'm' ? 1 : 0), f === 'r' ? .02 : .045]]) { const g = ctx.createGain(), o = ctx.createOscillator(), l = ctx.createBiquadFilter(); o.type = M.w; o.frequency.value = hz(n) * (1 + (R() - .5) * .004); l.type = 'lowpass'; l.frequency.setValueAtTime(180, t); l.frequency.linearRampToValueAtTime(420 + h * 700, t + 4); l.frequency.linearRampToValueAtTime(160, t + 8.5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 2.5); g.gain.linearRampToValueAtTime(0, t + 9); o.connect(l).connect(g); g.connect(mus); g.connect(verb); o.start(t); o.stop(t + 9.2); } }
+    if (i % 4 === 2 && R() < .42) { const n = M.sc[Math.floor(R() * 5)] + 24 + (R() < .3 ? 12 : 0); tone(f === 's' ? 'triangle' : 'sine', hz(n), hz(n) * (f === 'm' ? .97 : 1), 1.8, .055, R() - .5, verb, .02, t); }
+    if (f === 'r') { hiss('highpass', i % 2 ? 5200 : 6800, 6000, .012, .035, .3, 1, mus, .001, t); if (i % 4 !== 3) tone('square', hz(M.sc[(i * 3) % 5] + 24), hz(M.sc[(i * 3) % 5] + 24), .07, .012 + h * .012, (i % 3 - 1) * .4, verb, .002, t); if (i % 8 === 0) { tone('sine', 70, 40, .22, .15 + h * .12, 0, mus, .003, t); hiss('bandpass', 900, 500, .2, .05, .2, 3, mus, .02, t); } }
+    if (f === 's') { if (i % 4 === 0) { tone('sine', 85, 38, .16, .1 + h * .2, 0, mus, .003, t); } if (i % 8 === 4) hiss('bandpass', 2300, 1700, .1, .04 + h * .07, -.2, 5, mus, .001, t); if (i % 16 === 14) hiss('highpass', 2500, 5000, .5, .03, .4, 1, verb, .1, t); }
+    if (f === 'm' && i % 16 === 0) { const ch = M.sc[Math.floor(i / 16) % 4 === 3 ? 2 : Math.floor(i / 32) % 2 ? 4 : 0], n = Math.round(music.choir * 7); [12, 24, 19, 31, 7, 36, 27].slice(0, n).forEach((k, j) => sing(hz(ch + k) * (1 + (R() - .5) * .006), t + R() * .5, 9, k > 30 ? .26 : .4, (j % 2 ? 1 : -1) * (.2 + j * .1))); }
+    if (f === 'm') { if (i % 8 === 0 || i % 8 === 1) tone('sine', 62, 34, .18, .16 + h * .1, 0, mus, .01, t); if (R() < .07) tone('sawtooth', 200 + R() * 120, 110, 1.4, .02, R() - .5, verb, .3, t); }
     if (h > .25) { if (i % 2 === 0) tone('sawtooth', hz(12), hz(12) * .99, .11, .04 * h, 0, mus, .003, t); if (i % 4 === 2) hiss('lowpass', 2400, 300, .13, .15 * h, 0, 1, mus, .002, t); if (i % 8 === 7) tone('sine', 120, 45, .2, .2 * h, 0, mus, .002, t); }
     music.heat = Math.max(0, music.heat - .02);
   };

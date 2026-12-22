@@ -28,4 +28,8 @@ for (const f of ['k', 'c', 'o']) {
   s.order([w.id], { t: 'move', x: hq.x + 6, y: hq.y + 3 }); run(s, 4); s.order([w.id], { t: 'gather', id: ore.id }); run(s, 12); assert.equal(w.q[0]?.t, 'gather', 'worker keeps mining after the order');
   s.setRally(hq.id, ore.x, ore.y, ore.id); s.train(hq.id, 'k_worker'); run(s, 14); const n = s.units(0, u => u.def.worker).find(u => u !== w); assert.equal(n?.q[0]?.t, 'gather', 'new worker mines at the rally point');
 }
+{ // the codex has a text for everything it shows
+  const src = (await import('fs')).readFileSync(new URL('../src/codex.js', import.meta.url), 'utf8');
+  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS).filter(b => !b.special)]) assert(src.includes(`  ${d.id}: '`), 'codex text for ' + d.id);
+}
 console.log('sim ok');

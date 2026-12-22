@@ -276,7 +276,7 @@ export class Sim {
     const A = ABILITIES[ab], T = this.tick; u.ab[ab] = T + A.cd * TICK;
     this.ev('cast', { ab, id: u.id, x, y, x0: u.x, y0: u.y, pl: u.pl, r: A.r });
     if (ab === 'stim') { if (u.hp > 12) { u.hp -= 10; u.stim = T + 6 * TICK; } }
-    else if (ab === 'vent') for (const e of this.near(u.x, u.y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.air)) { if (e.stasis > T || e.def.inert) continue; e.slow = T + 60; this.damage(e, 22, u.id, u.pl); }
+    else if (ab === 'vent') for (const e of this.near(u.x, u.y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.air)) { if (e.stasis > T || e.def.inert) continue; e.slow = T + 60; this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 22, fx: 'vent' }); this.damage(e, 22, u.id, u.pl); }
     else if (ab === 'snare') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
     else if (ab === 'leap') { const d = hyp(x - u.x, y - u.y) || 1; let k = Math.min(1, A.rg / d); while (k > .05 && !this.clear(u.x, u.y, u.x + (x - u.x) * k, u.y + (y - u.y) * k, .1)) k *= .7; u.leap = { t: 0, x0: u.x, y0: u.y, x: u.x + (x - u.x) * k, y: u.y + (y - u.y) * k }; }
     else if (ab === 'pool') this.zones.push({ k: ab, x, y, r: A.r, end: T + 100, dps: 13, pl: u.pl, ground: 1 });
@@ -336,7 +336,7 @@ export class Sim {
     if (w.suicide) this.kill(u, null);
   }
   land(p, e, x, y) {
-    const w = p.w;
+    const w = p.w; p.hx = x; p.hy = y; // where it struck
     if (w.spl) for (const t of this.near(x, y, w.spl, t => t.kind !== 'n' && this.hostile(p.pl, t.pl) && !!t.def.air === !!(e ? e.def.air : p.air))) {
       const d = Math.max(0, hyp(t.x - x, t.y - y) - t.r); this.hurt(t, p, t === e ? 1 : d < w.spl * .5 ? .75 : .45);
     } else if (e && !e.dead) this.hurt(e, p, 1);
@@ -344,7 +344,7 @@ export class Sim {
   hurt(e, p, k) {
     if (e.dead || e.stasis > this.tick || e.def.inert) return;
     let d = p.w.dmg; if (p.w.bonus) for (const t in p.w.bonus) if (has(e.def, t)) d += p.w.bonus[t];
-    this.damage(e, Math.max(1, d * p.mul * k - (e.def.ar + this.players[e.pl].up.arm)), p.src, p.pl);
+    d = Math.max(1, d * p.mul * k - (e.def.ar + this.players[e.pl].up.arm)); this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: p.w.fx }); this.damage(e, d, p.src, p.pl);
   }
   damage(e, d, src, pl) {
     d *= this.players[e.pl].dmgTaken; e.hurtAt = this.tick; e.hurtBy = src;
@@ -440,7 +440,7 @@ export class Sim {
     if (u.sh < u.shMax && T - u.hurtAt > 160) u.sh = Math.min(u.shMax, u.sh + 10 * DT);
     if (d.f === 'c' && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + (this.creep[this.ci(u.x, u.y)] ? 2.5 : .4) * DT);
     if (u.leap) { const L = u.leap; L.t += .1; const k = Math.min(1, L.t); u.x = L.x0 + (L.x - L.x0) * k; u.y = L.y0 + (L.y - L.y0) * k; u.move = 2; if (k >= 1) { u.leap = null; u.gx = u.x; u.gy = u.y; u.wp = null; } return; }
-    if (u.trample > T && T % 5 === 0) for (const e of this.near(u.x, u.y, u.r + .4, e => this.hostile(u.pl, e.pl) && !e.def.air)) if (!(e.stasis > T) && !e.def.inert) this.damage(e, 9, u.id, u.pl);
+    if (u.trample > T && T % 5 === 0) for (const e of this.near(u.x, u.y, u.r + .4, e => this.hostile(u.pl, e.pl) && !e.def.air)) if (!(e.stasis > T) && !e.def.inert) { this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 14, fx: 'smash' }); this.damage(e, 9, u.id, u.pl); }
     if (u.busy > T) return;
     if (!d.air && this.blocked(u.x, u.y) && T % 3 === 0) { const [x, y] = this.freeSpot(u.x, u.y); const L = hyp(x - u.x, y - u.y) || 1, s = Math.min(L, .4); u.x += (x - u.x) / L * s; u.y += (y - u.y) / L * s; }
     if (d.heal && this.mend(u)) return;

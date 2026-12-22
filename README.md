@@ -8,7 +8,7 @@ A dark steampunk real-time strategy game for the browser. Three factions fight o
 - **Pale Choir**: a fungal swarm. Grows from larvae, spreads mycelium, spends its workers as buildings.
 - **Conclave of Silence**: few, expensive, shielded machines. Builds inside power fields and warps in troops.
 
-Nine story missions (three per faction), seven units each, and skirmish against the AI on three maps.
+Nine story missions (three per faction), seven units each, skirmish against the AI on three maps, and a codex of everything you can build.
 
 ## Play
 

@@ -15,9 +15,9 @@ const P = { // command glyphs, drawn on a 24 grid
   vent: 'M12 20v-6M7 18c-3-3-3-6 0-9M17 18c3-3 3-6 0-9M9 8c0-2 3-2 3-5M14 9c0-2 3-2 3-5', snare: 'M4 4l16 16M20 4 4 20M12 2v20M2 12h20', leap: 'M3 19c2-12 12-14 17-7M20 5v7h-7', pool: 'M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9zM3 20h18', detonate: 'M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4', stampede: 'M3 7h8M3 12h6M3 17h8M12 5l9 7-9 7z', focus: 'M12 5a7 7 0 1 0 .1 0M12 2v6M12 16v6M2 12h6M16 12h6', gravity: 'M12 12a2 2 0 1 0 .1 0M12 6a7 7 0 0 1 7 7M12 20a7 7 0 0 1-7-7M12 2a11 11 0 0 1 10 10M12 23A11 11 0 0 1 2 13',
   atk: 'M4 20 18 6M14 4h6v6M5 13l6 6', arm: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 7v10',
 };
-const glyph = k => `<svg viewBox="0 0 24 24"><path d="${P[k]}"/></svg>`;
-const cost = c => `<i class="ore">${c[0]}</i>${c[1] ? `<i class="gas">${c[1]}</i>` : ''}`;
-const fxName = w => `${w.dmg} damage${w.bonus ? Object.entries(w.bonus).map(([t, v]) => ` (+${v} vs ${{ light: 'light', armored: 'armoured', building: 'buildings', massive: 'massive' }[t]})`).join('') : ''} · range ${w.rg < 1 ? 'melee' : w.rg} · ${w.vs === 'ga' ? 'ground & air' : w.vs === 'g' ? 'ground only' : 'air only'}`;
+export const glyph = k => `<svg viewBox="0 0 24 24"><path d="${P[k]}"/></svg>`;
+export const cost = c => `<i class="ore">${c[0]}</i>${c[1] ? `<i class="gas">${c[1]}</i>` : ''}`;
+export const fxName = w => `${w.dmg} damage${w.bonus ? Object.entries(w.bonus).map(([t, v]) => ` (+${v} vs ${{ light: 'light', armored: 'armoured', building: 'buildings', massive: 'massive' }[t]})`).join('') : ''} · range ${w.rg < 1 ? 'melee' : w.rg} · ${w.vs === 'ga' ? 'ground & air' : w.vs === 'g' ? 'ground only' : 'air only'}`;
 
 export class UI {
   constructor(game, view, ses, pl) {
@@ -108,7 +108,7 @@ export class UI {
 
   // ---------- keyboard ----------
   key(e) {
-    if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return; const g = this.game; if (e.code === 'F10' || (e.code === 'Escape' && !this.mode && !this.page && !this.sel.length)) { e.preventDefault(); g.pause(!g.paused); return; } if (g.paused) return; this.keys[e.code] = true;
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return; const g = this.game; if (e.code === 'F10' || (e.code === 'Escape' && (g.paused || (!this.mode && !this.page && !this.sel.length)))) { e.preventDefault(); g.pause(!g.paused); return; } if (g.paused) return; this.keys[e.code] = true;
     if (e.code === 'Escape') { if (this.mode) this.mode = null; else if (this.page) this.page = ''; else { const b = this.ents()[0]; if (b?.kind === 'b' && b.pl === this.pl && (b.q.length || b.prog < 1)) this.sim.cancel(b.id); else this.select([]); } return; }
     if (/^Digit[0-9]$/.test(e.code)) { const n = e.code[5]; e.preventDefault(); if (e.ctrlKey || e.altKey) this.groups[n] = [...this.sel]; else if (e.shiftKey) this.groups[n] = [...new Set([...(this.groups[n] || []), ...this.sel])]; else { const l = (this.groups[n] || []).filter(i => this.sim.get(i)); if (l.length) { this.select(l); const t = performance.now(); if (this.tap.n === n && t - this.tap.t < 350) { const u = this.sim.get(l[0]); this.center(u.x, u.y); } this.tap = { n, t }; } } return; }
     if (e.code === 'F1') { e.preventDefault(); this.idle(); return; } if (e.code === 'F2') { e.preventDefault(); this.select(this.sim.units(this.pl, u => !u.def.worker).map(u => u.id)); return; }
@@ -168,7 +168,7 @@ export class UI {
   }
 
   // ---------- every frame ----------
-  frame(dt) {
+  frame(dt) { this.dt = dt;
     const v = this.view, m = this.mouse, L = v.look, N = this.sim.N, sp = dt * v.zoom * 1.15; let dx = 0, dy = 0;
     if (this.keys.ArrowLeft) dx--; if (this.keys.ArrowRight) dx++; if (this.keys.ArrowUp) dy--; if (this.keys.ArrowDown) dy++; if (m.in && !this.drag && !this.pan && this.game.edge) { if (m.x < 8) dx--; if (m.x > innerWidth - 8) dx++; if (m.y < 8) dy--; if (m.y > innerHeight - 8) dy++; }
     this.vx = (this.vx || 0) + (dx - (this.vx || 0)) * Math.min(1, dt * 14); this.vy = (this.vy || 0) + (dy - (this.vy || 0)) * Math.min(1, dt * 14); L.x = Math.max(4, Math.min(N - 4, L.x + this.vx * sp)); L.z = Math.max(4, Math.min(N - 2, L.z + this.vy * sp));
@@ -186,7 +186,7 @@ export class UI {
       if (e.dead || e.kind === 'n' || !(e.sel || (e.hp < e.hpMax && v.lit(e.x, e.y)) || (e.shMax && e.sh < e.shMax && s.tick - e.hurtAt < 100)) || !v.shows(e) || e.def.inert) continue;
       const [x, y, z] = v.posOf(e), [sx, sy, sz] = v.screen(x, y + (e.kind === 'b' ? e.def.size * .55 + .8 : e.r * 1.1 + 1.05 * e.scale), z); if (sz > 1 || sx < -50 || sx > innerWidth + 50 || sy < -20 || sy > innerHeight) continue;
       const w = Math.max(18, e.r * 1.7 * sc), k = e.hp / e.hpMax, h = 4; let Y = sy; g.fillStyle = '#000a'; g.fillRect(sx - w / 2 - 1, Y - 1, w + 2, h + 2 + (e.shMax ? 4 : 0)); if (e.shMax) { g.fillStyle = '#5ab8ff'; g.fillRect(sx - w / 2, Y, w * e.sh / e.shMax, 3); Y += 4; }
-      g.fillStyle = e.pl !== this.pl && s.hostile(this.pl, e.pl) ? '#e8432c' : k > .6 ? '#6fd04a' : k > .3 ? '#e8b13a' : '#e0442e'; g.fillRect(sx - w / 2, Y, w * k, h); if (w > 30) { g.fillStyle = '#0006'; for (let i = 1; i < w / 8; i++) g.fillRect(sx - w / 2 + i * 8, Y, 1, h); }
+      g.fillStyle = e.pl !== this.pl && s.hostile(this.pl, e.pl) ? '#e8432c' : k > .6 ? '#6fd04a' : k > .3 ? '#e8b13a' : '#e0442e'; g.fillRect(sx - w / 2, Y, w * k, h); { const st = v.st.get(e.id); if (st) { st.bar = Math.max(k, (st.bar ?? k) - this.dt * (st.bar - k > .3 ? 1.1 : .45)); if (st.bar > k + .004) { g.fillStyle = '#fff3d8'; g.fillRect(sx - w / 2 + w * k, Y, w * (st.bar - k), h); } } } if (w > 30) { g.fillStyle = '#0006'; for (let i = 1; i < w / 8; i++) g.fillRect(sx - w / 2 + i * 8, Y, 1, h); }
       if (e.kind === 'b' && e.prog < 1) { g.fillStyle = '#ffd27a'; g.fillRect(sx - w / 2, Y + 6, w * e.prog, 3); }
     }
     for (const e of this.ents()) if (e.kind === 'b' && e.pl === this.pl && e.rally) { const a = v.screen(e.x, v.groundY(e.x, e.y) + .3, e.y), b = v.screen(e.rally.x, v.groundY(e.rally.x, e.rally.y) + .1, e.rally.y); g.strokeStyle = '#ffd84aaa'; g.lineWidth = 2; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(b[0], b[1], 6, 0, 7); g.stroke(); }

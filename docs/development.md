@@ -15,6 +15,7 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/flesh.js` | Living skin of the Choir: melts the shapes of a model into one mesh that bends with the skeleton |
 | `src/render.js` | Drawing: instancing, terrain, fog of war, effects, picking |
 | `src/ui.js` | HUD, selection, input, command grid, minimap |
+| `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
 | `src/audio.js` | Synthesised sounds and music |
 | `src/voice.js` | When units speak, and how rarely |
 | `voice/` | Unit voices, one mp3 and one index per faction |

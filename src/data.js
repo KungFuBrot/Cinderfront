@@ -104,42 +104,42 @@ export const UNITS = {
     d: 'A man in a coat with a plate tied on. His home-made rifle hits ground and air.',
   },
   s_burn: {
-    n: 'Boilerbreaker', hp: 360, ar: 2, sp: 2.52, r: .6, si: 8, cost: [140, 35], sup: 3, t: 20, tags: ['armored', 'bio'], from: 's_bar',
-    w: [{ dmg: 6, rg: 2.6, cd: .6, vs: 'g', spl: 1.1, bonus: { light: 5 }, fx: 'flame' }], ab: ['vent'],
+    n: 'Boilerbreaker', hp: 360, ar: 2, sp: 2.5, r: .6, si: 8, cost: [140, 35], sup: 3, t: 20, tags: ['armored', 'bio'], from: 's_bar',
+    w: [{ dmg: 7, rg: 2.6, cd: .6, vs: 'g', spl: 1.1, bonus: { light: 6 }, fx: 'flame' }], ab: ['vent'],
     d: 'Two gas bottles, a welding apron and robot braces for the weight. Burns swarms, and the overgrowth under them.',
   },
   s_catch: {
-    n: 'Handler', hp: 190, sp: 2.88, r: .45, si: 10, cost: [105, 70], sup: 3, t: 24, tags: ['light', 'bio'], from: 's_bar', req: 's_tech',
+    n: 'Handler', hp: 190, sp: 2.9, r: .45, si: 10, cost: [105, 70], sup: 3, t: 24, tags: ['light', 'bio'], from: 's_bar', req: 's_tech',
     w: [{ dmg: 10, rg: 5.5, cd: 1.1, vs: 'ga', fx: 'rivet' }], ab: ['net'], with: ['s_hound', 2],
     d: 'Comes with two hounds. The net tames weakened mutants.',
   },
   s_hound: {
-    n: 'Hound', hp: 110, sp: 4.05, r: .42, si: 8, cost: [0, 0], sup: .5, t: 1, tags: ['light', 'bio'],
+    n: 'Hound', hp: 110, sp: 4.1, r: .42, si: 8, cost: [0, 0], sup: .5, t: 1, tags: ['light', 'bio'],
     w: [{ dmg: 6, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], d: 'Some are dogs, some are machines that were taught to sit. They bite the same.',
   },
   s_walk: {
-    n: 'Stilt Hunter', hp: 380, ar: 1, sp: 3.06, r: .7, si: 10, cost: [175, 70], sup: 4, t: 25, tags: ['armored', 'mech'], from: 's_fac',
+    n: 'Stilt Hunter', hp: 380, ar: 1, sp: 3.1, r: .7, si: 10, cost: [175, 70], sup: 4, t: 25, tags: ['armored', 'mech'], from: 's_fac',
     w: [{ dmg: 15, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 16 }, fx: 'harpoon', v: 20 }], ab: ['snare'],
     d: 'A rider in a saddle on two Tripod legs, with a harpoon made of tusk. Against armour and aircraft.',
   },
   s_beast: {
-    n: 'Warbeast', hp: 620, ar: 1, sp: 2.61, r: .88, si: 9, cost: [245, 105], sup: 6, t: 35, tags: ['armored', 'bio'], from: 's_fac',
-    req: 's_tech', w: [{ dmg: 12, n: 3, rg: 7, cd: 2.1, vs: 'ga', spl: 1, fx: 'rocket', v: 15 }], ab: ['hurl'],
+    n: 'Warbeast', hp: 620, ar: 1, sp: 2.6, r: .88, si: 9, cost: [245, 105], sup: 6, t: 35, tags: ['armored', 'bio'], from: 's_fac',
+    req: 's_tech', w: [{ dmg: 14, n: 3, rg: 7, cd: 2.1, vs: 'ga', spl: 1, fx: 'rocket', v: 15 }], ab: ['hurl'],
     d: 'A tamed bear with a robot arm and a missile battery on its back.',
   },
   s_tank: {
-    n: 'Thunder Roller', hp: 515, ar: 2, sp: 2.34, r: 1, si: 10, cost: [210, 175], sup: 5, t: 32, tags: ['armored', 'mech'], from: 's_fac',
-    w: [{ dmg: 16, rg: 6.5, cd: 1.1, vs: 'g', bonus: { armored: 9 }, fx: 'cannon', v: 24 }],
-    siege: { dmg: 50, rg: 12, min: 2, cd: 2.9, vs: 'g', spl: 1.8, bonus: { armored: 25 }, fx: 'shell', v: 17 }, ab: ['siege'],
+    n: 'Thunder Roller', hp: 515, ar: 2, sp: 2.3, r: 1, si: 10, cost: [210, 175], sup: 5, t: 32, tags: ['armored', 'mech'], from: 's_fac',
+    w: [{ dmg: 18, rg: 6.5, cd: 1.1, vs: 'g', bonus: { armored: 9 }, fx: 'cannon', v: 24 }],
+    siege: { dmg: 60, rg: 12, min: 2, cd: 2.9, vs: 'g', spl: 1.8, bonus: { armored: 30 }, fx: 'shell', v: 17 }, ab: ['siege'],
     d: 'Siege tank: hull of a Thresher, plates of a Moloch. Twin guns on the move; in siege mode one huge gun with a range of 12.',
   },
   s_ship: {
-    n: 'Iron Cloud', hp: 1140, ar: 3, sp: 1.89, r: 1.4, si: 11, cost: [385, 280], sup: 8, t: 60, tags: ['armored', 'mech', 'massive'],
+    n: 'Iron Cloud', hp: 1140, ar: 3, sp: 1.9, r: 1.4, si: 11, cost: [385, 280], sup: 8, t: 60, tags: ['armored', 'mech', 'massive'],
     from: 's_air', air: 1, w: [{ dmg: 9, rg: 6, cd: .28, vs: 'ga', bonus: { mech: 2 }, fx: 'broadside' }], ab: ['bombs'],
     d: 'A balloon of bat leather over the hull of a Pallbearer, with broadsides and bombs.',
   },
   s_fort: {
-    n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.44, r: 2.1, si: 12, cost: [920, 690], sup: 16, t: 121, only: 1,
+    n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.1, si: 12, cost: [920, 690], sup: 16, t: 121, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 's_fac', req: ['s_air', 's_tech'],
     w: [{ dmg: 45, rg: 10, cd: 2.8, vs: 'g', spl: 2, bonus: { armored: 25 }, fx: 'shell', v: 18 }],
     guns: [
@@ -177,43 +177,43 @@ export const UNITS = {
     w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Digs for ore, and turns itself into buildings.',
   },
   m_claw: {
-    n: 'Gnaw Rat', body: 'Small', gene: 'Teeth', hp: 95, sp: 4.05, r: .42, si: 8, cost: [70, 0], sup: .75, pair: 2, t: 19,
+    n: 'Gnaw Rat', body: 'Small', gene: 'Teeth', hp: 90, sp: 4.1, r: .42, si: 8, cost: [70, 0], sup: .75, pair: 2, t: 19,
     tags: ['light', 'bio'], from: 'm_hq', req: 'm_pit', w: [{ dmg: 5, rg: .3, cd: .52, vs: 'g', fx: 'claw' }], ab: ['leap'],
     d: 'Two rats from one pod. Fast, cheap, hungry.',
   },
   m_acid: {
-    n: 'Bile Toad', body: 'Small', gene: 'Acid', hp: 215, sp: 3.15, r: .62, si: 9, cost: [105, 35], sup: 2, t: 25, tags: ['light', 'bio'],
+    n: 'Bile Toad', body: 'Small', gene: 'Acid', hp: 200, sp: 3.2, r: .62, si: 9, cost: [105, 35], sup: 2, t: 25, tags: ['light', 'bio'],
     from: 'm_hq', req: 'm_aci', w: [{ dmg: 12, rg: 5.2, cd: 1.15, vs: 'ga', fx: 'acid', v: 16 }], ab: ['pool'],
     d: 'Hops into range and spits acid at ground and air targets.',
   },
   m_burst: {
-    n: 'Bloated Man', body: 'Small', gene: 'Gas', hp: 90, sp: 3.69, r: .45, si: 8, cost: [50, 35], sup: .75, t: 18, tags: ['bio'],
+    n: 'Bloated Man', body: 'Small', gene: 'Gas', hp: 90, sp: 3.7, r: .45, si: 8, cost: [50, 35], sup: .75, t: 18, tags: ['bio'],
     from: 'm_hq', req: 'm_aci',
     w: [{ dmg: 38, rg: .4, cd: 1, vs: 'g', spl: 2.1, bonus: { light: 13, building: 50 }, fx: 'burst', suicide: 1 }], ab: ['detonate'],
     d: 'Once a man, now full of gas. Bursts on his target. Devastating against groups.',
   },
   m_brute: {
-    n: 'Hewer', body: 'Large', gene: 'Four arms', hp: 580, ar: 1, sp: 2.97, r: .75, si: 8, cost: [210, 35], sup: 4, t: 32,
+    n: 'Hewer', body: 'Large', gene: 'Four arms', hp: 580, ar: 1, sp: 3, r: .75, si: 8, cost: [210, 35], sup: 4, t: 32,
     tags: ['armored', 'bio'], from: 'm_hq', req: 'm_den', w: [{ dmg: 20, rg: .5, cd: 1.05, vs: 'g', spl: .9, push: 1.6, fx: 'smash' }],
     ab: ['hurl'], d: 'A miner with four arms and his old pickaxe. Every blow throws the victim back.',
   },
   m_shell: {
-    n: 'Bone Rhino', body: 'Large', gene: 'Bone', hp: 685, ar: 5, sp: 2.52, r: .86, si: 8, cost: [210, 105], sup: 5.5, t: 40,
+    n: 'Bone Rhino', body: 'Large', gene: 'Bone', hp: 685, ar: 5, sp: 2.5, r: .86, si: 8, cost: [210, 105], sup: 5.5, t: 40,
     tags: ['armored', 'bio'], from: 'm_hq', req: ['m_den', 'm_bone'],
     w: [{ dmg: 16, rg: .5, cd: 1.1, vs: 'g', spl: .9, push: 1, fx: 'smash' }], ab: ['hurl'],
     d: 'A rhinoceros with its skeleton on the outside. Small guns hardly scratch it.',
   },
   m_spore: {
-    n: 'Spore Stag', body: 'Large', gene: 'Spores', hp: 390, sp: 2.61, r: .75, si: 10, cost: [140, 175], sup: 4, t: 42, tags: ['bio'],
+    n: 'Spore Stag', body: 'Large', gene: 'Spores', hp: 390, sp: 2.6, r: .75, si: 10, cost: [140, 175], sup: 4, t: 42, tags: ['bio'],
     from: 'm_hq', req: ['m_den', 'm_aci'], w: [{ dmg: 9, rg: 5, cd: 1.4, vs: 'ga', fx: 'acid', v: 14 }], ab: ['spores', 'brood'],
     d: 'Mushrooms grow in its antlers. Spreads spore clouds, and drops leeches.',
   },
   m_moth: {
-    n: 'Acid Bat', body: 'Flying', gene: 'Acid', hp: 265, sp: 4.68, r: .72, si: 10, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'],
+    n: 'Acid Bat', body: 'Flying', gene: 'Acid', hp: 265, sp: 4.7, r: .72, si: 10, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'],
     from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 10, rg: 3.4, cd: 1, vs: 'ga', spl: .9, fx: 'spore', v: 18 }], d: 'Nimble bat for raids.',
   },
   m_veil: {
-    n: 'Veil Moth', body: 'Flying', gene: 'Dust', hp: 295, sp: 3.42, r: .75, si: 11, cost: [140, 140], sup: 3, t: 35,
+    n: 'Veil Moth', body: 'Flying', gene: 'Dust', hp: 295, sp: 3.4, r: .75, si: 11, cost: [140, 140], sup: 3, t: 35,
     tags: ['light', 'bio'],
     from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 4, rg: 5.5, cd: 1.6, vs: 'g', spl: 1.8, blind: 3, fx: 'spore', v: 14 }],
     d: 'Its dust eats the light. Whoever stands in it shoots only half as far.',
@@ -225,13 +225,13 @@ export const UNITS = {
     d: 'A mammoth grown around a wrecked locomotive. A living battering ram.',
   },
   m_vat: {
-    n: 'Vat Tortoise', body: 'Giant', gene: 'Boiling acid', hp: 910, ar: 2, sp: 2.16, r: 1.15, si: 10, cost: [315, 280], sup: 8, t: 65,
+    n: 'Vat Tortoise', body: 'Giant', gene: 'Boiling acid', hp: 910, ar: 2, sp: 2.2, r: 1.15, si: 10, cost: [315, 280], sup: 8, t: 65,
     tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_aci'],
     w: [{ dmg: 34, rg: 9, cd: 2.4, vs: 'g', spl: 1.7, bonus: { armored: 14, building: 25 }, fx: 'glob', v: 13 }], ab: ['pool'],
     d: 'Carries a pool of acid on its back and throws it over the front line.',
   },
   m_deep: {
-    n: 'The Deep One', body: 'Giant', gene: 'Telepathy', hp: 3345, ar: 3, sp: 2.07, r: 2, si: 13, cost: [920, 745], sup: 16, t: 121,
+    n: 'The Deep One', body: 'Giant', gene: 'Telepathy', hp: 3345, ar: 3, sp: 2.1, r: 2, si: 13, cost: [920, 745], sup: 16, t: 121,
     only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_nest', 'm_aci'],
     w: [{ dmg: 34, rg: 2.8, cd: 1.1, vs: 'ga', spl: 1.7, push: 2, fx: 'smash' }],
     guns: [
@@ -244,7 +244,7 @@ export const UNITS = {
     d: 'Super unit, only one at a time. It came up through the deepest shaft. Tentacles for the body, whispers for the mind.',
   },
   m_brood: {
-    n: 'Leech', hp: 65, sp: 3.96, r: .3, si: 6, cost: [0, 0], sup: 0, t: 1, tags: ['light', 'bio'],
+    n: 'Leech', hp: 65, sp: 4, r: .3, si: 6, cost: [0, 0], sup: 0, t: 1, tags: ['light', 'bio'],
     w: [{ dmg: 5, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], life: 16, d: 'Lives only briefly.',
   },
   // ---- Robots ----
@@ -254,46 +254,46 @@ export const UNITS = {
     d: 'Black claws on tracks. Hauls ore, and marks the spots at which the foundry in orbit fires its building kits.',
   },
   r_thresh: {
-    n: 'Thresher', hp: 520, ar: 2, sp: 2.34, r: .95, si: 8, cost: [175, 0], sup: 3, t: 30, tags: ['armored', 'mech'], from: 'r_hq', eat: 1,
+    n: 'Thresher', hp: 520, ar: 2, sp: 2.3, r: .95, si: 8, cost: [175, 0], sup: 3, t: 30, tags: ['armored', 'mech'], from: 'r_hq', eat: 1,
     w: [{ dmg: 8, rg: .4, cd: .45, vs: 'g', spl: .8, bonus: { light: 3 }, fx: 'saw' }], ab: ['scorch'],
     d: 'Harvester. Devours plants and the dead on its own and turns them into energy.',
   },
   r_mite: {
-    n: 'Mite', hp: 65, sp: 4.23, r: .36, si: 7, cost: [90, 0], sup: .75, pair: 4, t: 19, tags: ['light', 'mech'], from: 'r_line', rank: 1,
+    n: 'Mite', hp: 80, sp: 4.2, r: .36, si: 7, cost: [90, 0], sup: .75, pair: 4, t: 19, tags: ['light', 'mech'], from: 'r_line', rank: 1,
     w: [{ dmg: 4, rg: .4, cd: .5, vs: 'g', fx: 'claw' }], ab: ['swarm'],
     d: 'Four from one mould. Alone it is scrap, linked with others it is a flood.',
   },
   r_auto: {
-    n: 'Automaton', hp: 215, ar: 1, sp: 2.43, r: .45, si: 9, cost: [105, 0], sup: 2, t: 24, tags: ['light', 'mech'], from: 'r_line',
+    n: 'Automaton', hp: 245, ar: 1, sp: 2.4, r: .45, si: 9, cost: [105, 0], sup: 2, t: 24, tags: ['light', 'mech'], from: 'r_line',
     rank: 1,
     w: [{ dmg: 9.5, rg: 5, cd: .95, vs: 'ga', fx: 'laser' }], ab: ['brace'],
     d: 'Steel skeleton with a laser rifle. Fires faster the more machines it is linked with.',
   },
   r_weld: {
-    n: 'Welder', hp: 170, ar: 1, sp: 3.15, r: .5, si: 9, cost: [105, 55], sup: 2, t: 28, tags: ['light', 'mech'], from: 'r_line',
+    n: 'Welder', hp: 170, ar: 1, sp: 3.2, r: .5, si: 9, cost: [105, 55], sup: 2, t: 28, tags: ['light', 'mech'], from: 'r_line',
     req: 'r_tech', air: 1, heal: { rate: 18, rg: 4.5 }, d: 'Flying repair drone. Keeps the line standing.',
   },
   r_tri: {
     n: 'Tripod', hp: 390, ar: 1, sp: 2.7, r: .78, si: 10, cost: [210, 155], sup: 4, t: 38, tags: ['armored', 'mech'], from: 'r_heavy',
-    w: [{ dmg: 9, rg: 6.8, cd: .5, vs: 'ga', bonus: { armored: 3 }, heat: .22, fx: 'beam' }], ab: ['sear'],
+    w: [{ dmg: 10, rg: 6.8, cd: .5, vs: 'ga', bonus: { armored: 3 }, heat: .22, fx: 'beam' }], ab: ['sear'],
     d: 'Walks on three legs. Its beam burns hotter the longer it stays on one target.',
   },
   r_moloch: {
-    n: 'Moloch', hp: 2005, ar: 4, sp: 1.62, r: 1.5, si: 10, cost: [560, 530], sup: 11, t: 90, tags: ['armored', 'mech', 'massive'],
-    from: 'r_heavy', req: 'r_tech', eat: 1, boom: 1, w: [{ dmg: 11, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }],
+    n: 'Moloch', hp: 2005, ar: 4, sp: 1.6, r: 1.5, si: 10, cost: [560, 530], sup: 11, t: 90, tags: ['armored', 'mech', 'massive'],
+    from: 'r_heavy', req: 'r_tech', eat: 1, boom: 1, w: [{ dmg: 13, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }],
     ab: ['barrage', 'assemble'],
     d: 'War machine. A factory on tracks with two missile batteries, builds Mites and Automatons on the battlefield. Needs a '
       + 'large store of energy.',
   },
   r_bomb: {
-    n: 'Pallbearer', hp: 455, ar: 2, sp: 3.33, r: 1.05, si: 10, cost: [245, 240], sup: 4.5, t: 48, tags: ['armored', 'mech'],
+    n: 'Pallbearer', hp: 500, ar: 2, sp: 3.3, r: 1.05, si: 10, cost: [245, 240], sup: 4.5, t: 48, tags: ['armored', 'mech'],
     from: 'r_dock',
     air: 1, w: [{ dmg: 15, n: 2, rg: 4.5, cd: 2, vs: 'g', spl: 1.2, bonus: { building: 10 }, fx: 'rocket', v: 15 }], ab: ['barrage'],
     d: 'Hunter drone: four fans, a cluster of cameras and a belly full of missiles. Nobody sits in it. Defenceless against '
       + 'aircraft, merciless to everything below.',
   },
   r_titan: {
-    n: 'Titan', hp: 2375, ar: 4, sp: 1.71, r: 1.55, si: 13, cost: [975, 690], sup: 16, t: 121, only: 1,
+    n: 'Titan', hp: 2375, ar: 4, sp: 1.7, r: 1.55, si: 13, cost: [975, 690], sup: 16, t: 121, only: 1,
     tags: ['armored', 'mech', 'massive'],
     from: 'r_heavy', req: ['r_dock', 'r_tech'], boom: 1, w: [{ dmg: 24, rg: 8.5, cd: 1.1, vs: 'ga', heat: .12, fx: 'beam' }],
     guns: [
@@ -310,38 +310,38 @@ export const UNITS = {
     w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Mines, and marks the place where a cruiser is to set down a module.',
   },
   e_guard: {
-    n: 'Vanguard', hp: 270, ar: 1, sp: 2.79, r: .5, si: 10, cost: [140, 0], sup: 3, t: 22, tags: ['light', 'bio'], from: 'e_bar',
+    n: 'Vanguard', hp: 255, ar: 1, sp: 2.8, r: .5, si: 10, cost: [140, 0], sup: 3, t: 22, tags: ['light', 'bio'], from: 'e_bar',
     w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, fx: 'plasma', v: 26 }], ab: ['recall'],
     d: 'Bred for war: faster, stronger, and all with the same face. Plasma rifle against ground and air.',
   },
   e_rail: {
-    n: 'Spectre', hp: 190, sp: 2.88, r: .45, si: 12, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech',
+    n: 'Spectre', hp: 190, sp: 2.9, r: .45, si: 12, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech',
     w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, fx: 'rail' }], ab: ['cloak', 'snipe', 'strike', 'recall'],
     d: 'Agent in a suit that bends light. Shoots from very far, and marks targets for the fleet.',
   },
   e_aegis: {
-    n: 'Aegis', hp: 390, ar: 1, sp: 2.79, r: .6, si: 9, cost: [105, 140], sup: 3, t: 35, tags: ['light', 'bio'], from: 'e_bar',
+    n: 'Aegis', hp: 390, ar: 1, sp: 2.8, r: .6, si: 9, cost: [105, 140], sup: 3, t: 35, tags: ['light', 'bio'], from: 'e_bar',
     req: 'e_tech',
     aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: .9, vs: 'ga', fx: 'plasma', v: 26 }], ab: ['recall'],
     d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage.',
   },
   e_tank: {
-    n: 'Lancer', hp: 660, ar: 2, sp: 3.15, r: 1, si: 10, cost: [245, 140], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
+    n: 'Lancer', hp: 620, ar: 2, sp: 3.2, r: 1, si: 10, cost: [245, 140], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
     w: [{ dmg: 32, rg: 7, cd: 1.7, vs: 'g', spl: 1.5, bonus: { armored: 6, light: 14 }, fx: 'plasma', v: 20 }], ab: ['recall'],
     d: 'Hover tank with a plasma cannon. Glides, and never leaves a track.',
   },
   e_wing: {
-    n: 'Interceptor', hp: 305, sp: 5.04, r: .8, si: 11, cost: [175, 105], sup: 3, t: 32, tags: ['light', 'mech'], from: 'e_port', air: 1,
+    n: 'Interceptor', hp: 305, sp: 5, r: .8, si: 11, cost: [175, 105], sup: 3, t: 32, tags: ['light', 'mech'], from: 'e_port', air: 1,
     w: [{ dmg: 9, rg: 4.5, cd: .55, vs: 'ga', bonus: { massive: 4 }, fx: 'plasma', v: 30 }], ab: ['recall'],
     d: 'Fast fighter against everything that flies or runs away.',
   },
   e_frig: {
-    n: 'Frigate', hp: 960, ar: 2, sp: 2.61, r: 1.3, si: 11, cost: [315, 210], sup: 7, t: 60, tags: ['armored', 'mech'], from: 'e_port',
+    n: 'Frigate', hp: 960, ar: 2, sp: 2.6, r: 1.3, si: 11, cost: [315, 210], sup: 7, t: 60, tags: ['armored', 'mech'], from: 'e_port',
     req: 'e_tech', air: 1, w: [{ dmg: 22, rg: 6.5, cd: 1, vs: 'ga', fx: 'ebeam' }], ab: ['ion', 'recall'],
     d: 'Star ship with beam cannons. Its ion pulse switches machines off.',
   },
   e_dread: {
-    n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.53, r: 2.1, si: 14, cost: [920, 745], sup: 16, t: 121, only: 1,
+    n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.5, r: 2.1, si: 14, cost: [920, 745], sup: 16, t: 121, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 'e_port', req: ['e_tech', 'e_fac'], air: 1,
     w: [{ dmg: 50, rg: 10, cd: 2.4, vs: 'ga', spl: 1.8, bonus: { building: 30 }, fx: 'nova' }],
     guns: [

@@ -458,7 +458,7 @@ export class Sim {
         this.count();
       }
     }
-    if (d.f === 'm' && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + (this.creep[this.ci(u.x, u.y)] ? 4 : .7) * DT);
+    if (d.f === 'm' && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + (this.creep[this.ci(u.x, u.y)] ? 3 : .5) * DT);
     if (u.leap) {
       const L = u.leap;
       L.t += .1;

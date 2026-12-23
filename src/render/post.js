@@ -86,8 +86,12 @@ export class Post {
     this.down = shader(DOWN, u());
     this.up = shader(UP, u(), { blending: THREE.AdditiveBlending, transparent: true });
     this.last = shader(
-      LAST, {...u(), tB: { value: this.mip[0].texture }, uBloom: { value: bloom ? .42 : 0 }, uSharp: { value: .55 }, uA: { value: 1 }, uN: { value: 0 },
-        uW: { value: [0, 1, 2].map(() => new THREE.Vector4()) } },
+      LAST,
+      {
+        ...u(), tB: { value: this.mip[0].texture }, uBloom: { value: bloom ? .42 : 0 }, uSharp: { value: .55 }, uA: { value: 1 },
+        uN: { value: 0 },
+        uW: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
+      },
       { defines: samples ? {} : { SMOOTH: 1 } }
     );
     const g = new THREE.BufferGeometry();

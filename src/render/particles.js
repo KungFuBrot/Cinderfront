@@ -21,7 +21,8 @@ void main(){
 const HEAD = `varying vec4 v,K;varying vec2 D;uniform sampler2D tA;
 void main(){
   vec2 q=vec2(gl_PointCoord.x*2.-1.,1.-gl_PointCoord.y*2.),r=vec2(q.x*D.x+q.y*D.y,q.y*D.x-q.x*D.y);float l=length(q);`;
-const LIGHT = HEAD + `
+const LIGHT = HEAD
+  + `
   if(K.x<.5){float a=max(0.,1.-l);a*=a;gl_FragColor=vec4(v.rgb*(.8+a),a*v.a);return;}
   if(K.x<3.5){ // bright at the head, thin at the tail
     float x=r.x*.5+.5,a=max(0.,1.-abs(r.y)/(K.z*(.35+.65*x)))*smoothstep(0.,.85,x)*smoothstep(1.,1.-K.z,x);
@@ -39,7 +40,8 @@ const LIGHT = HEAD + `
   gl_FragColor=vec4(mix(v.rgb,vec3(1.),a*.6)*2.,a*v.a);
 }`;
 // Sprites are drawn once by textures.js: red and green hold the slope, blue the heat, alpha the height
-const MATTER = HEAD + `
+const MATTER = HEAD
+  + `
   if(max(abs(r.x),abs(r.y))>1.)discard;
   if(K.x==5.){ // a piece of something
     float g=atan(r.y,r.x),e=.62+.2*sin(g*3.+K.y*30.)+.16*sin(g*5.-K.y*50.);if(l>e)discard;
@@ -83,7 +85,9 @@ export class Particles {
     this.mat = new THREE.ShaderMaterial({
       uniforms: { uS: { value: innerHeight }, tA: Particles.atlas }, transparent: true, depthWrite: false, vertexShader: VERT,
       fragmentShader: add ? LIGHT : MATTER,
-      ...(add ? { blending: THREE.AdditiveBlending } : { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
+      ...(add
+        ? { blending: THREE.AdditiveBlending }
+        : { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
     });
     const m = new THREE.Points(g, this.mat);
     m.frustumCulled = false;
@@ -115,7 +119,12 @@ export class Particles {
         i--;
         continue;
       }
-      if (q.t < 0) { S[i] = 0; C[i * 4 + 3] = 0; P[i * 3 + 1] = -99; continue; }
+      if (q.t < 0) {
+        S[i] = 0;
+        C[i * 4 + 3] = 0;
+        P[i * 3 + 1] = -99;
+        continue;
+      }
       const f = Math.max(0, 1 - q.drag * dt), k = q.t / q.life;
       q.vy -= q.grav * dt;
       q.vx *= f;
@@ -146,7 +155,8 @@ export class Particles {
       C[i * 4] = q.r;
       C[i * 4 + 1] = q.g;
       C[i * 4 + 2] = q.b;
-      C[i * 4 + 3] = q.a * (q.kind === FIRE ? Math.min(1, (1 - k) * 5) : q.kind === CHUNK || q.kind === GOO ? Math.min(1, (1 - k) * 4) : 1 - k)
+      C[i * 4 + 3] = q.a
+        * (q.kind === FIRE ? Math.min(1, (1 - k) * 5) : q.kind === CHUNK || q.kind === GOO ? Math.min(1, (1 - k) * 4) : 1 - k)
         * Math.min(1, k * 12 + .4);
       K[i * 4] = q.kind;
       K[i * 4 + 1] = q.seed;

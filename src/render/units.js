@@ -11,7 +11,9 @@ const R = Math.random, tv = new V3(), tw = new V3();
 const jetTime = e => (e.def.w?.[0].fx === 'flame' ? e.def.w[0].cd : 0); // seconds between two bursts of a flamethrower
 
 // Buildings that sometimes have something to do and sometimes not. The rest (homes, towers, dynamos) never sleeps
-const SHOP = {}, isShop = d => (SHOP[d.id] ??= !d.special && (trains(d.id).length || d.up || d.gas || Object.values(UNITS).some(u => u.f === 'm' && needs(u).includes(d.id))) ? 1 : 0);
+const SHOP = {},
+  isShop = d => (SHOP[d.id] ??=
+    !d.special && (trains(d.id).length || d.up || d.gas || Object.values(UNITS).some(u => u.f === 'm' && needs(u).includes(d.id))) ? 1 : 0);
 
 export const units = {
   // Is this building busy? Mutants work in their pods, so whatever the creature in the pod needs is busy
@@ -21,24 +23,24 @@ export const units = {
       if (e.busy) st.pumped = this.time;
       return (e.def.auto ? this.sim.byId.get(e.node)?.amt > 0 : this.time - (st.pumped ?? -9) < 4) ? 1 : 0;
     }
-    return e.def.f === 'm' && this.sim.list.some(p => p.uid && !p.dead && p.pl === e.pl && (UNITS[p.uid].from === e.def.id || needs(UNITS[p.uid]).includes(e.def.id))) ? 1 : 0;
+    return e.def.f === 'm'
+        && this.sim.list.some(p =>
+          p.uid && !p.dead && p.pl === e.pl && (UNITS[p.uid].from === e.def.id || needs(UNITS[p.uid]).includes(e.def.id)))
+      ? 1
+      : 0;
   },
   // Moves the model of one unit, building or resource to where it is now, and adds what belongs to it
   drawEntity(e, dt, near, ring, core) {
     const s = this.sim, T = this.time, alpha = this.alpha, u = this.u ||= {};
     const x = e.px === undefined ? e.x : e.px + (e.x - e.px) * alpha, z = e.py === undefined ? e.y : e.py + (e.y - e.py) * alpha;
     let st = this.st.get(e.id);
-    if (!st) this.st.set(e.id, (st = {
-      w: R() * 6, mv: 0, sg: 0, yaw: e.ang || 0, y: null, seed: R(), wk: 0, x, z, smoke: 0, born: T,
-    }));
+    if (!st) this.st.set(e.id, (st = { w: R() * 6, mv: 0, sg: 0, yaw: e.ang || 0, y: null, seed: R(), wk: 0, x, z, smoke: 0, born: T, }));
     const g = this.groundY(x, z);
     if (e.kind === 'n') {
       if (!this.shows(e) || !near(x, z) || e.cover) return;
       const b = this.model(e.t);
       this.put(b, this.solve(b, x, g, z, st.seed * 6, e.t === 'ore' ? .75 + .45 * e.amt / e.max : 1), [.5, .5, .5]);
-      if (e.t === 'gas' && this.lit(x, z) && R() < dt * 4) this.pSmoke.add(
-        x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35
-      );
+      if (e.t === 'gas' && this.lit(x, z) && R() < dt * 4) this.pSmoke.add(x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35);
       return;
     }
     const air = e.def.air, ty = air ? Math.max(LV, g) + 3 : g;
@@ -59,7 +61,8 @@ export const units = {
     st.t = e.def.f === 'r' && e.kind === 'u' && V > .7
       ? T
       : (st.t || st.seed * 20) + dt * V * (shop ? (e.def.f === 'm' ? .55 : .16) + st.wk * (e.def.f === 'm' ? .75 : 1.04) : 1);
-    const since = (s.tick + alpha - e.shotAt) * DT, busy = e.kind === 'b' ? (s.tick + e.id) % 5 ? st.bz || 0 : (st.bz = this.atWork(e, st)) : s.tick - (e.work || -99) < 4 ? 1 : 0;
+    const since = (s.tick + alpha - e.shotAt) * DT,
+      busy = e.kind === 'b' ? (s.tick + e.id) % 5 ? st.bz || 0 : (st.bz = this.atWork(e, st)) : s.tick - (e.work || -99) < 4 ? 1 : 0;
     st.wk += (busy - st.wk) * Math.min(1, dt * (e.kind === 'b' ? 2.2 : 6));
     const jet = jetTime(e);
     if (jet) st.fire = Math.max(0, Math.min(1, (st.fire || 0) + (since < jet * 1.35 ? dt * 9 : -dt * 5)));
@@ -101,8 +104,10 @@ export const units = {
       if (R() < dt * 6 && this.lit(x, z)) {
         const a = R() * 6.28, q = e.r * .9;
         const X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, Y = e.def.f === 'r' ? cut : g + R() * b.M.h;
-        if (e.def.f === 'r') { this.spark(X, Y, Z, 3, C, 2, .09); this.pAdd.add(X, Y, Z, 0, 0, 0, .1, .5, .3, 1, .6, .4, 1, 0, 0, STAR); }
-        else this.pAdd.add(X, Y, Z, 0, .8, 0, .5, .16, .02, ...C, 1);
+        if (e.def.f === 'r') {
+          this.spark(X, Y, Z, 3, C, 2, .09);
+          this.pAdd.add(X, Y, Z, 0, 0, 0, .1, .5, .3, 1, .6, .4, 1, 0, 0, STAR);
+        } else this.pAdd.add(X, Y, Z, 0, .8, 0, .5, .16, .02, ...C, 1);
       }
     } else if (e.kind === 'b' && e.prog < 1) {
       if (org) sc *= .25 + .75 * Math.sqrt(e.prog) + Math.sin(T * 5) * .012;
@@ -128,7 +133,8 @@ export const units = {
       hurt = Math.max(st.fl, Math.max(0, mind) * .1, Math.max(0, 1 - (s.tick + alpha - e.hurtAt) * .16) * .16);
     this.put(
       b, mats, this.teamCol(e.pl), cut, hurt + (e.stim > s.tick ? .12 : 0) + (e.lift ? .5 * Math.max(0, 1 - (e.lift - s.tick) / 44) : 0),
-      asleep ? 5 : e.veil > s.tick && s.hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (e.def.f === 'r' ? 0 : st.seed) + (b.bones ? 0 : st.w * e.scale / (sc * size(b.M)))
+      asleep ? 5 : e.veil > s.tick && s.hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0,
+      (e.def.f === 'r' ? 0 : st.seed) + (b.bones ? 0 : st.w * e.scale / (sc * size(b.M)))
     );
     if (e.mark) {
       const m = e.mark, G = this.groundY(m.x, m.y), k = Math.max(0, (m.at - s.tick - alpha) / 60),
@@ -143,9 +149,12 @@ export const units = {
   // Whoever stands on a slope is tilted by it: machines and beasts fully, people keep upright. Vehicles also nod when they start or brake
   // and lean out of a curve, only what hovers leans into it
   tilt(e, st, M, x, z, dt) {
-    const d = Math.max(.35, e.r * .8), k = M.P.legL ? .15 : 1, m = M.P.legL || M.org ? 0 : 1, h = e.def.id === 'e_tank' ? -2 : 1,
-      gx = (this.groundY(x - d, z) - this.groundY(x + d, z)) / (2 * d) * k, gz = (this.groundY(x, z - d) - this.groundY(x, z + d)) / (2 * d) * k,
-      q = Math.min(1, dt * 7), c = Math.cos(st.yaw), n = Math.sin(st.yaw), pi = (st.pi || 0) * .06 * m, sw = (st.sw || 0) * .05 * m * h;
+    const d = Math.max(.35, e.r * .8), k = M.P.legL ? .15 : 1, m = M.P.legL || M.org ? 0 : 1,
+      h = e.def.id === 'e_tank' ? -2 : 1,
+      gx = (this.groundY(x - d, z) - this.groundY(x + d, z)) / (2 * d) * k,
+      gz = (this.groundY(x, z - d) - this.groundY(x, z + d)) / (2 * d) * k, q = Math.min(1, dt * 7),
+      c = Math.cos(st.yaw), n = Math.sin(st.yaw), pi = (st.pi || 0) * .06 * m,
+      sw = (st.sw || 0) * .05 * m * h;
     st.gx = (st.gx ?? gx) + (gx - (st.gx ?? gx)) * q;
     st.gz = (st.gz ?? gz) + (gz - (st.gz ?? gz)) * q;
     return [Math.max(-.6, Math.min(.6, st.gx)) - c * pi + n * sw, Math.max(-.6, Math.min(.6, st.gz)) - n * pi - c * sw];
@@ -192,34 +201,58 @@ export const units = {
   // Fires, sparks, steam and light that belong to a building: [kind, part, x, y, z, ...]
   signs(M, mats, st, dt, on = 1) { // on: how awake the building is
     const at = (part, x, y, z, v = tv) => v.set(x, y, z).applyMatrix4(mats[(M.at ||= {})[part] ??= M.parts.findIndex(p => p.n === part)]),
-      wk = st.wk, T = this.time, now = n => R() < dt * n, A = this.pAdd, S = this.pSmoke;
+      wk = st.wk, T = this.time,
+      now = n => R() < dt * n,
+      A = this.pAdd, S = this.pSmoke;
     for (const [kind, part, X, Y, Z, a, b, c, ...more] of M.signs) {
       const { x, y, z } = at(part, X, Y, Z);
       if (kind === 'pool') this.glow(x, z, a, b, c * on * (.88 + .12 * Math.sin(T * 7 + st.seed * 9) * Math.sin(T * 3.1)), .001);
-      else if (kind === 'fire' || kind === 'forge') { if (kind === 'fire' || wk > .3 ? now(17) : now(1)) this.lick(x + (R() - .5) * a * .3, y - .1, z + (R() - .5) * a * .3, a); }
-      else if (kind === 'weld') { if (wk > .5 && Math.sin(T * 2.3 + X * 9 + Z * 5) > -.2 && now(22)) this.weld(x, y, z); }
-      else if (kind === 'arc') {
+      else if (kind === 'fire' || kind === 'forge') {
+        if (kind === 'fire' || wk > .3 ? now(17) : now(1)) this.lick(x + (R() - .5) * a * .3, y - .1, z + (R() - .5) * a * .3, a);
+      } else if (kind === 'weld') {
+        if (wk > .5 && Math.sin(T * 2.3 + X * 9 + Z * 5) > -.2 && now(22)) this.weld(x, y, z);
+      } else if (kind === 'arc') {
         if (!now(more[2] * (on > .99 ? 1 : on * 1.3 - .2))) continue;
         const q = at(a, b, c, more[0], tw);
         this.bolt(x, y, z, q.x, q.y, q.z, more[1], .16, 1.5, .1);
         this.flash(q.x, q.y, q.z, .3, more[1], .05);
       } else if (kind === 'steam') { // in puffs, like something that breathes out
-        if (Math.sin(T * 1.1 + X * 7 + st.seed * 20) > 1.02 - wk * .7 && now(12)) S.add(x, y, z, (R() - .5) * .5, 1.2, (R() - .5) * .5, 1.2 + R() * .6, a * .6, a * 4, .5, .48, .46, .32);
-      } else if (kind === 'mist') { if (now(2.2 + wk * 2)) S.add(x + (R() - .5) * a, y, z + (R() - .5) * a, .15, .55, 0, 2.4, a * .7, a * 2.4, ...b, .26); }
-      else if (kind === 'spores') { if (now(5)) A.add(x + (R() - .5) * a, y, z + (R() - .5) * a, (R() - .5) * .7, .5 + R() * .4, (R() - .5) * .7, 2.2, .1, .05, .6, 1, .25, .9); }
-      else if (kind === 'motes') { if (now(19 * on)) A.add(x + (R() - .5) * a * 2, y, z + (R() - .5) * a * 2, 0, 1 + R(), 0, 1.3, .05, .02, ...b, .9, 0, .8, STREAK); }
-      else if (kind === 'embers') { if (now(20 * on)) A.add(x + (R() - .5) * a * 2, y, z + (R() - .5) * a * 2, (R() - .5) * .8, 1.4 + R(), (R() - .5) * .8, 1.2, .05, .02, 1, .5, .15, 1, 0, .8, STREAK); }
-      else if (kind === 'drip') { if (now(1.6 + wk * 2)) S.add(x, y, z, 0, -.2, 0, .7, .1, .07, .45, .9, .1, 1, 7, .4, GOO); }
-      else if (kind === 'bubble') {
-        if (now(3)) S.add(x + (R() - .5) * a * 1.4, y, z + (R() - .5) * a * 1.4, 0, .15, 0, .6, .03, .1 + R() * .1, .5, .95, .12, 1, 0, 0, GOO);
+        if (Math.sin(T * 1.1 + X * 7 + st.seed * 20) > 1.02 - wk * .7 && now(12)) S.add(
+          x, y, z, (R() - .5) * .5, 1.2, (R() - .5) * .5, 1.2 + R() * .6, a * .6, a * 4, .5, .48, .46, .32
+        );
+      } else if (kind === 'mist') {
+        if (now(2.2 + wk * 2)) S.add(x + (R() - .5) * a, y, z + (R() - .5) * a, .15, .55, 0, 2.4, a * .7, a * 2.4, ...b, .26);
+      } else if (kind === 'spores') {
+        if (now(5)) A.add(
+          x + (R() - .5) * a, y, z + (R() - .5) * a, (R() - .5) * .7, .5 + R() * .4, (R() - .5) * .7, 2.2, .1, .05, .6, 1, .25, .9
+        );
+      } else if (kind === 'motes') {
+        if (now(19 * on)) A.add(x + (R() - .5) * a * 2, y, z + (R() - .5) * a * 2, 0, 1 + R(), 0, 1.3, .05, .02, ...b, .9, 0, .8, STREAK);
+      } else if (kind === 'embers') {
+        if (now(20 * on)) A.add(
+          x + (R() - .5) * a * 2, y, z + (R() - .5) * a * 2, (R() - .5) * .8, 1.4 + R(), (R() - .5) * .8, 1.2, .05, .02, 1, .5, .15, 1, 0,
+          .8, STREAK
+        );
+      } else if (kind === 'drip') {
+        if (now(1.6 + wk * 2)) S.add(x, y, z, 0, -.2, 0, .7, .1, .07, .45, .9, .1, 1, 7, .4, GOO);
+      } else if (kind === 'bubble') {
+        if (now(3)) S.add(
+          x + (R() - .5) * a * 1.4, y, z + (R() - .5) * a * 1.4, 0, .15, 0, .6, .03, .1 + R() * .1, .5, .95, .12, 1, 0, 0, GOO
+        );
       } else if (kind === 'jet') {
         const k = b ? wk * (mats[M.at[part]].getMaxScaleOnAxis() > .3) : .3 + .2 * Math.sin(T * 2);
         if (k > .1) A.add(x, y, z, 0, 0, 0, .05, a * (2 + R()) * (.6 + k), a, .35, .7, 1, k);
       } else if (kind === 'cone' || kind === 'scan') { // light that wanders over the ground
-        const q = at(part, X + 1, Y, Z, tw).sub(tv), l = Math.hypot(q.x, q.z) || 1, d = a * (kind === 'scan' ? .75 + .25 * Math.sin(T * 1.7) : 1), ex = x + q.x / l * d,
+        const q = at(part, X + 1, Y, Z, tw).sub(tv), l = Math.hypot(q.x, q.z) || 1,
+          d = a * (kind === 'scan' ? .75 + .25 * Math.sin(T * 1.7) : 1), ex = x + q.x / l * d,
           ez = z + q.z / l * d, ey = this.groundY(ex, ez) + .06;
-        if (kind === 'scan') { this.beam(x, y, z, ex, ey, ez, .03, [1, .08, .03], .02, .9, RAY); this.pAdd.add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8); }
-        else { this.beam(x, y, z, ex, ey, ez, .3, b, .02, .16, RAY); this.glow(ex, ez, 1.5, b, .5, .001); }
+        if (kind === 'scan') {
+          this.beam(x, y, z, ex, ey, ez, .03, [1, .08, .03], .02, .9, RAY);
+          this.pAdd.add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
+        } else {
+          this.beam(x, y, z, ex, ey, ez, .3, b, .02, .16, RAY);
+          this.glow(ex, ez, 1.5, b, .5, .001);
+        }
       }
     }
   },
@@ -227,17 +260,25 @@ export const units = {
   wounds(e, st, b, x, g, z, dt) {
     const k = 1 - e.hp / e.hpMax, f = e.def.f, n = 1 + Math.floor(k * 3.6), H = b.M.h;
     for (let i = 0; i < n; i++) {
-      const a = st.seed * 40 + i * 2.4, r = e.r * (.3 + (i * .37 % .5)), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, Y = g + H * (.25 + (i * .29 % .4));
+      const a = st.seed * 40 + i * 2.4, r = e.r * (.3 + (i * .37 % .5)), X = x + Math.cos(a) * r,
+        Z = z + Math.sin(a) * r, Y = g + H * (.25 + (i * .29 % .4));
       if (f === 'm') {
-        if (R() < dt * 5) this.pSmoke.add(X, Y, Z, (R() - .5) * 1.4, .6, (R() - .5) * 1.4, .7, .13, .07, ...(i % 2 ? [.45, .85, .1] : [.32, .03, .04]), 1, 9, .4, GOO);
+        if (R() < dt * 5) this.pSmoke.add(
+          X, Y, Z, (R() - .5) * 1.4, .6, (R() - .5) * 1.4, .7, .13, .07, ...(i % 2 ? [.45, .85, .1] : [.32, .03, .04]), 1, 9, .4, GOO
+        );
         if (R() < dt * 1.5) this.pSmoke.add(X, Y, Z, .2, .8, 0, 1.6, .3, 1.2, .16, .2, .07, .35);
         continue;
       }
       if (R() < dt * 5) this.pSmoke.add(X, Y + .4, Z, .3, 1.5, 0, 2.2, .35, 1.7, .07, .063, .06, .55);
-      if (k > .5 && R() < dt * 14) this.lick(X + (R() - .5) * .3, Y, Z + (R() - .5) * .3, .45 + k * .4, f === 'e' ? [.3, .6, 1] : undefined);
+      if (k > .5 && R() < dt * 14) this.lick(
+        X + (R() - .5) * .3, Y, Z + (R() - .5) * .3, .45 + k * .4, f === 'e' ? [.3, .6, 1] : undefined
+      );
       if (f !== 's' && R() < dt * 1.2) this.crackle(X, Y, Z, .45, 1, f === 'e' ? [.5, .8, 1] : [1, .3, .15], .16);
     }
-    if (k > .5) this.glow(x, z, e.r * 2.2, f === 'm' ? [.4, .8, .12] : f === 'e' ? [.35, .65, 1] : [1, .4, .1], .3 + .12 * Math.sin(this.time * 11 + st.seed * 9), .001);
+    if (k > .5) this.glow(
+      x, z, e.r * 2.2, f === 'm' ? [.4, .8, .12] : f === 'e' ? [.35, .65, 1] : [1, .4, .1],
+      .3 + .12 * Math.sin(this.time * 11 + st.seed * 9), .001
+    );
   },
   // Smoke, damage, and the signs of everything that acts on a unit
   ambience(e, st, b, mats, x, g, z, sc, dt, { jet, busy, V }) {
@@ -252,10 +293,11 @@ export const units = {
     if (M.smoke?.length && e.prog !== 0 && !(e.prog < 1)
         && (st.smoke += dt * (e.kind === 'b' ? isShop(e.def) ? .25 + st.wk * 11 : 1.8 : 3 + st.mv * 6 + (e.stim > s.tick ? 14 : 0))) > 1) {
       st.smoke = 0;
-      const q = M.smoke[Math.floor(R() * M.smoke.length)], c = Math.cos(st.yaw), n = Math.sin(st.yaw), X = q[0] * sc, Z = q[2] * sc,
-        k = e.kind === 'b' ? .15 + st.wk * .03 : .18, hb = e.kind === 'b';
+      const q = M.smoke[Math.floor(R() * M.smoke.length)], c = Math.cos(st.yaw), n = Math.sin(st.yaw),
+        X = q[0] * sc, Z = q[2] * sc, k = e.kind === 'b' ? .15 + st.wk * .03 : .18, hb = e.kind === 'b';
       this.pSmoke.add(
-        x + X * c - Z * n, st.y + q[1] * sc, z + X * n + Z * c, .35, hb ? 1.3 : 1.1, .1, hb ? 3.2 : 1.1, q[3] * 1.3, q[3] * (hb ? 6.5 : 4), k, k * .9,
+        x + X * c - Z * n, st.y + q[1] * sc, z + X * n + Z * c, .35, hb ? 1.3 : 1.1, .1, hb ? 3.2 : 1.1, q[3] * 1.3, q[3] * (hb ? 6.5 : 4),
+        k, k * .9,
         k * .85, hb ? .4 : .5
       );
     }
@@ -278,7 +320,9 @@ export const units = {
     if (e.blind > s.tick && R() < dt * 9) this.pSmoke.add(
       x + (R() - .5) * e.r, st.y + b.M.h * .75, z + (R() - .5) * e.r, 0, .15, 0, .9, .35, .8, .42, .4, .26, .5
     );
-    if (e.brace > s.tick) this.putDome(x, st.y - .1, z, e.r * 1.5, Math.max(b.M.h * 1.05, e.r * 1.3), C, .55 + .15 * Math.sin(T * 9 + st.seed * 9) + st.fl * 2);
+    if (e.brace > s.tick) this.putDome(
+      x, st.y - .1, z, e.r * 1.5, Math.max(b.M.h * 1.05, e.r * 1.3), C, .55 + .15 * Math.sin(T * 9 + st.seed * 9) + st.fl * 2
+    );
     // the links of the swarm
     if (e.def.f === 'r' && e.kind === 'u' && V > .7 && e.id % 4 === (s.tick >> 3) % 4 && R() < dt * 9) {
       const o = s.near(e.x, e.y, 3.4, o => o.kind === 'u' && o.def.f === 'r' && o.pl === e.pl && o !== e)[0];
@@ -307,24 +351,20 @@ export const units = {
     if (e.kind === 'u' && !e.def.air && e.r > .55 && st.mv > .5 && R() < dt * 7 * e.r) {
       const c = Math.cos(st.yaw), n = Math.sin(st.yaw), w = (R() < .5 ? -1 : 1) * e.r * .6;
       this.pSmoke.add(
-        x - c * e.r * .8 - n * w, g + .12, z - n * e.r * .8 + c * w, -c * .6 + (R() - .5) * .5, .35, -n * .6 + (R() - .5) * .5, 1 + R() * .6, e.r * .25,
+        x - c * e.r * .8 - n * w, g + .12, z - n * e.r * .8 + c * w, -c * .6 + (R() - .5) * .5, .35, -n * .6 + (R() - .5) * .5,
+        1 + R() * .6, e.r * .25,
         e.r * (.9 + R() * .5), .27, .21, .165, .28
       );
     }
-    if (e.snare > s.tick && R() < dt * 9) this.pAdd.add(
-      x + (R() - .5), st.y + .2, z + (R() - .5), 0, .3, 0, .4, .22, .05, 1, .7, .3, 1
-    );
+    if (e.snare > s.tick && R() < dt * 9) this.pAdd.add(x + (R() - .5), st.y + .2, z + (R() - .5), 0, .3, 0, .4, .22, .05, 1, .7, .3, 1);
     if (e.slow > s.tick && R() < dt * 5) this.pSmoke.add(x, st.y + .5, z, 0, .4, 0, .8, .3, .7, .3, .6, .1, .4);
-    if (e.kind === 'u' && e.def.id === 's_worker' && busy && R() < dt * 14
-        && (e.q[0]?.t === 'repair' || e.q[0]?.t === 'salvage')) {
+    if (e.kind === 'u' && e.def.id === 's_worker' && busy && R() < dt * 14 && (e.q[0]?.t === 'repair' || e.q[0]?.t === 'salvage')) {
       const f = e.r + .5;
       this.weld(x + Math.cos(st.yaw) * f, st.y + .5, z + Math.sin(st.yaw) * f, [1, .75, .4]);
     }
     if (e.kind === 'u' && e.load) {
       const o = e.load[0] ? [.6, .4, 1] : [.4, .85, 1];
-      if (R() < dt * 12) this.pAdd.add(
-        x + Math.cos(st.yaw) * .35, st.y + .5, z + Math.sin(st.yaw) * .35, 0, .1, 0, .35, .3, .12, ...o, .8
-      );
+      if (R() < dt * 12) this.pAdd.add(x + Math.cos(st.yaw) * .35, st.y + .5, z + Math.sin(st.yaw) * .35, 0, .1, 0, .35, .3, .12, ...o, .8);
     }
   },
 };

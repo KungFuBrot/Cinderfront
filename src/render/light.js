@@ -5,9 +5,13 @@ import * as THREE from 'three';
 const NOISE = 'uniform sampler2D tNz;\nfloat vn(vec2 p){return texture2D(tNz,p/32.).r;}\n';
 
 const mesh = (g, uniforms, vertexShader, fragmentShader, max, order, more) => {
-  const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
-    uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...more,
-  }), max);
+  const m = new THREE.InstancedMesh(
+    g,
+    new THREE.ShaderMaterial({
+      uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...more,
+    }),
+    max
+  );
   m.frustumCulled = false;
   m.renderOrder = order;
   m.count = 0;
@@ -30,13 +34,16 @@ export class Beams {
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
     // a, b: ends; o: half width, kind, seed, remaining life
-    this.m = mesh(g, uni, `attribute vec3 a,b,h;attribute vec4 o;varying vec2 u;varying vec3 C;varying vec4 O;varying float L;
+    this.m = mesh(
+      g, uni,
+      `attribute vec3 a,b,h;attribute vec4 o;varying vec2 u;varying vec3 C;varying vec4 O;varying float L;
 void main(){
   vec3 d=b-a,e=cameraPosition-(a+b)*.5;L=length(d);d/=max(L,.001);vec3 s=normalize(cross(d,e));
   float w=o.y==2.?max(o.x*3.,.34):o.x*(o.y==4.?1.:2.6),x=position.x;
   vec3 p=mix(a,b,x)+d*(x*2.-1.)*(o.y==2.||o.y==4.?0.:w*.5)+s*position.y*w;
   u=vec2(x,position.y);C=h;O=vec4(w,o.yzw);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-}`, `varying vec2 u;varying vec3 C;varying vec4 O;varying float L;uniform float uT;${NOISE}
+}`,
+      `varying vec2 u;varying vec3 C;varying vec4 O;varying float L;uniform float uT;${NOISE}
 float path(float x,float s){return (vn(vec2(x*1.7+s*31.,s*9.))-.5)*1.9+(vn(vec2(x*6.1+s*17.,s*5.+3.))-.5)*.9;}
 void main(){
   float y=abs(u.y),e=min(u.x,1.-u.x)*L,cap=smoothstep(0.,O.x*.9,e),i=0.;vec3 c=C;
@@ -50,7 +57,9 @@ void main(){
   }else if(O.y<3.5){float n=vn(vec2(u.x*L*1.6-uT*7.+O.z*20.,u.y*1.3+O.z*5.));i=exp(-y*y*4.)*(.25+1.5*smoothstep(.42,.72,n))*cap;}
   else i=smoothstep(1.,.4,y);
   gl_FragColor=vec4(c*i*O.w,1.);
-}`, max, 4, { side: THREE.DoubleSide });
+}`,
+      max, 4, { side: THREE.DoubleSide }
+    );
     this.at = Object.entries({ a: 3, b: 3, h: 3, o: 4 }).map(([n, s]) => extra(this.m, n, s));
     scene.add(this.m);
     this.l = [];
@@ -86,7 +95,8 @@ void main(){
   float r=length(u);vec2 d=u/r;float n=vn(d*2.6+C.rb*3.),t=vn(d*9.+r*1.2);
   float f=.93+.05*n,i=smoothstep(f+.05,f,r)*(smoothstep(f-.1,f,r)*.75+smoothstep(.3,f,r)*.4*smoothstep(.35,.75,t));
   gl_FragColor=vec4(mix(C*C,C,i)*i*.75,1.);
-}`, 60, 3
+}`,
+    60, 3
   );
   m.setColorAt(0, new THREE.Color());
   return m;
@@ -107,7 +117,8 @@ void main(){
   float a=smoothstep(0.,.5,e+(n-.5)*.55)*.86*K.w,hot=exp(-K.x*.75);
   vec3 glow=vec3(1.,.2,.03)*smoothstep(.07,0.,abs(f-.5))*smoothstep(.1,.6,e)*hot*1.3+vec3(1.,.28,.05)*exp(-K.x*4.)*smoothstep(.2,.9,e)*.8;
   gl_FragColor=vec4(vec3(.016,.012,.01)*(.6+f)*a+glow*K.w,a);
-}`, 90, 1, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }
+}`,
+    90, 1, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }
   );
   m.userData.k = extra(m, 'aK', 4);
   return m;
@@ -126,14 +137,16 @@ export const pools = uni => {
 // Domes: light only where the edge turns away from the eye, with a pattern of cells. The colour also carries the strength
 export const domes = uni => {
   const m = mesh(
-    new THREE.SphereGeometry(1, 32, 12, 0, 6.2832, 0, Math.PI / 2), uni, `varying vec3 N,V,P,C;void main(){vec4 w=instanceMatrix*vec4(position,1.);P=position;C=instanceColor;
+    new THREE.SphereGeometry(1, 32, 12, 0, 6.2832, 0, Math.PI / 2), uni,
+    `varying vec3 N,V,P,C;void main(){vec4 w=instanceMatrix*vec4(position,1.);P=position;C=instanceColor;
 N=normalize(mat3(instanceMatrix)*normal);V=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
     `varying vec3 N,V,P,C;uniform float uT;${NOISE}
 void main(){
   float f=pow(1.-abs(dot(normalize(N),V)),2.4),g=atan(P.z,P.x);vec2 q=vec2(g*5.5,P.y*7.);q.x+=.5*mod(floor(q.y),2.);
   vec2 c=abs(fract(q)-.5);float h=smoothstep(.42,.5,max(c.x,c.y*.9+.05))*.16,w=smoothstep(.5,.7,vn(vec2(g*1.5,P.y*3.-uT*.6)));
   gl_FragColor=vec4(C*(f*.42+h*(.25+w)*(.4+f)+.012+smoothstep(.06,0.,P.y)*.35),1.);
-}`, 40, 4
+}`,
+    40, 4
   );
   m.setColorAt(0, new THREE.Color());
   return m;

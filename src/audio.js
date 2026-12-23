@@ -4,10 +4,14 @@ import { Band, LEN, drums, play as beat } from './music.js';
 let ctx, master, sfx, small, bed, mus, skins = null, wanted = '';
 export const vol = { sfx: +(localStorage.cfSfx ?? .7), mus: +(localStorage.cfMus ?? .5) };
 
-// Browsers only allow sound while they see somebody touch the page. With a finger that counts when it is lifted, not when it comes down, and
+// Browsers only allow sound while they see somebody touch the page. With a finger that counts when it is lifted, not when it comes down,
+// and
 // phones silence a page again after a call or a locked screen. So this is called for every tap and simply tries until it runs.
 export function start() {
-  if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }
+  if (ctx) {
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    return;
+  }
   ctx = new AudioContext();
   // only catches peaks, so that loud stays louder than quiet
   master = ctx.createDynamicsCompressor();

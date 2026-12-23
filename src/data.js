@@ -213,7 +213,8 @@ export const UNITS = {
     from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 10, rg: 3.4, cd: 1, vs: 'ga', spl: .9, fx: 'spore', v: 18 }], d: 'Nimble bat for raids.',
   },
   m_veil: {
-    n: 'Veil Moth', body: 'Flying', gene: 'Dust', hp: 295, sp: 3.42, r: .75, si: 11, cost: [140, 140], sup: 3, t: 35, tags: ['light', 'bio'],
+    n: 'Veil Moth', body: 'Flying', gene: 'Dust', hp: 295, sp: 3.42, r: .75, si: 11, cost: [140, 140], sup: 3, t: 35,
+    tags: ['light', 'bio'],
     from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 4, rg: 5.5, cd: 1.6, vs: 'g', spl: 1.8, blind: 3, fx: 'spore', v: 14 }],
     d: 'Its dust eats the light. Whoever stands in it shoots only half as far.',
   },
@@ -263,7 +264,8 @@ export const UNITS = {
     d: 'Four from one mould. Alone it is scrap, linked with others it is a flood.',
   },
   r_auto: {
-    n: 'Automaton', hp: 215, ar: 1, sp: 2.43, r: .45, si: 9, cost: [105, 0], sup: 2, t: 24, tags: ['light', 'mech'], from: 'r_line', rank: 1,
+    n: 'Automaton', hp: 215, ar: 1, sp: 2.43, r: .45, si: 9, cost: [105, 0], sup: 2, t: 24, tags: ['light', 'mech'], from: 'r_line',
+    rank: 1,
     w: [{ dmg: 9.5, rg: 5, cd: .95, vs: 'ga', fx: 'laser' }], ab: ['brace'],
     d: 'Steel skeleton with a laser rifle. Fires faster the more machines it is linked with.',
   },
@@ -284,13 +286,15 @@ export const UNITS = {
       + 'large store of energy.',
   },
   r_bomb: {
-    n: 'Pallbearer', hp: 455, ar: 2, sp: 3.33, r: 1.05, si: 10, cost: [245, 240], sup: 4.5, t: 48, tags: ['armored', 'mech'], from: 'r_dock',
+    n: 'Pallbearer', hp: 455, ar: 2, sp: 3.33, r: 1.05, si: 10, cost: [245, 240], sup: 4.5, t: 48, tags: ['armored', 'mech'],
+    from: 'r_dock',
     air: 1, w: [{ dmg: 15, n: 2, rg: 4.5, cd: 2, vs: 'g', spl: 1.2, bonus: { building: 10 }, fx: 'rocket', v: 15 }], ab: ['barrage'],
     d: 'Hunter drone: four fans, a cluster of cameras and a belly full of missiles. Nobody sits in it. Defenceless against '
       + 'aircraft, merciless to everything below.',
   },
   r_titan: {
-    n: 'Titan', hp: 2375, ar: 4, sp: 1.71, r: 1.55, si: 13, cost: [975, 690], sup: 16, t: 121, only: 1, tags: ['armored', 'mech', 'massive'],
+    n: 'Titan', hp: 2375, ar: 4, sp: 1.71, r: 1.55, si: 13, cost: [975, 690], sup: 16, t: 121, only: 1,
+    tags: ['armored', 'mech', 'massive'],
     from: 'r_heavy', req: ['r_dock', 'r_tech'], boom: 1, w: [{ dmg: 24, rg: 8.5, cd: 1.1, vs: 'ga', heat: .12, fx: 'beam' }],
     guns: [
       { dmg: 7, rg: 7, cd: .22, vs: 'ga', fx: 'laser', at: [1.76, 2.54, -1.42] },
@@ -316,7 +320,8 @@ export const UNITS = {
     d: 'Agent in a suit that bends light. Shoots from very far, and marks targets for the fleet.',
   },
   e_aegis: {
-    n: 'Aegis', hp: 390, ar: 1, sp: 2.79, r: .6, si: 9, cost: [105, 140], sup: 3, t: 35, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech',
+    n: 'Aegis', hp: 390, ar: 1, sp: 2.79, r: .6, si: 9, cost: [105, 140], sup: 3, t: 35, tags: ['light', 'bio'], from: 'e_bar',
+    req: 'e_tech',
     aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: .9, vs: 'ga', fx: 'plasma', v: 26 }], ab: ['recall'],
     d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage.',
   },
@@ -533,7 +538,9 @@ export const upTime = (lvl) => 45 + 20 * lvl;
 // use, ore: ore per use. first: seconds until it is ready for the first time.
 export const ABILITIES = {
   stim: { n: 'Overpressure', type: 'self', cd: 14, hp: 20, d: '+50% speed and fire rate for 6 s. Costs 20 health.' },
-  vent: { n: 'Steam Vent', type: 'self', r: 2.8, cd: 16, dmg: 36, d: '36 damage to all ground enemies around the suit and slows them for 3 s.' },
+  vent: {
+    n: 'Steam Vent', type: 'self', r: 2.8, cd: 16, dmg: 36, d: '36 damage to all ground enemies around the suit and slows them for 3 s.',
+  },
   net: {
     n: 'Taming Net', type: 'point', rg: 7, r: 1.7, cd: 14,
     d: 'Slows all enemies in the area for 4 s. Small mutants below 60% health change sides for good, wild ones always.',
@@ -548,7 +555,8 @@ export const ABILITIES = {
   },
   bombs: { n: 'Carpet Bombing', type: 'point', rg: 5, r: 2.6, cd: 28, dps: 85, d: '135 damage to all ground targets in the area.' },
   barrage: {
-    n: 'Missile Barrage', type: 'point', rg: 8, r: 2.7, cd: 28, en: 20, dps: 85, d: '135 damage to all ground targets in the area. Costs 20 energy.',
+    n: 'Missile Barrage', type: 'point', rg: 8, r: 2.7, cd: 28, en: 20, dps: 85,
+    d: '135 damage to all ground targets in the area. Costs 20 energy.',
   },
   leap: { n: 'Leap', type: 'point', rg: 5, cd: 10, each: 1, d: 'Jumps up to 5 cells, straight into the enemy line.' },
   pool: { n: 'Acid Pool', type: 'point', rg: 6.5, r: 1.7, cd: 18, dps: 22, d: 'Leaves a pool: 22 damage/s to ground targets for 5 s.' },

@@ -568,8 +568,11 @@ export class UI {
   get planning() { return this.keys.ShiftLeft || this.keys.ShiftRight; }
   // Buildings that workers are going to put up: all of them, or only those of the selected workers
   planned(all) {
-    return (all ? this.sim.list.filter(e => e.kind === 'u' && e.pl === this.pl && e.def.worker && !e.dead) : this.ents().filter(e => e.pl === this.pl && e.kind === 'u'))
-      .flatMap(u => u.q.filter(o => o.t === 'build').map(o => ({ def: BUILDINGS[o.def], x: o.x, y: o.y })));
+    return (all
+      ? this.sim.list.filter(e => e.kind === 'u' && e.pl === this.pl && e.def.worker && !e.dead)
+      : this.ents().filter(e => e.pl === this.pl && e.kind === 'u')).flatMap(u => u.q.filter(o => o.t === 'build').map(
+      o => ({ def: BUILDINGS[o.def], x: o.x, y: o.y })
+    ));
   }
 
   // Why something cannot be built there: the rules, or another plan that is in the way
@@ -580,7 +583,9 @@ export class UI {
 
   // Where an order leads: [x, y, colour]
   goal(o) {
-    const e = o.id && this.sim.get(o.node || o.id), r = o.t === 'salvage' && this.sim.remains.find(r => r.id === o.id), G = '#7dff8a', Y = '#ffd84a';
+    const e = o.id && this.sim.get(o.node || o.id),
+      r = o.t === 'salvage' && this.sim.remains.find(r => r.id === o.id),
+      G = '#7dff8a', Y = '#ffd84a';
     if (o.t === 'attack') return e && [e.x, e.y, '#ff6a50'];
     if (o.t === 'gather') return e && [e.x, e.y, '#7fd8ea'];
     if (o.t === 'follow') return e && [e.x, e.y, G];
@@ -606,7 +611,8 @@ export class UI {
         g.moveTo(p[0], p[1]);
         g.lineTo(q[0], q[1]);
         g.stroke();
-      }, ends = [];
+      },
+      ends = [];
     g.setLineDash([10, 6]);
     g.lineDashOffset = -v.time * 26 % 16; // the dashes run in the direction of travel
     for (const u of this.ents()) {
@@ -626,7 +632,8 @@ export class UI {
     }
     // the next step, while it is being chosen
     if (this.mouse.in && ends.length && this.planning) {
-      const m = v.ground(this.mouse.x, this.mouse.y), G = this.ghost || m, c = this.mode?.t === 'amove' ? '#ff6a50' : this.mode ? '#ffd84a' : '#ffffff';
+      const m = v.ground(this.mouse.x, this.mouse.y), G = this.ghost || m,
+        c = this.mode?.t === 'amove' ? '#ff6a50' : this.mode ? '#ffd84a' : '#ffffff';
       for (const a of ends.slice(0, 12)) line(a, [G.x, G.y], c + '66', 1.5);
     }
     g.setLineDash([]);
@@ -651,7 +658,8 @@ export class UI {
   top(e) { return Math.max(e.def.size * .55 + .8, this.view.model(e.def.id).M.h * .82); }
   // What a building of one's own is making: its picture and how far it has got
   drawWork(e, sx, sy) {
-    const j = e.q[0], id = e.uid || j?.u, k = e.uid || e.prog < 1 ? e.prog : j.t / j.T, g = this.og, W = 62, H = 24, x = Math.round(sx - W / 2 - (id ? H / 2 : 0)), y = Math.round(sy);
+    const j = e.q[0], id = e.uid || j?.u, k = e.uid || e.prog < 1 ? e.prog : j.t / j.T, g = this.og, W = 62,
+      H = 24, x = Math.round(sx - W / 2 - (id ? H / 2 : 0)), y = Math.round(sy);
     g.fillStyle = '#000c';
     g.fillRect(x - 2, y - 2, W + 4 + (id ? H : 0), H + 4);
     if (id) {
@@ -731,13 +739,14 @@ export class UI {
     for (const e of s.list) {
       if (e.dead || e.kind !== 'b' || e.pl !== this.pl || !(e.q.length || e.prog < 1) || e.def.inert) continue;
       const [x, y, z] = v.screen(e.x, v.groundY(e.x, e.y) + this.top(e), e.y);
-      if (z < 1 && x > -60 && x < innerWidth + 60 && y > -20 && y < innerHeight) this.drawWork(e, x, y - (e.sel || e.hp < e.hpMax ? 32 : 16));
+      if (z < 1 && x > -60 && x < innerWidth + 60 && y > -20 && y < innerHeight) this.drawWork(
+        e, x, y - (e.sel || e.hp < e.hpMax ? 32 : 16)
+      );
     }
     if (this.planning) this.drawPlans();
     for (const e of s.list) {
       if (e.dead || e.kind === 'n' || !(e.sel || (e.hp < e.hpMax && v.lit(e.x, e.y))) || !v.shows(e) || e.def.inert) continue;
-      const [x, y, z] = v.posOf(e),
-        [sx, sy, sz] = v.screen(x, y + (e.kind === 'b' ? this.top(e) : e.r * 1.1 + 1.05 * e.scale), z);
+      const [x, y, z] = v.posOf(e), [sx, sy, sz] = v.screen(x, y + (e.kind === 'b' ? this.top(e) : e.r * 1.1 + 1.05 * e.scale), z);
       if (sz > 1 || sx < -50 || sx > innerWidth + 50 || sy < -20 || sy > innerHeight) continue;
       const w = Math.max(18, e.r * 1.7 * sc), k = e.hp / e.hpMax, h = 4;
       let Y = sy;

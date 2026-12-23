@@ -15,11 +15,14 @@ export function put(g, pl, id, x, y) { // place a building at the nearest spot t
 }
 // Few but tough: the numbers in the missions are from a time of larger armies
 const FEW = .7;
-const squad = (g, pl, list, x, y, opt = {}) => list.flatMap(([id, n]) => Array.from({ length: Math.max(n > 0 ? 1 : 0, Math.round(n * FEW)) }, (_, i) => {
-  const a = i * 2.4, r = .6 * Math.sqrt(i + 1) + .5, u = g.sim.spawn(id, pl, x + Math.cos(a) * r, y + Math.sin(a) * r, opt);
-  u.guard = opt.guard;
-  return u;
-}));
+const squad = (g, pl, list, x, y, opt = {}) => list.flatMap(([id, n]) => Array.from(
+  { length: Math.max(n > 0 ? 1 : 0, Math.round(n * FEW)) },
+  (_, i) => {
+    const a = i * 2.4, r = .6 * Math.sqrt(i + 1) + .5, u = g.sim.spawn(id, pl, x + Math.cos(a) * r, y + Math.sin(a) * r, opt);
+    u.guard = opt.guard;
+    return u;
+  }
+));
 const wave = (g, pl, list, from, to) => {
   const us = squad(g, pl, list, from[0], from[1], { guard: 1 });
   g.sim.order(us.map(u => u.id), { t: 'amove', x: to[0], y: to[1] });

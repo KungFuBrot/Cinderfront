@@ -96,7 +96,9 @@ export const effects = {
   spark(x, y, z, n, c, v = 3, sz = .13) {
     for (let i = 0; i < n; i++) {
       const a = R() * 6.28, s = v * (.4 + R() * 1.1);
-      this.pAdd.add(x, y, z, Math.cos(a) * s, (.15 + R() * 1.15) * v, Math.sin(a) * s, .25 + R() * .45, sz * .5, sz * .16, ...c, 1, 10, .8, STREAK);
+      this.pAdd.add(
+        x, y, z, Math.cos(a) * s, (.15 + R() * 1.15) * v, Math.sin(a) * s, .25 + R() * .45, sz * .5, sz * .16, ...c, 1, 10, .8, STREAK
+      );
     }
   },
   // Muzzle: a star of light for the blink of an eye
@@ -119,7 +121,8 @@ export const effects = {
     for (let i = 0; i < n; i++) {
       const w = R() * 6.28, s = r * R();
       this.pSmoke.add(
-        x + Math.cos(w) * s * .5, y + R() * r * .3, z + Math.sin(w) * s * .5, Math.cos(w) * s * out, up * (.6 + R() * .8), Math.sin(w) * s * out,
+        x + Math.cos(w) * s * .5, y + R() * r * .3, z + Math.sin(w) * s * .5, Math.cos(w) * s * out, up * (.6 + R() * .8),
+        Math.sin(w) * s * out,
         life * (.7 + R() * .6), r * .6, r * (1.7 + R() * .7), ...c, a, 0, .9, SMOKE, late * (.4 + R())
       );
     }
@@ -129,7 +132,8 @@ export const effects = {
     for (let i = 0; i < n; i++) {
       const a = R() * 6.28, q = v * (.25 + R() * .75);
       this.pSmoke.add(
-        x, y, z, Math.cos(a) * q * .7, v * (.5 + R() * .9), Math.sin(a) * q * .7, .7 + R() * .8, s * (.5 + R()), s * .5, ...c, 1, 14, .3, CHUNK
+        x, y, z, Math.cos(a) * q * .7, v * (.5 + R() * .9), Math.sin(a) * q * .7, .7 + R() * .8, s * (.5 + R()), s * .5, ...c, 1, 14, .3,
+        CHUNK
       );
     }
   },
@@ -138,7 +142,8 @@ export const effects = {
     for (let i = 0; i < n; i++) {
       const a = R() * 6.28, q = v * (.2 + R() * .8);
       this.pSmoke.add(
-        x, y, z, Math.cos(a) * q * .7 + dx, v * (.35 + R() * .9), Math.sin(a) * q * .7 + dz, .45 + R() * .5, s * (.5 + R()), s * .35, ...c, 1, 11, .4,
+        x, y, z, Math.cos(a) * q * .7 + dx, v * (.35 + R() * .9), Math.sin(a) * q * .7 + dz, .45 + R() * .5, s * (.5 + R()), s * .35, ...c,
+        1, 11, .4,
         GOO
       );
     }
@@ -153,7 +158,9 @@ export const effects = {
     }
   },
   // A dome of light that swells and fades
-  bubble(x, y, z, r, c, d = .5, i = 1.4, r0 = .1, h = .8) { if (this.bubbles.length < 24) this.bubbles.push({ x, y, z, r, r0: r * r0, c, d, i, h, t: 0 }); },
+  bubble(x, y, z, r, c, d = .5, i = 1.4, r0 = .1, h = .8) {
+    if (this.bubbles.length < 24) this.bubbles.push({ x, y, z, r, r0: r * r0, c, d, i, h, t: 0 });
+  },
   // The air itself is pushed aside: bends the picture behind it
   shock(x, y, z, r, d = .5, k = 1) { if (this.shocks.length < 6) this.shocks.push({ x, y, z, r, d, k, t: 0 }); },
   // An explosion: flash, fire that rolls up, splinters, burning pieces, soot, a wave over the ground
@@ -172,12 +179,15 @@ export const effects = {
     if (r > .9) this.shakeAt(x, z, r * .22);
   },
   // Pressure wave running over the ground
-  wave(x, y, z, r, c, d = .4, i = 1, late = 0) { this.waves.push({ x, y: Math.max(y, this.groundY(x, z) + .15), z, r, c, d, i, t: -late }); },
+  wave(x, y, z, r, c, d = .4, i = 1, late = 0) {
+    this.waves.push({ x, y: Math.max(y, this.groundY(x, z) + .15), z, r, c, d, i, t: -late });
+  },
   dust(x, y, z, r) {
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * 6.283 + R() * .4, v = r * (1.6 + R());
       this.pSmoke.add(
-        x + Math.cos(a) * .4, y + .2, z + Math.sin(a) * .4, Math.cos(a) * v, .3, Math.sin(a) * v, .8 + R() * .7, r * .2, r * (.55 + R() * .25), .3,
+        x + Math.cos(a) * .4, y + .2, z + Math.sin(a) * .4, Math.cos(a) * v, .3, Math.sin(a) * v, .8 + R() * .7, r * .2,
+        r * (.55 + R() * .25), .3,
         .24, .19, .5, 0, 2.4
       );
     }
@@ -185,15 +195,14 @@ export const effects = {
   gore(x, y, z, n, dx, dz, v = 3, acid = true) {
     if (!acid) n = Math.ceil(n * .4);
     for (let i = 0; i < n; i++) {
-      const a = R() * 6.28, q = v * (.3 + R()), X = Math.cos(a) * q * .55 + dx * q, Z = Math.sin(a) * q * .55 + dz * q, Y = (.4 + R()) * v * .7,
-        g = acid && !(i % 4);
-      this.pSmoke.add(
-        x, y, z, X, Y, Z, .4 + R() * .45, .09 + R() * .15, .05, ...(g ? [.45, .85, .12] : [.3, .025, .035]), 1, 11, .3, GOO
-      );
+      const a = R() * 6.28, q = v * (.3 + R()), X = Math.cos(a) * q * .55 + dx * q,
+        Z = Math.sin(a) * q * .55 + dz * q, Y = (.4 + R()) * v * .7, g = acid && !(i % 4);
+      this.pSmoke.add(x, y, z, X, Y, Z, .4 + R() * .45, .09 + R() * .15, .05, ...(g ? [.45, .85, .12] : [.3, .025, .035]), 1, 11, .3, GOO);
     }
-    if (n > 5) for (let i = 0; i < 2; i++) this.pSmoke.add(
-      x, y, z, dx * v * .3, .3, dz * v * .3, .4 + R() * .2, .25, .7 + n * .02, .2, .02, .025, .4
-    );
+    if (n > 5)
+      for (let i = 0; i < 2; i++) this.pSmoke.add(
+        x, y, z, dx * v * .3, .3, dz * v * .3, .4 + R() * .2, .25, .7 + n * .02, .2, .02, .025, .4
+      );
   },
   // Pushes a body; k = speed of the push
   shove(st, dx, dz, k) {
@@ -236,9 +245,7 @@ export const effects = {
       if (!fire) this.shove(st, dx, dz, (.8 + k * 8.5) * (big ? 1.5 : 1));
       st.jo = Math.min(.6, Math.max(st.jo || 0, .06 + k * .6));
       // a shell throws light bodies into the air
-      if (big && e.kind === 'u' && !e.def.air && !e.sieged && e.r < 1) st.hv = Math.max(
-        st.hv || 0, (2.2 + 2.4 * R()) / (.55 + e.r)
-      );
+      if (big && e.kind === 'u' && !e.def.air && !e.sieged && e.r < 1) st.hv = Math.max(st.hv || 0, (2.2 + 2.4 * R()) / (.55 + e.r));
     }
     if (fire) st.burn = T + 1.3;
     st.fl = Math.max(st.fl || 0, fire ? .12 : .14 + k * .45);
@@ -282,7 +289,8 @@ export const effects = {
       m: e.def, f, flesh: D.org, man: D.body === 'person', rest: mats.map(m => m.clone()), x: e.x, y: g, z: e.y, dx, dz, pw,
       far: isBuilding(e.def) ? 0 : pw * (hold ? .3 : 1.5), fx: Math.cos(yaw), fz: Math.sin(yaw), air, hold,
       drop: hold && air ? Math.max(0, g - this.groundY(e.x, e.y) - .3) : 0, r: DEF[e.def].r, h: D.h, roll: (R() - .5) * 1.1, t: 0,
-      d: org ? (big ? 4 : 2.6) : isBuilding(e.def) ? 1.2 + (DEF[e.def].size || 1) * .16 : big ? 2.3 : 1.5, house: !org && isBuilding(e.def), c: this.teamCol(e.pl).map(v => v * .5), burn: st?.burn > this.time,
+      d: org ? (big ? 4 : 2.6) : isBuilding(e.def) ? 1.2 + (DEF[e.def].size || 1) * .16 : big ? 2.3 : 1.5, house: !org && isBuilding(e.def),
+      c: this.teamCol(e.pl).map(v => v * .5), burn: st?.burn > this.time,
     });
     // the rest follows when it goes down
     if (hold) {
@@ -313,8 +321,16 @@ export const effects = {
     this.wave(b.x, g, b.y, n * 1.1, c, .6, 1);
     this.glow(b.x, b.y, n * 1.8, c, .6, .6);
     if (f === 'm') { this.goo(b.x, g + h * .4, b.y, 8 + n * 5, 4); return; }
-    if (f === 's') { this.dust(b.x, g, b.y, n * .6); this.spark(b.x, g + h * .7, b.y, 14 + n * 5, c, 4, .12); return; }
-    if (f === 'r') { this.crackle(b.x, g + h * .4, b.y, n * .55, 3 + n, [1, .3, .15], .4); this.spark(b.x, g + h * .6, b.y, 14 + n * 4, c, 4.5, .11); return; }
+    if (f === 's') {
+      this.dust(b.x, g, b.y, n * .6);
+      this.spark(b.x, g + h * .7, b.y, 14 + n * 5, c, 4, .12);
+      return;
+    }
+    if (f === 'r') {
+      this.crackle(b.x, g + h * .4, b.y, n * .55, 3 + n, [1, .3, .15], .4);
+      this.spark(b.x, g + h * .6, b.y, 14 + n * 4, c, 4.5, .11);
+      return;
+    }
     this.bubble(b.x, g, b.y, n * .85, c, .9, 1.3, .5, 1);
     for (let i = 0; i < 10 + n * 6; i++) {
       const a = R() * 6.28, r = n * .5 * R();

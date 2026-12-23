@@ -146,7 +146,10 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   s.order([w.id], { t: 'salvage', id: t.id, how: 'fix' });
   run(s, 25);
   const T = s.units(0, u => u.def.id === 'r_tri')[0];
-  assert(T && T.hp < T.hpMax && P.res[0] === r0 - s.fixCost(UNITS.r_tri)[0] && P.sup === 1 + UNITS.r_tri.sup, 'a restored Tripod belongs to the Survivors');
+  assert(
+    T && T.hp < T.hpMax && P.res[0] === r0 - s.fixCost(UNITS.r_tri)[0] && P.sup === 1 + UNITS.r_tri.sup,
+    'a restored Tripod belongs to the Survivors'
+  );
   const h = s.spawn('s_catch', 0, 30, 40), weak = s.spawn('m_acid', 2, 34, 40),
     fit = s.spawn('m_acid', 2, 34.5, 41), big = s.spawn('m_brute', 2, 34, 39);
   weak.hp = 30;
@@ -458,7 +461,9 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   const { arena, ARENAS, draft, size, LIMIT, fighters } = await import('../src/arena.js');
   for (const f in FACTIONS) assert(fighters(f).length >= 7 && size(draft(f, 9e5)) <= LIMIT, f + ' has an army');
   for (const id in ARENAS) {
-    const mis = arena({ f: 's', army: { s_gun: 9, s_tank: 1 }, level: 'normal' }, { f: 'm', army: { m_claw: 5 }, level: 'easy' }, ARENAS[id]),
+    const mis = arena(
+        { f: 's', army: { s_gun: 9, s_tank: 1 }, level: 'normal' }, { f: 'm', army: { m_claw: 5 }, level: 'easy' }, ARENAS[id]
+      ),
       g = new Session(mis, makeMap(mis.map), Sim, 3);
     assert.deepEqual(g.m.left, [10, 5]);
     assert(g.sim.players[2].vis.every(v => v), 'the spectator sees everything');
@@ -467,7 +472,8 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   }
 }
 { // developer mode: endless money and no waiting, only for the player who switched it on
-  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 's' }]), a = s.base(0, m.bases[0]), b = s.base(1, m.bases[1]);
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 's' }]),
+    a = s.base(0, m.bases[0]), b = s.base(1, m.bases[1]);
   s.players[0].dev = true;
   run(s, .1);
   s.train(a.id, 's_worker');

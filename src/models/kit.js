@@ -57,7 +57,8 @@ const shift = (P, u, k) => {
   P.legR.rz = r * .1;
   P.shinR.rz = -r * .2;
 };
-// Two hands on a weapon: the left shoulder points forward, the eyes stay on the target. wield() lays the weapon into the arms, ready() moves
+// Two hands on a weapon: the left shoulder points forward, the eyes stay on the target. wield() lays the weapon into the arms, ready()
+// moves
 // both arms with it. Shapes of the weapon lie along x, with the grip at .17 and the barrel at a height of -.16
 const TURN = .7;
 export const wield = (l, x = 0, y = .06, z = .04) => put(l, x, y, z, 1, 0, TURN, 0);

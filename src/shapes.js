@@ -30,14 +30,18 @@ export const MAT = {
   husk: [0xa07c66, 0, .55], horn: [0x2a221c, 0, .45], horn2: [0xb3a27c, 0, .6], horn3: [0xc7b48c, 0, .6], bone2: [0xd9cba8, 0, .45],
   carap: [0x2f3b22, 0, .5], carapb: [0x8a7638, 0, .55],
   rock: [0x6b5f55, 0, .95], straw: [0x8f7440, 0, .95], cactus: [0x4f7048, 0, .8], bloom: [0xe0482c, 0, .6, .35], fern: [0x3b521c, 0, .9],
-  petal: [0xb794ee, 0, .5, .55], frost: [0x54709f, 0, .5, .03], frond: [0x34548a, 0, .7], bark: [0x43362c, 0, .95], birch: [0xa9a08e, 0, .9],
-  plume: [0x2a2a30, 0, .8], beak: [0xc98a2c, 0, .5], wool2: [0xb8a688, -.12, .98], chitin: [0x3a4a6a, .1, .35], capr: [0x7c422a, 0, .5, .02], capv: [0x4b3373, 0, .45, .1], redrock: [0x5b4033, 0, .95],
-  mossrock: [0x6b6d58, 0, .95], crete: [0x4f4a45, .05, .95], bus: [0x9a6d22, .32, .7], paint: [0x8f8a80, .32, .7], granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
+  petal: [0xb794ee, 0, .5, .55], frost: [0x54709f, 0, .5, .03], frond: [0x34548a, 0, .7], bark: [0x43362c, 0, .95],
+  birch: [0xa9a08e, 0, .9],
+  plume: [0x2a2a30, 0, .8], beak: [0xc98a2c, 0, .5], wool2: [0xb8a688, -.12, .98], chitin: [0x3a4a6a, .1, .35],
+  capr: [0x7c422a, 0, .5, .02], capv: [0x4b3373, 0, .45, .1], redrock: [0x5b4033, 0, .95],
+  mossrock: [0x6b6d58, 0, .95], crete: [0x4f4a45, .05, .95], bus: [0x9a6d22, .32, .7], paint: [0x8f8a80, .32, .7],
+  granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
   team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7],
   glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
   // Lights that live: the last number below zero says how. -1 blinks, -2 flickers like fire, -3 runs upwards, -4 is a bad screen.
   // -5 is no light: a caterpillar track, its links move as far as the vehicle has driven
-  blinkR: [0xff1a08, 0, .5, 2.4, -1], blinkO: [0xffa030, 0, .5, 2.4, -1], blinkB: [0x6cc4ff, 0, .5, 2.4, -1], fire: [0xff6a14, 0, .5, 2.3, -2],
+  blinkR: [0xff1a08, 0, .5, 2.4, -1], blinkO: [0xffa030, 0, .5, 2.4, -1], blinkB: [0x6cc4ff, 0, .5, 2.4, -1],
+  fire: [0xff6a14, 0, .5, 2.3, -2],
   runR: [0xff1404, 0, .5, 1.7, -3], runB: [0x46a8f0, 0, .5, 2.2, -3], runG: [0x93e030, 0, .5, 1.7, -3], runV: [0xb06cff, 0, .5, 2.4, -3],
   tube: [0x7fd8c8, 0, .4, 1.3, -4], track: [0x1d1e22, .6, .6, 0, -5], glowT: [0xffffff, 0, .5, 1.5, 1],
 };
@@ -136,7 +140,8 @@ function gem(r) { // softened octahedron for worked metal and stone
 }
 // A boulder: a ball hewn by a handful of planes, with worn edges. Every size has its own shape
 function rock(r) {
-  const g = new THREE.SphereGeometry(r, ...[[10, 7], [20, 13], [30, 20]][DETAIL]), p = g.attributes.position, q = g.attributes.normal,
+  const g = new THREE.SphereGeometry(r, ...[[10, 7], [20, 13], [30, 20]][DETAIL]), p = g.attributes.position,
+    q = g.attributes.normal,
     h = n => { const v = Math.sin(n * 91.7 + r * 517) * 4375.5; return v - Math.floor(v); },
     P = Array.from({ length: 15 }, (_, i) => {
       const y = 1 - (i + .5) / 7.5, a = i * 2.4 + h(i), k = Math.sqrt(1 - y * y);

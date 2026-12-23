@@ -74,7 +74,9 @@ export const ground = {
     this.ringMesh.setColorAt(0, col.set(0));
     this.ringMesh.renderOrder = 2;
     S.add(this.ringMesh);
-    for (const [n, make] of [['waveMesh', waves], ['scorchMesh', burns], ['glowMesh', pools], ['dome', domes]]) S.add((this[n] = make(this.uni)));
+    for (const [n, make] of [['waveMesh', waves], ['scorchMesh', burns], ['glowMesh', pools], ['dome', domes]]) S.add(
+      (this[n] = make(this.uni))
+    );
     Object.assign(this, { glows: [], bubbles: [], flyers: [], shocks: [] });
     this.composer();
     this.updateFow(true);

@@ -122,7 +122,7 @@ export class View {
     this.glowMesh = new THREE.InstancedMesh(lg, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), 60); this.glowMesh.frustumCulled = false; this.glowMesh.setColorAt(0, col.set(0)); this.glowMesh.renderOrder = 2; S.add(this.glowMesh); this.glows = [];
     this.glowMesh.material.onBeforeCompile = this.scorchMesh.material.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 sq = projectionMatrix * (mvPosition + vec4(0., 0., .45, 0.)); gl_Position.z = sq.z / sq.w * gl_Position.w;'); }; // depth is compared a little closer to the camera, so that bumps in the ground do not cut the mark up
     { // the domes of the Aegis: light only where the edge turns away from the eye
-      const m = new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN,vV,vP;void main(){vec4 w=instanceMatrix*vec4(position,1.);vP=position;vN=normalize(mat3(instanceMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'varying vec3 vN,vV,vP;uniform float uT;void main(){float f=pow(1.-abs(dot(normalize(vN),vV)),2.2),h=smoothstep(.86,1.,max(abs(sin(vP.x*9.+vP.y*5.)),abs(sin(vP.z*9.-vP.y*5.))))*.12;gl_FragColor=vec4(vec3(.3,.66,1.)*(f*.5+h*(.6+.4*sin(uT*2.+vP.y*6.))+.03),1.);}' });
+      const m = new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN,vV,vP;void main(){vec4 w=instanceMatrix*vec4(position,1.);vP=position;vN=normalize(mat3(instanceMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'varying vec3 vN,vV,vP;uniform float uT;void main(){float f=pow(1.-abs(dot(normalize(vN),vV)),2.2),h=smoothstep(.86,1.,max(abs(sin(vP.x*9.+vP.y*5.)),abs(sin(vP.z*9.-vP.y*5.))))*.07;gl_FragColor=vec4(vec3(.3,.66,1.)*(f*.34+h*(.6+.4*sin(uT*2.+vP.y*6.))+.01),1.);}' });
       this.dome = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 10, 0, 6.2832, 0, Math.PI / 2), m, 24); this.dome.frustumCulled = false; this.dome.count = 0; this.dome.renderOrder = 4; S.add(this.dome); }
     this.scorchMesh.frustumCulled = false; this.scorchMesh.renderOrder = 1; S.add(this.scorchMesh);
     this.composer();
@@ -209,7 +209,7 @@ export class View {
   pickLods() {
     const px = this.scale * this.r.getPixelRatio(), top = { low: 0, mid: 2, high: 2 }[this.quality], want = Math.min(top, px > (this.quality === 'high' ? 40 : 62) ? 2 : px > 17 || this.quality === 'high' ? 1 : 0), L = [];
     for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
-    const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0); let sum = L.reduce((n, b) => n + cost(b), 0); const max = this.quality === 'high' ? 1.4e6 : 3.6e5;
+    const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0); let sum = L.reduce((n, b) => n + cost(b), 0); const max = this.quality === 'high' ? 2e6 : 5.5e5;
     while (sum > max) { const b = L.filter(b => b.want > 0).sort((a, c) => cost(c) - cost(a))[0]; if (!b) break; sum -= cost(b); b.want--; sum += cost(b); }
     for (const b of L) if (b.lod !== b.want) { b.lod = b.want; this.useLod(b, b.lod); }
   }

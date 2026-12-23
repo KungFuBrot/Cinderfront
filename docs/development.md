@@ -45,7 +45,8 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 
 - **Robots** are black, angular and lit in red. Their parts are functions in `src/models.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
 - **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
-- **Elites** are white ceramic with gold trim and blue light, and hover whenever they can.
+- **Elites** are people: tall bred soldiers with bare skin, implants and worn armour (`eFace`, `muscle`, `eVest`). Their vehicles hover and carry visible crews.
+- **Details** that only matter up close are added with `more` in the section "Fine details"; far away `SKIP` leaves them out. Seams, scratches, fur and pores come from the unit shader and cost no geometry.
 - **Survivors** reuse robot parts with `place`, together with `skull`, hides and rope. A new unit should show where its parts come from.
 
 ## Rules worth keeping

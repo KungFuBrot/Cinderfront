@@ -285,7 +285,8 @@ export class UI {
     const m = this.mode, s = this.sim,
       us = this.ents().filter(e => e.pl === this.pl && (e.kind === 'u' || m.t === 'ability')).map(e => e.id);
     if (m.t === 'build') {
-      const G = this.ghostAt(m.def);
+      const G = this.ghostAt(m.def), why = this.unfit(m.def, G);
+      if (why) { s.err(this.pl, why); return; }
       const jobs = e => e.q.filter(o => o.t === 'build').length + (e.q[0]?.t === 'repair' && s.get(e.q[0].id)?.prog < 1 ? 1 : 0),
         w = this.ents().filter(e => e.pl === this.pl && e.def.worker).sort((a, b) =>
           jobs(a) - jobs(b) || hyp(a.x - G.x, a.y - G.y) - hyp(b.x - G.x, b.y - G.y))[0];
@@ -544,9 +545,11 @@ export class UI {
     if (this.mode && !this.sel.length) this.mode = null;
     this.ghost = null;
     this.aim = null;
+    // While Shift is held, or while another building is being placed, the plans of everybody are visible
+    this.plans = this.planning || this.mode?.t === 'build' ? this.planned(this.mode?.t === 'build') : null;
     if (this.mode?.t === 'build') {
       const G = this.ghostAt(this.mode.def);
-      this.ghost = { def: BUILDINGS[this.mode.def], ...G, bad: !!this.sim.canPlace(this.pl, this.mode.def, G.x, G.y) };
+      this.ghost = { def: BUILDINGS[this.mode.def], ...G, bad: !!this.unfit(this.mode.def, G) };
     }
     if (this.mode?.t === 'ability') { const g = v.ground(m.x, m.y); this.aim = { ...g, r: ABILITIES[this.mode.ab].r || .8 }; }
     if (this.pic && !this.pic.e.dead) v.portrait($('pic'), this.pic.id, dt, this.pic.e, voice.talking(this.pic.id));
@@ -559,6 +562,107 @@ export class UI {
       this.mini(.1);
     }
     this.draw();
+  }
+
+  // ---------- plans: orders that wait in line ----------
+  get planning() { return this.keys.ShiftLeft || this.keys.ShiftRight; }
+  // Buildings that workers are going to put up: all of them, or only those of the selected workers
+  planned(all) {
+    return (all ? this.sim.list.filter(e => e.kind === 'u' && e.pl === this.pl && e.def.worker && !e.dead) : this.ents().filter(e => e.pl === this.pl && e.kind === 'u'))
+      .flatMap(u => u.q.filter(o => o.t === 'build').map(o => ({ def: BUILDINGS[o.def], x: o.x, y: o.y })));
+  }
+
+  // Why something cannot be built there: the rules, or another plan that is in the way
+  unfit(id, G) {
+    const d = BUILDINGS[id], near = p => Math.max(Math.abs(p.x - G.x), Math.abs(p.y - G.y)) < (p.def.size + d.size) / 2 - .01;
+    return this.sim.canPlace(this.pl, id, G.x, G.y) || (this.planned(true).some(near) ? 'Something is planned here already' : null);
+  }
+
+  // Where an order leads: [x, y, colour]
+  goal(o) {
+    const e = o.id && this.sim.get(o.node || o.id), r = o.t === 'salvage' && this.sim.remains.find(r => r.id === o.id), G = '#7dff8a', Y = '#ffd84a';
+    if (o.t === 'attack') return e && [e.x, e.y, '#ff6a50'];
+    if (o.t === 'gather') return e && [e.x, e.y, '#7fd8ea'];
+    if (o.t === 'follow') return e && [e.x, e.y, G];
+    if (o.t === 'repair' || o.t === 'salvage') return (e || r) && [(e || r).x, (e || r).y, Y];
+    if (o.x === undefined) return null;
+    const [x, y] = o.via || [o.x, o.y]; // a group shares one point
+    return [x, y, o.t === 'amove' ? '#ff6a50' : o.t === 'build' ? Y : o.t === 'cast' ? '#66ccff' : G];
+  }
+
+  // The way through all orders of the selected units, with numbers. Shared stretches are only drawn once
+  drawPlans() {
+    const g = this.og, v = this.view, done = new Set(), marks = new Map(),
+      at = (x, y) => v.screen(x, Math.max(0, v.groundY(x, y)) + .12, y),
+      line = (a, b, c, w) => {
+        const k = [a, b].flat().map(n => n.toFixed(1)).join();
+        if (done.has(k)) return;
+        done.add(k);
+        const p = at(...a), q = at(...b);
+        if (p[2] > 1 || q[2] > 1) return;
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(p[0], p[1]);
+        g.lineTo(q[0], q[1]);
+        g.stroke();
+      }, ends = [];
+    g.setLineDash([10, 6]);
+    g.lineDashOffset = -v.time * 26 % 16; // the dashes run in the direction of travel
+    for (const u of this.ents()) {
+      if (u.kind !== 'u' || u.pl !== this.pl) continue;
+      let a = [u.x, u.y], n = 0;
+      for (const o of u.q) {
+        const p = this.goal(o);
+        if (!p) continue;
+        line(a, [p[0], p[1]], p[2] + (n ? 'dd' : '77'), n ? 2.5 : 1.5);
+        a = [p[0], p[1]];
+        n++;
+        const k = a.map(n => n.toFixed(1)).join();
+        if (!marks.has(k)) marks.set(k, [...p, n]);
+        if (o.t === 'patrol') line(a, [o.x0, o.y0], p[2] + '99', 2);
+      }
+      ends.push(a);
+    }
+    // the next step, while it is being chosen
+    if (this.mouse.in && ends.length && this.planning) {
+      const m = v.ground(this.mouse.x, this.mouse.y), G = this.ghost || m, c = this.mode?.t === 'amove' ? '#ff6a50' : this.mode ? '#ffd84a' : '#ffffff';
+      for (const a of ends.slice(0, 12)) line(a, [G.x, G.y], c + '66', 1.5);
+    }
+    g.setLineDash([]);
+    g.font = '700 12px "Segoe UI",sans-serif';
+    g.textAlign = 'center';
+    for (const [x, y, c, n] of marks.values()) {
+      const p = at(x, y);
+      if (p[2] > 1) continue;
+      g.fillStyle = '#000b';
+      g.strokeStyle = c;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(p[0], p[1], 10, 0, 7);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#fff';
+      g.fillText(n, p[0], p[1] + 4);
+    }
+  }
+
+  // What a building of one's own is making: its picture and how far it has got
+  drawWork(e, sx, sy) {
+    const j = e.q[0], id = e.uid || j?.u, k = e.uid || e.prog < 1 ? e.prog : j.t / j.T, g = this.og, W = 46, H = 18, x = Math.round(sx - W / 2 - (id ? H / 2 : 0)), y = Math.round(sy);
+    g.fillStyle = '#000c';
+    g.fillRect(x - 2, y - 2, W + 4 + (id ? H : 0), H + 4);
+    if (id) {
+      const I = (this.im ||= {})[id] ||= Object.assign(new Image(), { src: this.game.icons[id] || '' });
+      if (I.complete && I.naturalWidth) g.drawImage(I, x, y, H, H);
+    }
+    const X = x + (id ? H : 0);
+    g.fillStyle = '#3a2c18';
+    g.fillRect(X + 3, y + 5, W - 6, 8);
+    g.fillStyle = j?.up ? '#66ccff' : '#ffb84a';
+    g.fillRect(X + 3, y + 5, (W - 6) * Math.max(.02, Math.min(1, k)), 8);
+    g.fillStyle = '#fff';
+    for (let i = 1; i < e.q.length; i++) g.fillRect(X + 1 + i * 5, y + H - 3, 3, 3); // one dot for each that waits
   }
 
   // Circle on the ground, e.g. the reach of a siege tank
@@ -623,6 +727,12 @@ export class UI {
       }
     }
     for (const e of s.list) {
+      if (e.dead || e.kind !== 'b' || e.pl !== this.pl || !(e.q.length || e.prog < 1) || e.def.inert) continue;
+      const [x, y, z] = v.screen(e.x, v.groundY(e.x, e.y) + e.def.size * .55 + .8, e.y);
+      if (z < 1 && x > -60 && x < innerWidth + 60 && y > -20 && y < innerHeight) this.drawWork(e, x, y - (e.sel || e.hp < e.hpMax ? 26 : 12));
+    }
+    if (this.planning) this.drawPlans();
+    for (const e of s.list) {
       if (e.dead || e.kind === 'n' || !(e.sel || (e.hp < e.hpMax && v.lit(e.x, e.y))) || !v.shows(e) || e.def.inert) continue;
       const [x, y, z] = v.posOf(e),
         [sx, sy, sz] = v.screen(x, y + (e.kind === 'b' ? e.def.size * .55 + .8 : e.r * 1.1 + 1.05 * e.scale), z);
@@ -644,7 +754,7 @@ export class UI {
         g.fillStyle = '#0006';
         for (let i = 1; i < w / 8; i++) g.fillRect(sx - w / 2 + i * 8, Y, 1, h);
       }
-      if (e.kind === 'b' && e.prog < 1) { g.fillStyle = '#ffd27a'; g.fillRect(sx - w / 2, Y + 6, w * e.prog, 3); }
+      if (e.kind === 'b' && e.prog < 1 && e.pl !== this.pl) { g.fillStyle = '#ffd27a'; g.fillRect(sx - w / 2, Y + 6, w * e.prog, 3); }
     }
     // seconds until it lands
     for (const n of s.nukes) {
@@ -682,7 +792,7 @@ export class UI {
       g.strokeRect(x + .5, y + .5, this.mouse.x - x, this.mouse.y - y);
     }
     if (this.ghost?.bad) {
-      const why = s.canPlace(this.pl, this.mode.def, this.ghost.x, this.ghost.y);
+      const why = this.unfit(this.mode.def, this.ghost);
       g.font = '14px "Segoe UI",sans-serif';
       g.textAlign = 'center';
       g.fillStyle = '#000b';

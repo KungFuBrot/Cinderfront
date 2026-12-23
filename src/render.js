@@ -144,6 +144,8 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           }
           // x scratches, y dirt, z cloth, w pores
           vec4 w1=wear(la,.42),w2=wear(la,1.7);
+          // nobody at work: the lights go down
+          float nap=vFx.z<.5?vFx.z*2.2:0.;if(vMat.z>.9)diffuseColor.rgb*=1.-.8*nap;else diffuseColor.rgb*=1.-.12*nap;
           float gr=w1.y*.6+w2.y*.4,kind=-vMat.x,clean=smoothstep(.2,.4,kind),worn=smoothstep(.65,.9,kind),metal=step(.3,vMat.x);
           // what is polished also stays clean
           w1.y=mix(.5,w1.y,smoothstep(.3,.62,vMat.y));gr=mix(.5,gr,smoothstep(.25,.6,vMat.y));
@@ -191,7 +193,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
               :how<3.5?.18+1.3*pow(.5+.5*sin(vL.y*4.5-ph*4.),5.)
               :(.35+.9*step(.35,fract(vL.y*9.-ph*.6)))*(.55+.6*step(.5,vn(vec3(floor(ph*7.)*3.7,1.,floor(vL.x*5.)))));
           }
-          totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*lit;
+          totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*lit*(vMat.z>.9?1.-.7*nap:1.);
           totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y+(diffuseColor.rgb+.015)*vGl;
           if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
           // burnt out, ghost of a building, cloaked, not switched on yet
@@ -563,6 +565,14 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
         999, 0, G.bad ? 3 : 2
       );
       if (G.def.w) ring(G.x, this.groundY(G.x, G.y), G.y, G.def.w[0].rg, 0xffffff);
+    }
+    // what has been planned with Shift
+    for (const G of ui?.plans || []) {
+      const b = this.model(G.def.id);
+      this.put(
+        b, this.solve(b, G.x, this.groundY(G.x, G.y), G.y, 0, 1, { t: T, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 }), this.teamCol(this.pl),
+        999, 0, 2
+      );
     }
     if (ui?.aim) ring(ui.aim.x, this.groundY(ui.aim.x, ui.aim.y), ui.aim.y, ui.aim.r, 0x88ccff);
     for (const m of this.marks) { m.t += dt; ring(m.x, this.groundY(m.x, m.y), m.y, .75 * (1 - m.t / .45) + .1, m.c); }

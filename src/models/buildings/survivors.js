@@ -106,9 +106,10 @@ const flag = (on, x, y, z, w = .3, h = .5) => Object.fromEntries([0, 1, 2].map(i
   ],
 ]));
 const wave = (P, u, k = 1) => {
-  P.fl0.ry = .5 + sin(u.t * .7) * .3;
-  for (const i of [0, 1, 2]) P['fl' + i].ry += sin(u.t * 5.2 * k - i * 1.5) * (.16 + i * .12);
-  P.fl2.rx = sin(u.t * 3.1) * .1;
+  const t = u.wind ?? u.t; // the wind does not care whether anybody works
+  P.fl0.ry = .5 + sin(t * .7) * .3;
+  for (const i of [0, 1, 2]) P['fl' + i].ry += sin(t * 5.2 * k - i * 1.5) * (.16 + i * .12);
+  P.fl2.rx = sin(t * 3.1) * .1;
 };
 const kb = (id, h, parts, anim, o) => def(id, parts, anim, { h, ...o });
 
@@ -165,8 +166,9 @@ kb(
     pole: ['base', [-.35, 3.9, -.85], L('wood', .035, .02, [0, 0, 0], [0, .95, 0])], ...flag('pole', .02, .66, 0, .32, .56),
   },
   (P, u) => {
-    P.lamp.ry = -.9 + sin(u.t * .5) * 1.1;
-    P.rotor.rz = -u.t * 1.9 - sin(u.t * .4) * 1.5;
+    const t = u.wind ?? u.t;
+    P.lamp.ry = -.9 + sin(t * .5) * 1.1;
+    P.rotor.rz = -t * 1.9 - sin(t * .4) * 1.5;
     P.gl.ry = u.wk * 1.25 + sin(u.t * 1.1) * .02;
     P.gr.ry = -u.wk * 1.25 + sin(u.t * 1.3) * .02;
     wave(P, u);
@@ -305,7 +307,7 @@ kb(
     ...flag('base', -1.62, 2.55, -.45, .2, .3),
   },
   (P, u) => {
-    P.prop.rx = u.t * 1.3 + sin(u.t * .6);
+    P.prop.rx = (u.wind ?? u.t) * 1.3 + sin((u.wind ?? u.t) * .6);
     P.dummy.ry = sin(u.t * 6) * u.wk * .9 + sin(u.t * .7) * .1;
     P.dummy.rx = abs(sin(u.t * 6)) * u.wk * .22;
     P.door.y = u.wk * (.36 + sin(u.t * 1.5) * .2);
@@ -425,7 +427,7 @@ kb(
   {
     smoke: [[.1, 2.6, -.45, .32]],
     signs: [
-      ['fire', 'base', .1, .45, .02, .45], ['pool', 'base', .1, 0, .5, 2.2, [1, .4, .1], .4], ['weld', 'base', -.3, .5, .85], ['steam', 'base', -1.2, 1.9, .5, .25],
+      ['forge', 'base', .1, .45, .02, .45], ['pool', 'base', .1, 0, .5, 2.2, [1, .4, .1], .4], ['weld', 'base', -.3, .5, .85], ['steam', 'base', -1.2, 1.9, .5, .25],
     ],
   }
 );
@@ -479,7 +481,7 @@ kb(
   },
   {
     smoke: [[-1.75, 2.25, .6, .22]],
-    signs: [['fire', 'base', -.38, 1.12, -.4, .5], ['pool', 'base', -1.2, 0, 1.8, 1.8, [1, .5, .18], .3], ['pool', 'base', 1.05, 0, 1.2, 1.4, [1, .55, .2], .2], ['weld', 'base', .6, .9, .05]],
+    signs: [['forge', 'base', -.38, 1.12, -.4, .5], ['pool', 'base', -1.2, 0, 1.8, 1.8, [1, .5, .18], .3], ['pool', 'base', 1.05, 0, 1.2, 1.4, [1, .55, .2], .2], ['weld', 'base', .6, .9, .05]],
   }
 );
 

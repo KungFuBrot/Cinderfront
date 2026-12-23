@@ -162,12 +162,12 @@ vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:
         mv: 0, w: R() * 9, eat: 0, run: 0, go: null, seed: R(),
       });
     }
-    for (let i = 0; i < N / 34; i++) {
+    for (let i = 0; i < N / 70; i++) { // a few small birds, they must not be mistaken for units
       const p = spot(6) || [N / 2, N / 2],
         flock = { x: p[0], z: p[1], a: R() * TAU, up: 1, t: R() * 20, high: th === 'aether' ? 3.4 : 6 + R() * 2.5 };
       this.flocks.push(flock);
-      for (let k = 0; k < (th === 'aether' ? 3 : 4 + R() * 4); k++) A.push({
-        kind: 'bird', m: BIRD[th], flock, x: p[0], z: p[1], y: 9, yaw: 0, s: .85 + R() * .3, a: R() * TAU, r: 1.6 + R() * 4, o: R() * 1.6,
+      for (let k = 0; k < 3 + R() * 2; k++) A.push({
+        kind: 'bird', m: BIRD[th], flock, x: p[0], z: p[1], y: 9, yaw: 0, s: .4 + R() * .12, a: R() * TAU, r: 1.6 + R() * 4, o: R() * 1.6,
         w: R() * 9, air: 1, t: R() * 9, seed: R(),
       });
     }

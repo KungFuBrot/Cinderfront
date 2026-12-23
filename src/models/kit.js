@@ -4,7 +4,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { skinned } from '../flesh.js';
 import {
-  setDetail, getDetail, MAT, bake, ca, S, L, C, sh, sa, T, B, pair, E, M, cut, R, chain, loft, paint, ringOf, at
+  setDetail, getDetail, MAT, bake, ca, S, L, C, sh, sa, T, B, pair, E, M, cut, R, chain, loft, paint, ringOf, at, put
 } from '../shapes.js';
 
 export const MODELS = {};
@@ -37,6 +37,44 @@ export const sin = Math.sin, abs = Math.abs,
   kick = (a, len = .25) => (a < len ? 1 - a / len : 0),
   swing = (a, len) => (a < len ? sin(a / len * Math.PI) : 0);
 
+// How far the hips have to come down so that the lower foot touches the ground, for legs of length 1/4 + 1/4
+const stand = P => {
+  let low = 9;
+  for (const s of ['L', 'R']) {
+    const a = P['leg' + s].rz, b = a + P['shin' + s].rz;
+    for (const x of [-.06, .14]) low = Math.min(low, -.25 * ca(a) + x * sa(b) - .287 * ca(b));
+  }
+  return -.537 - low;
+};
+// Whoever waits puts the weight on one leg, and after a while on the other
+const shift = (P, u, k) => {
+  const q = max0(Math.min(1, sin(u.t * .33) * 3)), r = max0(Math.min(1, -sin(u.t * .33) * 3));
+  P.hip.z = (q - r) * .018 * k;
+  P.hip.rx = (r - q) * .035;
+  P.torso.rx = (q - r) * .04;
+  P.legL.rz = q * .1;
+  P.shinL.rz = -q * .2;
+  P.legR.rz = r * .1;
+  P.shinR.rz = -r * .2;
+};
+// Two hands on a weapon: the left shoulder points forward, the eyes stay on the target. wield() lays the weapon into the arms, ready() moves
+// both arms with it. Shapes of the weapon lie along x, with the grip at .17 and the barrel at a height of -.16
+const TURN = .7;
+export const wield = (l, x = 0, y = .06, z = .04) => put(l, x, y, z, 1, 0, TURN, 0);
+export const ready = (P, u, { back = .1, lift = .12, low = .38, rest = 1.3 } = {}) => {
+  const f = kick(u.a, .2), q = max0(Math.min(1, (u.a - rest) * 3)) * (1 - u.mv * .75); // lowered after a while without a target
+  P.torso.ry = P.torso.ry * .4 - TURN;
+  P.head.ry = P.head.ry * (.3 + q) + TURN;
+  P.head.rz -= (1 - q) * .07 * (1 - u.mv);
+  P.head.rx = (1 - q) * .1;
+  for (const s of ['armL', 'armR']) {
+    P[s].rz = P[s].rz * .12 + f * lift - q * low;
+    P[s].x = -f * back * ca(TURN);
+    P[s].z = f * back * sa(TURN);
+  }
+  P.torso.rz += f * .05 - (1 - q) * .05;
+};
+
 // Two-legged figures share one skeleton
 export function biped(id, o) {
   const k = o.k || 1, H = .52 * k, s = (o.wide || .13) * k;
@@ -52,18 +90,24 @@ export function biped(id, o) {
     },
     (P, u) => {
       const w = u.w * (o.pace || 5.2) / k, m = u.mv, br = sin(u.t * 2.1) * .02;
-      P.legL.rz = sin(w) * .75 * m;
-      P.legR.rz = -sin(w) * .75 * m;
-      P.shinL.rz = -Math.max(0, ca(w)) * .95 * m;
-      P.shinR.rz = -Math.max(0, -ca(w)) * .95 * m;
-      P.hip.y = (abs(ca(w)) * .06 - .03) * m * k + br * .5;
+      P.legL.rz = sin(w) * .7 * m;
+      P.legR.rz = -sin(w) * .7 * m;
+      P.shinL.rz = -Math.max(0, ca(w)) * 1.05 * m;
+      P.shinR.rz = -Math.max(0, -ca(w)) * 1.05 * m;
+      // the weight moves over the leg that stands, the hips turn with the step and the shoulders against it
+      P.hip.z = ca(w) * .022 * k * m;
+      P.hip.rx = -ca(w) * .045 * m;
+      P.hip.ry = -sin(w) * .1 * m;
       P.torso.rz = -.13 * m + br;
-      P.torso.ry = sin(w) * .12 * m;
-      P.head.ry = (1 - m) * sin(u.t * .7) * .3;
+      P.torso.ry = sin(w) * .22 * m;
+      P.torso.rx = ca(w) * .04 * m;
+      P.head.ry = (1 - m) * sin(u.t * .7) * .3 - sin(w) * .1 * m;
       P.head.rz = .1 * m;
-      P.armL.rz = -sin(w) * .4 * m;
-      P.armR.rz = sin(w) * .3 * m;
+      P.armL.rz = -sin(w) * .45 * m;
+      P.armR.rz = sin(w) * .35 * m;
+      if (!m && !o.hold) shift(P, u, k);
       o.anim?.(P, u);
+      P.hip.y += br * .5 + stand(P) * k;
     },
     { h: 1.25 * k, ...o.opt }
   );
@@ -91,11 +135,10 @@ export const pod = (x, y, z, ny, nz, k = 1, m = 'gun', rz = 0) => [
   }),
 ];
 export const tread = (z, l, h, w = .3) => [
-  B('char', l, h, w, 0, 0, z), ...[-1, 1].map(s => C('char', h / 2, h / 2, w, s * l / 2, 0, z, 1.57, 0, 0, 14)),
-  ...Array.from({ length: Math.round(l / .24) }, (_, i) => (i + .5) / Math.round(l / .24) * l - l / 2).flatMap(
-    x => [B('gun', .1, .045, w + .05, x, h / 2, z), B('gun', .1, .045, w + .05, x, -h / 2, z)]
-  ),
-  ...[-.32, 0, .32].map(k => C('plate', h * .24, h * .24, w + .06, k * l, 0, z, 1.57, 0, 0, 6)),
+  B('track', l, h, w, 0, 0, z), ...[-1, 1].map(s => C('track', h / 2, h / 2, w, s * l / 2, 0, z, 1.57, 0, 0, 18)),
+  B('char', l * .98, h * .62, w + .03, 0, 0, z), ...[-1, 1].map(s => C('char', h * .34, h * .34, w + .04, s * l / 2, 0, z, 1.57, 0, 0, 16)),
+  // wheels are round, so nobody misses that they turn
+  ...[-.36, -.12, .12, .36].map(k => C('plate', h * .23, h * .23, w + .07, k * l, -h * .08, z, 1.57, 0, 0, 16)),
 ];
 export const optic = (r, x, y, z = 0, m = 'glowR') => [
   C('char', r * 1.5, r * 1.7, .1, x - .02, y, z, 0, 0, 1.57, 8), S(m, r, x + .02, y, z, .6, 1, 1),

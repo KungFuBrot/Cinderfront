@@ -35,10 +35,11 @@ export const MAT = {
   mossrock: [0x6b6d58, 0, .95], crete: [0x4f4a45, .05, .95], bus: [0x9a6d22, .32, .7], paint: [0x8f8a80, .32, .7], granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
   team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7],
   glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
-  // Lights that live: the last number below zero says how. -1 blinks, -2 flickers like fire, -3 runs upwards, -4 is a bad screen
+  // Lights that live: the last number below zero says how. -1 blinks, -2 flickers like fire, -3 runs upwards, -4 is a bad screen.
+  // -5 is no light: a caterpillar track, its links move as far as the vehicle has driven
   blinkR: [0xff1a08, 0, .5, 2.4, -1], blinkO: [0xffa030, 0, .5, 2.4, -1], blinkB: [0x6cc4ff, 0, .5, 2.4, -1], fire: [0xff6a14, 0, .5, 2.3, -2],
   runR: [0xff1404, 0, .5, 1.7, -3], runB: [0x46a8f0, 0, .5, 2.2, -3], runG: [0x93e030, 0, .5, 1.7, -3], runV: [0xb06cff, 0, .5, 2.4, -3],
-  tube: [0x7fd8c8, 0, .4, 1.3, -4], glowT: [0xffffff, 0, .5, 1.5, 1],
+  tube: [0x7fd8c8, 0, .4, 1.3, -4], track: [0x1d1e22, .6, .6, 0, -5], glowT: [0xffffff, 0, .5, 1.5, 1],
 };
 // How finely shapes are built: 0 far away and shadows (tiny shapes left out), 1 medium, 2 close up
 let DETAIL = 1;

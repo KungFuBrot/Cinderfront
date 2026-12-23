@@ -99,9 +99,10 @@ export const units = {
     } else if (e.kind === 'u' && org && age < .4 && e.born > s.tick - 40) sc *= .3 + .7 * age / .4;
     const bk = e.kind === 'b' ? 0 : 1, jx = st.jx || 0, jz = st.jz || 0, ln = bk ? 1.15 : .22;
     // mind: a thought runs out from the core through all bodies
+    const [tx, tz] = bk && !air ? this.tilt(e, st, b.M, x, z, dt) : [0, 0];
     const mats = this.solve(
         b, x + jx * bk, st.y + hang + (st.hy || 0) + (e.leap ? Math.sin(Math.min(1, e.leap.t) * Math.PI) * 1.5 : 0), z + jz * bk, st.yaw,
-        e.kind === 'u' ? sc * size(b.M) : sc, u, st.bank, jx * ln, jz * ln
+        e.kind === 'u' ? sc * size(b.M) : sc, u, st.bank, jx * ln + tx, jz * ln + tz
       ),
       mind = e.def.f === 'r' && e.kind === 'u' && V > .7 && core.length
         ? core.reduce((m, c) => Math.max(
@@ -111,7 +112,7 @@ export const units = {
       hurt = Math.max(st.fl, Math.max(0, mind) * .1, Math.max(0, 1 - (s.tick + alpha - e.hurtAt) * .16) * .16);
     this.put(
       b, mats, this.teamCol(e.pl), cut, hurt + (e.stim > s.tick ? .12 : 0) + (e.lift ? .5 * Math.max(0, 1 - (e.lift - s.tick) / 44) : 0),
-      asleep ? 5 : e.veil > s.tick && s.hidden(e) ? 4 : 0, e.def.f === 'r' ? 0 : st.seed
+      asleep ? 5 : e.veil > s.tick && s.hidden(e) ? 4 : 0, (e.def.f === 'r' ? 0 : st.seed) + (b.bones ? 0 : st.w * e.scale / (sc * size(b.M)))
     );
     if (e.mark) {
       const m = e.mark, G = this.groundY(m.x, m.y), k = Math.max(0, (m.at - s.tick - alpha) / 60),
@@ -122,6 +123,16 @@ export const units = {
       ring(m.x, G, m.y, ABILITIES.strike.r, 0x701510);
     }
     this.ambience(e, st, b, mats, x, g, z, sc, dt, { jet, busy, V });
+  },
+  // Whoever stands on a slope is tilted by it: machines and beasts fully, people keep upright. Vehicles also nod when they start or brake
+  // and lean out of a curve, only what hovers leans into it
+  tilt(e, st, M, x, z, dt) {
+    const d = Math.max(.35, e.r * .8), k = M.P.legL ? .15 : 1, m = M.P.legL || M.org ? 0 : 1, h = e.def.id === 'e_tank' ? -2 : 1,
+      gx = (this.groundY(x - d, z) - this.groundY(x + d, z)) / (2 * d) * k, gz = (this.groundY(x, z - d) - this.groundY(x, z + d)) / (2 * d) * k,
+      q = Math.min(1, dt * 7), c = Math.cos(st.yaw), n = Math.sin(st.yaw), pi = (st.pi || 0) * .06 * m, sw = (st.sw || 0) * .05 * m * h;
+    st.gx = (st.gx ?? gx) + (gx - (st.gx ?? gx)) * q;
+    st.gz = (st.gz ?? gz) + (gz - (st.gz ?? gz)) * q;
+    return [Math.max(-.6, Math.min(.6, st.gx)) - c * pi + n * sw, Math.max(-.6, Math.min(.6, st.gz)) - n * pi - c * sw];
   },
   // Weight: the body lags behind turns and starts, and swings back when it was struck
   sway(e, st, d, air, dt) {
@@ -276,6 +287,14 @@ export const units = {
       if (R() < dt * 8) this.spark(x + (R() - .5) * e.r, st.y + b.M.h * R(), z + (R() - .5) * e.r, 3, [.5, .8, 1], 1.6, .09);
     }
     if (e.dash > s.tick) this.pSmoke.add(x, g + .2, z, 0, .4, 0, .8, .8, 2, .3, .25, .2, .4);
+    // heavy things raise dust behind them
+    if (e.kind === 'u' && !e.def.air && e.r > .55 && st.mv > .5 && R() < dt * 7 * e.r) {
+      const c = Math.cos(st.yaw), n = Math.sin(st.yaw), w = (R() < .5 ? -1 : 1) * e.r * .6;
+      this.pSmoke.add(
+        x - c * e.r * .8 - n * w, g + .12, z - n * e.r * .8 + c * w, -c * .6 + (R() - .5) * .5, .35, -n * .6 + (R() - .5) * .5, 1 + R() * .6, e.r * .25,
+        e.r * (.9 + R() * .5), .27, .21, .165, .28
+      );
+    }
     if (e.snare > s.tick && R() < dt * 9) this.pAdd.add(
       x + (R() - .5), st.y + .2, z + (R() - .5), 0, .3, 0, .4, .22, .05, 1, .7, .3, 1
     );

@@ -1,6 +1,6 @@
 // The Mutants: units
 import * as THREE from '../../vendor/three.module.js';
-import { R, L, pair, loft, paint, E, lazy, S, cut, ringOf, sa, ca, chain, M, put, B, C, T } from '../shapes.js';
+import { R, L, pair, loft, paint, E, lazy, S, cut, ringOf, sa, ca, chain, M, put, B, C, T, place } from '../shapes.js';
 import { thigh, head, arm, fist, shin } from '../people.js';
 import {
   def, both, bristles, quad, abs, paw, pace, sin, swing, alive, BEAST, ribs, orb, kick, max0, biped, nz, spike, twitch, hash
@@ -258,10 +258,11 @@ def(
       g = max0(sin(u.t * 1.3)) * (1 - m);
     P.body.y = h * .5 * m;
     P.body.rz = v * .4 * m - f * .2;
-    for (const s of ['l', 'r']) {
-      P['h' + s].rz = -h * 1.5 * m;
-      P[`h${s}d`].rz = h * 2.1 * m;
-      P['f' + s].rz = -v * .7 * m - h * .5 * m;
+    for (const s of ['l', 'r']) { // the hind legs push off and then trail behind, the front legs reach for the landing
+      const e = h * (.68 + .32 * v) * m;
+      P['h' + s].rz = -e * 2.3;
+      P[`h${s}d`].rz = e * 1.5;
+      P['f' + s].rz = (max0(-v) * .9 - max0(v) * 1.1) * h * m;
     }
     P.jaw.rz = -f * .7;
     P.sac.s = 1 + g * .5 + (u.a > .8 && u.a < 1.2 ? .5 : 0) - f * .3;
@@ -284,8 +285,9 @@ const bareFoot = (m, k = 1) => put(
   0, 0, 0, k
 );
 biped('m_burst', {
-  k: 1, wide: .13, aw: .2, ay: .5, hy: .6, pace: 5, leg: [...thigh('cloth', { b: .95 }), L('husk', .05, .05, [0, -.24, 0], [0, -.27, 0])],
-  shin: bareFoot('husk', 1.06),
+  // legs that can carry the belly
+  k: 1, wide: .17, aw: .27, ay: .47, hy: .6, pace: 5, leg: [...thigh('cloth', { b: 1.3 }), L('husk', .07, .065, [0, -.24, 0], [0, -.27, 0])],
+  shin: [...bareFoot('husk', 1.06), M('husk', .068, .024, .045, [0, 0, 0], [-.012, -.2, 0])],
   hip: [
     loft('cloth', 'y', [[-.12, .06, -.08, .1], [-.06, .13, -.13, .17], [.03, .17, -.15, .2], [.08, .16, -.14, .19]]),
     R('rope', .17, .014, .01, .06, 0, 1.57),
@@ -326,8 +328,9 @@ biped('m_burst', {
     ).map(s => ({ ...s, zone: 'head' })),
     ...bristles('coal', 6, i => [[-.05, .17, -.06 + i * .024], [-.12, .1 + (i % 2) * .05, -.08 + i * .032]], .006),
   ],
-  armL: arm('husk', -1, [.13, -.17, -.05], [.36, -.16, -.03], { b: .85 }),
-  armR: arm('husk', 1, [.13, -.17, .05], [.36, -.14, .03], { b: .85 }),
+  // the arms lie on the belly, there is nowhere else for them to go
+  armL: arm('husk', -1, [.06, -.16, -.17], [.27, -.23, -.16], { b: 1.3 }),
+  armR: arm('husk', 1, [.06, -.16, .17], [.27, -.21, .16], { b: 1.3 }),
   anim: (P, u) => {
     const w = u.w * 5;
     P.torso.rx = sin(w) * .16 * u.mv + nz(u.t, 2) * .08;
@@ -523,9 +526,12 @@ biped('m_brute', {
   ],
   head: [
     ...head({ skin: 'husk', cut: 'none', iris: 'glowG', brow: 1.7, jaw: 1.3, nose: 1.35, old: 1, stubble: .6, k: 1.72 }),
-    C('helm', .13, .2, .13, -.02, .32, 0, 0, 0, 0, 20), S('helm', .13, -.02, .375, 0, 1.02, .55, 1),
-    C('helm', .25, .25, .02, .02, .255, 0, 0, 0, -.06, 22), L('helm', .02, .012, [-.14, .42, 0], [.13, .4, 0]),
-    C('char', .05, .06, .05, .15, .315, 0, 0, 0, -1.3), S('glowO', .045, .175, .32, 0, .6, 1, 1),
+    ...place([
+      C('helm', .13, .2, .13, -.02, .32, 0, 0, 0, 0, 20), S('helm', .13, -.02, .375, 0, 1.02, .55, 1),
+      C('helm', .25, .25, .02, .02, .255, 0, 0, 0, -.06, 22), L('helm', .02, .012, [-.14, .42, 0], [.13, .4, 0]),
+      C('char', .05, .06, .05, .15, .315, 0, 0, 0, -1.3), S('glowO', .045, .175, .32, 0, .6, 1, 1),
+    ], 0, -.075, 0),
+    L('leather', .012, .012, [.02, .18, .16], [.09, -.06, .1]), L('leather', .012, .012, [.02, .18, -.16], [.09, -.06, -.1]),
     ...pair(s => [L('bone', .02, .005, [.135, .02, s * .055], [.165, .1, s * .062])]),
   ],
   armL: fists(-1),
@@ -1123,7 +1129,7 @@ def(
   'm_brood',
   {
     body: [
-      '', [0, .16, 0], loft('leech', 'x', [[-.22, .08, -.08, .1], [-.05, .115, -.11, .14], [.12, .11, -.11, .13], [.24, .08, -.09, .09]]),
+      '', [0, .12, 0], loft('leech', 'x', [[-.22, .08, -.08, .1], [-.05, .115, -.11, .14], [.12, .11, -.11, .13], [.24, .08, -.09, .09]]),
       ...[-.16, -.08, 0, .08, .16].map(x => cut(.02, R('leech', .125, .008, x, 0, 0, 0, 1.57))), patch([-.02, .11, 0], [.14, .04, .08]),
       paint(.7, .05, E('pink', [0, -.1, 0], [.2, .04, .08])),
     ],
@@ -1143,8 +1149,8 @@ def(
   },
   (P, u) => {
     const p = u.w * 7;
-    P.body.y = abs(sin(p)) * .16 * u.mv;
-    P.head.rz = (-.5 * abs(sin(p)) + .1) * u.mv - swing(u.a, .3) * .6;
+    P.body.y = abs(sin(p)) * .1 * u.mv; // both ends stay on the ground while the middle arches up
+    P.head.rz = -.42 * abs(sin(p)) * u.mv - swing(u.a, .3) * .6;
     P.tail.rz = .5 * abs(sin(p)) * u.mv;
     alive(P, u, { breath: 4 });
   },

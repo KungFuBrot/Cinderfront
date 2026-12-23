@@ -3,7 +3,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { C, ringOf, sh, ca, sa, T, B, S, L, pair, R, place, O } from '../shapes.js';
 import {
   def, tread, optic, hose, spike, sin, twitch, swing, biped, rLeg, rShin, autoTorso, autoHead, kick, threshHull, abs, triHead, row, missile,
-  pod, max0
+  pod, max0, wield, ready
 } from './kit.js';
 
 const saw = (r, w = .05) => [
@@ -49,25 +49,26 @@ const laserGun = [
 ];
 biped('r_auto', {
   k: 1.15, wide: .12, aw: .27, leg: rLeg, shin: rShin,
-  hip: [T('gun', [.12, .24], [.18, .16], .12, 0, .01, 0), C('char', .05, .05, .14, 0, .09, 0), B('team', .02, .1, .1, .085, -.02, 0)],
+  hip: [
+    T('gun', [.14, .2], [.2, .3], .13, 0, .02, 0), C('char', .06, .06, .16, 0, .1, 0), C('char', .06, .06, .34, 0, 0, 0, 1.57), B('team', .02, .1, .1, .095, -.01, 0),
+    T('plate', [.18, .08], [.1, .1], .1, -.05, .0, 0), ...pair(s => S('gun', .062, 0, 0, s * .138)),
+  ],
   torso: autoTorso, head: autoHead(),
   armL: [
-    ...autoShoulder, L('gun', .04, .035, [0, 0, 0], [.27, -.15, .17]), S('char', .045, .12, -.08, .08),
-    L('blade', .03, .004, [.2, -.2, .12], [.62, -.36, .22]),
+    ...autoShoulder, L('gun', .042, .036, [0, 0, 0], [.09, -.21, .09]), S('char', .048, .09, -.21, .09), L('gun', .036, .03, [.09, -.21, .09], [.3, -.16, .3]),
+    S('char', .036, .31, -.155, .31), L('blade', .03, .004, [.12, -.25, .1], [.5, -.4, .3]),
   ],
-  armR: [...autoShoulder, L('gun', .04, .035, [0, 0, 0], [.17, -.2, 0]), ...laserGun],
+  armR: [
+    ...autoShoulder, L('gun', .042, .036, [0, 0, 0], [-.05, -.2, .04]), S('char', .048, -.05, -.2, .04), L('gun', .036, .03, [-.05, -.2, .04], [.12, -.14, -.12]),
+    ...wield(laserGun, 0, .05, -.02),
+  ],
+  hold: 1,
   anim: (P, u) => {
-    const f = kick(u.a, .2), q = u.mv;
-    P.armR.rz *= .12;
-    P.armL.rz *= .12;
-    P.armR.x = -f * .07;
-    P.torso.rz = -.1 * q + f * .04 - .04;
-    P.torso.ry *= .5;
-    P.head.ry = (1 - q) * twitch(u.t, 2, 1.7) * .45;
+    P.torso.rz = -.1 * u.mv - .04;
+    P.head.ry = (1 - u.mv) * twitch(u.t, 2, 1.7) * .45;
     P.head.rz = -.05;
-    if (u.a > 1.6 && q < .3) { P.armR.rz -= .26; P.armL.rz -= .2; }
+    ready(P, u, { back: .07, lift: .05, low: .28, rest: 1.6 });
     if (u.brace) {
-      P.hip.y -= .12;
       P.legL.rz = .55;
       P.legR.rz = -.45;
       P.shinL.rz = -.5;
@@ -75,7 +76,7 @@ biped('r_auto', {
       P.torso.rz = -.14;
     }
   },
-  opt: { h: 1.5, muzzle: [1.02, .8, .28] },
+  opt: { h: 1.5, muzzle: [.78, .85, .22] },
 });
 def(
   'r_thresh',

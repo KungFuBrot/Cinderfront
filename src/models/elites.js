@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { L, S, ca, R, sh, T, B, X, put, pair, C, M, E, loft, ringOf, sa, place, at } from '../shapes.js';
 import { head, arm, thigh, shin, hips, jacket, collar, sleeve } from '../people.js';
-import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike } from './kit.js';
+import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready } from './kit.js';
 
 // Many-legged crawlers: n leg pairs, each upper + lower segment
 const legParts = (n, o) => {
@@ -42,8 +42,8 @@ const muscle = (s, e, w, o = {}) => [
   L('glowB', .006, .005, [.0, -.02, s * .078], [e[0] * .6, e[1] * .7, e[2] * .6 + s * .058]),
 ];
 const epaulette = s => [
-  T('cera', [.21, .17], [.15, .13], .1, 0, .055, s * .02, s * .15), T('team', [.16, .13], [.115, .1], .028, 0, .115, s * .025, s * .15),
-  B('suit', .22, .012, .18, 0, .0, s * .02, s * .15), ...[-.06, 0, .06].map(x => S('dark', .01, x, .035, s * .108)),
+  T('cera', [.21, .17], [.15, .13], .1, 0, .04, s * .012, s * .3), T('team', [.16, .13], [.115, .1], .028, 0, .098, s * .03, s * .3),
+  B('suit', .22, .012, .18, 0, -.014, 0, s * .3), ...[-.06, 0, .06].map(x => S('dark', .01, x, .0, s * .102)),
 ];
 const eLegs = (k = 1) => [
   ...thigh('suit', { l: k, b: 1.08 * k ** .6 }), T('cera', [.05, .09], [.07, .115], .15, .076, -.1 * k, 0),
@@ -86,14 +86,8 @@ const plasmaRifle = [
   C('silver', .032, .028, .05, .86, -.155, 0, 0, 0, 1.57),
 ];
 const aimPose = (P, u, back = .08, lift = .14) => {
-  const f = kick(u.a, .24), q = u.mv;
-  P.armR.rz *= .2;
-  P.armL.rz *= .2;
-  P.armR.x = -f * back;
-  P.armR.rz += f * lift;
-  P.torso.rz = -.1 * q + f * .05;
-  P.head.ry *= 1.5;
-  if (u.a > 1.6 && q < .3) { P.armR.rz -= .36; P.armL.rz -= .3; }
+  P.torso.rz = -.1 * u.mv;
+  ready(P, u, { back, lift, low: .4, rest: 1.6 });
 };
 const engineer = (id, f) => biped(id, {
   k: 1.12, wide: .095, aw: .225, leg: eLegs(1.08), shin: eBoots(1.08), hip: eBelt,
@@ -133,13 +127,14 @@ const engineer = (id, f) => biped(id, {
 engineer('e_worker', 1);
 const vanguard = (id, f) => biped(id, {
   k: f ? 1.24 : 1.28, wide: .1, aw: .275, ay: .325, hy: .45, leg: eLegs(1.26), shin: eBoots(1.26), hip: eBelt,
-  torso: [...eVest(f), ...serum], head: [...eHead({ f, k: f ? 1.03 : 1.08 }), ...put(headset, 0, 0, 0, 1.08)],
+  // broad shoulders need something to sit on
+  torso: [...eVest(f), ...serum, ...pair(s => L('suit', .066, .07, [-.015, .415, s * .06], [-.005, .4, s * .27]))], hold: 1, head: [...eHead({ f, k: f ? 1.03 : 1.08 }), ...put(headset, 0, 0, 0, 1.08)],
   armL: [
-    ...epaulette(-1), ...muscle(-1, [.07, -.225, -.02], [.29, -.19, .17], { b: f ? .92 : 1.2 }),
-    T('cera', [.12, .07], [.1, .06], .045, .2, -.165, .085, 0, -.75, .1),
+    ...epaulette(-1), ...muscle(-1, [.1, -.225, .09], [.29, -.17, .33], { b: f ? .92 : 1.2 }),
+    T('cera', [.12, .07], [.1, .06], .045, .2, -.15, .2, 0, -.9, .1),
   ],
-  armR: [...epaulette(1), ...muscle(1, [-.06, -.22, .04], [.16, -.2, .01], { b: f ? .92 : 1.2 }), ...plasmaRifle],
-  anim: aimPose, opt: { h: 1.75, muzzle: [1.08, .92, .32], ...PERSON },
+  armR: [...epaulette(1), ...muscle(1, [-.06, -.22, .06], [.08, -.165, -.12], { b: f ? .92 : 1.2 }), ...wield(plasmaRifle, 0, .06, -.06)],
+  anim: aimPose, opt: { h: 1.75, muzzle: [.78, .98, .22], ...PERSON },
 });
 vanguard('e_guard', 0);
 // Spectre: whoever sees one has already been seen. A suit of woven muscle that bends light, a mask with three lenses, a rifle as long as
@@ -196,22 +191,25 @@ const spectre = (id, f) => biped(id, {
     R('dark', .092, .008, -.01, .09, 0, 1.57),
   ],
   armL: [
-    ...sleeve('weave2', -1, [.09, -.17, -.02], [.35, -.15, .14], { b: f ? .78 : .95, cuff: 0, hand: 'glove' }),
-    E('weave', [.0, .0, -.01], [.062, .066, .056]), ...fibre([[.03, -.02, -.03], [.1, -.13, -.045]], .02),
-    ...fibre([[.1, -.155, -.02], [.24, -.13, .07]], .017), ...seam([[-.0, -.01, -.06], [.085, -.165, -.062], [.32, -.13, .1]]),
+    ...sleeve('weave2', -1, [.11, -.17, .03], [.31, -.12, .17], { b: f ? .78 : .95, cuff: 0, hand: 'glove' }),
+    E('weave', [.0, .0, -.01], [.062, .066, .056]), ...fibre([[.03, -.02, -.03], [.11, -.13, .0]], .02),
+    ...fibre([[.12, -.155, .03], [.23, -.12, .11]], .017), ...seam([[-.0, -.01, -.06], [.105, -.165, -.02], [.29, -.1, .13]]),
   ],
   armR: [
-    ...sleeve('weave2', 1, [-.05, -.2, .04], [.15, -.19, .01], { b: f ? .78 : .95, cuff: 0, hand: 'glove' }),
+    ...sleeve('weave2', 1, [-.05, -.2, .05], [.07, -.145, -.04], { b: f ? .78 : .95, cuff: 0, hand: 'glove' }),
     E('weave', [.0, .0, .01], [.062, .066, .056]), ...fibre([[.0, -.03, .045], [-.05, -.17, .07]], .02),
-    ...fibre([[-.04, -.19, .065], [.1, -.17, .04]], .017), ...seam([[.0, -.01, .062], [-.055, -.2, .085], [.12, -.175, .045]]),
+    ...fibre([[-.04, -.19, .06], [.04, -.15, .0]], .017), ...seam([[.0, -.01, .062], [-.055, -.2, .09], [.05, -.13, .0]]),
+    ...wield([
     B('dark', .5, .06, .045, .24, -.155, 0), T('cera', [.34, .045], [.26, .038], .045, .28, -.105, 0),
     B('weave2', .15, .085, .038, -.03, -.17, 0), L('dark', .021, .017, [.46, -.145, 0], [1.42, -.14, 0]),
     ...pair(s => B('silver', .62, .014, .008, .82, -.142, s * .024)),
     ...[.62, .82, 1.02, 1.22].map(x => R('glowB', .024, .005, x, -.143, 0, 0, 1.57)), C('dark', .03, .026, .1, 1.45, -.14, 0, 0, 0, 1.57),
     B('dark', .05, .1, .034, .22, -.23, 0), C('dark', .026, .03, .24, .3, -.04, 0, 0, 0, 1.57), S('glowB', .023, .43, -.04, 0, .4, 1, 1),
-    ...pair(s => [L('silver', .01, .006, [.74, -.16, 0], [.86, -.4, s * .09])]),
+    // bipod, folded against the barrel
+    ...pair(s => [L('silver', .01, .006, [.74, -.165, s * .012], [1.02, -.18, s * .03])]),
+    ], 0, .06, .02),
   ],
-  anim: (P, u) => aimPose(P, u, .2, .2), opt: { h: 1.65, muzzle: [1.6, .88, .27], ...PERSON },
+  hold: 1, anim: (P, u) => aimPose(P, u, .16, .16), opt: { h: 1.65, muzzle: [1.4, .94, .2], ...PERSON },
 });
 spectre('e_rail', 1);
 // Carries the dome on the back, and could carry the others too
@@ -228,10 +226,13 @@ const bearer = (id, f) => biped(id, {
     ...put(headset, 0, 0, 0, 1.12),
   ],
   armL: [
-    ...epaulette(-1), ...muscle(-1, [.03, -.25, -.05], [.2, -.37, -.01], { b: f ? 1.18 : 1.45 }),
-    T('cera', [.1, .09], [.12, .1], .14, .13, -.3, -.035, 0, 0, .9),
+    ...epaulette(-1), ...muscle(-1, [.12, -.25, .12], [.29, -.17, .41], { b: f ? 1.18 : 1.45 }),
+    T('cera', [.14, .09], [.12, .08], .05, .21, -.155, .27, 0, -1.04, .1),
   ],
-  armR: [...epaulette(1), ...muscle(1, [-.05, -.23, .05], [.16, -.2, .01], { b: f ? 1.18 : 1.42 }), ...plasmaRifle.slice(0, 11)],
+  armR: [
+    ...epaulette(1), ...muscle(1, [-.06, -.25, .04], [.09, -.17, -.19], { b: f ? 1.18 : 1.42 }), ...wield(plasmaRifle, 0, .06, -.14),
+  ],
+  hold: 1,
   extra: {
     fins: [
       'torso', [-.27, .64, 0], R('silver', .15, .02, 0, 0, 0, 1.57),
@@ -248,7 +249,7 @@ const bearer = (id, f) => biped(id, {
     P.orb.rx = u.t;
     P.orb.s = 1 + sin(u.t * 4) * .08 + kick(u.a, .3) * .4;
   },
-  opt: { h: 2.1, muzzle: [1.1, 1.02, .36], ...PERSON },
+  opt: { h: 2.1, muzzle: [.85, 1.08, .22], ...PERSON },
 });
 bearer('e_aegis', 0);
 def(
@@ -369,14 +370,14 @@ def(
     ],
     r1: [
       'body', [-.35, .1, 0], R('silver', 1.3, .045, 0, 0, 0, 0, 1.57, 0, 40),
-      ...ringOf(6, a => [S('gold', .08, 0, ca(a) * 1.3, sa(a) * 1.3, 1.4, 1, 1), S('glowB', .035, .1, ca(a) * 1.3, sa(a) * 1.3)]),
+      ...ringOf(6, a => [S('gold', .08, 0, ca(a) * 1.3, sa(a) * 1.3, 1.4, 1, 1), S('runB', .04, .1, ca(a) * 1.3, sa(a) * 1.3)]),
+      ...[.75, 2.39, 3.9, 5.53].map(a => [L('cera', .045, .07, [0, ca(a) * 1.28, sa(a) * 1.28], [0, ca(a) * .42, sa(a) * .5]), S('navy', .08, 0, ca(a) * 1.24, sa(a) * 1.24)]).flat(),
     ],
   },
   (P, u) => {
     P.body.y = sin(u.t * .7) * .06;
     P.body.rx = sin(u.t * .5) * .015;
     P.body.rz = -.02 * u.mv + kick(u.a, .5) * .015;
-    P.r1.rx = u.t * .35;
   },
   { h: 3.2, muzzle: [3.45, .95, 0] }
 );

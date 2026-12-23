@@ -137,6 +137,11 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           float edge=vFx.x-vW.y; if(edge<0.)discard;
           if(vFx.z>1.5&&vFx.z<4.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard;
           ldx=dFdx(vL);ldy=dFdy(vL);vec3 la=abs(vLn);
+          float trk=0.;
+          if(vMat.w<-4.5){ // links of a track: forward on top, back below, down at the front
+            float q=(la.x>.72?-sign(vLn.x)*vL.y:sign(vLn.y)*vL.x)-vFx.w;q=fract(q*6.5);
+            trk=smoothstep(0.,.1,q)*smoothstep(.62,.52,q);diffuseColor.rgb*=.45+trk*1.5;
+          }
           // x scratches, y dirt, z cloth, w pores
           vec4 w1=wear(la,.42),w2=wear(la,1.7);
           float gr=w1.y*.6+w2.y*.4,kind=-vMat.x,clean=smoothstep(.2,.4,kind),worn=smoothstep(.65,.9,kind),metal=step(.3,vMat.x);
@@ -168,7 +173,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           .replace(
             '#include <normal_fragment_maps>',
             `{ // small dents, seams and pores: the surface is bent by the slope of the pattern, so it costs no geometry
-          float hgt=metal>.5?w1.y*.25+w2.x*.3-w1.x*.25-pnl*.8:mix(w2.w*.5+w1.w*.5${b ? '-vein*.3' : ''},mix(w2.w*.22,w2.z*.7+w1.w*.5,worn),clean);
+          float hgt=trk*1.6+(metal>.5?w1.y*.25+w2.x*.3-w1.x*.25-pnl*.8:mix(w2.w*.5+w1.w*.5${b ? '-vein*.3' : ''},mix(w2.w*.22,w2.z*.7+w1.w*.5,worn),clean));
           vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1);
           vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*.0125; float gl=length(gd),gm=abs(dt)*.75;
           if(gl>gm)gd*=gm/gl; if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd); }`

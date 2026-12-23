@@ -95,4 +95,22 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   const src = (await import('fs')).readFileSync(new URL('../src/codex.js', import.meta.url), 'utf8');
   for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS).filter(b => !b.special)]) assert(src.includes(`  ${d.id}: '`), 'codex text for ' + d.id);
 }
+{ // traps: Survivors put them anywhere, nobody sees them, each kind does its work
+  const s = flat([{ faction: 's', res: [900, 200] }, { faction: 'r' }]); for (const p of s.players) p.seen.fill(1); for (const id of ['s_bar', 's_tech']) s.build(id, 0, 10.5, id === 's_bar' ? 10.5 : 16.5);
+  const w = s.spawn('s_worker', 0, 20, 30); assert(s.orderBuild(w.id, 's_jaw', 23.5, 30.5)); run(s, 9); const jaw = s.list.find(e => e.def?.id === 's_jaw'); assert(jaw?.prog === 1, 'a Scavenger sets the trap'); assert(!s.blocked(23.5, 30.5), 'and it can be walked over'); assert(s.canPlace(0, 's_mine', 24, 30.5), 'not two traps in one place');
+  s.order([w.id], { t: 'move', x: 12, y: 30 }); const a = s.spawn('r_auto', 1, 30, 30.5); s.order([a.id], { t: 'move', x: 24.8, y: 30.5 }); run(s, 1); assert(!s.sees(1, jaw), 'hidden from afar'); assert.equal(s.acquire(a), null, 'nobody shoots at it'); run(s, 3); const hp = a.hp; s.order([a.id], { t: 'move', x: 15, y: 30.5 }); run(s, 1.5); assert(a.hp < hp && a.held > s.tick, 'caught'); const x = a.x; run(s, 1); assert(Math.abs(a.x - x) < .1, 'and held'); assert(s.get(jaw.id), 'the jaw stays'); s.kill(a, null, true);
+  s.build('s_mine', 0, 35.5, 30.5); s.build('s_jar', 0, 40.5, 40.5); const m = [0, 1, 2].map(i => s.spawn('r_auto', 1, 36.8 + i * .7, 30.5)), j = s.spawn('r_mite', 1, 42.2, 40.5); s.order(m.map(u => u.id), { t: 'move', x: 33, y: 30.5 }); s.order([j.id], { t: 'move', x: 39, y: 40.5 }); run(s, 3); assert(m.filter(u => u.dead || u.hp < u.hpMax).length >= 2, 'a mine hits several'); assert(j.dead || j.hp < j.hpMax, 'the jar burns'); assert(!s.list.some(e => ['s_mine', 's_jar'].includes(e.def?.id)), 'both work once'); assert(s.builds(0).every(b => !b.def.trap), 'traps do not count as houses');
+}
+{ // towers: Survivors anywhere, also on slopes; Robots and Elites only next to their own houses
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 'r' }, { faction: 'e' }]); m.bases.slice(0, 3).forEach((b, i) => s.base(i, b)); for (const p of s.players) p.seen.fill(1); s.step(); const n = [0, 0, 0], ids = ['s_tur', 'r_tur', 'e_tur']; for (let y = 4; y < s.N - 4; y += 2) for (let x = 4; x < s.N - 4; x += 2) ids.forEach((id, i) => { if (!s.canPlace(i, id, x, y)) n[i]++; });
+  assert(n[0] > n[1] * 5 && n[0] > n[2] * 5, `towers fit: ${n}`); assert(n[1] > 5 && n[2] > 5, 'but there is room at home');
+}
+{ // the Spectre: vanishes, is noticed up close, one shot gives her away, and the fleet listens to her
+  const s = flat([{ faction: 'e', res: [0, 900] }, { faction: 's' }]), u = s.spawn('e_rail', 0, 20, 30), g = s.spawn('s_gun', 1, 27, 30); s.order([g.id], { t: 'hold' }); s.order([u.id], { t: 'hold' }); u.cd = 99; run(s, .5); assert(s.sees(1, u)); s.ability([u.id], 'cloak'); run(s, .5); assert(!s.sees(1, u), 'gone'); const g2 = s.spawn('s_gun', 1, 21.5, 30); run(s, .5); assert(s.sees(1, u), 'noticed from close by'); s.kill(g2, null, true); run(s, .5); assert(!s.sees(1, u));
+  s.ability([u.id], 'snipe', 27, 30); run(s, .3); assert(g.dead, 'one perfect shot'); assert(!s.hidden(u), 'which everybody can see'); const l = [0, 1, 2].map(i => s.spawn('s_catch', 1, 28 + i, 34)); s.order(l.map(b => b.id), { t: 'hold' }); u.hp = u.hpMax = 999; s.ability([u.id], 'strike', 29, 34); run(s, 2); assert(l.every(b => b.hp === b.hpMax), 'three seconds of warning'); run(s, 1.5); assert(l.every(b => b.dead), 'then the rod');
+  const v = s.spawn('e_rail', 0, 20, 40), t = s.spawn('s_burn', 1, 28, 40); s.order([t.id], { t: 'hold' }); s.ability([v.id], 'strike', 28, 40); run(s, 1); s.kill(v, 1); run(s, 4); assert(!t.dead && t.hp === t.hpMax, 'no Spectre, no strike');
+}
+{ // building kits fall on enemies, modules are set down gently
+  const s = flat([{ faction: 'r' }, { faction: 's' }]), g = s.spawn('s_gun', 1, 23.6, 20); s.order([g.id], { t: 'hold' }); s.build('r_line', 0, 21, 20, false); run(s, 1); assert.equal(g.hp, g.hpMax); run(s, 1); assert(g.hp < g.hpMax, 'the kit hits whoever stands there');
+}
 console.log('sim ok');

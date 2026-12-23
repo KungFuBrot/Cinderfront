@@ -1,6 +1,6 @@
 // The whole game state and its rules. Fixed 20 ticks per second, deterministic, no DOM and no Three.js.
 // The renderer, the UI, the AI and the tests all talk to it through the same command methods.
-import { HIDE, DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, WRECK, GROWTH, GRID, MIND, ORBIT, DT, TICK, MAX_SUPPLY, upCost, upTime, trains, needs, drivable } from './data.js';
+import { HIDE, LANDING, DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, WRECK, GROWTH, GRID, MIND, ORBIT, DT, TICK, MAX_SUPPLY, upCost, upTime, trains, needs, drivable } from './data.js';
 import { heightAt, rng, LV } from './map.js';
 
 const hyp = Math.hypot, INF = 65535;
@@ -449,7 +449,7 @@ export class Sim {
     else if (ab === 'recall') u.lift = T + ORBIT.up * TICK;
     else if (ab === 'cloak') u.veil = T + A.t * TICK;
     else if (ab === 'snipe') { const e = this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl) && !e.def.inert && this.sees(u.pl, e)).sort((a, b) => b.def.cost[0] + b.def.cost[1] - a.def.cost[0] - a.def.cost[1] || b.hp - a.hp)[0]; if (!e) { u.ab[ab] = T + 10; p.res[1] += A.en; } else { u.shotAt = T; u.shots++; u.cd = u.def.w[0].cd; this.ev('shot', { id: u.id, to: e.id, fx: 'rail', x: u.x, y: u.y, tx: e.x, ty: e.y, air: false, tair: !!e.def.air, v: 0, big: 1 }); this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'rail' }); this.damage(e, A.dmg, u.id, u.pl); } }
-    else if (ab === 'strike') { u.mark = { x, y, at: T + A.t * TICK }; u.aim = Math.atan2(y - u.y, x - u.x); for (const q of this.players) if (this.hostile(u.pl, q.id)) this.ev('marked', { pl: q.id, x, y }); }
+    else if (ab === 'strike') { u.mark = { x, y, at: T + A.t * TICK, z: { k: ab, x, y, r: A.r, from: T + A.t * TICK, end: T + A.t * TICK, dps: 1, pl: u.pl, ground: 1 } }; this.zones.push(u.mark.z); u.aim = Math.atan2(y - u.y, x - u.x); for (const q of this.players) if (this.hostile(u.pl, q.id)) this.ev('marked', { pl: q.id, x, y }); }
     else if (ab === 'ion') for (const e of this.near(x, y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.inert)) { if (e.kind === 'b' || has(e.def, 'mech')) e.stun = T + (has(e.def, 'massive') ? 45 : 80); else e.slow = T + 80; }
     else if (ab === 'lance') this.zones.push({ k: ab, x, y, r: A.r, from: T + 30, end: T + 92, dps: 70, pl: u.pl, ground: 1 });
     else if (ab === 'sear') { const dx = (x - u.x) / A.rg, dy = (y - u.y) / A.rg; for (let i = 1; i <= A.rg; i++) this.burn(u.x + dx * i, u.y + dy * i, .8, 20); for (const e of this.near(u.x + dx * 4, u.y + dy * 4, 6, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) { const X = e.x - u.x, Y = e.y - u.y, k = X * dx + Y * dy; if (k < -e.r || k > A.rg + e.r || Math.abs(X * dy - Y * dx) > A.r + e.r) continue; this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 45, fx: 'sweep' }); this.damage(e, 45, u.id, u.pl); } }
@@ -530,7 +530,7 @@ export class Sim {
     e.hp -= d; if (e.hp <= 0) this.kill(e, pl);
   }
   kill(e, pl, quiet) {
-    if (e.dead) return; e.dead = true; if (e.kind === 'u') this.release(e);
+    if (e.dead) return; e.dead = true; if (e.kind === 'u') this.release(e); if (e.mark) e.mark.z.end = 0;
     this.byId.delete(e.id);
     if (e.kind === 'b' && !e.uid && !e.def.trap) {
       this.stamp(e.x, e.y, e.def.size, 0);
@@ -572,6 +572,7 @@ export class Sim {
     const d = b.def, T = this.tick, p = this.players[b.pl];
     if (b.uid) { b.prog += DT * (p.speedup || 1) / b.T; b.hp = Math.min(b.hpMax, b.hp + DT / b.T * b.hpMax * .7); if (b.prog >= 1) this.hatch(b); return; }
     if (b.prog < 1) {
+      const age = T - b.born; if (d.f === 'r' && age === LANDING.shot * TICK) this.impact(b); if (d.f === 'e' && age === LANDING.lower * TICK) this.ev('touch', { id: b.id, x: b.x, y: b.y, size: d.size, pl: b.pl });
       const crew = d.f !== 's' || b.crew > T - 3;
       if (crew) { const s = DT / d.t; b.prog += s; b.hp = Math.min(b.hpMax, b.hp + s * b.hpMax * .9); if (b.prog >= 1) this.finish(b); }
       return;
@@ -594,6 +595,11 @@ export class Sim {
     if (q.hold && !e.dead) { e.snare = Math.max(e.snare || 0, T + q.hold * TICK); if (!has(e.def, 'massive')) e.held = T + q.hold * TICK; }
     if (q.cloud) this.zones.push({ k: 'pool', x: b.x, y: b.y, r: q.cloud.r, end: T + q.cloud.t * TICK, dps: q.cloud.dps, pl: b.pl, ground: 1, slow: 1 });
     if (q.again) b.open = T + q.again * TICK; else this.kill(b, null, true);
+  }
+  // Robots: a building kit arrives from orbit
+  impact(b) {
+    this.ev('impact', { id: b.id, x: b.x, y: b.y, size: b.def.size, pl: b.pl });
+    for (const e of this.near(b.x, b.y, b.r + LANDING.r, e => e.kind === 'u' && this.hostile(b.pl, e.pl) && !e.def.air && !e.def.inert)) { this.ev('hurt', { id: e.id, by: b.id, x: b.x, y: b.y, d: LANDING.hit, fx: 'smash' }); this.knock(e, b.x, b.y, 2); this.damage(e, LANDING.hit, 0, b.pl); }
   }
   // A Spectre held the laser long enough
   rod(u) {
@@ -624,7 +630,7 @@ export class Sim {
     if (u.die && T >= u.die) { this.kill(u, null, true); return; }
     if (u.move > 0) u.move--;
     if (u.fly) { const F = u.fly, x = u.x + F.x, y = u.y + F.y; if (!this.blocked(x, y)) { u.x = x; u.y = y; } if (!--F.n) { u.fly = null; u.wp = null; } return; }
-    if (u.stun > T) { u.mark = null; return; } if (u.mark && T >= u.mark.at) this.rod(u); if (u.lift && T >= u.lift) { const back = Math.max(ORBIT.stay, (1 - u.hp / u.hpMax) / ORBIT.heal); this.orbit.push({ def: d.id, pl: u.pl, x: u.x, y: u.y, back: T + back * TICK, state: { scale: u.scale, r: u.r, hpMax: u.hpMax, might: u.might } }); this.ev('beam', { x: u.x, y: u.y, pl: u.pl, def: d.id }); this.kill(u, null, true); return; }
+    if (u.stun > T) { if (u.mark) { u.mark.z.end = 0; u.mark = null; } return; } if (u.mark && T >= u.mark.at) this.rod(u); if (u.lift && T >= u.lift) { const back = Math.max(ORBIT.stay, (1 - u.hp / u.hpMax) / ORBIT.heal); this.orbit.push({ def: d.id, pl: u.pl, x: u.x, y: u.y, back: T + back * TICK, state: { scale: u.scale, r: u.r, hpMax: u.hpMax, might: u.might } }); this.ev('beam', { x: u.x, y: u.y, pl: u.pl, def: d.id }); this.kill(u, null, true); return; }
     if (d.guns && !(u.stun > T)) this.battery(u);
     if (d.aura && T % 5 === 0) for (const e of this.near(u.x, u.y, d.aura, e => e.kind === 'u' && e.pl === u.pl && e.def !== d)) e.ward = T + 7;
     if (u.cd > 0) u.cd -= DT;

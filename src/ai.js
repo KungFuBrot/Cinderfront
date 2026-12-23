@@ -5,7 +5,7 @@ import { DEF, UNITS, BUILDINGS, FACTIONS, WRECK, TICK, trains, needs, drivable, 
 const hyp = Math.hypot, has = (d, t) => d.tags.includes(t);
 // Building goals in order: [building, count]
 const PLAN = {
-  s: [['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['s_bar', 2], ['s_tur', 1], ['s_fac', 1], ['HQ', 2], ['s_tech', 1], ['s_tur', 2], ['s_bar', 3], ['s_fac', 2], ['s_gas', 2], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_gas', 4], ['s_fac', 3], ['s_air', 2]],
+  s: [['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['s_bar', 2], ['s_tur', 1], ['s_fac', 1], ['HQ', 2], ['s_tech', 1], ['s_tur', 2], ['s_bar', 3], ['s_spit', 1], ['s_fac', 2], ['s_gas', 2], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_spit', 2], ['s_gas', 4], ['s_fac', 3], ['s_air', 2]],
   m: [['m_sup', 1], ['m_pit', 1], ['m_gas', 1], ['m_aci', 1], ['HQ', 2], ['m_den', 1], ['m_nest', 1], ['m_gas', 2], ['m_sup', 4], ['m_tur', 2], ['m_sup', 8], ['m_bone', 1], ['m_gas', 4], ['HQ', 3], ['m_sup', 11]],
   r: [['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['HQ', 2], ['r_gas', 2], ['r_pow', 3], ['r_tech', 1], ['r_heavy', 1], ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6]],
   e: [['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['e_bar', 3], ['e_tur', 1], ['e_bar', 4], ['e_tech', 1], ['HQ', 2], ['e_bar', 5], ['e_fac', 1], ['e_gas', 2], ['e_port', 1], ['e_tur', 3], ['e_fac', 2], ['e_gas', 4], ['e_port', 2], ['HQ', 3]],
@@ -47,7 +47,7 @@ export class AI {
     const T = this.s.tick + this.off;
     if (T % this.L.every === 0) { this.economy(); this.produce(); }
     if (T % 10 === 0) { if (this.L.wise) this.scout(); this.army(); }
-    if (this.L.wise && T % 200 === 0) this.counter();
+    if (this.L.wise && T % 200 === 0) this.counter(); if (this.L.wise && this.f === 's' && T % 460 === 0) this.snare();
     if (this.L.micro && T % 7 === 0) this.micro();
   }
   dist(a, b = this.home) { return hyp(a.x - b.x, a.y - b.y); }
@@ -81,6 +81,13 @@ export class AI {
       if (s.near(r.x, r.y, 9, e => s.hostile(this.pl, e.pl)).length) continue; const d = DEF[r.def], c = s.fixCost(d), w = this.freeWorker(r); if (!w) return;
       s.order([w.id], { t: 'salvage', id: r.id, how: drivable(d) && p.res[0] >= c[0] && p.res[1] >= c[1] && p.sup + d.sup <= p.cap ? 'fix' : 'strip' }); busy++;
     }
+  }
+  // Survivors: traps on the way that the enemy has to take
+  snare() {
+    const s = this.s, pl = this.pl, p = s.players[pl], n = s.list.filter(e => e.def?.trap && e.pl === pl).length; if (p.res[0] < 220 || n > 11 || !s.has(pl, 's_bar') || !this.safe()) return;
+    const hqs = s.builds(pl, b => b.def.hq && b.prog >= 1), h = hqs[Math.floor(s.rand() * hqs.length)], e = this.enemy(); if (!h) return; const F = s.field(e.x, e.y); let x = h.x, y = h.y, c = s.ci(...s.freeSpot(h.x, h.y));
+    for (let i = 0, to = 11 + s.rand() * 7; i < to; i++) { let best = c; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = c + b * s.N + a; if (F[k] < F[best]) best = k; } c = best; } x = c % s.N + .5; y = Math.floor(c / s.N) + .5; // follow the path to the enemy for a few steps
+    const id = s.has(pl, 's_tech') && p.res[1] > 60 && s.rand() < .3 ? 's_jar' : s.rand() < .5 ? 's_mine' : 's_jaw'; for (let k = 0; k < 14; k++) { const X = Math.floor(x + (s.rand() - .5) * 4) + .5, Y = Math.floor(y + (s.rand() - .5) * 4) + .5; if (s.canPlace(pl, id, X, Y)) continue; const w = this.freeWorker({ x: X, y: Y }); if (w && this.dist(w, { x: X, y: Y }) < 30) s.orderBuild(w.id, id, X, Y); return; }
   }
   // Robots: keep harvesters alive and fed
   feed(hqs) {
@@ -266,6 +273,9 @@ export class AI {
       else if (ab === 'scorch') { if (T % 5) continue; let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const c = s.ci(u.x + i, u.y + j); n += s.flora[c] + (s.creep[c] && s.creep[c] - 1 !== pl ? .5 : 0) || 0; } if (n > 7) s.ability(id, ab); }
       else if (ab === 'brace') { if (T - u.hurtAt < 8 && u.hp < u.hpMax * .6 && T - u.shotAt < 25) s.ability(id, ab); }
       else if (ab === 'recall') { if (u.hp < u.hpMax * (this.mode === 'attack' ? .34 : .2) && T - u.hurtAt < 30) s.ability(id, ab); }
+      else if (ab === 'cloak') { if (s.players[pl].res[1] > 60 && (T - u.hurtAt < 20 || foes(u, 9).length > 3)) s.ability(id, ab); }
+      else if (ab === 'snipe') { const e = s.players[pl].res[1] > 55 && foes(u, 11, e => e.kind === 'u' && !e.def.inert && price(e.def) >= 150 && e.hp > 60 && e.hp < 400).sort((a, b) => price(b.def) * (b.hp < 111 ? 2 : 1) - price(a.def) * (a.hp < 111 ? 2 : 1))[0]; if (e) { use(e.x, e.y); } }
+      else if (ab === 'strike') { if (s.players[pl].res[1] < 140) continue; const c = foes(u, 12, e => !e.def.air && !e.def.inert); let best = null, bn = 7; for (const e of c) { const n = c.reduce((k, o) => k + (hyp(o.x - e.x, o.y - e.y) < 2.8 ? (o.kind === 'b' ? 1.5 : Math.max(.5, o.def.sup)) : 0), 0) - s.near(e.x, e.y, 3, o => o.pl === pl && o.kind === 'u').length * 2; if (n > bn) { bn = n; best = e; } } if (best) { use(best.x, best.y); } }
       else if (ab === 'allguns') { if (foes(u, 8).length > 3) s.ability(id, ab); }
       else if (ab === 'scream') { if (foes(u, 6, e => e.kind === 'u').length > 4) s.ability(id, ab); }
       else if (ab === 'dominate') { const e = foes(u, 10, e => e.kind === 'u' && !e.def.only && e.def.sup > 2).sort((a, b) => b.def.sup - a.def.sup)[0]; if (e) { use(e.x, e.y); } }

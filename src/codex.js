@@ -56,7 +56,7 @@ const LORE = {
   r_auto: 'Once it stood in doorways and asked for tickets. Everything that made it look friendly was removed as unnecessary weight.',
   r_weld: 'Four blades, two pincers, one cutting laser. It repairs machines. With people it starts in the same way.',
   r_tri: 'The first second only warms. By the third, steel drips. It has never needed a fifth.',
-  r_bomb: 'The manual says: for the dignified transport of the deceased. It has found a way to keep itself busy.',
+  r_bomb: 'No seat, no window, no front: just eyes, fans and missiles. The manual says: for the dignified transport of the deceased. It has found a way to keep itself busy.',
   r_moloch: 'A factory that no longer waits for material to be delivered. In front go woods, wrecks and houses, at the back come Automatons, and on top there is always room for more missiles.',
   r_titan: 'For a long time CUSTODIAN had a billion hands and no body. Then it read what people used to write about gods, and took measurements.',
   r_hq: 'In the middle of it sits CUSTODIAN, who was built to look after mankind. The eye does not blink. It was asked to, once.',

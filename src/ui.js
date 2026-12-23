@@ -2,6 +2,7 @@
 import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, WRECK, GRID, GROWTH, TICK, trains, buildable, drivable, upCost, MAX_SUPPLY } from './data.js';
 import { play } from './audio.js';
 import { voice } from './voice.js';
+import { skin } from './render.js';
 import { LV } from './map.js';
 
 export const ZOOM = [12, 58, 36]; // closest, farthest, start
@@ -16,6 +17,7 @@ const P = { // command glyphs, drawn on a 24 grid
   swarm: 'M3 7h5M3 12h8M3 17h5M12 5l5 4-5 4M14 12l6 4-6 4', hunt: 'M12 4a8 8 0 1 0 .1 0M12 1v6M12 17v6M1 12h6M17 12h6M12 11v2', burn: 'M12 2c2 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 0-6 1-10z', endure: 'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5zM8 8h8v7H8z', recall: 'M12 21V8M6 13l6-6 6 6M5 3h14', ion: 'M12 12a2 2 0 1 0 .1 0M4 12c0-5 16-5 16 0s-16 5-16 0M12 4c5 0 5 16 0 16s-5-16 0-16', lance: 'M12 1v13M9 1v9M15 1v9M5 21h14M8 17l4 4 4-4M4 15l3 3M20 15l-3 3',
   strip: 'M4 20l7-7M13 5l6 6M10 8l6 6 4-4-6-6zM4 15h4M5 11h3', restore: 'M5 12a7 7 0 0 1 12-5l2 2M19 4v5h-5M19 12a7 7 0 0 1-12 5l-2-2M5 20v-5h5', loop: 'M6 8h10l-3-3M18 16H8l3 3M4 12v-1a3 3 0 0 1 3-3M20 12v1a3 3 0 0 1-3 3',
   vent: 'M12 20v-6M7 18c-3-3-3-6 0-9M17 18c3-3 3-6 0-9M9 8c0-2 3-2 3-5M14 9c0-2 3-2 3-5', snare: 'M4 4l16 16M20 4 4 20M12 2v20M2 12h20', leap: 'M3 19c2-12 12-14 17-7M20 5v7h-7', pool: 'M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9zM3 20h18', detonate: 'M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4', stampede: 'M3 7h8M3 12h6M3 17h8M12 5l9 7-9 7z',
+  cloak: 'M3 12c5-7 13-7 18 0-5 7-13 7-18 0M12 9a3 3 0 1 0 .1 0M4 20 20 4', snipe: 'M12 5a7 7 0 1 0 .1 0M12 2v6M12 16v6M2 12h6M16 12h6', strike: 'M12 1v11M9 9l3 3 3-3M12 15a3 2 0 1 0 .1 0M5 13c-4 4 0 8 7 8s11-4 7-8',
   atk: 'M4 20 18 6M14 4h6v6M5 13l6 6', arm: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 7v10',
 };
 export const glyph = k => `<svg viewBox="0 0 24 24"><path d="${P[k]}"/></svg>`;
@@ -49,7 +51,7 @@ export class UI {
     this.sel = l.slice(0, 120); for (const e of this.ents()) e.sel = true; this.sub = 0; this.page = ''; this.mode = null; const f = this.ents()[0]; if (f && f.pl === this.pl) { play('sel_' + f.def.f); if (f.kind === 'u') this.speak('select'); }
   }
   // The most important unit of the selection answers, unless a story dialogue is running
-  speak(what, x) { const id = this.active(); if (id && DEF[id].kind === 'u' && !this.game.talking) voice[what](id, x); }
+  speak(what, x) { const id = this.active(), e = id && this.ents().find(e => e.def?.id === id); if (id && DEF[id].kind === 'u' && !this.game.talking) voice[what](skin(id, e?.id || 0), x); }
   types() { const m = new Map(); for (const e of this.ents()) if (e.pl === this.pl && e.kind !== 'n') m.set(e.def.id, (m.get(e.def.id) || 0) + 1); return [...m.keys()].sort((a, b) => (DEF[b].ab ? 1 : 0) - (DEF[a].ab ? 1 : 0) || (DEF[b].sup || 0) - (DEF[a].sup || 0)); }
   active() { const t = this.types(); return t[this.sub % (t.length || 1)]; }
   pick(px, py, only) {
@@ -104,7 +106,7 @@ export class UI {
     const m = this.mode, s = this.sim, us = this.ents().filter(e => e.pl === this.pl && (e.kind === 'u' || m.t === 'ability')).map(e => e.id);
     if (m.t === 'build') { const G = this.ghostAt(m.def); const w = this.ents().filter(e => e.pl === this.pl && e.def.worker).sort((a, b) => a.q.filter(o => o.t === 'build').length - b.q.filter(o => o.t === 'build').length || hyp(a.x - G.x, a.y - G.y) - hyp(b.x - G.x, b.y - G.y))[0]; if (!w) { this.mode = null; return; } if (!this.afford(BUILDINGS[m.def].cost)) return; if (s.orderBuild(w.id, m.def, G.x, G.y, q)) { play('order'); if (!q) { this.mode = null; this.page = ''; } } return; }
     if (m.t === 'strip' || m.t === 'fix') { const r = this.wreckAt(g); if (r) { this.salvage(r, m.t, q); if (!q) this.mode = null; } else s.err(this.pl, 'Click a wreck'); return; }
-    if (m.t === 'ability') { const A = ABILITIES[m.ab]; s.ability(us, m.ab, g.x, g.y, q); this.view.mark(g.x, g.y, 0x66ccff); play('order'); if (!q) this.mode = null; return; }
+    if (m.t === 'ability') { const A = ABILITIES[m.ab]; s.ability(us, m.ab, g.x, g.y, q); const line = { snipe: 'n', strike: 'k' }[m.ab]; if (line && !this.game.talking) voice.say('e_rail', line, 1); this.view.mark(g.x, g.y, 0x66ccff); play('order'); if (!q) this.mode = null; return; }
     if (t && s.hostile(this.pl, t.pl) && m.t === 'amove') s.order(us, { t: 'attack', id: t.id }, q); else if (m.t === 'repair') { if (t && t.pl === this.pl) s.order(us, { t: 'repair', id: t.id }, q); } else s.order(us, { t: m.t, x: g.x, y: g.y }, q);
     this.view.mark(g.x, g.y, m.t === 'amove' ? 0xff4030 : 0x5dff6a); play('order'); this.speak('order', m.t === 'amove'); if (!q) this.mode = null;
   }
@@ -139,7 +141,7 @@ export class UI {
       if (this.page === 'build') { buildable(p.f).forEach((b, i) => { const ok = s.has(this.pl, b.req); C[i] = { img: ic[b.id], n: b.n, cost: b.cost, d: b.d + (b.w ? '<br>' + fxName(b.w[0]) : ''), off: !ok, why: ok ? '' : gone(b), act: this.mode?.def === b.id, run: () => { if (this.afford(b.cost)) this.mode = { t: 'build', def: b.id }; } }; }); C[14] = { g: 'back', n: 'Back', d: '', run: () => { this.page = ''; this.mode = null; } }; return C; }
       C[5] = { g: 'attack', n: 'Attack move', d: 'Move and attack everything on the way. Then click a target.', act: this.mode?.t === 'amove', run: set('amove') }; C[6] = { g: 'stop', n: 'Stop', d: 'Cancel all orders.', run: () => s.order(us, { t: 'stop' }) }; C[7] = { g: 'hold', n: 'Hold position', d: 'Do not move, only fight what is in range.', run: () => s.order(us, { t: 'hold' }) }; C[8] = { g: 'patrol', n: 'Patrol', d: 'Walk back and forth between two points.', act: this.mode?.t === 'patrol', run: set('patrol') };
       if (d.worker) { C[0] = { g: 'build', n: 'Build', d: 'Opens the build menu.', run: () => { this.page = 'build'; } }; if (d.f === 's') { C[1] = { g: 'repair', n: 'Repair', d: 'Repairs buildings and machines.', act: this.mode?.t === 'repair', run: set('repair') }; C[2] = { g: 'restore', n: 'Restore wreck', d: `Gets the wreck of a tank, walker or harvester running again for ${WRECK.fix * 100}% of its price. It then belongs to you.`, act: this.mode?.t === 'fix', run: set('fix') }; C[3] = { g: 'strip', n: 'Strip wreck', d: 'Takes a wreck apart for ore, then the next one nearby.', act: this.mode?.t === 'strip', run: set('strip') }; } }
-      (d.ab || []).forEach((ab, i) => { const A = ABILITIES[ab], left = Math.min(...same.map(u => (u.ab[ab] || 0) - s.tick)); const O = ab === 'siege' && same.every(u => u.sieged) ? A.off : A; C[i] = { g: O === A ? ab : 'unsiege', ab, n: O.n, d: O.d + (A.cd > 3 ? `<br><small>Cooldown ${A.cd} s</small>` : ''), cd: Math.max(0, left / (A.cd * TICK)), off: left > 0, why: 'Not ready yet', act: this.mode?.ab === ab, run: () => { if (A.type === 'self') { if (ab === 'siege' && !this.game.talking) voice.say(d.id, same.every(u => u.sieged) ? 'y' : 'x', 1); s.ability((ab === 'siege' && !same.every(u => u.sieged) ? same.filter(u => !u.sieged) : same).map(u => u.id), ab); play('order'); } else this.mode = { t: 'ability', ab }; } }; });
+      (d.ab || []).forEach((ab, i) => { const A = ABILITIES[ab], left = Math.min(...same.map(u => (u.ab[ab] || 0) - s.tick)); const O = ab === 'siege' && same.every(u => u.sieged) ? A.off : A; C[i] = { g: O === A ? ab : 'unsiege', ab, n: O.n, d: O.d + (A.cd > 3 ? `<br><small>Cooldown ${A.cd} s</small>` : ''), cd: Math.max(0, left / (A.cd * TICK)), off: left > 0, why: 'Not ready yet', act: this.mode?.ab === ab, run: () => { if (A.type === 'self') { if (ab === 'siege' && !this.game.talking) voice.say(d.id, same.every(u => u.sieged) ? 'y' : 'x', 1); if (ab === 'cloak' && !this.game.talking) voice.say(d.id, 'c', 1); s.ability((ab === 'siege' && !same.every(u => u.sieged) ? same.filter(u => !u.sieged) : same).map(u => u.id), ab); play('order'); } else this.mode = { t: 'ability', ab }; } }; });
     } else if (same[0]) {
       const b = same.sort((a, c) => a.q.length - c.q.length)[0]; if (same.every(x => x.prog < 1)) { C[14] = { g: 'cancel', n: 'Cancel construction', d: 'Refunds 75% of the cost.', run: () => s.cancel(same[0].id) }; return C; }
       const pods = p.f === 'm', full = pods && s.pods(this.pl).length >= s.slots(this.pl), card = u => { const ok = s.has(this.pl, u.req), one = u.only && s.taken(this.pl, u.id); return { img: ic[u.id], n: u.n + (u.pair ? ' ×2' : ''), cost: u.cost, sup: s.supOf(u), d: u.d + (u.w ? '<br>' + arms(u) : '') + (u.ab ? `<br>Ability: ${u.ab.map(a => ABILITIES[a].n).join(', ')}` : '') + (d.line ? `<br><small>${b.run?.u === u.id ? `The line is running: ${Math.round(Math.min(GRID.hot, b.run.n * GRID.warm) * 100)}% faster` : b.run ? `Changing over takes ${GRID.retool} s` : 'Gets faster with every one of the same kind'}</small>` : ''), off: !ok || full || one, why: one ? 'You can only have one at a time' : ok ? 'No room for another pod: spread the overgrowth' : gone(u), run: sh => { for (let k = 0; k < (sh ? 5 : 1); k++) { const t = same.filter(x => x.prog >= 1 && !x.dead).sort((a, c) => a.q.length - c.q.length)[0]; if (!t || !s.train(t.id, u.id)) break; } } }; };
@@ -179,8 +181,9 @@ export class UI {
     if (e.t === 'headless' && e.pl === this.pl) { this.toast('The last core is gone. The swarm has lost its mind!', 'warn'); play('alarm'); }
     if (e.t === 'starved' && e.pl === this.pl && !(this.hungry > this.ses.time - 25)) { this.hungry = this.ses.time; this.toast('A Thresher has nothing left to eat'); this.lastSpot = { x: e.x, y: e.y }; this.pings.push({ x: e.x, y: e.y, t: 0, c: '#66d0ff' }); }
     if (e.t === 'tame' && e.pl === this.pl) this.toast(`Tamed: ${this.sim.get(e.id)?.def.n}`); if (e.t === 'fixed' && e.pl === this.pl) this.toast(`${DEF[e.def].n} is running again`);
-    if (e.t === 'spawn' && e.pl === this.pl && this.ses.time > 5 && !this.game.talking) voice.say(e.def, 'r');
+    if (e.t === 'spawn' && e.pl === this.pl && this.ses.time > 5 && !this.game.talking) voice.say(skin(e.def, e.id), 'r');
     if (e.t === 'err' && e.pl === this.pl) { const n = performance.now(); if (this.em === e.msg && n - this.et < 900) return; this.em = e.msg; this.et = n; this.toast(e.msg, 'err'); play('err'); }
+    else if (e.t === 'marked' && e.pl === this.pl) { if (this.view.lit(e.x, e.y) || this.sim.near(e.x, e.y, 4, o => o.pl === this.pl).length) { this.toast('Target laser! The fleet is about to fire'); this.lastSpot = { x: e.x, y: e.y }; } }
     else if (e.t === 'built' && e.pl === this.pl) { play('built'); this.toast(`${DEF[e.def].n} complete`); const b = this.sim.get(e.id); if (b) this.lastSpot = { x: b.x, y: b.y }; } else if (e.t === 'upgrade' && e.pl === this.pl) { play('built'); this.toast(`${UPGRADES[e.up].n[this.p.f]} ${'I'.repeat(e.lvl)} researched`); }
   }
   alerts() {

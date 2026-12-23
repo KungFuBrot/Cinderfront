@@ -11,8 +11,11 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
 | `src/missions.js` | Twelve campaign missions and the session around a match |
+| `src/shapes.js` | Materials and the basic shapes, hard and soft |
 | `src/models.js` | Unit and building models with their animation functions |
-| `src/flesh.js` | Living skin of the Mutants: melts the shapes of a model into one mesh that bends with the skeleton |
+| `src/people.js` | Human heads, hands, clothes and limbs |
+| `src/flesh.js` | Living skin and clothes: melts the soft shapes of a model into one mesh that bends with the skeleton |
+| `src/meshes.js`, `src/meshes.worker.js` | Computes sculpted bodies in the background, one level of detail at a time |
 | `src/render.js` | Drawing: instancing, terrain, fog of war, effects, picking |
 | `src/ui.js` | HUD, selection, input, command grid, minimap |
 | `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
@@ -34,11 +37,12 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 
 - **The ground** (`grow`, `burn`): `creep` holds which player has overgrown a cell, `flora` the plants, `ash` until when a cell stays burnt. Overgrowth grows new plants, fire and harvesters remove both.
 - **The fallen** (`fall`): `sim.remains` holds flesh and, with `mech` set, wrecks. On overgrown ground both turn into ore for its owner.
-- **Survivors** (`salvage`, `tame`): Scavengers strip or restore wrecks, the net changes the owner of small, weakened mutants.
+- **Survivors** (`salvage`, `tame`, `snap`): Scavengers strip or restore wrecks, the net changes the owner of small, weakened mutants. Their towers and traps are `steep`: they fit on any ground. Towers of Robots and Elites are tied to their other buildings (`tie`). Traps are buildings without a footprint, `builds` leaves them out.
+- **Hidden things** (`hidden`, `known`): traps and cloaked units are only seen from close by (`HIDE`). Everything that looks for targets has to ask `sees`.
 - **Mutants** (`sprout`, `hatch`, `digest`, `bulk`): a pod is a building without a footprint that turns into a unit. The number of pods depends on the overgrown land. Units that eat while unhurt grow twice at most.
 - **Robots** (`power`, `munch`, `graze`): energy is the second resource. When it runs out, `en.volt` drops and slows down movement, fire and production. Assembly lines remember what they built last in `b.run`.
-- **The mind** (`mode`, `head`): the Central Core has three directives that reach every machine (`MIND`). Without any core the swarm works at a bit more than half its pace. Machines near each other are linked and fire faster (`rank`). On screen all of them share one clock.
-- **Elites** (`drop`, `fleet`): new troops are entries in `sim.drops` until their pod lands, recalled ones wait in `sim.orbit` and come back healed. Both count as supply. Buildings can have abilities too, they act at any distance on visible ground (`lance`).
+- **The mind** (`mode`, `head`): the Central Core has three directives that reach every machine (`MIND`). Without any core the swarm works at a bit more than half its pace. Machines near each other are linked and fire faster (`rank`). On screen all of them share one clock. New buildings are fired from orbit (`impact`, `LANDING`).
+- **Elites** (`drop`, `fleet`): new troops are entries in `sim.drops` until their pod lands, recalled ones wait in `sim.orbit` and come back healed. Both count as supply. Buildings can have abilities too, they act at any distance on visible ground (`lance`). The Spectre holds a laser for three seconds (`mark`), then the fleet fires (`rod`). Cruisers that bring buildings exist only on screen (`haul` in `src/render.js`).
 - **Super units** have `only: 1`: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The Deep One changes the owner of a unit for good (`dominate`).
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
@@ -56,10 +60,12 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 ## Looks
 
 - **Robots** are black, angular and lit in red. Their parts are functions in `src/models.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
+- **Bodies** are drawn, not assembled. `loft` takes an outline (upper edge, lower edge, width at a few stations), `M` lays a muscle over it, `cut` takes something away (eye sockets, mouths, folds) and `paint` only colours. Shapes melt within a layer: skin into skin, cloth into cloth. Heads get a finer mesh of their own (`zone`), necks belong to both (`both`).
 - **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
-- **Elites** are people: tall bred soldiers with bare skin, implants and worn armour (`eFace`, `muscle`, `eVest`). Their vehicles hover.
-- **Details** that only matter up close are added with `more` in the section "Fine details"; far away `SKIP` leaves them out. Seams, scratches, fur and pores come from the unit shader and cost no geometry.
-- **Survivors** are people first: a face (`hFace`), a coat (`parka`), work boots. What they found is tied on top with `plank`, `strap`, `skull` or robot parts and `place`. `man` puts a person into a hatch or a gun nest. Every second hound is a machine (`skin` in `src/render.js`), with the same rules.
+- **People** come from `src/people.js`: `head` takes hair, beard, jaw, nose and age, `jacket`, `sleeve`, `arm`, `thigh` and `shin` do the rest. About half of them are women. Units with several looks are listed in `LOOKS` in `src/render.js`, each look has its own voice (`OTHERS` in `tools/voices.py`), all share the same rules.
+- **Survivors** wear coats and work boots. What they found is tied on top with `plank`, `strap`, `skull` or robot parts and `place`.
+- **Elites** are tall bred soldiers with bare skin, implants and worn armour (`eHead`, `muscle`, `eVest`). Their vehicles hover.
+- **Details** that only matter up close are added with `more` in the section "Fine details"; far away `SKIP` leaves them out. Seams, scratches, fur, cloth and pores come from the unit shader and cost no geometry.
 
 ## Rules worth keeping
 

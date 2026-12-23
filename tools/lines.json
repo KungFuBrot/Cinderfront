@@ -28,7 +28,7 @@
   "r_mite": {"s": ["We are many.", "One mind.", "Linked."], "o": ["All of us.", "Swarming."], "a": ["Cover them.", "Cut."]},
   "e_worker": {"s": ["Engineer here.", "Tolerances are perfect."], "o": ["Of course.", "On my way down."], "a": ["Really? Me?"]},
   "e_guard": {"s": ["Vanguard on the ground.", "Pulse thirty-one.", "Standing by, Commander."], "o": ["Moving up.", "Understood."], "a": ["Weapons free.", "We were made for this."]},
-  "e_rail": {"s": ["Spectre in position.", "I have the wind."], "o": ["Relocating."], "a": ["One shot.", "Target acquired."]},
+  "e_rail": {"s": ["Spectre in position.", "I have the wind."], "o": ["Relocating."], "a": ["One shot.", "Target acquired."], "c": ["Gone.", "You never saw me."], "n": ["Breathe out.", "Goodnight."], "k": ["Target marked. Keep your distance.", "Fleet, look where I am looking."]},
   "e_aegis": {"s": ["Dome is stable.", "Stand behind me."], "o": ["Moving the field."], "a": ["Discharging."]},
   "e_tank": {"s": ["Lancer, hovering.", "Coils are charged."], "o": ["Gliding."], "a": ["Plasma away.", "Melt that."], "r": ["Lancer, released from the hold."]},
   "e_wing": {"s": ["Interceptor here.", "Lovely view."], "o": ["Banking."], "a": ["On his tail.", "Engaging."]},

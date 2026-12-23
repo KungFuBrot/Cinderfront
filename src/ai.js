@@ -8,8 +8,9 @@ const PLAN = {
   s: [['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['s_bar', 2], ['s_tur', 1], ['s_fac', 1], ['HQ', 2], ['s_tech', 1], ['s_bar', 3], ['s_fac', 2], ['s_gas', 2], ['s_tur', 2], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_gas', 4], ['s_fac', 3], ['s_air', 2]],
   m: [['m_sup', 1], ['m_pit', 1], ['m_gas', 1], ['m_aci', 1], ['HQ', 2], ['m_den', 1], ['m_gas', 2], ['m_sup', 4], ['m_tur', 2], ['m_nest', 1], ['m_bone', 1], ['m_gas', 4], ['m_sup', 8], ['HQ', 3], ['m_sup', 11]],
   r: [['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['r_gas', 2], ['r_tech', 1], ['HQ', 2], ['r_pow', 3], ['r_heavy', 1], ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6]],
-  e: [['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['e_tur', 1], ['e_tech', 1], ['HQ', 2], ['e_fac', 1], ['e_gas', 2], ['e_port', 1], ['e_bar', 3], ['e_tur', 3], ['e_fac', 2], ['e_gas', 4], ['e_port', 2], ['HQ', 3]],
+  e: [['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['e_tur', 1], ['e_bar', 3], ['HQ', 2], ['e_tech', 1], ['e_fac', 1], ['e_gas', 2], ['e_port', 1], ['e_bar', 4], ['e_tur', 3], ['e_fac', 2], ['e_gas', 4], ['e_port', 2], ['HQ', 3]],
 };
+const SWARMED = [['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['e_fac', 1], ['e_tur', 2], ['e_gas', 2], ['e_bar', 3], ['HQ', 2], ['e_tech', 1], ['e_fac', 2], ['e_tur', 4], ['e_port', 1], ['e_gas', 4], ['HQ', 3], ['e_bar', 4], ['e_fac', 3]]; // Elites against Mutants: splash first
 // Wanted army mix (weights)
 const MIX = {
   s: { s_gun: 8, s_burn: 3, s_catch: 1.5, s_walk: 3, s_beast: 2, s_tank: 6, s_ship: 1.5 },
@@ -31,6 +32,7 @@ export class AI {
     sim.players[pl].income = this.L.income; sim.players[pl].seen.fill(1); // knows the terrain
     this.mix = { ...MIX[this.f] }; const foes = sim.players.filter(p => !p.wild && sim.hostile(pl, p.id)).map(p => p.f); // Survivors arm themselves for the enemy they face
     if (this.f === 's') Object.assign(this.mix, foes.includes('r') && !foes.includes('m') ? { s_burn: 1, s_walk: 5, s_catch: .5 } : foes.includes('m') && !foes.includes('r') ? { s_burn: 4, s_walk: 2 } : {});
+    if (this.f === 'e' && foes.includes('m')) Object.assign(this.mix, { e_tank: 6, e_aegis: 2, e_rail: .8, e_wing: 1 });
     this.wave = this.L.wave; this.mode = 'gather'; this.lastPlace = -999; this.off = pl * 3;
     const hq = sim.builds(pl, b => b.def.hq)[0]; this.home = hq ? { x: hq.x, y: hq.y } : { x: sim.N / 2, y: sim.N / 2 };
   }
@@ -119,7 +121,7 @@ export class AI {
     const supComing = bs.filter(b => b.prog < 1 && b.def.sup).reduce((n, b) => n + b.def.sup, 0) + s.units(pl, u => u.q.some(o => o.t === 'build' && o.def === F.supply)).length * 8;
     const E = p.en; if (this.f === 'r' && coming('r_pow') && !bs.some(b => b.def.id === 'r_pow' && b.prog < 1) && p.res[1] < 90 && (E.make + E.eat * .7 < E.need * 1.15 + .4 || p.res[0] > 700 && coming('r_pow') < 9)) { if (p.res[0] - pending >= 125) this.place('r_pow'); hold = [125, 0]; }
     else if (p.cap + supComing < MAX_SUPPLY && p.sup + 3 + makers * 1.8 > p.cap + supComing) { if (p.res[0] - pending >= 100) this.place(F.supply); hold = [100, 0]; }
-    else for (const [g, n] of PLAN[this.f]) {
+    else for (const [g, n] of (this.f === 'e' && this.mix.e_tank > 5 ? SWARMED : PLAN[this.f])) {
       const id = g === 'HQ' ? F.hq : g; if (g === 'HQ' && n > this.L.bases) continue; if (coming(id) >= n) continue;
       const d = BUILDINGS[id], miss = needs(d).find(i => !s.has(pl, i)); if (miss) { if (coming(miss)) continue; else { if (p.res[0] - pending >= BUILDINGS[miss].cost[0]) this.place(miss); break; } }
       if (d.gas && !s.list.some(e => e.kind === 'n' && e.t === 'gas' && !e.cover && bs.some(h => h.def.hq && hyp(e.x - h.x, e.y - h.y) < 11))) continue;
@@ -193,7 +195,7 @@ export class AI {
       else if (ab === 'hurl') { if (foes(u, 2.4 + u.r, e => !e.def.air).length > 2) s.ability(id, ab); }
       else if (ab === 'scorch') { if (T % 5) continue; let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const c = s.ci(u.x + i, u.y + j); n += s.flora[c] + (s.creep[c] && s.creep[c] - 1 !== pl ? .5 : 0) || 0; } if (n > 7) s.ability(id, ab); }
       else if (ab === 'brace') { if (T - u.hurtAt < 8 && u.hp < u.hpMax * .6 && T - u.shotAt < 25) s.ability(id, ab); }
-      else if (ab === 'recall') { if (u.hp < u.hpMax * .34 && T - u.hurtAt < 30) s.ability(id, ab); }
+      else if (ab === 'recall') { if (u.hp < u.hpMax * (this.mode === 'attack' ? .34 : .2) && T - u.hurtAt < 30) s.ability(id, ab); }
       else if (ab === 'swarm') { if (foes(u, 6, e => !e.def.air).length > 1) s.ability(id, ab); }
       else if (ab === 'ion') { const c = foes(u, 9, e => e.kind === 'b' && e.def.w || has(e.def, 'mech') && e.def.sup > 1); if (c.length > 1) { const q = u.q; s.ability(id, ab, c[0].x, c[0].y); u.q.push(...q.filter(o => o.t === 'amove')); } }
       else if (ab === 'assemble') { if (s.players[pl].res[1] > 70 && foes(u, 12).length > 1) s.ability(id, ab); }

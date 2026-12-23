@@ -1,6 +1,6 @@
 // Scenery: rocks, plants and ruins of the three landscapes
 import * as THREE from '../../vendor/three.module.js';
-import { sh, O, ringOf, ca, sa, C, S, L, B, lazy, V, at, R, gear } from '../shapes.js';
+import { sh, O, ringOf, ca, sa, C, S, L, B, R, gear } from '../shapes.js';
 import { def } from './kit.js';
 
 def('ore', {
@@ -22,7 +22,25 @@ def(
   },
   null, { smoke: [[0, .3, 0, .3]], gas: 1 }
 );
-// What is left of a fallen unit
+// What is left of a machine that blew up: not its body, just plates, pipes and a wheel
+def('scrap', {
+  a: [
+    '', [0, 0, 0], S('char', .62, 0, -.3, 0, 1.25, .62, 1.1), S('coal', .3, .42, -.1, .3, 1.2, .5, 1),
+    S('coal', .26, -.44, -.08, -.22, 1.2, .5, 1),
+    B('char', .74, .05, .5, .1, .14, -.16, .28, .5, .22), B('iron', .56, .05, .4, -.34, .12, .2, -.25, 1.1, -.18),
+    B('rust', .44, .045, .3, .36, .12, .32, .4, 2, .1),
+    B('coal', .5, .04, .34, -.12, .24, -.02, .5, .3, .55),
+    ...gear('iron', .24, 9, .07).map(s => (s.g.rotateX(1.1).translate(.5, .2, -.32), s)),
+    R('char', .19, .055, -.5, .13, -.42, 1.35, .3, 0), L('char', .05, .045, [-.7, .05, .1], [.05, .34, .34]),
+    L('rust', .035, .03, [.72, .04, .02], [.12, .4, -.2]),
+    L('iron', .022, .02, [-.2, .1, -.55], [-.42, .5, -.3]), L('copper', .02, .018, [.2, .2, .1], [.34, .52, .16]),
+    B('char', .2, .16, .22, .2, .16, .5, .3, .7, .2),
+    ...[0, 1, 2, 3, 4, 5].map(i => B(
+      i % 2 ? 'char' : 'rust', .14, .03, .1, ca(i * 1.9) * (.75 + i % 3 * .12), .03, sa(i * 1.9) * (.7 + i % 2 * .2), .1, i, .15
+    )),
+  ],
+});
+// What is left of a creature
 def('meat', {
   a: [
     '', [0, 0, 0], S('sinew', .3, 0, .02, 0, 1.5, .4, 1.1), S('sinew', .2, .3, .02, .2, 1.3, .45, 1),
@@ -30,52 +48,6 @@ def('meat', {
     ...[0, 1, 2].map(k => L('bone', .03, .012, [-.18 + k * .14, .06, -.1], [-.12 + k * .14, .3 - k * .04, .1])),
     L('sinew', .05, .02, [-.3, .05, 0], [-.68, .02, -.14]), L('sinew', .05, .02, [.3, .05, -.1], [.62, .02, -.34]),
     B('rust', .2, .05, .26, .16, .09, -.2, .3, .5, .25),
-  ],
-});
-// Plants: thorn bushes in the wastes, thick leaves on overgrown ground. Drawn by the thousand, so they stay simple.
-const cone = (m, r, a, b) => lazy(
-  m,
-  () => new THREE.CylinderGeometry(r * .12, r, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), 4, 1, true).translate(
-    0, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2, 0
-  ),
-  new THREE.Matrix4().compose(
-    V(...a), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize()), V(1, 1, 1)
-  )
-);
-const leaf = (m, a, len, w, up) => lazy(m, () => {
-  const g = new THREE.BufferGeometry(), x = ca(a), z = sa(a),
-    P = [
-      0, 0, 0, x * len * .5 - z * w, up * .8, z * len * .5 + x * w, x * len * .5 + z * w, up * .8, z * len * .5 - x * w, x * len, up * .55,
-      z * len,
-    ];
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setIndex([0, 1, 2, 2, 1, 3, 0, 2, 1, 2, 3, 1]);
-  g.computeVertexNormals();
-  g.attributes.normal.array.fill(0);
-  for (let i = 1; i < 12; i += 3) g.attributes.normal.array[i] = 1;
-  return g;
-});
-def('bush0', {
-  a: [
-    '', [0, 0, 0],
-    ...ringOf(7, (a, i) => {
-      const r = .22 + (i % 3) * .1, h = .5 + (i * 5 % 4) * .12;
-      return [
-        cone('dry', .035, [0, 0, 0], [ca(a) * r, h, sa(a) * r]),
-        cone('dry', .02, [ca(a) * r * .55, h * .55, sa(a) * r * .55], [ca(a + .9) * r * 1.5, h * .85, sa(a + .9) * r * 1.5]),
-      ];
-    }),
-    ...ringOf(9, (a, i) => [leaf('leaf', a, .3 + (i % 3) * .09, .06, .26 + (i % 2) * .16)]),
-  ],
-});
-def('bush1', {
-  a: [
-    '', [0, 0, 0], ...ringOf(8, (a, i) => [leaf(i % 2 ? 'leaf' : 'moss', a, .5 + (i % 3) * .14, .12, .42 + (i % 2) * .22)]),
-    ...ringOf(5, a => [leaf('moss', a + .4, .3, .09, .62)]),
-    ...ringOf(3, (a, i) => [
-      cone('sinew', .03, [ca(a) * .08, 0, sa(a) * .08], [ca(a) * .2, .62 + i * .1, sa(a) * .2]),
-      lazy('glowG', () => new THREE.OctahedronGeometry(.055), at(ca(a) * .2, .66 + i * .1, sa(a) * .2)),
-    ]),
   ],
 });
 const prop = (id, ...s) => def(id, { a: ['', [0, 0, 0], ...s] });

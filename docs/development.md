@@ -7,21 +7,22 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | File | Content |
 | --- | --- |
 | `src/data.js` | Factions, units, buildings, upgrades, abilities. Balance changes go here. |
-| `src/map.js` | Seeded map generator (terrain, resources, plants, wrecks, wild nests) and the three skirmish maps |
+| `src/map.js` | Seeded map generator (terrain, resources, landmarks, plants, wrecks, wild nests) and the three skirmish maps |
 | `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions` |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
 | `src/missions.js` | Twelve campaign missions and the session around a match |
 | `src/shapes.js` | Materials and the basic shapes, hard and soft |
-| `src/models.js` | Loads all models and gives them their size. The models with their animations are in `src/models/`, one file per faction plus `buildings`, `details` and `world`; what they share is in `kit` |
+| `src/models.js` | Loads all models and gives them their size. The models with their animations are in `src/models/`, one file per faction plus `buildings`, `details`, `world`, `plants`, `landmarks` and `wildlife`; what they share is in `kit` |
 | `src/people.js` | Human heads, hands, clothes and limbs |
 | `src/flesh.js` | Living skin and clothes: melts the soft shapes of a model into one mesh that bends with the skeleton |
 | `src/meshes.js`, `src/meshes.worker.js` | Computes sculpted bodies in the background, one level of detail at a time |
-| `src/render.js` | Drawing: setup, instancing, fog of war, the frame loop, picking. The rest is in `src/render/`: `ground` (terrain, plants, weather), `units`, `field` (shots, the fallen, landings), `events` (what each event of the simulation looks like), `effects`, `portrait` |
+| `src/render.js` | Drawing: setup, instancing, fog of war, the frame loop, picking. The rest is in `src/render/`: `ground` (terrain, weather), `nature` (plants, stones, animals), `textures` (close-up surfaces, drawn once at the start), `post` (bloom, tone mapping, smooth edges, sharpening), `units`, `field` (shots, the fallen, landings), `events` (what each event of the simulation looks like), `effects`, `portrait` |
 | `src/ui.js` | HUD, selection, input, minimap. The command grid is in `src/ui/card.js` |
 | `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
 | `src/foley.js` | Synthesised sound effects: used where there is no recording, and for all if the recordings cannot be loaded |
 | `src/foley.worker.js` | Computes them in the background after the page has loaded |
-| `src/audio.js` | Mixer (distance, crowds, heavy blows push the rest aside) and music |
+| `src/audio.js` | Mixer: distance, crowds, heavy blows push the rest aside |
+| `src/music.js` | The score, played live: one band and one piece per faction. More instruments join in when there is fighting |
 | `src/voice.js` | When units speak, and how rarely |
 | `voice/` | Unit voices, one mp3 and one index per faction |
 | `sfx/` | Recorded sound effects in one mp3 with an index. Sources and how to rebuild it: [sounds.md](sounds.md) |
@@ -38,7 +39,7 @@ Faction prefixes: `s` Survivors, `m` Mutants, `r` Robots, `e` Elites, `x` neutra
 The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the rules in `src/sim/factions.js`.
 
 - **The ground** (`grow`, `burn`): `creep` holds which player has overgrown a cell, `flora` the plants, `ash` until when a cell stays burnt. Overgrowth grows new plants, fire and harvesters remove both.
-- **The fallen** (`fall`): `sim.remains` holds flesh and, with `mech` set, wrecks. On overgrown ground both turn into ore for its owner.
+- **The fallen** (`fall`): `sim.remains` holds flesh and, with `mech` set, wrecks. A machine that blew up is drawn as a heap of scrap, only wrecks that were on the map from the start still have their shape. On overgrown ground both turn into ore for its owner.
 - **Survivors** (`salvage`, `tame`, `snap`): Scavengers strip or restore wrecks, the net changes the owner of small, weakened mutants. Their towers and traps are `steep`: they fit on any ground. Towers of Robots and Elites are tied to their other buildings (`tie`). Traps are buildings without a footprint, `builds` leaves them out.
 - **Hidden things** (`hidden`, `known`): traps and cloaked units are only seen from close by (`HIDE`). Everything that looks for targets has to ask `sees`.
 - **Mutants** (`sprout`, `hatch`, `digest`, `bulk`): a pod is a building without a footprint that turns into a unit. The number of pods depends on the overgrown land. Units that eat while unhurt grow twice at most.
@@ -64,9 +65,11 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Robots** are black, angular and lit in red. Their parts are functions in `src/models/robots.js` and `src/models/kit.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
 - **Bodies** are drawn, not assembled. `loft` takes an outline (upper edge, lower edge, width at a few stations), `M` lays a muscle over it, `cut` takes something away (eye sockets, mouths, folds) and `paint` only colours. Shapes melt within a layer: skin into skin, cloth into cloth. Heads get a finer mesh of their own (`zone`), necks belong to both (`both`).
 - **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
-- **People** come from `src/people.js`: `head` takes hair, beard, jaw, nose and age, `jacket`, `sleeve`, `arm`, `thigh` and `shin` do the rest. About half of them are women. Units with several looks are listed in `LOOKS` in `src/render/looks.js` (the codex has a button for them), each look has its own voice (`OTHERS` in `tools/voices.py`), all share the same rules. Tanks differ in what is bolted to the front (`FRONT` in `src/models/survivors.js`), only one in four carries a skull.
+- **People** come from `src/people.js`: `head` takes hair, beard, jaw, nose and age, `jacket`, `sleeve`, `arm`, `thigh` and `shin` do the rest. Every unit type has one look and one voice, and the types are split between women and men.
 - **Survivors** wear coats and work boots. What they found is tied on top with `plank`, `strap`, `skull` or robot parts and `place`.
 - **Elites** are tall bred soldiers with bare skin, implants and worn armour (`eHead`, `muscle`, `eVest`). Their vehicles hover.
+- **Surfaces** come from tiles that hold slope, brightness and height (`src/render/textures.js`): earth, mud, grass, leaves, slabs, rock and overgrowth for the ground, scratches, dirt, cloth and pores for units. Noise alone looks washed out.
+- **Landscape**: `LANDMARKS` in `src/map.js` holds the footprint of large objects, nobody walks through them. Small growth, trees at the edge, boulders and animals exist only on screen (`src/render/nature.js`).
 - **Details** that only matter up close are added with `more` in `src/models/details.js`; far away `SKIP` leaves them out. Seams, scratches, fur, cloth and pores come from the unit shader and cost no geometry.
 
 ## Rules worth keeping
@@ -89,7 +92,7 @@ The bots show that a mission can be won and that no faction is hopeless. They do
 
 ## Graphics quality
 
-Low, Medium and High are chosen by graphics chip and can be changed in the settings. Resolution is a separate setting: Automatic follows the screen and drops when frames take too long, the other values are fixed multiples of the screen resolution.
+Low, Medium and High are chosen by graphics chip and can be changed in the settings. Resolution is a separate setting: Automatic follows the screen and drops to 80 % at most when frames take too long, the other values are fixed multiples of the screen resolution. The last pass scales the picture to the screen and sharpens it. Integrated graphics chips are the yardstick: every extra texture read on the ground costs milliseconds there.
 
 Every model exists in three levels of detail, built from the same shapes. The renderer picks one by zoom and by how much is on screen. Shadows always use the coarsest level.
 

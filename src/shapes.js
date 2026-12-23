@@ -29,7 +29,10 @@ export const MAT = {
   bearb: [0x6b5138, 0, .95], fur: [0x6b553c, -.12, .98],
   husk: [0xa07c66, 0, .55], horn: [0x2a221c, 0, .45], horn2: [0xb3a27c, 0, .6], horn3: [0xc7b48c, 0, .6], bone2: [0xd9cba8, 0, .45],
   carap: [0x2f3b22, 0, .5], carapb: [0x8a7638, 0, .55],
-  rock: [0x51473f, 0, .95], ore: [0x6fb6c9, .7, .25, .25],
+  rock: [0x6b5f55, 0, .95], straw: [0x8f7440, 0, .95], cactus: [0x4f7048, 0, .8], bloom: [0xe0482c, 0, .6, .35], fern: [0x3b521c, 0, .9],
+  petal: [0xb794ee, 0, .5, .55], frost: [0x54709f, 0, .5, .03], frond: [0x34548a, 0, .7], bark: [0x43362c, 0, .95], birch: [0xa9a08e, 0, .9],
+  plume: [0x2a2a30, 0, .8], beak: [0xc98a2c, 0, .5], wool2: [0xb8a688, -.12, .98], chitin: [0x3a4a6a, .1, .35], capr: [0x7c422a, 0, .5, .02], capv: [0x4b3373, 0, .45, .1], redrock: [0x5b4033, 0, .95],
+  mossrock: [0x4c5040, 0, .95], granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
   team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7],
   glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
 };
@@ -126,14 +129,32 @@ function gem(r) { // softened octahedron for worked metal and stone
   }
   return g;
 }
+// A boulder: a ball hewn by a handful of planes, with worn edges. Every size has its own shape
 function rock(r) {
-  const g = flat(new THREE.IcosahedronGeometry(r, DETAIL ? 2 : 1)), p = g.attributes.position;
+  const g = new THREE.SphereGeometry(r, ...[[10, 7], [20, 13], [30, 20]][DETAIL]), p = g.attributes.position, q = g.attributes.normal,
+    h = n => { const v = Math.sin(n * 91.7 + r * 517) * 4375.5; return v - Math.floor(v); },
+    P = Array.from({ length: 15 }, (_, i) => {
+      const y = 1 - (i + .5) / 7.5, a = i * 2.4 + h(i), k = Math.sqrt(1 - y * y);
+      return [Math.cos(a) * k, y + (h(i + 40) - .5) * .4, Math.sin(a) * k, r * (.66 + .34 * h(i + 20))];
+    });
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r,
-      k = 1 + .13 * Math.sin(x * 4.1 + z * 2.3) * Math.cos(y * 3.7 + x) + .07 * Math.sin(z * 9 + y * 7);
-    p.setXYZ(i, x * r * k, y * r * k, z * r * k);
+    const l = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)), u = [p.getX(i) / l, p.getY(i) / l, p.getZ(i) / l];
+    let sum = 0, t = 0;
+    const n = [0, 0, 0];
+    for (const [a, b, c, d] of P) {
+      const e = u[0] * a + u[1] * b + u[2] * c;
+      if (e < .15) continue;
+      const w = Math.exp(-26 * d / e / r);
+      sum += w;
+      t += w * d / e;
+      n[0] += a * w;
+      n[1] += b * w;
+      n[2] += c * w;
+    }
+    const k = sum ? Math.min(t / sum, r * 1.15) : r, m = Math.hypot(...n) || 1;
+    p.setXYZ(i, u[0] * k, u[1] * k, u[2] * k);
+    q.setXYZ(i, n[0] / m, n[1] / m, n[2] / m);
   }
-  g.computeVertexNormals();
   return g;
 }
 export function sh(g, m, ...t) { // plain three.js geometry as a recipe

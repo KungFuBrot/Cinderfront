@@ -281,7 +281,7 @@ class Game {
         + '<button class="btn" data-go="full">Toggle fullscreen</button></div>',
       this.ui ? 'pause' : 'solid'
     );
-    const px = () => ($('px').textContent = `Now ${v.canvas.width} × ${v.canvas.height} pixels`);
+    const px = () => ($('px').textContent = `Now ${v.post.main.width} × ${v.post.main.height} pixels`);
     px();
     $('q').onchange = e => { v.setQuality(e.target.value); px(); };
     $('rs').onchange = e => { v.setRes(e.target.value); px(); };

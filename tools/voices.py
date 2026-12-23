@@ -14,7 +14,7 @@ SR = 24000
 rng = np.random.default_rng(7)
 # voice, pace, pitch in semitones
 CAST = {
-    's_worker': ('bm_fable', 1.12, 0), 's_gun': ('am_michael', 1.15, 0), 's_burn': ('am_fenrir', 1.05, -2.5), 's_catch': ('af_river', 1.05, 0), 's_beast': ('am_michael', 1.0, -3),
+    's_worker': ('bm_fable', 1.12, 0), 's_gun': ('af_kore', 1.15, 0), 's_burn': ('am_fenrir', 1.05, -2.5), 's_catch': ('af_river', 1.05, 0), 's_beast': ('am_michael', 1.0, -3),
     's_walk': ('bf_emma', 1.1, 0), 's_tank': ('am_onyx', 1.12, -1), 's_ship': ('bm_george', 1.05, -1), 's_fort': ('bf_isabella', 1.0, -2),
     'm_worker': ('af_nicole', 1.25, 1), 'm_claw': ('af_nicole', 1.35, 3), 'm_acid': ('am_echo', 1.05, -2), 'm_burst': ('am_adam', 1.0, -3),
     'm_moth': ('af_nicole', 1.2, 4), 'm_spore': ('bf_isabella', .95, -1), 'm_col': ('am_onyx', .95, -5),
@@ -24,11 +24,6 @@ CAST = {
     'e_worker': ('af_nova', 1.12, 0), 'e_guard': ('am_michael', 1.1, 0), 'e_rail': ('bf_emma', 1.0, -1), 'e_aegis': ('am_onyx', 1.0, -2),
     'e_tank': ('am_eric', 1.1, -1), 'e_wing': ('af_bella', 1.15, 0), 'e_frig': ('bm_george', 1.05, 0), 'e_dread': ('bf_isabella', .92, -1),
     'm_brute': ('am_fenrir', .95, -4), 'm_shell': ('am_onyx', .9, -6), 'm_veil': ('af_nicole', 1.1, 3), 'm_vat': ('bm_george', .8, -6), 'm_deep': ('am_onyx', .82, -7),
-}
-# The same lines from somebody else: people come in more than one shape (LOOKS in src/render/looks.js)
-OTHERS = {
-    's_worker_b': ('af_sarah', 1.12, 0), 's_gun_b': ('af_kore', 1.15, 0), 's_gun_c': ('bm_lewis', 1.05, -2), 's_gun_d': ('af_aoede', 1.15, 0), 's_burn_b': ('af_alloy', 1.05, -2),
-    's_catch_b': ('am_puck', 1.05, -1), 's_walk_b': ('bm_fable', 1.1, -1), 'e_worker_b': ('am_eric', 1.12, 0), 'e_guard_b': ('af_bella', 1.1, 0), 'e_aegis_b': ('bf_alice', 1.0, -1),
 }
 tts = Kokoro(MODEL, VOICES)
 
@@ -113,12 +108,12 @@ def elites(t, v, p, s):  # a perfect line from orbit: clear, close, with the siz
 fx = {'s': survivors, 'm': mutants, 'r': robots, 'e': elites}[F]
 lines = json.loads((ROOT / 'tools/lines.json').read_text('utf8'))
 parts, index, at = [], {}, 0
-for unit, kinds in [(u, k) for u, k in lines.items()] + [(u, lines[u[:-2]]) for u in OTHERS]:
+for unit, kinds in lines.items():
     if unit[0] != F:
         continue
     for kind, texts in kinds.items():
         for text in texts:
-            y = fx(text, *(CAST | OTHERS)[unit])
+            y = fx(text, *CAST[unit])
             y *= .13 / np.sqrt(np.mean(y[np.abs(y) > .02 * np.abs(y).max()] ** 2))
             y = np.tanh(y * 1.1)
             loud = np.flatnonzero(np.abs(y) > .004)

@@ -3,7 +3,9 @@
 // This file holds def() and more() and every building block that several factions share.
 import * as THREE from '../../vendor/three.module.js';
 import { skinned } from '../flesh.js';
-import { setDetail, MAT, bake, ca, S, L, C, sh, sa, T, B, pair, E, M, cut, R, chain, loft, paint, ringOf } from '../shapes.js';
+import {
+  setDetail, getDetail, MAT, bake, ca, S, L, C, sh, sa, T, B, pair, E, M, cut, R, chain, loft, paint, ringOf, at
+} from '../shapes.js';
 
 export const MODELS = {};
 // parts: {name: [parent, [pivot], shapes...]}
@@ -249,6 +251,25 @@ export const skull = (eye = 'coal') => [
 ];
 // People first: faces, jackets, work boots (people.js). The parts are tied, strapped and screwed on top, and none of them matches
 export const PERSON = { people: true, flesh: true, body: 'person', fine: .72, melt: .65, zone: { head: .5, hand: .62 }, hy: .47 };
+// Somebody who only stands there: a sculpted person as one solid shape, for towers and cockpits. stone: a figure hewn from one material
+export const statue = (l, x, y, z, k = 1, ry = 0, stone = '', rx = 0, rz = 0) => ({
+  statue: 1, m: 'human',
+  g: {
+    make: () => {
+      const g = skinned([{ n: 'a', parent: -1, p: [0, 0, 0], shapes: l }], getDetail(), MAT, bake, { ...PERSON, diag: 1.5 });
+      if (stone) {
+        const [c, metal, rough] = MAT[stone], q = new THREE.Color(c), { color, aMat, normal } = g.attributes;
+        for (let i = 0; i < color.count; i++) {
+          const v = .75 + .25 * normal.getY(i);
+          color.setXYZ(i, q.r * v, q.g * v, q.b * v);
+          aMat.setXYZW(i, metal, rough, 0, 0);
+        }
+      }
+      return g;
+    },
+    ops: [at(x, y, z, rx, ry, rz, k, k, k)],
+  },
+});
 
 // A Bile Toad in a screw press. Turn the wheel, and it spits. Three pieces: the cage, the toad, and the plate that comes down on it
 export const PRESS = {

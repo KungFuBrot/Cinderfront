@@ -2,7 +2,6 @@
 import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, trains, needs } from './data.js';
 import { glyph, cost, fxName } from './ui/glyphs.js';
 import { voice } from './voice.js';
-import { looks } from './render/looks.js';
 
 // Names for the extra guns of the super units
 const GUN = {
@@ -11,11 +10,10 @@ const GUN = {
 };
 const LORE = {
   s_worker: 'Was a plumber. The claw on his arm used to belong to a Drudge, and he says it is the first tool that never got lost.',
-  s_gun: 'A coat, a scarf, a plate from a garden gate. The rifle has four fathers, and none of them would recognise it.',
+  s_gun: 'A coat, a scarf, a plate from a garden gate. She built the rifle from four others, and it still thinks it is all of them.',
   s_burn: 'Biggest man in the camp, so he got the bottles. The braces on his legs once walked an Automaton. The mask was a mixing bowl.',
-  s_catch: 'Talks more to the dogs than to people. Half of them are dogs. The other half she found switched off in a ditch, and '
-    + 'they were grateful too.',
-  s_hound: 'Some were born in the camp, some were built in a factory. They share one bowl, although only half of them eat.',
+  s_catch: 'Talks more to the dogs than to people. The dogs do what she says. With the people she is still at the beginning.',
+  s_hound: 'Lost a leg to a Thresher and got one back from the same Thresher. The jaw is new as well. It has not looked back since.',
   s_walk: 'Sawed the top off a Tripod, tied a saddle on what was left, and has refused to walk ever since.',
   s_beast: 'Raised on soup from the day they found it. The arm comes from a Welder, the battery from a Moloch, the bad temper it had before.',
   s_tank: 'The hull harvested people, the plates come from a Moloch, the barrel from a mine. Harmless on the road, terrible once '
@@ -133,14 +131,7 @@ export class Codex {
     root.querySelector('#cxModes').onclick = e => {
       const b = e.target.closest('[data-m]');
       if (!b) return;
-      if (b.dataset.m === 'speak') voice.say(looks(this.id)[this.look], 's', 1);
-      else if (b.dataset.m === 'look') {
-        this.look = (this.look + 1) % looks(this.id).length;
-        this.modes();
-      } else {
-        this.mode = b.dataset.m;
-        this.modes();
-      }
+      if (b.dataset.m === 'speak') voice.say(this.id, 's', 1); else { this.mode = b.dataset.m; this.modes(); }
     };
     const cv = this.cv;
     cv.onpointerdown = e => {
@@ -175,7 +166,6 @@ export class Codex {
     this.id = id;
     this.mode = 'idle';
     this.zoom = 1;
-    this.look = 0;
     const d = DEF[id], u = d.kind === 'u', w = d.w?.[0],
       names = l => l.map(x => `<button class="ln" data-cx="${x.id}">${x.n}</button>`).join(', '),
       row = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
@@ -227,12 +217,7 @@ export class Codex {
     if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
     this.root.querySelector('#cxModes').innerHTML = l.map(
       ([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`
-    ).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '')
-      + (looks(this.id).length > 1
-        ? '<button data-m="look" title="The same unit, somebody else">'
-          + ({ s_hound: 'Another hound', s_tank: 'Another tank' }[this.id] || 'Another person')
-          + ` <small>${this.look + 1}/${looks(this.id).length}</small></button>`
-        : '');
+    ).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '');
   }
 
   frame(dt) { this.yaw += this.spin * dt; this.game.view.portrait(this.cv, this.id, dt, null, voice.talking(this.id), this); }

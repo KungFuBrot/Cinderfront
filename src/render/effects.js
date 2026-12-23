@@ -1,7 +1,6 @@
 // View, part: short effects (beams, sparks, explosions, blood) and the way units die
 import { MODELS } from '../models.js';
 import { DEF } from '../data.js';
-import { skin } from './looks.js';
 import { ON } from './events.js';
 import { FXCOL, size, tm, tq, tp, ts, col } from './shared.js';
 
@@ -56,6 +55,7 @@ export const effects = {
     }
   },
   boom(x, y, z, r, c, smoke = [.12, .1, .09]) {
+    this.scare(x, z, 5 + r * 3);
     this.pAdd.add(x, y + r * .3, z, 0, 0, 0, .16, r * 3.4, r * 1.2, 1, .9, .7, .9);
     for (let i = 0; i < 5 + r * 5; i++) {
       const a = Math.random() * 6.28, s = r * (.6 + Math.random() * 1.8);
@@ -149,7 +149,7 @@ export const effects = {
     st.fxT = T;
     const x = e.x - dx * e.r * .6, z = e.y - dz * e.r * .6, y = st.y + (MODELS[e.def.id]?.h || 1) * .45, n = Math.round(2 + k * 13);
     if (fire) return;
-    if (MODELS[skin(e.def.id, e.id)]?.org) this.gore(x, y, z, n + 2, dx, dz, 2 + k * 3, e.def.f === 'm');
+    if (MODELS[e.def.id]?.org) this.gore(x, y, z, n + 2, dx, dz, 2 + k * 3, e.def.f === 'm');
     else if (e.def.f === 'r') {
       this.spark(x, y, z, n, [1, .6, .35], 2.2 + k * 3, .1);
       for (let i = 0; i < n * .5; i++) this.pSmoke.add(
@@ -187,9 +187,9 @@ export const effects = {
     this.shake = Math.min(1, Math.max(this.shake, k + this.shake * .25));
   },
   die(e) {
-    const sk = skin(e.def, e.id), D = MODELS[sk];
+    const D = MODELS[e.def];
     if (e.quiet || !this.lit(e.x, e.y) || !D) { this.st.delete(e.id); return; }
-    const st = this.st.get(e.id), b = this.model(sk), g = st?.y ?? this.groundY(e.x, e.y), f = e.def[0],
+    const st = this.st.get(e.id), b = this.model(e.def), g = st?.y ?? this.groundY(e.x, e.y), f = e.def[0],
       big = D.h > 2.4 || e.def === 's_ship', org = D.org, R = Math.random;
     const mats = this.solve(
       b, e.x, g, e.y, st?.yaw ?? e.ang, (e.scale || 1) * (isBuilding(e.def) ? 1 : size(b.M)),
@@ -198,11 +198,12 @@ export const effects = {
     const a0 = R() * 6.28, hot = st && this.time - (st.hT ?? -9) < .6, dx = hot ? st.hx : Math.cos(a0),
       dz = hot ? st.hz : Math.sin(a0), pw = hot ? .3 + st.hk : .3, air = DEF[e.def].air,
       hold = AGONY[e.def] || 0, yaw = st?.yaw ?? e.ang ?? 0;
-    if (this.corpses.length < 60) this.corpses.push({
-      m: sk, f, flesh: D.org, man: D.body === 'person', rest: mats.map(m => m.clone()), x: e.x, y: g, z: e.y, dx, dz, pw,
+    // whoever bursts leaves nothing that could lie there; machines fly apart and burn out quickly
+    if (this.corpses.length < 60 && e.def !== 'm_burst') this.corpses.push({
+      m: e.def, f, flesh: D.org, man: D.body === 'person', rest: mats.map(m => m.clone()), x: e.x, y: g, z: e.y, dx, dz, pw,
       far: isBuilding(e.def) ? 0 : pw * (hold ? .3 : 1.5), fx: Math.cos(yaw), fz: Math.sin(yaw), air, hold,
       drop: hold && air ? Math.max(0, g - this.groundY(e.x, e.y) - .3) : 0, r: DEF[e.def].r, h: D.h, roll: (R() - .5) * 1.1, t: 0,
-      d: big ? 4 : 2.6, c: this.teamCol(e.pl).map(v => v * .5), burn: st?.burn > this.time,
+      d: org ? (big ? 4 : 2.6) : big ? 2.3 : 1.5, c: this.teamCol(e.pl).map(v => v * .5), burn: st?.burn > this.time,
     });
     // the rest follows when it goes down
     if (hold) {

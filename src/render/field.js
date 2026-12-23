@@ -412,7 +412,11 @@ export const field = {
         if (age < 1.2 && r.end < Infinity) continue;
         const b = this.model(r.def), up = r.fix, v = r.v / r.max, h = r.id * 2.4 % 1, big = DEF[r.def].r,
           lie = big < .5 ? 1.25 + h * .3 : big < .95 ? .5 + h * .3 : .14 + h * .1;
-        this.put(
+        // what exploded here has no body any more: a heap of scrap that shrinks while somebody works on it
+        if (r.end < Infinity) {
+          const k = (.42 + big * .78) * (.72 + .28 * v) * (1 - up * .7) * Math.min(1, (age - 1) * 3), H = this.model('scrap');
+          this.put(H, this.solve(H, r.x, g - (1 - left) * .7, r.y, h * 6.28, k), [.25, .2, .17], 999, 0, 0, h);
+        } else this.put(
           b,
           this.solve(
             b, r.x, g + (big < .5 ? .1 : big < .95 ? -.12 : -.18) * (1 - up) - (1 - up) * (1 - v) * .5 - (1 - left) * 1.2, r.y, r.ang || 0,
@@ -424,7 +428,8 @@ export const field = {
           b, this.solve(b, r.x, g, r.y, r.ang || 0, size(b.M) * 1.02, still), this.teamCol(this.pl), g + .1 + b.M.h * 1.15 * up
         );
         if (R() < dt * (age < 25 ? 5 : .6)) this.pSmoke.add(
-          r.x + (R() - .5) * .6, g + b.M.h * .5, r.y + (R() - .5) * .6, .3, 1.1, 0, 1.9, .3, 1.5, .07, .065, .06, .45
+          r.x + (R() - .5) * .6, g + (r.end < Infinity ? .3 : b.M.h * .5), r.y + (R() - .5) * .6, .3, 1.1, 0, 1.9, .3, 1.5, .07, .065, .06,
+          .45
         );
         if (R() < dt * .7) this.spark(r.x + (R() - .5), g + .5, r.y + (R() - .5), 3, [1, .6, .3], 2, .08);
       } else {

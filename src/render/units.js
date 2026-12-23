@@ -3,7 +3,6 @@ import { MODELS } from '../models.js';
 import { DT, LANDING, ABILITIES } from '../data.js';
 import { LV } from '../map.js';
 import { FXCOL, size, tm } from './shared.js';
-import { skin } from './looks.js';
 
 const jetTime = e => (e.def.w?.[0].fx === 'flame' ? e.def.w[0].cd : 0); // seconds between two bursts of a flamethrower
 
@@ -64,7 +63,7 @@ export const units = {
         : Math.max(0, Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))),
       G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null,
     });
-    const b = this.model(skin(e.def.id, e.id)), age = T - st.born, C = FXCOL[e.def.f], org = e.def.f === 'm';
+    const b = this.model(e.def.id), age = T - st.born, C = FXCOL[e.def.f], org = e.def.f === 'm';
     let sc = e.scale, cut = 999, hang = 0, asleep = 0;
     // robots and elites get their buildings from above
     if (e.kind === 'b' && e.prog < 1 && !org && (e.def.f === 'r' || e.def.f === 'e')) {

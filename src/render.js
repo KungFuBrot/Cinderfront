@@ -8,10 +8,12 @@ import { FACTIONS } from './data.js';
 import { BONES } from './flesh.js';
 import { rng, heightAt, LV } from './map.js';
 import { ground } from './render/ground.js';
+import { nature } from './render/nature.js';
 import { field } from './render/field.js';
 import { effects } from './render/effects.js';
 import { portraits } from './render/portrait.js';
 import { units } from './render/units.js';
+import { bake } from './render/textures.js';
 import { V3, NOISE, FOW, M4, tm, tq, te, tq2, ts, tp, tm2, col } from './render/shared.js';
 
 function noiseTex() {
@@ -43,9 +45,9 @@ export class View {
   constructor(canvas) {
     this.canvas = canvas;
     this.res = localStorage.cfRes || 'auto';
-    this.rs = Math.max(.4, Math.min(1, +localStorage.cfRs || 1));
+    this.rs = Math.max(.4, Math.min(1, +localStorage.cfScale || 1));
     this.slow = 0;
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'),
       gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
     this.quality = localStorage.cfQuality || (/Intel|UHD|Iris|Swift|llvmpipe|Mali|Adreno/i.test(gpu) ? 'mid' : 'high');
@@ -70,6 +72,7 @@ export class View {
     this.shakeK = +(localStorage.cfShake ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1));
     this.uni = { tFow: { value: null }, uN: { value: 100 }, uT: { value: 0 }, uFow: { value: 0 }, tNz: { value: noiseTex() } };
     this.env = this.makeEnv();
+    this.wear = { value: bake(r, 'wear', 1024) };
     this.mat = this.unitMaterial();
     window.addEventListener('resize', () => this.resize());
   }
@@ -96,16 +99,16 @@ export class View {
 
   // b: batch with living skin, otherwise the plain unit material
   unitMaterial(b) {
-    const own = b && { tBone: { value: b.bones }, uWob: { value: b.wob } }, fine = this.quality === 'high'; // fine: noise from two sides, without streaks
+    const own = { tW: this.wear, ...(b && { tBone: { value: b.bones }, uWob: { value: b.wob } }) };
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMap: this.env, envMapIntensity: .75 });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.uni, own);
       s.vertexShader = (b ? BONES : '')
-        + ('attribute vec4 aMat;attribute vec3 iTeam;attribute vec4 iFx;varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;'
-          + 'varying vec3 vW;varying vec3 vL;\n')
+        + 'attribute vec4 aMat;attribute vec3 iTeam;attribute vec4 iFx;varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;'
+        + 'varying vec3 vW,vL,vLn;\n'
         + s.vertexShader.replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\nvMat=aMat;vTeam=iTeam;vFx=iFx;vL=position;'
+          '#include <begin_vertex>\nvMat=aMat;vTeam=iTeam;vFx=iFx;vL=position;vLn=normal;'
             + (b
               ? 'transformed=(SK*vec4(position+normal*quiver(position,iFx.w),1.)).xyz;vW=transformed;'
               : 'vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;')
@@ -113,58 +116,60 @@ export class View {
       if (b) s.vertexShader = s.vertexShader.replace(
         '#include <beginnormal_vertex>', 'mat4 SK=skin();vec3 objectNormal=normalize(mat3(SK)*normal);'
       );
-      s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;uniform sampler2D tFow;'
+      // wear(): the pattern is laid on from the side the surface faces, so it never smears along a wall
+      s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW,vL,vLn;uniform sampler2D tFow,tW;'
         + 'uniform float uN,uT,uFow;\n' + NOISE
-        + (b ? (fine ? 'float fn(vec3 x){return clamp((vn(x)+vn(x.yzx*1.07+3.7)-1.)*.72+.5,0.,1.);}\n' : '#define fn vn\n') : '')
+        + `vec3 ldx,ldy;vec2 face(vec3 v,vec3 a){return a.y>max(a.x,a.z)?v.xz:a.x>a.z?v.zy:v.xy;}
+vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(ldy,a)*k);}
+`
         + s.fragmentShader.replace(
             '#include <color_fragment>',
             `#include <color_fragment>
           // building ghosts and cloaked units are only half there
           float edge=vFx.x-vW.y; if(edge<0.)discard;
           if(vFx.z>1.5&&vFx.z<4.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard;
-          float gr=${b ? 'fn(vL*8.)*.6+fn(vL*21.)*.4' : 'vn(vL*8.)*.6+vn(vL.yzx*21.)*.4'},
-            kind=-vMat.x, clean=smoothstep(.2,.4,kind), worn=smoothstep(.65,.9,kind);
-          if(vMat.z<1.)diffuseColor.rgb*=mix(.62+gr*.7,mix(.9+gr*.2,.76+gr*.48,worn),clean);
+          ldx=dFdx(vL);ldy=dFdy(vL);vec3 la=abs(vLn);
+          // x scratches, y dirt, z cloth, w pores
+          vec4 w1=wear(la,.42),w2=wear(la,1.7);
+          float gr=w1.y*.6+w2.y*.4,kind=-vMat.x,clean=smoothstep(.2,.4,kind),worn=smoothstep(.65,.9,kind),metal=step(.3,vMat.x);
+          // what is polished also stays clean
+          w1.y=mix(.5,w1.y,smoothstep(.3,.62,vMat.y));gr=mix(.5,gr,smoothstep(.25,.6,vMat.y));
+          if(vMat.z<1.)diffuseColor.rgb*=mix(mix(.55+gr*.8,.82+w2.w*.2+gr*.26,1.-metal),mix(.93+w2.w*.12,.66+gr*.3+w2.z*.4,worn),clean);
           diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'vMat.w'});`
               + (b
                 ? `
-          float wet=fn(vL.zxy*5.)*.6+fn(vL*13.)*.4,
-            vein=smoothstep(.05,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.))*(1.-clean)*step(vMat.x,.3);
-          wet=mix(wet,.55,clean);
-          if(vMat.z<1.&&vMat.x<.3){diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.25,.35),vein*.6);
-          diffuseColor.rgb*=mix(vec3(.82,.72,.7),vec3(1.2,1.1,1.02),mix(wet,.6,clean));}`
+          float wet=mix(gr,.55,clean),vein=0.;
+          if(vMat.z<1.&&metal<.5&&clean<1.){
+            vein=smoothstep(.05,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.))*(1.-clean);
+            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.25,.35),vein*.6);
+            diffuseColor.rgb*=mix(vec3(.82,.72,.7),vec3(1.2,1.1,1.02),mix(wet,.6,clean));
+          }`
                 : '')
               + `
-          // seams between plates, scratches along them
-          vec3 cq=vL*vec3(5.2,6.4,5.2)+.31,cf=abs(fract(cq)-.5); vec3 ci=floor(cq);
-          float pw=fwidth(cq.x)+fwidth(cq.y)+fwidth(cq.z),
+          // seams between plates, scratches down to the bare metal
+          float pnl=0.;
+          if(metal>.5&&vMat.z<.9){
+            vec3 cq=vL*vec3(5.2,6.4,5.2)+.31,cf=abs(fract(cq)-.5),ci=floor(cq);
+            float pw=fwidth(cq.x)+fwidth(cq.y)+fwidth(cq.z);
             pnl=(smoothstep(.47-pw*.3,.5,cf.x)*step(.45,fract(sin(dot(ci.yz,vec2(12.9,78.2)))*437.5))
-              +smoothstep(.47-pw*.3,.5,cf.y)*step(.5,fract(sin(dot(ci.xz,vec2(39.3,11.1)))*437.5)))
-              *smoothstep(.5,.12,pw)*step(.3,vMat.x)*step(vMat.z,.9);
-          pnl=min(pnl,1.);
-          float scr=smoothstep(.66,.8,vn(vec3(vL.x*4.,vL.y*46.,vL.z*46.)))*step(.3,vMat.x);
-          if(vMat.z<1.)diffuseColor.rgb=diffuseColor.rgb*(1.-pnl*.55)+scr*vec3(.045,.045,.05);`
+              +smoothstep(.47-pw*.3,.5,cf.y)*step(.5,fract(sin(dot(ci.xz,vec2(39.3,11.1)))*437.5)))*smoothstep(.5,.12,pw);
+            pnl=min(pnl,1.);
+            diffuseColor.rgb=diffuseColor.rgb*(1.-pnl*.6)+smoothstep(.55,.85,w1.x)*vec3(.075,.075,.08)+smoothstep(.6,.9,w2.x)*vec3(.03);
+          }`
           )
           .replace(
             '#include <normal_fragment_maps>',
-            `{ // small dents, seams and pores: the surface is bent by the slope of a noise, so it costs no geometry
-          ${b ? `// metal, skin (pores and wrinkles), cloth (weave), leather
-          float hSkin=gr*.7+fn(vL*34.)*.5+smoothstep(.8,.94,vMat.y)*fn(vec3(vL.x*17.+gr*7.,vL.y*30.-vL.x*9.,vL.z*44.+wet*5.))*.8-vein*.3;
-          float hCloth=vn(vL*47.)*.16+smoothstep(.03,.0,abs(kind-.44))*vn(vec3(vL.x*9.+vL.y*5.,0.,vL.z*150.+vn(vL*9.)*7.))*.9;
-          float hWorn=gr*.35+vn(vL.zxy*vec3(61.,83.,61.))*.3;
-          float hgt=vMat.x>.3?gr*.12+vn(vL.zxy*13.)*.3-pnl*.8:mix(hSkin,mix(hCloth,hWorn,worn),clean);`
-            : 'float hgt=gr*.12+vn(vL.zxy*13.)*.3-pnl*.8;'}
+            `{ // small dents, seams and pores: the surface is bent by the slope of the pattern, so it costs no geometry
+          float hgt=metal>.5?w1.y*.25+w2.x*.3-w1.x*.25-pnl*.8:mix(w2.w*.5+w1.w*.5${b ? '-vein*.3' : ''},mix(w2.w*.22,w2.z*.7+w1.w*.5,worn),clean);
           vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1);
-          vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2); gd*=${b ? '.0105' : '.011'}; float gl=length(gd),gm=abs(dt)*.75;
+          vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*.0125; float gl=length(gd),gm=abs(dt)*.75;
           if(gl>gm)gd*=gm/gl; if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd); }`
           )
           .replace(
             '#include <roughnessmap_fragment>',
-            b
-              ? 'float roughnessFactor=clamp(vMat.y+(vMat.x>.3?(gr-.5)*.35:(wet-.55)*.6+(gr-.5)*.2*clean),.27,1.);'
-              : 'float roughnessFactor=clamp(vMat.y+(gr-.5)*.35,.08,1.);'
+            'float roughnessFactor=clamp(vMat.y+mix((.55-w2.w)*.5+(gr-.5)*.2*clean,(w1.y-.5)*.4-smoothstep(.55,.85,w1.x)*.2,metal),.16,1.);'
           )
-          .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=max(0.,vMat.x)*smoothstep(.1,.45,gr);')
+          .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);')
           .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*(.85+.15*sin(uT*3.+vFx.w*6.));
           totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y;
           if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
@@ -193,7 +198,7 @@ export class View {
           );
     };
     if (b) {
-      m.customProgramCacheKey = () => 'flesh' + (this.quality === 'high');
+      m.customProgramCacheKey = () => 'flesh';
       b.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
       b.depth.onBeforeCompile = s => {
         Object.assign(s.uniforms, { uT: this.uni.uT }, own);
@@ -224,7 +229,8 @@ export class View {
     this.resize();
   }
 
-  // Device pixels per CSS pixel: auto follows the screen and adapts, a number is a fixed multiple of the screen's own resolution
+  // Pixels of the scene per CSS pixel: auto follows the screen and adapts, a number is a fixed multiple of the screen's own resolution.
+  // The canvas itself always has the resolution of the screen, the last pass scales up or down.
   ratio() {
     const d = devicePixelRatio || 1, r = this.res === 'auto' ? Math.min(d, this.quality === 'low' ? 1 : 2) * this.rs : d * +this.res;
     return Math.min(r, Math.sqrt(16e6 / (innerWidth * innerHeight || 1)));
@@ -235,28 +241,23 @@ export class View {
     this.avg = (this.avg || .02) * .96 + Math.min(.1, dt) * .04;
     this.slow += dt;
     if (this.slow < 1.5 || this.res !== 'auto') return;
-    const old = this.rs;
-    const lo = Math.min(1, .75 / (devicePixelRatio || 1));
-    if (this.avg > .037) this.rs = Math.max(lo, this.rs * Math.max(.75, Math.sqrt(.032 / this.avg)));
-    else if (this.avg < .0185) this.rs = Math.min(1, this.rs + .05);
+    const old = this.rs, lo = Math.min(1, .8 / (devicePixelRatio || 1)), up = Math.min(1, old + .06);
+    if (this.avg > .038) this.rs = Math.max(lo, old * Math.max(.8, Math.sqrt(.033 / this.avg)));
+    else if (this.avg * (up / old) ** 2 < .029) this.rs = up;
     this.slow = 0;
-    if (old !== this.rs) { localStorage.cfRs = this.rs.toFixed(2); this.resize(); }
+    if (old !== this.rs) { localStorage.cfScale = this.rs.toFixed(2); this.resize(); }
   }
 
   resize() {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;
-    this.r.setPixelRatio(this.ratio());
+    this.px = this.ratio();
+    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.r.setSize(w, h, false);
     this.cam.aspect = w / h;
     this.cam.updateProjectionMatrix();
-    if (this.comp) {
-      this.comp.setPixelRatio(this.r.getPixelRatio());
-      this.comp.setSize(w, h);
-      const k = this.r.getPixelRatio() * (this.quality === 'high' ? .75 : .4);
-      this.bloom.setSize(w * k, h * k);
-    }
-    if (this.pAdd) this.pAdd.mat.uniforms.uS.value = this.pSmoke.mat.uniforms.uS.value = h * this.r.getPixelRatio();
+    this.post?.setSize(w * this.px, h * this.px);
+    if (this.pAdd) this.pAdd.mat.uniforms.uS.value = this.pSmoke.mat.uniforms.uS.value = h * this.px;
   }
 
   // ---------- instancing ----------
@@ -327,7 +328,7 @@ export class View {
   useLod(b, l) { const gs = (b.shown = this.lodGeo(b, l)); b.meshes.forEach((m, i) => (m.geometry = gs[i])); }
   // Finer models when the camera is close, coarser ones when a big battle would exceed the vertex budget
   pickLods() {
-    const px = this.scale * this.r.getPixelRatio(), top = { low: 0, mid: 2, high: 2 }[this.quality],
+    const px = this.scale * this.px, top = { low: 0, mid: 2, high: 2 }[this.quality],
       want = Math.min(top, px > (this.quality === 'high' ? 40 : 62) ? 2 : px > 17 || this.quality === 'high' ? 1 : 0),
       L = [];
     for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
@@ -492,7 +493,7 @@ export class View {
     for (const b of this.batch.values()) b.n = 0;
     const near = (x, z, m = 5) =>
       Math.abs(x - L.x) < this.zoom * 1.15 + m && z > L.z - this.zoom * 1.35 - m && z < L.z + this.zoom * .75 + m;
-    for (const p of this.statics) if (near(p.x, p.z)) {
+    for (const p of this.statics) if (near(p.x, p.z, p.r)) {
       const b = this.model(p.m);
       this.put(b, this.solve(b, p.x, p.y, p.z, p.a, p.s), [.6, .5, .4]);
     }
@@ -511,6 +512,7 @@ export class View {
     this.drawDrops(near, ring);
     this.drawNukes(dt, ring);
     this.drawPlants();
+    this.drawAnimals(dt, near);
     this.drawRemains(dt, near);
     this.drawScorch(dt);
     this.drawCorpses(dt, near);
@@ -540,7 +542,7 @@ export class View {
     this.adapt(dt);
     this.pAdd.step(dt);
     this.pSmoke.step(dt);
-    if (this.quality === 'low') this.r.render(this.scene, this.cam); else this.comp.render(dt);
+    this.post.render(this.scene, this.cam);
     if (this.st.size > s.list.length + 200) for (const k of this.st.keys()) if (!s.byId.has(k)) this.st.delete(k);
   }
 
@@ -567,4 +569,4 @@ export class View {
   get scale() { return innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.zoom); }
 }
 
-Object.assign(View.prototype, ground, field, effects, portraits, units);
+Object.assign(View.prototype, ground, nature, field, effects, portraits, units);

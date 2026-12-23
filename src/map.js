@@ -111,6 +111,7 @@ export function makeMap(o) {
     if (reach()) want--; else { H.set(old); calc(); }
   }
   reach();
+  landmarks(map, o, keep, reach);
   // Decoration: big props sit where nobody walks, small ones anywhere away from bases
   for (let i = 0; i < N * 2.2; i++) {
     const x = 2 + R() * (N - 4), y = 2 + R() * (N - 4), c = Math.floor(y) * N + Math.floor(x);
@@ -122,6 +123,55 @@ export function makeMap(o) {
   alive(map, o);
   return map;
 }
+// Large things in the open that everybody has to walk around: [half length, half width, how far the middle lies ahead]
+const LANDMARKS = {
+  l_ribs: [6.8, 2.5, .3], l_train: [7.4, 1.5, .2], l_mine: [3.9, 1.7, 1.2], l_statue: [2.4, 1.8, .6], l_tree: [1.9, 1.9, 0],
+  l_shrooms: [2.7, 2.5, 0],
+  l_chapel: [3.2, 1.9, 0], l_orrery: [3.4, 3, 0], l_crystal: [2.4, 2.2, 0], l_wreck: [4, 2, .4], l_stones: [3.1, 3.1, 0],
+};
+const HOME = {
+  ash: ['l_train', 'l_ribs', 'l_mine', 'l_statue'], rot: ['l_tree', 'l_chapel', 'l_shrooms', 'l_ribs'],
+  aether: ['l_orrery', 'l_wreck', 'l_crystal', 'l_stones'],
+};
+function landmarks(map, o, keep, reach) {
+  const { N, H, cliff, theme } = map, W = N + 1, R = rng((o.seed || 1) * 17 + 3), kinds = HOME[theme],
+    from = Math.floor(R() * 4), two = o.sym ? 2 : 1;
+  map.marks = [];
+  map.marked = new Uint8Array(N * N);
+  const want = o.marks ?? (o.scatter === 0 || !map.bases.length ? 0 : Math.round(N / 26));
+  // cells under it, with a free strip all around
+  const under = (x, y, a, [l, w, ahead], rim) => {
+    const c = Math.cos(a), s = Math.sin(a), out = [], r = Math.ceil(l + w + rim);
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      const X = Math.floor(x + i), Y = Math.floor(y + j), dx = X + .5 - x, dy = Y + .5 - y;
+      if (Math.abs(dx * c + dy * s - ahead) < l + rim && Math.abs(dy * c - dx * s) < w + rim) out.push([X, Y]);
+    }
+    return out;
+  };
+  for (let t = 0, n = 0; n < want && t < 500; t++) {
+    const id = kinds[(from + n) % 4], F = LANDMARKS[id], x = 6 + R() * (N - 12), y = 6 + R() * (N - 12),
+      a = R() * 6.283, both = [[x, y, a], [N - x, N - y, a + Math.PI]].slice(0, two),
+      h = H[Math.floor(y) * W + Math.floor(x)];
+    if (keep.some(([kx, ky, r]) => both.some(p => Math.hypot(kx - p[0], ky - p[1]) < r + F[0] * .7 + 2.5))) continue;
+    if (both.some(p => map.marks.some(m => Math.hypot(m.x - p[0], m.y - p[1]) < 13))
+        || (two > 1 && Math.hypot(N - 2 * x, N - 2 * y) < 13))
+      continue;
+    const flat = both.every(p => under(...p, F, 1.6).every(([X, Y]) =>
+      X > 2 && Y > 2 && X < N - 3 && Y < N - 3 && !cliff[Y * N + X] && map.reachable[Y * N + X] && Math.abs(H[Y * W + X] - h) < .1));
+    if (!flat) continue;
+    const cells = both.flatMap(p => under(...p, F, 0)).map(([X, Y]) => Y * N + X);
+    for (const c of cells) cliff[c] = 1;
+    if (!reach()) {
+      for (const c of cells) cliff[c] = 0;
+      reach();
+      continue;
+    }
+    for (const c of cells) map.marked[c] = 1;
+    for (const p of both) map.marks.push({ id, x: p[0], y: p[1], a: p[2] });
+    n++;
+  }
+}
+
 // What still grows: thickets, old wrecks and the nests of wild mutants. Own random numbers, so the ground itself does not depend on them.
 function alive(map, o) {
   const { N, bases, cliff, H } = map, R = rng((o.seed || 1) * 31 + 7),

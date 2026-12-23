@@ -1,21 +1,12 @@
 // Buildings of all factions, towers, traps and mission objects
 import * as THREE from '../../vendor/three.module.js';
-import { skinned } from '../flesh.js';
-import { getDetail, MAT, bake, at, put, C, L, ca, sa, B, place, pair, S, ringOf, sh, R, T, chain, O } from '../shapes.js';
+import { put, C, L, ca, sa, B, place, pair, S, ringOf, sh, R, T, chain, O } from '../shapes.js';
 import { jacket, collar, head, sleeve } from '../people.js';
 import {
-  PERSON, def, sin, wash, kick, bags, PRESS, swing, nz, spike, more, tread, autoHead, skull, triHead, rShin, autoTorso, twitch, MODELS,
+  PERSON, statue, def, sin, wash, kick, bags, PRESS, swing, nz, spike, more, tread, autoHead, skull, triHead, rShin, autoTorso, twitch, MODELS,
   missile, optic, pod, max0, abs, engine, ports, trim
 } from './kit.js';
 
-// Somebody who only stands there: a sculpted person as one solid shape, for towers and cockpits
-const statue = (l, x, y, z, k = 1, ry = 0) => ({
-  statue: 1, m: 'human',
-  g: {
-    make: () => skinned([{ n: 'a', parent: -1, p: [0, 0, 0], shapes: l }], getDetail(), MAT, bake, { ...PERSON, diag: 1.5 }),
-    ops: [at(x, y, z, 0, ry, 0, k, k, k)],
-  },
-});
 const man = (x, y, z, k = 1, ry = 0, coat = 'wool', look = {}) => statue(
   [
     ...jacket(coat), ...collar(coat), ...put(head(look), .02, .47, 0),

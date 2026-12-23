@@ -2,16 +2,14 @@
 import * as THREE from 'three';
 import { MODELS } from '../models.js';
 import { DEF, DT, FACTIONS } from '../data.js';
-import { looks, skin } from './looks.js';
 import { V3, col } from './shared.js';
 import { Particles } from './particles.js';
 
 export const portraits = {
   // ---------- moving portrait: the selected unit does up close what it does on the field ----------
   // The model is drawn into a corner of the main canvas and copied from there; the match is painted over it afterwards.
-  portrait(cv, id, dt, e, talk = 0, o = null) { // o: {mode, yaw, pitch, zoom, look} for the codex, which has no living unit to look at
+  portrait(cv, id, dt, e, talk = 0, o = null) { // o: {mode, yaw, pitch, zoom} for the codex, which has no living unit to look at
     const s = this.sim, d = DEF[id];
-    id = o ? looks(id)[o.look || 0] : skin(id, e ? e.id : 0);
     const M = MODELS[id];
     if (!M || !dt) return;
     if (!this.pS) {
@@ -105,7 +103,7 @@ export const portraits = {
       a = o ? o.yaw : 1.2 + Math.sin(q.t * .37) * .3, h = o ? o.pitch : .42 + Math.sin(q.t * .23) * .06;
     cam.position.set(F.c.x + Math.cos(a) * Math.cos(h) * D, F.c.y + Math.sin(h) * D, F.c.z + Math.sin(a) * Math.cos(h) * D);
     cam.lookAt(F.c.x, F.c.y + F.z * (un && !o ? .05 : 0) + q.sg * .1, F.c.z);
-    const V = cv.width, W = Math.min(V, this.canvas.width, this.canvas.height);
+    const V = cv.width, W = Math.min(V * 2, this.canvas.width, this.canvas.height); // twice the size, for smooth edges
     if (M.nozzle) {
       const A = (this.pFire ||= new Particles(this.pS, 260, true));
       A.mat.uniforms.uS.value = W * 1.287;
@@ -125,7 +123,8 @@ export const portraits = {
   },
   // ---------- icons: the models photograph themselves ----------
   icons(ids) {
-    const out = {}, S = new THREE.Scene(), c2 = document.createElement('canvas'), W = c2.width = c2.height = 192, g2 = c2.getContext('2d');
+    const out = {}, S = new THREE.Scene(), c2 = document.createElement('canvas'), W = 384, g2 = c2.getContext('2d');
+    c2.width = c2.height = W / 2;
     S.add(new THREE.HemisphereLight(0xb0b8d0, 0x402818, 1.8));
     const k = new THREE.DirectionalLight(0xffc890, 4);
     k.position.set(4, 6, 5);
@@ -159,7 +158,7 @@ export const portraits = {
         m.instanceMatrix.needsUpdate = true;
       }
       this.r.render(S, cam);
-      g2.drawImage(this.canvas, 0, 0);
+      g2.drawImage(this.canvas, 0, 0, W / 2, W / 2);
       out[id] = c2.toDataURL('image/jpeg', .85);
       for (const m of b.meshes) { S.remove(m); m.dispose(); }
     }

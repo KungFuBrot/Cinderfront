@@ -131,7 +131,6 @@ const engineer = (id, f) => biped(id, {
   opt: { h: 1.45, ...PERSON },
 });
 engineer('e_worker', 1);
-engineer('e_worker_b', 0);
 const vanguard = (id, f) => biped(id, {
   k: f ? 1.24 : 1.28, wide: .1, aw: .275, ay: .325, hy: .45, leg: eLegs(1.26), shin: eBoots(1.26), hip: eBelt,
   torso: [...eVest(f), ...serum], head: [...eHead({ f, k: f ? 1.03 : 1.08 }), ...put(headset, 0, 0, 0, 1.08)],
@@ -143,7 +142,6 @@ const vanguard = (id, f) => biped(id, {
   anim: aimPose, opt: { h: 1.75, muzzle: [1.08, .92, .32], ...PERSON },
 });
 vanguard('e_guard', 0);
-vanguard('e_guard_b', 1);
 // Spectre: whoever sees one has already been seen. A suit of woven muscle that bends light, a mask with three lenses, a rifle as long as
 // its owner
 const seam = l => l.slice(1).map((b, i) => L('glowB', .0045, .0045, l[i], b));
@@ -253,7 +251,6 @@ const bearer = (id, f) => biped(id, {
   opt: { h: 2.1, muzzle: [1.1, 1.02, .36], ...PERSON },
 });
 bearer('e_aegis', 0);
-bearer('e_aegis_b', 1);
 def(
   'e_tank',
   {

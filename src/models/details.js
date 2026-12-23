@@ -135,7 +135,7 @@ more('r_weld', {
   body: [...pair(s => [...bolts([[.16, .1, s * .1], [-.14, .1, s * .1]], .012), hose(.014, [-.1, .0, s * .12], [.06, -.16, s * .05])])],
 });
 // Survivors: pouches, buckles, seams
-for (const id of ['s_gun', 's_gun_b', 's_gun_c', 's_gun_d']) more(id, {
+more('s_gun', {
   hip: [
     ...[-.1, .12].map(z => S('cloth', .04, .15, .02, z, .7, 1, 1)), L('rope', .01, .01, [.1, .04, .15], [.12, -.12, .17]),
     L('blade', .02, .006, [.0, -.02, -.19], [-.02, -.24, -.2]),
@@ -155,7 +155,7 @@ more('s_beast', {
     ...[0, 1, 2].map(i => L('pink', .012, .008, [.1 + i * .05, .12, -.18], [.16 + i * .05, -.02, -.19])),
   ],
 });
-for (const id of ['s_tank', 's_tank_b', 's_tank_c', 's_tank_d']) more(id, {
+more('s_tank', {
   hull: [
     ...pair(s => [
       ...bolts(Array.from({ length: 6 }, (_, i) => [-.45 + i * .2, .22, s * .4]), .02, 'brass'),

@@ -6,7 +6,6 @@ import { clip, decode, vol } from './audio.js';
 // Kinds of lines: s = selected, o = ordered to move, a = ordered to attack, r = ready for duty, x / y = siege mode on / off, c / n / k =
 // the Spectre vanishes, aims, marks a target
 const GAP = { off: [1e9, 0], rare: [10, .2], normal: [5, .35] }; // seconds of silence between lines, share of orders that are answered
-const base = id => id.replace(/_[b-d]$/, ''); // people come in several shapes, each with a voice of its own
 const now = () => performance.now() / 1000, last = {}, pack = {};
 let on = null, stop = null, until = 0, seen = '', seenAt = -99;
 
@@ -17,7 +16,7 @@ export const voice = {
     if (m === 'off') this.hush();
   },
   hush() { stop?.(); on = stop = null; },
-  talking: id => (on && base(on) === base(id) ? 1 : 0),
+  talking: id => (on === id ? 1 : 0),
   async load(f) {
     if (pack[f]) return;
     pack[f] = { lines: {} };
@@ -35,7 +34,6 @@ export const voice = {
   say(id, kind, must) {
     if (!pack[id[0]]) { this.load(id[0]); return false; } // a captured machine or a tamed mutant: next time it will answer
     const P = pack[id[0]];
-    if (!P.lines[id]) id = base(id);
     const l = P?.lines[id]?.[kind], t = now(), [gap] = GAP[this.mode];
     if (!l || !P.buf || this.mode === 'off' || vol.sfx < .02 || on || t < (must ? until - gap + .5 : until)) return false;
     let i = Math.floor(Math.random() * l.length);

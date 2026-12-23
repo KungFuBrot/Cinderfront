@@ -2,7 +2,6 @@
 import { DEF, drivable, trains, BUILDINGS, FACTIONS, UPGRADES, ABILITIES, GRID, TICK } from './data.js';
 import { play } from './audio.js';
 import { voice } from './voice.js';
-import { skin } from './render/looks.js';
 import { LV } from './map.js';
 import { card } from './ui/card.js';
 import { KEYS, $, hyp } from './ui/shared.js';
@@ -120,8 +119,8 @@ export class UI {
 
   // The most important unit of the selection answers, unless a story dialogue is running
   speak(what, x) {
-    const id = this.active(), e = id && this.ents().find(e => e.def?.id === id);
-    if (id && DEF[id].kind === 'u' && !this.game.talking) voice[what](skin(id, e?.id || 0), x);
+    const id = this.active();
+    if (id && DEF[id].kind === 'u' && !this.game.talking) voice[what](id, x);
   }
 
   types() {
@@ -468,7 +467,7 @@ export class UI {
     }
     if (e.t === 'tame' && e.pl === this.pl) this.toast(`Tamed: ${this.sim.get(e.id)?.def.n}`);
     if (e.t === 'fixed' && e.pl === this.pl) this.toast(`${DEF[e.def].n} is running again`);
-    if (e.t === 'spawn' && e.pl === this.pl && this.ses.time > 5 && !this.game.talking) voice.say(skin(e.def, e.id), 'r');
+    if (e.t === 'spawn' && e.pl === this.pl && this.ses.time > 5 && !this.game.talking) voice.say(e.def, 'r');
     if (e.t === 'err' && e.pl === this.pl) {
       const n = performance.now();
       if (this.em === e.msg && n - this.et < 900) return;

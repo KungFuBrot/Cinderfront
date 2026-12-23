@@ -1,8 +1,9 @@
 // Computer opponent. Uses the same commands as a human player and only attacks what it can see
 // (it does know where the enemy started, like anyone who has played the map before).
 import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, trains, needs, drivable, upCost, MAX_SUPPLY } from './data.js';
+import { has } from './sim.js';
 
-const hyp = Math.hypot, has = (d, t) => d.tags.includes(t);
+const hyp = Math.hypot;
 // Building goals in order: [building, count]
 const PLAN = {
   s: [
@@ -50,7 +51,7 @@ const VERSUS = {
   e: { m: { e_tank: 6, e_aegis: 1.5, e_rail: .8 }, r: { e_tank: 5, e_frig: 3, e_rail: .8, e_wing: .8 }, s: { e_wing: .7, e_rail: 1.8 } },
 };
 const fights = u => !u.def.worker && u.def.id !== 'r_thresh';
-export const LEVELS = {
+const LEVELS = {
   easy: { every: 34, workers: 22, first: 420, wave: 14, grow: 7, income: 1, micro: 0, bases: 2, wise: 0 },
   normal: { every: 18, workers: 34, first: 300, wave: 20, grow: 10, income: 1, micro: 1, bases: 3, wise: 1 },
   hard: { every: 9, workers: 46, first: 240, wave: 26, grow: 12, income: 1.25, micro: 1, bases: 3, wise: 1 },

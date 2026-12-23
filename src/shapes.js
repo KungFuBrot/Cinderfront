@@ -8,7 +8,7 @@ export const MAT = {
   leather: [0x54392a, -.8, .78], coal: [0x18161a, .1, .95],
   hide: [0x4f2422, 0, .42], skin: [0xc4c4c4, 0, .45, .06, 1], pus: [0x9fd43c, 0, .3, .55],
   flesh: [0x74483f, 0, .62], pale: [0x9c8a72, 0, .68], bone: [0xddd0b0, 0, .55], sinew: [0x5e2f35, 0, .5], moss: [0x4d5a2a, 0, .95],
-  stone: [0x3f4454, .25, .7], slate: [0x272b38, .4, .55], silver: [0xaab4c8, .95, .28], ivory: [0xe2dfd2, .3, .4], gold: [0xd9b061, 1, .27],
+  stone: [0x3f4454, .25, .7], slate: [0x272b38, .4, .55], silver: [0xaab4c8, .95, .28], gold: [0xd9b061, 1, .27],
   denim: [0x36455c, -1, .95], olive: [0x4e5135, -1, .95], wool: [0x5f4238, -1, .98], canvas: [0x7a6a4c, -1, .95],
   scarf: [0xb8b8b8, -1, .9, .03, 1], boot: [0x33241a, -.8, .7], glove: [0x2b2622, -.8, .75], sole: [0x17130f, -.8, .9],
   weave: [0x39424f, -.7, .42], weave2: [0x1c222b, -.7, .5], greyhair: [0x8d857a, -.44, .8], redhair: [0x7a3a1c, -.44, .7],
@@ -168,7 +168,7 @@ export const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => lazy(
 export const O = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => lazy(
   m, () => MAT[m][3] || m === 'ore' ? new THREE.OctahedronGeometry(r) : gem(r), at(x, y, z, 0, ry, 0, sx, sy, sz)
 );
-export const METAL = new Set([
+const METAL = new Set([
   'cera', 'navy', 'iron', 'dark', 'brass', 'copper', 'rust', 'silver', 'gold', 'slate', 'gun', 'plate', 'blade', 'char', 'helm',
 ]);
 export const L = (m, r0, r1, a, b) => { // tapered limb from a to b: rounded ends, slightly fuller in the middle
@@ -195,8 +195,7 @@ export const L = (m, r0, r1, a, b) => { // tapered limb from a to b: rounded end
     mid, { y: 'limb', r0, r1, l }
   );
 };
-export const pair = f => [f(-1), f(1)].flat(),
-  studs = (m, r, n, R0, y, x0 = 0) => ringOf(n, a => [S(m, r, x0 + ca(a) * R0, y, sa(a) * R0)]);
+export const pair = f => [f(-1), f(1)].flat();
 export const gear = (m, r, n, w) => [
   C(m, r * .82, r * .82, w, 0, 0, 0, 0, 0, 0, 16),
   ...Array.from({ length: n }, (_, i) => {

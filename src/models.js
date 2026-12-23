@@ -3,8 +3,8 @@
 import * as THREE from '../vendor/three.module.js';
 import { skinned } from './flesh.js';
 import {
-  MAT, V, clamp, at, B, C, S, R, O, L, T, pair, studs, gear, ringOf, ca, sa, lazy, sh, bake, place, setDetail, getDetail, E, X, M, loft,
-  chain, cut, paint, put, flip
+  MAT, V, clamp, at, B, C, S, R, O, L, T, pair, gear, ringOf, ca, sa, lazy, sh, bake, place, setDetail, getDetail, E, X, M, loft,
+  chain, cut, paint, put
 } from './shapes.js';
 import { head, jacket, collar, sleeve, arm, fist, hips, thigh, shin } from './people.js';
 
@@ -75,21 +75,11 @@ const legParts = (n, o) => {
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
     const f = n > 1 ? i / (n - 1) * 2 - 1 : 0, nm = `l${i}${s > 0 ? 'r' : 'l'}`, px = -f * o.len, a = o.up, b = o.out;
     out[nm] = [
-      o.body, [px, 0, s * o.w], L(o.m, o.r * (o.blunt ? 1.35 : 1), o.r * (o.blunt ? .9 : .75), [0, 0, 0], [-f * o.len * .35, a, s * b]),
-      ...(o.blunt ? [S(o.m, o.r * 1.4, -f * o.len * .08, a * .2, s * b * .12, 1.2, 1, 1)] : []),
-      ...(o.joint ? [S(o.joint, o.r * (o.blunt ? .95 : 1.35), -f * o.len * .35, a, s * b)] : []),
+      o.body, [px, 0, s * o.w], L(o.m, o.r, o.r * .75, [0, 0, 0], [-f * o.len * .35, a, s * b]),
+      S(o.joint, o.r * 1.35, -f * o.len * .35, a, s * b),
     ];
     out[nm + 'd'] = [
-      nm, [-f * o.len * .35, a, s * b],
-      ...(o.blunt
-        ? [
-          L(o.m2 || o.m, o.r * .95, o.r * .72, [0, 0, 0], [-f * o.len * .3, (-a - o.y) * .5, s * b * .5]),
-          L(o.m2 || o.m, o.r * .72, o.r * .66, [-f * o.len * .3, (-a - o.y) * .5, s * b * .5], [
-            -f * o.len * .25, -a - o.y + o.r * .5, s * b * .55,
-          ]),
-          S(o.m2 || o.m, o.r * .9, -f * o.len * .25 + o.r * .2, -a - o.y + o.r * .45, s * b * .55, 1.35, .7, 1.2),
-        ]
-        : [L(o.m2 || o.m, o.r * .75, o.r * .2, [0, 0, 0], [-f * o.len * .25, -a - o.y, s * b * .55])]),
+      nm, [-f * o.len * .35, a, s * b], L(o.m2, o.r * .75, o.r * .2, [0, 0, 0], [-f * o.len * .25, -a - o.y, s * b * .55]),
     ];
   }
   return out;
@@ -642,25 +632,12 @@ def(
 );
 
 // =============================== MUTANTS ===============================
-const cLeg = (o) => legParts(o.n, { body: 'body', m: 'flesh', m2: 'hide', blunt: 1, ...o, r: o.r * 1.25 });
 // Living things never move evenly: noise, sudden twitches, weight that swings after every turn, legs that shift while standing
 const nz = (t, k) => (sin(t * 1.31 + k) + sin(t * 2.13 + k * 1.7) + sin(t * .71 + k * 2.9)) / 3,
   hash = n => { const v = sin(n * 91.7) * 4375.5; return (v - Math.floor(v)) * 2 - 1; };
 const twitch = (t, k, len = 1.6) => {
   const q = t / len + k * 7.3, i = Math.floor(q), f = Math.min(1, (q - i) * 7), e = f * f * (3 - 2 * f);
   return hash(i + k * 13 - 1) * (1 - e) + hash(i + k * 13) * e;
-};
-const creep = (P, u, n, sp, amp = .4) => {
-  for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-    const k = `l${i}${s > 0 ? 'r' : 'l'}`, h = hash(i * 2 + s + 3),
-      q = u.w * sp + (i + (s > 0 ? 1 : 0)) * Math.PI + i * .55 + h * .35, p = q + .45 * sin(q),
-      up = Math.max(0, ca(p)) ** 1.4 * u.mv, c = (u.t * .19 + h * 5 + 9) % 1,
-      step = (1 - u.mv) * (c < .06 ? sin(c / .06 * Math.PI) : 0);
-    P[k].ry = s * (sin(p) * amp * (1 + h * .15) * u.mv + twitch(u.t, i + s * .5 + 2, 5.3) * .1 * (1 - u.mv));
-    P[k].rx = -s * (up * .5 + step * .35 + nz(u.t, i * 2 + s) * .025);
-    P[k + 'd'].rx = s * (up * .55 + step * .4);
-    P[k + 'd'].rz = -sin(p) * .12 * u.mv;
-  }
 };
 const alive = (P, u, o = {}) => { // call last: adds to whatever the pose already does
   const sw = u.sway || 0, br = sin(u.t * (o.breath || 1.9)) + .3 * sin(u.t * 4.1), B = P.body, calm = 1 - u.mv;
@@ -1604,7 +1581,7 @@ def(
         R('carapb', .4, .1, -.1, .77, 0, 1.57), ...ringOf(6, a => patch(domeAt(a + .5, .2), [.17, .16, .17], .9)),
       ]),
       loft('toad', 'x', [[-1.0, -.1, -.3, .3], [-.6, -.05, -.4, .7], [.4, -.05, -.4, .7], [.9, .0, -.3, .3]]),
-      C('glowG', .36, .3, .06, -.1, .78, 0), ...ringOf(5, (a, i) => S('moss', .1, ...domeAt(a + .9, .5), 1, .3, 1)),
+      C('glowG', .36, .3, .06, -.1, .78, 0), ...ringOf(5, a => S('moss', .1, ...domeAt(a + .9, .5), 1, .3, 1)),
       ...ringOf(5, a => chain('glowG', [
         [-.1 + ca(a + 1) * .42, .8, sa(a + 1) * .42, .035], [...domeAt(a + 1, .5).map(v => v * 1.02), .03],
         [...domeAt(a + 1, .22).map(v => v * 1.03), .015],
@@ -2258,7 +2235,7 @@ def(
     tail: ['body', [-.32, .06, 0], L('char', .02, .008, [0, 0, 0], [-.28, .14, 0])],
     ...Object.fromEntries(Object.entries(quad({
       f: [.22, -.02, .11], h: [-.24, -.02, .11], up: .2, lo: .27, r: .03, rh: 1, kf: -.06, kh: .1, m: 'gun', m2: 'plate',
-      foot: (fr, s, x, y, r) => [spike(.022, [x, y + .03, 0], [x + .09, y - .02, 0])],
+      foot: (fr, s, x, y) => [spike(.022, [x, y + .03, 0], [x + .09, y - .02, 0])],
     }))),
   },
   (P, u) => {
@@ -2656,7 +2633,7 @@ def(
         ...place(tread(0, 1.9, .92, .52), 1.15, .0, s * 1.2), ...place(tread(0, 1.75, .78, .5), -1.2, -.07, s * 1.22),
         T('plate', [1.7, .1], [1.3, .06], .46, 1.15, .52, s * 1.46, s * .22),
         T('rust', [1.5, .08], [1.4, .06], .5, -1.25, .44, s * 1.46, s * .12), B('team', .95, .26, .03, 1.1, .56, s * 1.53, s * .22),
-        ...[-1.8, -1.35, -.9].map((x, i) => L('wood', .035, .03, [x, .2, s * 1.53], [x + .3, .74, s * 1.5])),
+        ...[-1.8, -1.35, -.9].map(x => L('wood', .035, .03, [x, .2, s * 1.53], [x + .3, .74, s * 1.5])),
         ...bags(5, i => [.55 + i * .26, .84, s * 1.24]), L('rope', .025, .025, [1.95, .7, s * 1.4], [-1.95, .68, s * 1.44]),
         ...[1.7, .9, -.2, -1.1].map((x, i) =>
           i % 2
@@ -2993,7 +2970,7 @@ const spectre = (id, f) => biped(id, {
       0, .0825, 0, .205
     ).map(q => ({ ...q, zone: 'head' })),
     sh(new THREE.CylinderGeometry(.093, .09, .036, 24, 1, true, .5, 2.14), 'dark', -.006, .086, 0),
-    ...[[.082, .086, .032], [.082, .086, -.032], [.068, .116, .0]].map(([x, y, z], i) => [
+    ...[[.082, .086, .032], [.082, .086, -.032], [.068, .116, .0]].map(([x, y, z]) => [
       C('dark', .016, .018, .022, x + .008, y, z, 0, z * -6, 1.57), S('glowB', .0125, x + .02, y, z * 1.12, .5, 1, 1),
     ]).flat(),
     R('dark', .092, .008, -.01, .09, 0, 1.57),
@@ -3786,7 +3763,7 @@ const cb = (id, h, parts, anim) => def(
     if (P.base) P.base.s = 1 + sin(u.t * 1.1) * .008;
     anim?.(P, u);
   },
-  { h, organic: 1, melt: .8, relief: ['crease', .03] }
+  { h, melt: .8, relief: ['crease', .03] }
 );
 cb(
   'm_hq', 3.6,
@@ -4500,7 +4477,7 @@ def('bush0', {
 def('bush1', {
   a: [
     '', [0, 0, 0], ...ringOf(8, (a, i) => [leaf(i % 2 ? 'leaf' : 'moss', a, .5 + (i % 3) * .14, .12, .42 + (i % 2) * .22)]),
-    ...ringOf(5, (a, i) => [leaf('moss', a + .4, .3, .09, .62)]),
+    ...ringOf(5, a => [leaf('moss', a + .4, .3, .09, .62)]),
     ...ringOf(3, (a, i) => [
       cone('sinew', .03, [ca(a) * .08, 0, sa(a) * .08], [ca(a) * .2, .62 + i * .1, sa(a) * .2]),
       lazy('glowG', () => new THREE.OctahedronGeometry(.055), at(ca(a) * .2, .66 + i * .1, sa(a) * .2)),

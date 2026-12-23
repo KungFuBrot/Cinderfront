@@ -105,7 +105,6 @@ const tune = b => {
     b[i] = x - l2 * .85 + (x - m) * 1.1;
   }
 };
-const flip = b => b.reverse();
 
 // ---------- the sounds: [seconds, variants, loudness, recipe] ----------
 // A gun of any size: k 0 (rivet) .. 1 (siege gun)

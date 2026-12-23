@@ -2,7 +2,6 @@
 import { View } from './render.js';
 import { UI, ZOOM } from './ui.js';
 import { Sim } from './sim.js';
-import { AI } from './ai.js';
 import { makeMap, MAPS } from './map.js';
 import { MISSIONS, Session, skirmish } from './missions.js';
 import { UNITS, BUILDINGS, FACTIONS, DEF, DT } from './data.js';
@@ -68,7 +67,7 @@ class Game {
       if (!this.cx) return;
       if (this.cx.key(e)) e.preventDefault(); else if (e.code === 'Escape' && !this.ui) this.home();
     });
-    this.view.onCrash = (x, y, flesh, f) => {
+    this.view.onCrash = (x, y, flesh) => {
       const d = Math.hypot(x - this.view.look.x, y - this.view.look.z);
       audio.play(
         flesh ? 'thud' : 'crash', Math.max(0, 1 - d / Math.max(30, this.view.zoom * 1.05)) * (this.ses.demo ? .25 : 1),

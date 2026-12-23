@@ -1,6 +1,6 @@
 // In-game interface: selection, orders, command card, minimap, messages. Talks to the sim only through its commands.
 import {
-  DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, WRECK, GRID, GROWTH, TICK, trains, buildable, drivable, upCost, MAX_SUPPLY
+  DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, WRECK, GRID, TICK, trains, buildable, drivable, upCost
 } from './data.js';
 import { play } from './audio.js';
 import { voice } from './voice.js';
@@ -9,7 +9,7 @@ import { LV } from './map.js';
 
 export const ZOOM = [12, 58, 36]; // closest, farthest, start
 const $ = id => document.getElementById(id), hyp = Math.hypot;
-export const KEYS = [
+const KEYS = [
   'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB',
 ];
 // Keys are bound by position; the labels follow the user's keyboard layout (Z and Y swap on German keyboards)
@@ -353,7 +353,6 @@ export class UI {
       return;
     }
     if (m.t === 'ability') {
-      const A = ABILITIES[m.ab];
       s.ability(us, m.ab, g.x, g.y, q);
       const line = { snipe: 'n', strike: 'k', sunfall: 'k' }[m.ab];
       if (line && !this.game.talking) voice.say(m.ab === 'sunfall' ? 'r_silo' : 'e_rail', line, 1);
@@ -485,7 +484,7 @@ export class UI {
       return;
     }
     c.run(shift);
-    this.hud(true);
+    this.hud();
   }
 
   // ---------- command card ----------
@@ -637,10 +636,9 @@ export class UI {
     t.innerHTML = `<b>${c.n}</b>${c.cost ? `<span class="cost">${cost(c.cost, this.p.f)}${c.sup ? `<i class="sup">${c.sup}</i>` : ''}</span>` : ''}<p>${c.d || ''}</p>${c.off && c.why ? `<em>${c.why}</em>` : ''}`;
   }
 
-  hud(force) {
+  hud() {
     const s = this.sim, p = this.p;
     this.cards = this.build();
-    const low = this.resLow > performance.now();
     this.put(
       'res',
       `<i class="ore">${Math.floor(p.res[0])}</i>${p.f === 'r' ? `<i class="pow${p.en.volt < .9 ? ' full' : ''}" title="Energy: stock and change per second">${Math.floor(p.res[1])}<small>${(b => (b < 0 ? '−' : '+') + Math.abs(b).toFixed(1))(p.en.make + p.en.eat - p.en.need)}</small></i>` : `<i class="gas">${Math.floor(p.res[1])}</i>`}${p.f === 'm' ? `<i class="pod" title="Pods growing / room for pods">${s.pods(this.pl).length}/${s.slots(this.pl)}</i>` : ''}<i class="sup${p.sup >= p.cap ? ' full' : ''}">${Math.ceil(p.sup)}/${p.cap}</i><i class="clock">${Math.floor(this.ses.time / 60)}:${String(Math.floor(this.ses.time % 60)).padStart(2, '0')}</i>`

@@ -186,7 +186,8 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   assert(!s.creep[s.ci(15, 26)], 'fire drives it back');
   run(s, 5);
   assert(!s.creep[s.ci(15, 26)]);
-  const u = s.spawn('m_brute', 0, 40, 20), v = s.spawn('s_gun', 1, 41.3, 20);
+  s.spawn('m_brute', 0, 40, 20);
+  const v = s.spawn('s_gun', 1, 41.3, 20);
   s.order([v.id], { t: 'hold' });
   run(s, 1.5);
   assert(v.dead || v.x > 41.9, 'a Brute throws people around');
@@ -238,7 +239,7 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   const s = flat([{ faction: 'e', res: [900, 300] }, { faction: 'r' }]), hq = s.build('e_hq', 0, 15, 15),
     B = s.build('e_bar', 0, 21.5, 15.5);
   s.build('e_sup', 0, 15, 22);
-  const scout = s.spawn('e_worker', 0, 40, 40);
+  s.spawn('e_worker', 0, 40, 40);
   s.count();
   run(s, 1);
   s.setRally(B.id, 41, 42);
@@ -258,7 +259,8 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   run(s, 22);
   const h = s.units(0, u => u.def.id === 'e_guard')[0];
   assert(h?.hp === h?.hpMax && Math.hypot(h.x - 15, h.y - 20) < 3, 'healed and back');
-  const a = s.spawn('e_aegis', 0, 30, 20), p = s.spawn('e_guard', 0, 31, 20);
+  s.spawn('e_aegis', 0, 30, 20);
+  const p = s.spawn('e_guard', 0, 31, 20);
   run(s, 1);
   const h0 = p.hp;
   s.damage(p, 20, 0, 1);

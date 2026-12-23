@@ -134,7 +134,7 @@ export class Sim {
       prog: done ? 1 : 0, q: [], cd: 0, ab: {}, shotAt: -99, hurtAt: -999, born: this.tick, rally: null, cr: 0, move: 0,
     });
     if (def.gas) {
-      const g = this.list.find(e => e.kind === 'n' && e.t === 'gas' && !e.dead && hyp(e.x - x, e.y - y) < .6);
+      const g = this.well(x, y);
       if (g) { b.node = g.id; g.cover = b.id; }
     }
     if (!def.pod && !def.trap) this.stamp(x, y, def.size, b.id);
@@ -160,6 +160,8 @@ export class Sim {
     return [x, y];
   }
 
+  // The aether well at a place
+  well(x, y) { return this.list.find(e => e.kind === 'n' && e.t === 'gas' && !e.dead && hyp(e.x - x, e.y - y) < .6); }
   // Start position for a player: headquarters and workers, already mining
   base(pl, b, workers = 6) {
     const p = this.players[pl], F = FACTIONS[p.f], hq = this.build(F.hq, pl, Math.round(b.x), Math.round(b.y));
@@ -762,7 +764,7 @@ export class Sim {
     if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return 'Outside the map';
     if (d.only && this.list.some(e => e.def === d && e.pl === pl && !e.dead)) return 'You can only have one at a time';
     if (d.gas) {
-      const g = this.list.find(e => e.kind === 'n' && e.t === 'gas' && !e.dead && hyp(e.x - x, e.y - y) < .6);
+      const g = this.well(x, y);
       return !g ? 'Must be on an aether well' : g.cover ? 'Well is taken' : null;
     }
     const h0 = this.map.H[y0 * W + x0];

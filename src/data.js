@@ -39,7 +39,7 @@ export const HIDE = { near: 2.4, tower: 5, shot: 30, traps: 24 };
 
 export const FACTIONS = {
   s: {
-    id: 's', name: 'The Survivors', short: 'Survivors', color: 0xe8862e, glow: 0xff8a2a,
+    id: 's', name: 'The Survivors', color: 0xe8862e, glow: 0xff8a2a,
     motto: 'Nothing is thrown away.',
     style: 'What is left of mankind. People in coats and work boots who use whatever they find: robot parts, mutant bones, planks, a garden gate. What still walks gets a leash, what still drives gets a driver.',
     traits: [
@@ -48,10 +48,10 @@ export const FACTIONS = {
       'Siege mode: the longest range in the game', 'Workers repair machines and buildings',
       'Super unit: Old Bertha, a tank with everybody\'s guns on it',
     ],
-    worker: 's_worker', hq: 's_hq', supply: 's_sup', gas: 's_gas', tech: 's_tech', turret: 's_tur', second: 'aether',
+    worker: 's_worker', hq: 's_hq', supply: 's_sup', gas: 's_gas', second: 'aether',
   },
   m: {
-    id: 'm', name: 'The Mutants', short: 'Mutants', color: 0x9fd63a, glow: 0xa8ff3a,
+    id: 'm', name: 'The Mutants', color: 0x9fd63a, glow: 0xa8ff3a,
     motto: 'What you took, we take back.',
     style: 'Rats, toads, stags, a man who used to be a miner: everything that drank the poison and did not die of it. They sprout wherever the ground is overgrown. More land means more of them.',
     traits: [
@@ -59,10 +59,10 @@ export const FACTIONS = {
       'Whoever eats the dead grows larger and stronger', 'Overgrowth: run faster, heal, and swallow foreign buildings',
       'Super unit: The Deep One, which takes over other minds',
     ],
-    worker: 'm_worker', hq: 'm_hq', supply: 'm_sup', gas: 'm_gas', tech: 'm_den', turret: 'm_tur', second: 'aether',
+    worker: 'm_worker', hq: 'm_hq', supply: 'm_sup', gas: 'm_gas', second: 'aether',
   },
   r: {
-    id: 'r', name: 'The Robots', short: 'Robots', color: 0xd42a1c, glow: 0xff4a36,
+    id: 'r', name: 'The Robots', color: 0xd42a1c, glow: 0xff4a36,
     motto: 'Input required.',
     style: 'One mind, ten thousand bodies. CUSTODIAN thinks, the machines are its hands. It begins with a swarm of cheap ones, and once the current flows it builds the few that nobody can stop.',
     traits: [
@@ -72,10 +72,10 @@ export const FACTIONS = {
       'Threshers devour plants and the dead, and leave burnt ground',
       'Late and expensive: the Sunfall Silo fires an atomic bomb anywhere on the map', 'Super unit: the Titan, a walking arsenal',
     ],
-    worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', gas: 'r_gas', tech: 'r_tech', turret: 'r_tur', second: 'energy',
+    worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', gas: 'r_gas', second: 'energy',
   },
   e: {
-    id: 'e', name: 'The Elites', short: 'Elites', color: 0x5fb4f0, glow: 0x9fdcff,
+    id: 'e', name: 'The Elites', color: 0x5fb4f0, glow: 0x9fdcff,
     motto: 'We left nothing behind. Only people.',
     style: 'They paid for the machine, lost control of it and left in their own ships. Now they are back in orbit, still without a home. Few soldiers, but bred for war, with the best weapons from before it, and a fleet overhead.',
     traits: [
@@ -83,7 +83,7 @@ export const FACTIONS = {
       'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space',
       'Spectres: cloaked agents who mark targets for the fleet', 'Super unit: the Battle Cruiser, flagship of the fleet',
     ],
-    worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', gas: 'e_gas', tech: 'e_tech', turret: 'e_tur', second: 'aether',
+    worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', gas: 'e_gas', second: 'aether',
   },
 };
 

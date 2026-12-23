@@ -1,6 +1,6 @@
 // People, modelled the way a sculptor would: outlines first, then brow, nose, lips and muscles, and clothes as their own layer.
 // All sizes are for a person of 1.19 units; k scales. Heads are drawn in head heights: 0 is the eye line, .5 the crown, -.5 the chin.
-import { E, X, M, L, S, R, B, loft, chain, cut, paint, put, pair, flip } from './shapes.js';
+import { E, X, M, L, S, R, loft, chain, cut, paint, put, pair } from './shapes.js';
 
 const HEAD = .205; // height of a head
 const eye = (z, iris = 'iris') => [{ ...S('eyew', .062, .236, -.006, z), hard: 1 }, { ...S(iris, .036, .27, -.006, z * 1.02), hard: 1 }];
@@ -101,7 +101,7 @@ export function head(o = {}) {
 export const fist = (m, p, k = 1, o = {}) => put(
   [
     X(m, [-.004, 0, .014], [.02, .018, .006], .012),
-    ...[-.027, -.009, .009, .026].map((x, i) => chain(m, [
+    ...[-.027, -.009, .009, .026].map(x => chain(m, [
       [x, .016, .024, .0115], [x + .002, -.02, .026, .011], [x + .003, -.031, .002, .0105], [x, -.02, -.016, .0095],
     ])),
     chain(m, [[-.024, .014, .008, .013], [.0, .026, -.004, .012], [.02, .022, -.016, .01]]),
@@ -160,7 +160,7 @@ export const sleeve = (m, s, e, w, o = {}) => {
 // Bare, trained arm: deltoid, biceps, triceps, forearm
 export const arm = (m, s, e, w, o = {}) => {
   const b = o.b || 1,
-    up = e.map((v, i) => v * .5),
+    up = e.map(v => v * .5),
     d = [w[0] - e[0], w[1] - e[1], w[2] - e[2]], l = Math.hypot(...d),
     u = d.map(v => v / l),
     h = w.map((v, i) => v + u[i] * .035),

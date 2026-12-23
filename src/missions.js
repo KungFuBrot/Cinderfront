@@ -1,6 +1,6 @@
 // Campaign: three factions, three missions each. No DOM here, so tests can play every mission headless.
 // g offers: sim, ais, say(who, icon, text), objective(id, text), done(id), win(), lose(reason), time (seconds), m (free mission state)
-import { DEF, BUILDINGS, UNITS, FACTIONS } from './data.js';
+import { BUILDINGS } from './data.js';
 import { AI } from './ai.js';
 const PI = Math.PI, hyp = Math.hypot;
 

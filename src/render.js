@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MODELS } from './models.js';
-import { need, level } from './meshes.js';
+import { level } from './meshes.js';
 import { FACTIONS, DT, DEF, LANDING, ABILITIES } from './data.js';
 import { BONES } from './flesh.js';
 import { heightAt, rng, LV } from './map.js';
@@ -1042,7 +1042,7 @@ export class View {
     this.drawDrops(near, ring);
     this.drawNukes(dt, ring);
     this.drawPlants();
-    this.drawRemains(dt, near, ui);
+    this.drawRemains(dt, near);
     this.drawScorch(dt);
     this.drawCorpses(dt, near);
     this.drawProj(alpha);
@@ -1235,7 +1235,7 @@ export class View {
           c.parts = this.debris(c, 1.5);
         }
         if (!c.flesh) this.burnt(c.x, c.z, 1.7);
-        this.onCrash?.(c.x, c.z, c.flesh, c.f);
+        this.onCrash?.(c.x, c.z, c.flesh);
       }
       const t = c.t - c.hold;
       if (!vis) continue;
@@ -1504,7 +1504,7 @@ export class View {
   }
 
   // The dead: flesh lies in heaps, machines stand burnt out where they stopped
-  drawRemains(dt, near, ui) {
+  drawRemains(dt, near) {
     const s = this.sim, R = Math.random, A = this.pAdd;
     if (!s.remains.length) return;
     const still = this.stillU ||= { t: 2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 };
@@ -1745,11 +1745,10 @@ export class View {
         ox = mz[0] * k * (M?.side ? Math.random() * 2 - .8 : 1), oz = mz[2] * side * k;
       const x = e.x + ox * Math.cos(a) - oz * Math.sin(a), z = e.y + ox * Math.sin(a) + oz * Math.cos(a),
         y = (st?.y ?? this.groundY(e.x, e.y)) + mz[1] * k, tr = to?.r || .4, ts2 = to && this.st.get(e.to),
-        _k = st && KICK[e.fx]
-          && this.shove(st, -Math.cos(a), -Math.sin(a), KICK[e.fx] * (e.mz ? .15 : e.fx === 'rivet' || u.def.air ? .6 : 1)),
         Y = (ts2?.y ?? this.groundY(e.tx, e.ty)) + (to ? (MODELS[to.def.id]?.h || 1) * .45 : .5),
         j = () => (Math.random() - .5) * tr,
         X = e.tx + j(), Z = e.ty + j();
+      if (st && KICK[e.fx]) this.shove(st, -Math.cos(a), -Math.sin(a), KICK[e.fx] * (e.mz ? .15 : e.fx === 'rivet' || u.def.air ? .6 : 1));
       switch (e.fx) {
         case 'rivet':
         case 'broadside':
@@ -2359,7 +2358,7 @@ export class View {
   // ---------- moving portrait: the selected unit does up close what it does on the field ----------
   // The model is drawn into a corner of the main canvas and copied from there; the match is painted over it afterwards.
   portrait(cv, id, dt, e, talk = 0, o = null) { // o: {mode, yaw, pitch, zoom, look} for the codex, which has no living unit to look at
-    const s = this.sim, d = DEF[id], T = this.time;
+    const s = this.sim, d = DEF[id];
     id = o ? looks(id)[o.look || 0] : skin(id, e ? e.id : 0);
     const M = MODELS[id];
     if (!M || !dt) return;

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MODELS } from '../models.js';
 import { rng, heightAt, LV } from '../map.js';
-import { tm, tq, te, tp, ts } from './shared.js';
+import { FOW, tm, tq, te, tp, ts } from './shared.js';
 
 const hash = n => { const v = Math.sin(n * 12.9898) * 43758.5; return v - Math.floor(v); };
 const TAU = Math.PI * 2, NONE = [.5, .5, .5];
@@ -56,30 +56,41 @@ export const nature = {
       }
     }
   },
-  // Plants are only laid out again when the camera has moved on or something was eaten
+  // Plants and stones have a material of their own: plain light, no reflections, no close-up patterns. There are thousands of them
+  wildMaterial(sway) {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true }); // leaves have two faces of their own, both lit from above
+    m.customProgramCacheKey = () => 'wild' + sway;
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, this.uni, { tW: this.wear });
+      s.vertexShader = 'attribute vec4 aMat;varying float vGlow;varying vec3 vW,vL,vLn;uniform float uT;\n'
+        + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vGlow=aMat.z;vL=position;vLn=normal;
+${sway
+          ? 'float sw=sin(uT*1.4+instanceMatrix[3].x*.6+instanceMatrix[3].z*.9)+.5*sin(uT*3.1+instanceMatrix[3].x);'
+            + 'sw*=min(position.y,1.+position.y*.2);transformed.x+=sw*.07;transformed.z+=sw*.04;'
+          : ''}
+vW=(instanceMatrix*vec4(transformed,1.)).xyz;`);
+      s.fragmentShader = 'varying float vGlow;varying vec3 vW,vL,vLn;uniform sampler2D tFow,tW;uniform float uN,uT,uFow;\n'
+        + s.fragmentShader.replace(
+            '#include <color_fragment>',
+            sway
+              ? '#include <color_fragment>\ndiffuseColor.rgb*=1.25;'
+              : `#include <color_fragment>
+vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:vL.xy)*.55);diffuseColor.rgb*=.8+w.y*.75+w.w*.5;`
+          )
+          .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vGlow;')
+          .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + FOW);
+    };
+    return m;
+  },
+  // They are only laid out again when the camera has moved on or something was eaten
   plants() {
     this.layout();
-    const m = this.unitMaterial(), own = m.onBeforeCompile;
-    m.side = THREE.DoubleSide;
-    m.customProgramCacheKey = () => 'plant';
-    m.onBeforeCompile = s => {
-      own(s);
-      s.vertexShader = 'uniform float uT;\n'
-        + s.vertexShader.replace(
-          'vMat=aMat;',
-          'float sw=sin(uT*1.4+instanceMatrix[3].x*.6+instanceMatrix[3].z*.9)+.5*sin(uT*3.1+instanceMatrix[3].x);'
-            + 'sw*=min(position.y,1.+position.y*.2);transformed.x+=sw*.07;transformed.z+=sw*.04;vMat=aMat;'
-        );
-    };
-    const th = this.sim.map.theme, low = this.quality === 'low',
-      make = (id, cap, mat, lod, shadow) => {
-        const G = MODELS[id].geo(lod)[0], g = new THREE.BufferGeometry(), fx = new Float32Array(cap * 4);
-        g.setIndex(G.index);
-        for (const a in G.attributes) g.setAttribute(a, G.attributes[a]);
-        for (let i = 0; i < cap; i++) fx.set([999, 0, 0, i % 7 / 7], i * 4);
-        g.setAttribute('iTeam', new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3));
-        g.setAttribute('iFx', new THREE.InstancedBufferAttribute(fx, 4));
-        const M = new THREE.InstancedMesh(g, mat, cap);
+    const leafy = this.wildMaterial(1), stony = this.wildMaterial(0), th = this.sim.map.theme,
+      low = this.quality === 'low',
+      make = (id, cap, mat, shadow) => {
+        const M = new THREE.InstancedMesh(MODELS[id].geo(0)[0], mat, cap);
+        M.userData = { keep: 1, id };
         M.frustumCulled = false;
         M.receiveShadow = true;
         M.castShadow = shadow;
@@ -88,16 +99,22 @@ export const nature = {
         return M;
       };
     this.growth = Object.fromEntries([
-      ...[0, 1].map(k => ['bush' + k, make('bush' + k, low ? 500 : 1100, m, 1, false)]),
-      ...[0, 1, 2, 3].map(k => ['f_' + th + k, make('f_' + th + k, low ? 250 : 1200, m, 0, false)]),
-      ...[0, 1].map(k => ['t_' + th + k, make('t_' + th + k, 120, m, 1, true)]),
-      ...[0, 1, 2].map(k => ['k_' + th + k, make('k_' + th + k, 260, this.mat, k < 2 ? 1 : 0, k < 2)]),
+      ...[0, 1].map(k => ['bush' + k, make('bush' + k, low ? 500 : 1100, leafy, false)]),
+      ...[0, 1, 2, 3].map(k => ['f_' + th + k, make('f_' + th + k, low ? 250 : 1200, leafy, false)]),
+      ...[0, 1].map(k => ['t_' + th + k, make('t_' + th + k, 120, leafy, true)]),
+      ...[0, 1, 2].map(k => ['k_' + th + k, make('k_' + th + k, 260, stony, k < 2)]),
     ]);
     this.growthAt = '';
+    this.growthFine = 0;
   },
   drawPlants() {
     const s = this.sim, N = s.N, L = this.look, z = this.zoom,
       key = `${L.x >> 2},${L.z >> 2},${z >> 2},${s.floraVer},${s.creepVer},${s.tick >> 5}`;
+    const px = this.scale * this.px, fine = px > (this.quality === 'high' ? 45 : 85) ? 1 : 0;
+    if (fine !== this.growthFine) { // finer shapes when the camera is close
+      this.growthFine = fine;
+      for (const M of Object.values(this.growth)) M.geometry = MODELS[M.userData.id].geo(fine)[0];
+    }
     if (key === this.growthAt) return;
     this.growthAt = key;
     const G = this.growth, n = {}, x0 = Math.max(0, Math.floor(L.x - z * 1.15 - 6)),

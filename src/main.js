@@ -4,11 +4,13 @@ import { UI, ZOOM } from './ui.js';
 import { Sim } from './sim.js';
 import { makeMap, MAPS } from './map.js';
 import { MISSIONS, Session, skirmish } from './missions.js';
+import { arena, ARENAS, LIMIT, draft, fighters, size, worth } from './arena.js';
 import { UNITS, BUILDINGS, FACTIONS, DEF, DT } from './data.js';
 import * as audio from './audio.js';
 import { voice } from './voice.js';
 import { Codex } from './codex.js';
 import { prepare } from './meshes.js';
+import { cost } from './ui/glyphs.js';
 
 const $ = id => document.getElementById(id),
   menu = $('menu'),
@@ -28,6 +30,7 @@ class Game {
     this.edge = localStorage.cfEdge !== '0';
     this.level = localStorage.cfLevel || 'normal';
     this.speed = 1;
+    this.dev = localStorage.cfDev === '1';
     this.acc = 0;
     this.last = 0;
     this.talk = [];
@@ -60,6 +63,7 @@ class Game {
       if (b && !b.disabled) {
         audio.play('click');
         const [f, ...a] = b.dataset.go.split(':');
+        this.shift = e.shiftKey;
         this[f](...a);
       }
     });
@@ -139,7 +143,8 @@ class Game {
       '<h1 class="title">Cinderfront</h1><p class="lead">Varn burns along one long line. On this side the woods eat the '
         + 'cities, on that side the machines eat the woods. In between, people are still alive, and overhead those who left are '
         + 'coming back. Pick a side.</p><div class="btns"><button class="btn main" data-go="campaign">Campaign</button>'
-        + '<button class="btn" data-go="skirm">Skirmish</button><button class="btn" data-go="codex">Codex</button>'
+        + '<button class="btn" data-go="skirm">Skirmish</button><button class="btn" data-go="arena">Arena</button>'
+        + '<button class="btn" data-go="codex">Codex</button>'
         + '<button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button></div>'
     );
   }
@@ -224,6 +229,74 @@ class Game {
     this.bindLevel();
   }
 
+  // ---------- arena: two computer generals with hand-picked armies ----------
+  arena() {
+    const A = this.ar ||= (() => {
+      try {
+        const a = JSON.parse(localStorage.cfArena);
+        if (a.sides.length === 2 && ARENAS[a.map]) return a;
+      } catch {}
+      return { map: 'basin', sides: ['s', 'r'].map(f => ({ f, level: 'normal', army: draft(f, 2400) })) };
+    })();
+    localStorage.cfArena = JSON.stringify(A);
+    this.theme(A.sides[0].f);
+    const opt = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join(''),
+      names = Object.fromEntries(Object.entries(FACTIONS).map(([k, F]) => [k, F.name]));
+    const row = (p, d, n) =>
+      `<li class="${n ? 'on' : ''}"><img src="${this.icons[d.id]}" alt=""><span><b>${d.n}</b><span class="cost">${cost(d.cost, d.f)}</span></span>`
+        + `<button data-go="arUnit:${p}:${d.id}:-1" ${n ? '' : 'disabled'} aria-label="One ${d.n} less">−</button><em>${n}</em>`
+        + `<button data-go="arUnit:${p}:${d.id}:1" aria-label="One ${d.n} more">+</button></li>`;
+    const side = (S, p) =>
+      `<section class="army" style="--c:${css(FACTIONS[S.f].color)}"><h3>${p ? 'Right' : 'Left'} army</h3>`
+        + `<div class="pick"><select id="arF${p}" aria-label="Faction">${opt(names, S.f)}</select>`
+        + `<select id="arL${p}" aria-label="Skill of the computer">${opt(LEVEL, S.level)}</select></div>`
+        + `<ul>${fighters(S.f).map(d => row(p, d, S.army[d.id] || 0)).join('')}</ul><p><b>${size(S.army)}</b> of ${LIMIT} units, worth `
+        + `<b>${Math.round(worth(S.army))}</b></p><div class="btns row"><button class="btn" data-go="arDraft:${p}">Random army</button>`
+        + `<button class="btn" data-go="arEqual:${p}" title="A random army of the same value as the other side">Match value</button>`
+        + `<button class="btn" data-go="arClear:${p}">Clear</button></div></section>`;
+    const top = menu.scrollTop, again = !!menu.querySelector('.armies');
+    this.show(
+      '<h2>Arena</h2><p class="sub">Two computer generals, two armies of your choice, no bases. You watch until one side has nobody left, '
+        + `or until you have seen enough. Hold Shift to change numbers by five.</p><div class="armies">${A.sides.map(side).join('')}</div>`
+        + `<div class="form"><label for="arM">Ground</label><select id="arM">`
+        + opt(Object.fromEntries(Object.entries(ARENAS).map(([k, m]) => [k, m.name])), A.map) + '</select></div><div class="btns row">'
+        + `<button class="btn main" data-go="playAr" ${A.sides.every(S => size(S.army)) ? '' : 'disabled'}>Let them fight</button>`
+        + '<button class="btn" data-go="home">Back</button></div>'
+    );
+    if (again) menu.scrollTop = top;
+    $('arM').onchange = e => { A.map = e.target.value; this.arena(); };
+    A.sides.forEach((S, p) => {
+      $('arF' + p).onchange = e => {
+        S.f = e.target.value;
+        S.army = draft(S.f, 2400);
+        this.arena();
+      };
+      $('arL' + p).onchange = e => { S.level = e.target.value; this.arena(); };
+    });
+  }
+
+  arUnit(p, id, d) {
+    const S = this.ar.sides[p], n = S.army[id] || 0, room = LIMIT - size(S.army);
+    S.army[id] = Math.max(0, n + Math.min(room, d * (this.shift ? 5 : 1)));
+    if (!S.army[id]) delete S.army[id];
+    this.arena();
+  }
+
+  arDraft(p) {
+    const S = this.ar.sides[p];
+    S.army = draft(S.f, 1500 + Math.random() * 3500);
+    this.arena();
+  }
+
+  arEqual(p) {
+    const S = this.ar.sides[p], o = worth(this.ar.sides[1 - p].army);
+    S.army = draft(S.f, o || 2400);
+    this.arena();
+  }
+
+  arClear(p) { this.ar.sides[p].army = {}; this.arena(); }
+  playAr() { const A = this.ar; this.start(arena(...A.sides, ARENAS[A.map]), null); }
+
   help() {
     this.sub = 1;
     this.show(
@@ -277,7 +350,10 @@ class Game {
         + '</select><label for="ed">Scroll at screen edge</label><select id="ed"><option value="1">On</option>'
         + `<option value="0" ${this.edge ? '' : 'selected'}>Off</option></select><label for="sp">Game speed</label>` + '<select id="sp">'
         + [[.75, 'Slow'], [1, 'Normal'], [1.35, 'Fast']].map(([k, n]) => `<option value="${k}" ${k === this.speed ? 'selected' : ''}>${n}</option>`).join('')
-        + `</select></div><div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Done</button>`
+        + `</select><label for="dv">Developer mode</label><select id="dv"><option value="0">Off</option>`
+        + `<option value="1" ${this.dev ? 'selected' : ''}>On</option></select><span></span>`
+        + '<small>Endless money for you, and everything you order is built at once. For trying things out.</small>'
+        + `</div><div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Done</button>`
         + '<button class="btn" data-go="full">Toggle fullscreen</button></div>',
       this.ui ? 'pause' : 'solid'
     );
@@ -299,7 +375,15 @@ class Game {
     };
     $('ed').onchange = e => { this.edge = e.target.value === '1'; localStorage.cfEdge = e.target.value; };
     $('sp').onchange = e => (this.speed = +e.target.value);
+    $('dv').onchange = e => {
+      this.dev = e.target.value === '1';
+      localStorage.cfDev = e.target.value;
+      this.develop();
+    };
   }
+
+  // Developer mode only ever helps the person in front of the screen, and it can be switched in the middle of a match
+  develop() { if (this.ses && !this.ses.demo && !this.mis?.arena) this.ses.sim.players[0].dev = this.dev; }
 
   full() {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -321,7 +405,8 @@ class Game {
       `<h2>Paused</h2><p class="sub">${this.mis.title}, ${this.mis.place}</p><div class="btns">`
         + '<button class="btn main" data-go="pause:">Resume</button><button class="btn" data-go="codex">Codex</button>'
         + '<button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button>'
-        + '<button class="btn" data-go="again">Restart</button><button class="btn" data-go="quit">Leave battle</button></div>',
+        + `<button class="btn" data-go="again">Restart</button><button class="btn" data-go="quit">`
+        + `${this.mis.arena ? 'End the fight' : 'Leave battle'}</button></div>`,
       'pause'
     );
   }
@@ -334,7 +419,7 @@ class Game {
     this.paused = false;
     this.demo();
     audio.playMusic('s');
-    this.misId ? this.missions(this.mis.f) : this.skirm();
+    if (this.misId) this.missions(this.mis.f); else if (this.mis.arena) this.arena(); else this.skirm();
     $('fade').classList.remove('on');
   }
 
@@ -365,10 +450,12 @@ class Game {
       },
       this.level
     ));
-    this.view.reveal = false;
-    this.view.load(ses.sim, 0);
-    this.ui = new UI(this, this.view, ses, 0);
-    const b = ses.sim.builds(0, b => b.def.hq)[0] || ses.sim.units(0)[0];
+    this.develop();
+    const me = mis.arena ? 2 : 0; // in the arena the player only watches
+    this.view.reveal = !!mis.arena;
+    this.view.load(ses.sim, me);
+    this.ui = new UI(this, this.view, ses, me);
+    const b = mis.arena ? ses.m.focus : ses.sim.builds(0, b => b.def.hq)[0] || ses.sim.units(0)[0];
     this.view.look.set(b.x, 0, b.y + 2);
     this.view.zoomT = Math.max(ZOOM[0], Math.min(ZOOM[1], +localStorage.cfZoom || ZOOM[2]));
     this.view.zoom = this.view.zoomT * 1.3;
@@ -378,6 +465,7 @@ class Game {
     audio.music.heat = 0;
     this.acc = 0;
     this.endT = 0;
+    if (mis.arena) this.ui.toast('The camera follows the fight. Move it yourself, or press Space to let it follow again.');
     await wait(60);
     $('fade').classList.remove('on');
   }
@@ -410,7 +498,25 @@ class Game {
     if (t.t > t.end) this.nextTalk();
   }
 
+  finishArena() {
+    const { mis, m, result: r, sim: s, time: t } = this.ses, w = r.winner,
+      col = p => css(s.players[p].color ?? FACTIONS[s.players[p].f].color);
+    this.show(
+      `<h2>${w < 0 ? 'Nobody wins' : mis.name(w) + (/s$/.test(mis.name(w)) ? ' win' : ' wins')}</h2>`
+        + `<p class="sub">${r.why || `${mis.place}, after ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} minutes`}</p>`
+        + '<table class="tally"><tr><th></th><th>Sent</th><th>Left</th><th>Destroyed</th><th>Value</th></tr>'
+        + [0, 1].map(p =>
+          `<tr class="${p === w ? 'won' : ''}" style="--c:${col(p)}"><th>${mis.name(p)}</th><td>${m.sent[p]}</td>`
+            + `<td>${m.left[p]}</td><td>${s.players[p].stats.kills}</td><td>${Math.round(worth(mis.sides[p].army))}</td></tr>`).join('')
+        + '</table><div class="btns row"><button class="btn main" data-go="again">Once more</button>'
+        + '<button class="btn" data-go="rearm">Change the armies</button><button class="btn" data-go="leave">Main menu</button></div>'
+    );
+  }
+
+  rearm() { this.quit(); }
+  async leave() { await this.quit(); this.home(); }
   finish() {
+    if (this.mis.arena) { this.finishArena(); return; }
     const r = this.ses.result, s = this.ses.sim, p = s.players[0], id = this.misId;
     if (r.win && id) { save[id] = 1; localStorage.cfSave = JSON.stringify(save); }
     const list = Object.entries(MISSIONS).filter(([, m]) => m.f === this.mis.f),

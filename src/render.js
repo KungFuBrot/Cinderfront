@@ -334,7 +334,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
     for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
     const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0);
     let sum = L.reduce((n, b) => n + cost(b), 0);
-    const max = this.quality === 'high' ? 2e6 : 4.7e5;
+    const max = this.quality === 'high' ? 2e6 : 3.2e5;
     while (sum > max) {
       const b = L.filter(b => b.want > 0).sort((a, c) => cost(c) - cost(a))[0];
       if (!b) break;

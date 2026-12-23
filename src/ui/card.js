@@ -163,7 +163,16 @@ export const card = {
   hud() {
     const s = this.sim, p = this.p;
     this.cards = this.build();
-    this.put(
+    const M = this.ses.mis,
+      clock = `<i class="clock">${Math.floor(this.ses.time / 60)}:${String(Math.floor(this.ses.time % 60)).padStart(2, '0')}</i>`;
+    if (M.arena)
+      this.put(
+        'res',
+        [0, 1].map(
+          i => `<b class="side" style="--c:rgb(${this.view.teamCol(i).map(v => Math.round(255 * Math.min(1, v) ** .45))})">${M.name(i)} ${this.ses.m.left[i]}</b>`
+        ).join('<i>vs</i>') + clock
+      );
+    else this.put(
       'res',
       `<i class="ore">${Math.floor(p.res[0])}</i>`
         + (p.f === 'r'
@@ -171,8 +180,8 @@ export const card = {
             + (b => (b < 0 ? '−' : '+') + Math.abs(b).toFixed(1))(p.en.make + p.en.eat - p.en.need) + '</small></i>'
           : `<i class="gas">${Math.floor(p.res[1])}</i>`)
         + (p.f === 'm' ? `<i class="pod" title="Pods growing / room for pods">${s.pods(this.pl).length}/${s.slots(this.pl)}</i>` : '')
-        + `<i class="sup${p.sup >= p.cap ? ' full' : ''}">${Math.ceil(p.sup)}/${p.cap}</i>`
-        + `<i class="clock">${Math.floor(this.ses.time / 60)}:${String(Math.floor(this.ses.time % 60)).padStart(2, '0')}</i>`
+        + `<i class="sup${p.sup >= p.cap ? ' full' : ''}">${Math.ceil(p.sup)}/${p.cap}</i>` + clock
+        + (p.dev ? '<i class="dev" title="Developer mode: endless money, everything builds at once">DEV</i>' : '')
     );
     this.put('card', this.cards.map((c, i) =>
       c
@@ -190,7 +199,10 @@ export const card = {
     const es = this.ents(), e = es[0], ic = this.game.icons, face = es.length > 1 ? es.find(x => x.def.id === this.active()) || e : e;
     this.pic = e ? { id: e.kind === 'n' ? e.t : face.def.id, e: face } : null;
     $('pic').hidden = !e;
-    if (!e) { this.put('about', `<div class="empty">${FACTIONS[p.f].motto}</div>`); return; }
+    if (!e) {
+      this.put('about', `<div class="empty">${p.watch ? 'You are watching. Click a unit to see how it is doing.' : FACTIONS[p.f].motto}</div>`);
+      return;
+    }
     if (e.kind === 'n') {
       this.put(
         'about',

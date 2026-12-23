@@ -101,7 +101,7 @@ grow('f_ash2', ringOf(5, (a, i) => {
   const r = .3 + h(i) * .2, y = .55 + h(i + 3) * .4, p = [ca(a) * r, y, sa(a) * r];
   return [
     cone('bark', .03, [0, 0, 0], p),
-    [.5, .75].map((t, k) => cone('bark', .014, p.map(v => v * t), [
+    [.6].map((t, k) => cone('bark', .016, p.map(v => v * t), [
       p[0] * t + ca(a + 1.2 - k * 2.4) * .22, y * t + .24, p[2] * t + sa(a + 1.2 - k * 2.4) * .22,
     ])),
   ];
@@ -206,7 +206,6 @@ for (const [k, m] of [['ash', 'redrock'], ['rot', 'mossrock'], ['aether', 'stone
   );
   grow('k_' + k + '1', stone(.7, 0, .25, 0, m, .5, 1.5, .7), stone(.36, -.8, .1, .5, m, 2));
   grow(
-    'k_' + k + '2', stone(.24, 0, .05, 0, m), stone(.15, .32, .02, .1, m, 1), stone(.11, -.2, .02, .26, m, 2),
-    stone(.09, .1, .02, -.3, m, 4), stone(.07, -.33, .01, -.12, m, 5)
+    'k_' + k + '2', stone(.24, 0, .05, 0, m), stone(.15, .32, .02, .1, m, 1), stone(.11, -.2, .02, .26, m, 2)
   );
 }

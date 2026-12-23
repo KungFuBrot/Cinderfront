@@ -13,6 +13,7 @@ export class UI {
     Object.assign(this, {
       game, view, ses, sim: ses.sim, pl, sel: [], groups: {}, mode: null, keys: {},
       mouse: { x: innerWidth / 2, y: innerHeight / 2, in: false }, page: '', lastAlert: -99, html: {}, sub: 0, pings: [], tap: {},
+      follow: !!ses.mis.arena,
     });
     this.ov = $('overlay');
     this.og = this.ov.getContext('2d');
@@ -406,7 +407,8 @@ export class UI {
     }
     if (e.code === 'Space') {
       e.preventDefault();
-      if (this.lastSpot) this.center(this.lastSpot.x, this.lastSpot.y);
+      if (this.ses.mis.arena) this.follow = !this.follow;
+      else if (this.lastSpot) this.center(this.lastSpot.x, this.lastSpot.y);
       return;
     }
     if (e.code === 'Backspace') {
@@ -527,6 +529,12 @@ export class UI {
       if (m.x > innerWidth - 8) dx++;
       if (m.y < 8) dy--;
       if (m.y > innerHeight - 8) dy++;
+    }
+    if (dx || dy || this.pan || this.mmDrag) this.follow = false;
+    const to = this.follow && this.ses.m.focus;
+    if (to) { // spectators: the camera goes where the blows fall
+      L.x += (to.x - L.x) * Math.min(1, dt * .9);
+      L.z += (to.y + 1.5 - L.z) * Math.min(1, dt * .9);
     }
     this.vx = (this.vx || 0) + (dx - (this.vx || 0)) * Math.min(1, dt * 14);
     this.vy = (this.vy || 0) + (dy - (this.vy || 0)) * Math.min(1, dt * 14);

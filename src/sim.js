@@ -43,7 +43,8 @@ export class Sim {
       id: i, f: p.faction, ally: p.ally ?? i, name: p.name || FACTIONS[p.faction].name, res: [...(p.res || [200, 0])],
       income: p.income || 1,
       up: { atk: 0, arm: 0 }, busy: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
-      wild: !!p.wild, free: !!p.free, land: 0, en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 }, mode: '',
+      wild: !!p.wild, free: !!p.free, watch: !!p.watch, dev: !!p.dev, land: 0, en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 },
+      mode: '',
       stats: { kills: 0, lost: 0, mined: 0, fed: 0 }, dmgTaken: p.dmgTaken || 1,
     }));
     for (const n of map.nodes) {
@@ -195,6 +196,7 @@ export class Sim {
 
   // ---------- one tick ----------
   step() {
+    this.purse();
     this.tick++;
     const T = this.tick;
     this.grid.clear();
@@ -248,11 +250,15 @@ export class Sim {
     if (this.list.some(e => e.dead)) this.list = this.list.filter(e => !e.dead);
   }
 
+  // Developer mode: whoever tries things out does not want to wait or to save up
+  haste(p) { return p.dev ? 30 : 1; }
+  purse() { for (const p of this.players) if (p.dev) p.res[0] = p.res[1] = 9999; }
+
   stepBuild(b) {
     const d = b.def, T = this.tick, p = this.players[b.pl];
     if (b.uid) {
-      b.prog += DT * (p.speedup || 1) / b.T;
-      b.hp = Math.min(b.hpMax, b.hp + DT / b.T * b.hpMax * .7);
+      b.prog += DT * this.haste(p) / b.T;
+      b.hp = Math.min(b.hpMax, b.hp + DT * this.haste(p) / b.T * b.hpMax * .7);
       if (b.prog >= 1) this.hatch(b);
       return;
     }
@@ -262,7 +268,7 @@ export class Sim {
       if (d.f === 'e' && age === LANDING.lower * TICK) this.ev('touch', { id: b.id, x: b.x, y: b.y, size: d.size, pl: b.pl });
       const crew = d.f !== 's' || b.crew > T - 3;
       if (crew) {
-        const s = DT / d.t;
+        const s = DT * this.haste(p) / d.t;
         b.prog += s;
         b.hp = Math.min(b.hpMax, b.hp + s * b.hpMax * .9);
         if (b.prog >= 1) this.finish(b);
@@ -293,7 +299,7 @@ export class Sim {
     if (b.loop && !b.q.length && T % 10 === 0) this.train(b.id, b.loop, true); // keep the line running
     const j = b.q[0];
     if (!j) return;
-    let pace = (p.speedup || 1) * p.en.volt;
+    let pace = this.haste(p) * p.en.volt;
     if (d.line) {
       if (b.run?.u !== j.u) {
         if (b.run) j.T += GRID.retool;
@@ -724,7 +730,10 @@ export class Sim {
 
   vision() {
     const N = this.N;
-    for (const p of this.players) p.vis.fill(0);
+    for (const p of this.players) {
+      p.vis.fill(p.watch ? 1 : 0);
+      if (p.watch) p.seen.fill(1);
+    }
     for (const e of this.list) {
       if (e.dead || e.pl < 0) continue;
       const R = e.prog < 1 ? 3 : e.def.si, h = e.def.air ? 99 : this.h(e.x, e.y) + LV * .6, ally = this.players[e.pl].ally;

@@ -7,7 +7,7 @@ const VERT = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec
 const shader = (fragmentShader, uniforms, more) => new THREE.ShaderMaterial({
   vertexShader: VERT, fragmentShader: 'varying vec2 vUv;\n' + fragmentShader, uniforms, depthTest: false, depthWrite: false, ...more,
 });
-const LEVELS = 5;
+const LEVELS = 4;
 
 // Bright spots only: the average of 4 x 4 pixels, dark places removed
 const BRIGHT = `uniform sampler2D tS;uniform vec2 uP;

@@ -622,11 +622,12 @@ export class AI {
     const s = this.s, pl = this.pl, p = s.players[pl], A = ABILITIES.sunfall,
       b = s.builds(pl, b => b.def.id === 'r_silo' && b.prog >= 1 && (b.ab.sunfall || 0) <= s.tick)[0];
     if (!b || p.res[1] < A.en + 40 || p.res[0] < A.ore) return;
+    // troops can walk away
     const V = p.vis,
       foes = s.list.filter(e =>
         e.kind !== 'n' && s.hostile(pl, e.pl) && !s.players[e.pl].wild && !e.def.trap && !e.def.inert
           && (V[s.ci(e.x, e.y)] || e.kind === 'b' && e.spot?.[pl])),
-      worth = e => (e.kind === 'b' ? (e.def.cost[0] + e.def.cost[1]) * (e.def.hq ? .6 : 1) : price(e.def) * .4); // troops can walk away
+      worth = e => (e.kind === 'b' ? (e.def.cost[0] + e.def.cost[1]) * (e.def.hq ? .6 : 1) : price(e.def) * .4);
     let best = null, bn = 450;
     for (const e of foes) if (e.kind === 'b' || e.def.sup > 2) {
       const n = foes.reduce((k, o) => k + (hyp(o.x - e.x, o.y - e.y) < A.r * .75 ? worth(o) : 0), 0)
@@ -676,6 +677,7 @@ export class AI {
     const s = this.s, pl = this.pl, T = s.tick,
       foes = (u, r, f = () => true) => s.near(u.x, u.y, r, e => e.kind !== 'n' && s.hostile(pl, e.pl) && s.sees(pl, e) && f(e));
     for (const u of s.units(pl, u => u.def.ab)) for (const ab of u.def.ab) {
+      if (this.skip?.includes(ab)) continue;
       // afterwards on with the march; if the order was refused, nothing has changed
       if ((u.ab[ab] || 0) > T || u.q[0]?.t === 'cast') continue;
       const id = [u.id];

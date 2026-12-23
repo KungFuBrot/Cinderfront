@@ -454,4 +454,27 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   assert(g.hp < g.hpMax && m.hp === m.hpMax, 'fallout hurts the living, not machines');
   assert(!s.ability([b.id], 'sunfall', 45, 40), 'the next one takes its time');
 }
+{ // arena: two armies without bases fight until one is gone, and the one who watches sees everything
+  const { arena, ARENAS, draft, size, LIMIT, fighters } = await import('../src/arena.js');
+  for (const f in FACTIONS) assert(fighters(f).length >= 7 && size(draft(f, 9e5)) <= LIMIT, f + ' has an army');
+  for (const id in ARENAS) {
+    const mis = arena({ f: 's', army: { s_gun: 9, s_tank: 1 }, level: 'normal' }, { f: 'm', army: { m_claw: 5 }, level: 'easy' }, ARENAS[id]),
+      g = new Session(mis, makeMap(mis.map), Sim, 3);
+    assert.deepEqual(g.m.left, [10, 5]);
+    assert(g.sim.players[2].vis.every(v => v), 'the spectator sees everything');
+    while (!g.result && g.sim.tick < 6000) g.step();
+    assert.equal(g.result?.winner, 0, id + ': the larger army wins');
+  }
+}
+{ // developer mode: endless money and no waiting, only for the player who switched it on
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 's' }]), a = s.base(0, m.bases[0]), b = s.base(1, m.bases[1]);
+  s.players[0].dev = true;
+  run(s, .1);
+  s.train(a.id, 's_worker');
+  s.train(b.id, 's_worker');
+  run(s, 1);
+  assert.equal(s.units(0).length, 7);
+  assert.equal(s.units(1).length, 6);
+  assert(s.players[0].res[0] > 5000 && s.players[1].res[0] < 1000);
+}
 console.log('sim ok');

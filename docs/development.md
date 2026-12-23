@@ -10,6 +10,7 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/map.js` | Seeded map generator (terrain, resources, landmarks, plants, wrecks, wild nests) and the three skirmish maps |
 | `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions` |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
+| `src/arena.js` | Arena: its maps, picking armies, and the generals (`General`) who lead them without a base |
 | `src/missions.js` | Twelve campaign missions and the session around a match |
 | `src/shapes.js` | Materials and the basic shapes, hard and soft |
 | `src/models.js` | Loads all models and gives them their size. The models with their animations are in `src/models/`, one file per faction plus `buildings`, `details`, `world`, `plants`, `landmarks` and `wildlife`; what they share is in `kit` |
@@ -56,6 +57,11 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - Build orders (`PLAN`) and army mixes per enemy (`MIX`, `VERSUS`) come from measurements: growth without an enemy, and equal-cost fights. After balance changes, measure again.
 - To judge a change, let the new version play the old one in mirror matches with many seeds. A dozen matches say nothing.
 
+## Arena and developer mode
+
+- The arena is a `Session` like a mission. Players 0 and 1 are the armies, player 2 watches (`watch`: sees everything, owns nothing). Units and generals start in random order, otherwise the side that is counted first would win every even fight.
+- Developer mode (settings, off by default) sets `dev` on the human player: `purse` refills the money, `haste` speeds up everything that is built. It never helps the computer.
+
 ## Moving in groups
 
 `formation` keeps the shape of a group and packs it by body size, `around` leads past friends who stand still, `separate` pushes bodies apart. The collision radius `r` in `src/data.js` has to fit the size of the model (`SIZE` in `src/models.js`), or units look stacked.
@@ -86,6 +92,7 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 | --- | --- |
 | `node test/sim.mjs` | Rules, data, and whether every map is walkable (seconds) |
 | `node test/missions.mjs [id ...] [-v]` | A bot plays the campaign missions |
+| `node test/arena.mjs [rounds] [value] [pair=sr]` | Random armies of the same value fight in the arena |
 | `node test/duel.mjs [rounds] [level] [pair=sr] [-v]` | AI against AI, prints who wins which matchup |
 
 The bots show that a mission can be won and that no faction is hopeless. They do not show whether it feels fair to a person.

@@ -7,13 +7,15 @@ const hyp = Math.hypot, has = (d, t) => d.tags.includes(t);
 const PLAN = {
   s: [['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['s_bar', 2], ['s_tur', 1], ['s_fac', 1], ['HQ', 2], ['s_tech', 1], ['s_bar', 3], ['s_fac', 2], ['s_gas', 2], ['s_tur', 2], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_gas', 4], ['s_fac', 3], ['s_air', 2]],
   m: [['m_sup', 1], ['m_pit', 1], ['m_gas', 1], ['m_aci', 1], ['HQ', 2], ['m_den', 1], ['m_gas', 2], ['m_sup', 4], ['m_tur', 2], ['m_nest', 1], ['m_bone', 1], ['m_gas', 4], ['m_sup', 8], ['HQ', 3], ['m_sup', 11]],
-  r: [['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_tech', 1], ['r_gas', 2], ['r_heavy', 1], ['HQ', 2], ['r_line', 2], ['r_tur', 2], ['r_gas', 4], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_line', 3]],
+  r: [['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['r_gas', 2], ['r_tech', 1], ['HQ', 2], ['r_pow', 3], ['r_heavy', 1], ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6]],
+  e: [['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['e_tur', 1], ['e_tech', 1], ['HQ', 2], ['e_fac', 1], ['e_gas', 2], ['e_port', 1], ['e_bar', 3], ['e_tur', 3], ['e_fac', 2], ['e_gas', 4], ['e_port', 2], ['HQ', 3]],
 };
 // Wanted army mix (weights)
 const MIX = {
   s: { s_gun: 8, s_burn: 3, s_catch: 1.5, s_walk: 3, s_beast: 2, s_tank: 6, s_ship: 1.5 },
   m: { m_claw: 9, m_acid: 7, m_burst: 2, m_brute: 3, m_shell: 1.5, m_spore: 1, m_moth: 2.5, m_veil: 1, m_col: 1.3, m_vat: 1.2 },
-  r: { r_auto: 10, r_tri: 5, r_weld: 1.2, r_moloch: .9, r_bomb: 1.6 },
+  r: { r_mite: 14, r_auto: 10, r_tri: 4, r_weld: 1.2, r_moloch: 1, r_bomb: 1.6 },
+  e: { e_guard: 7, e_rail: 2.5, e_aegis: 1.2, e_tank: 3, e_wing: 1.6, e_frig: 1.6, e_dread: .7 },
 };
 const fights = u => !u.def.worker && u.def.id !== 'r_thresh';
 export const LEVELS = {
@@ -176,7 +178,14 @@ export class AI {
       if (free.length) { const [x, y] = lag && this.lagN < 30 ? s.freeSpot(cx, cy) : [e.x, e.y]; s.order(free.map(u => u.id), { t: 'amove', x, y }); }
     }
   }
+  // The minds behind the lines: directives of the core, the lance of the fleet
+  command() {
+    const s = this.s, pl = this.pl, T = s.tick, p = s.players[pl]; if ((T + this.off) % 21) return;
+    if (this.f === 'r') { const h = s.builds(pl, b => b.def.hq && b.prog >= 1)[0], us = s.units(pl, fights), hot = us.filter(u => T - u.shotAt < 40).length, hurt = us.filter(u => T - u.hurtAt < 40).length, want = hot > 5 ? (hurt > hot * 1.2 ? 'endure' : 'burn') : 'hunt'; if (h && p.mode !== want) s.ability([h.id], want); }
+    if (this.f === 'e' && p.res[1] > 140) { const b = s.builds(pl, b => b.def.ab && b.prog >= 1 && (b.ab.lance || 0) <= T)[0]; if (!b) return; let best = null, bn = 5; const c = s.list.filter(e => s.hostile(pl, e.pl) && !s.players[e.pl].wild && !e.def.air && !e.def.inert && s.players[pl].vis[s.ci(e.x, e.y)]); for (const e of c) { const n = c.reduce((k, o) => k + (hyp(o.x - e.x, o.y - e.y) < 2.2 ? (o.kind === 'b' ? 2.5 : Math.max(.5, o.def.sup)) : 0), 0); if (n > bn) { bn = n; best = e; } } if (best) s.ability([b.id], 'lance', best.x, best.y); }
+  }
   micro() {
+    this.command();
     const s = this.s, pl = this.pl, T = s.tick, foes = (u, r, f = () => true) => s.near(u.x, u.y, r, e => e.kind !== 'n' && s.hostile(pl, e.pl) && s.sees(pl, e) && f(e));
     for (const u of s.units(pl, u => u.def.ab)) for (const ab of u.def.ab) {
       if ((u.ab[ab] || 0) > T || u.q[0]?.t === 'cast') continue; const id = [u.id];
@@ -184,6 +193,9 @@ export class AI {
       else if (ab === 'hurl') { if (foes(u, 2.4 + u.r, e => !e.def.air).length > 2) s.ability(id, ab); }
       else if (ab === 'scorch') { if (T % 5) continue; let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const c = s.ci(u.x + i, u.y + j); n += s.flora[c] + (s.creep[c] && s.creep[c] - 1 !== pl ? .5 : 0) || 0; } if (n > 7) s.ability(id, ab); }
       else if (ab === 'brace') { if (T - u.hurtAt < 8 && u.hp < u.hpMax * .6 && T - u.shotAt < 25) s.ability(id, ab); }
+      else if (ab === 'recall') { if (u.hp < u.hpMax * .34 && T - u.hurtAt < 30) s.ability(id, ab); }
+      else if (ab === 'swarm') { if (foes(u, 6, e => !e.def.air).length > 1) s.ability(id, ab); }
+      else if (ab === 'ion') { const c = foes(u, 9, e => e.kind === 'b' && e.def.w || has(e.def, 'mech') && e.def.sup > 1); if (c.length > 1) { const q = u.q; s.ability(id, ab, c[0].x, c[0].y); u.q.push(...q.filter(o => o.t === 'amove')); } }
       else if (ab === 'assemble') { if (s.players[pl].res[1] > 70 && foes(u, 12).length > 1) s.ability(id, ab); }
       else if (ab === 'stim') { if (u.hp > 35 && T - u.shotAt < 15) s.ability(id, ab); }
       else if (ab === 'siege') { const n = foes(u, u.sieged ? 13.5 : 11, e => !e.def.air).length; if (!!n !== !!u.sieged) s.ability(id, ab); }

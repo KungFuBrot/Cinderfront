@@ -14,7 +14,7 @@ export function duel(a, b, mapId, seed, max = 25) {
   }
   return { w: -1, min: max, peak, ms: (Date.now() - t0) / s.tick, used };
 }
-const pair = process.argv.find(x => x.startsWith('pair='))?.slice(5), jobs = [['s', 'm'], ['s', 'r'], ['m', 'r']].filter(p => !pair || p.join('') === pair).flatMap(([a, b]) => Array.from({ length: rounds }, (_, i) => ({ a, b, i })));
+const pair = process.argv.find(x => x.startsWith('pair='))?.slice(5), jobs = [['s', 'm'], ['s', 'r'], ['m', 'r'], ['s', 'e'], ['m', 'e'], ['r', 'e']].filter(p => !pair || p.join('') === pair).flatMap(([a, b]) => Array.from({ length: rounds }, (_, i) => ({ a, b, i })));
 const one = process.argv.find(x => x.startsWith('job='));
 if (one) {
   const { a, b, i } = jobs[+one.slice(4)], m = Object.keys(MAPS)[i % 3], sw = i % 2, r = duel(sw ? b : a, sw ? a : b, m, 100 + i), w = r.w < 0 ? '-' : (r.w ^ sw ? b : a);

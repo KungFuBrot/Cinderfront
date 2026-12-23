@@ -127,7 +127,7 @@ export class Codex {
   }
   modes() {
     const d = DEF[this.id], u = d.kind === 'u', l = [['idle', u ? 'Stand' : 'Rest']]; if (u) l.push(['walk', d.air ? 'Fly' : 'Move']); if (d.w) l.push(['attack', 'Attack']); if (d.ab?.includes('sunfall')) l.push(['work', 'Load']); if (d.eat) l.push(['work', 'Devour']); if (d.siege) l.push(['siege', 'Siege mode']); if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
-    this.root.querySelector('#cxModes').innerHTML = l.map(([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '') + (looks(this.id).length > 1 ? `<button data-m="look" title="The same unit, somebody else">${this.id === 's_hound' ? 'Another hound' : 'Another person'} <small>${this.look + 1}/${looks(this.id).length}</small></button>` : '');
+    this.root.querySelector('#cxModes').innerHTML = l.map(([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '') + (looks(this.id).length > 1 ? `<button data-m="look" title="The same unit, somebody else">${{ s_hound: 'Another hound', s_tank: 'Another tank' }[this.id] || 'Another person'} <small>${this.look + 1}/${looks(this.id).length}</small></button>` : '');
   }
   frame(dt) { this.yaw += this.spin * dt; this.game.view.portrait(this.cv, this.id, dt, null, voice.talking(this.id), this); }
 }

@@ -31,9 +31,9 @@ const FOW = 'if(uFow>.5){gl_FragColor.rgb*=texture2D(tFow,vW.xz/uN).r;}';
 const M4 = THREE.Matrix4, V3 = THREE.Vector3;
 const col = new THREE.Color(), tm = new M4(), tm2 = new M4(), tq = new THREE.Quaternion(), tq2 = new THREE.Quaternion(), te = new THREE.Euler(), tp = new V3(), ts = new V3();
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
-// Some units come in more than one shape: people differ, and every second hound is a machine
+// Some units come in more than one shape: people differ, every second hound is a machine, and every tank crew has its own taste
 const size = M => M.sc || 1.15;
-const LOOKS = { s_hound: ['s_hound', 's_hound_r'], s_gun: ['s_gun', 's_gun_b', 's_gun_c', 's_gun_d'], ...Object.fromEntries(['s_worker', 's_burn', 's_catch', 's_walk', 'e_worker', 'e_guard', 'e_aegis'].map(id => [id, [id, id + '_b']])) }; // half of them women
+const LOOKS = { s_hound: ['s_hound', 's_hound_r'], s_gun: ['s_gun', 's_gun_b', 's_gun_c', 's_gun_d'], s_tank: ['s_tank', 's_tank_b', 's_tank_c', 's_tank_d'], ...Object.fromEntries(['s_worker', 's_burn', 's_catch', 's_walk', 'e_worker', 'e_guard', 'e_aegis'].map(id => [id, [id, id + '_b']])) }; // half of them women
 export const looks = id => LOOKS[id] || [id];
 export const skin = (id, n) => { const L = LOOKS[id]; return !L ? id : L[(id === 's_hound' ? n : n * 40503 >> 5) % L.length]; }; // shuffled, but a unit keeps its face
 const KICK = { rivet: .5, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, plasma: 1.2, rail: 2.6, ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, melee: -1, smash: -2.8, lash: -1.2 };

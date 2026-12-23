@@ -22,6 +22,7 @@ export const combat = {
     for (const e of this.near(u.x, u.y, R, e => !e.def.trap && this.valid(u, e))) {
       let s = this.gap(u, e);
       if (w.min && s < w.min) continue;
+      if (s > this.reach(u, w)) s += 4; // rather somebody it can hit from here than a walk to a better target
       if (e.kind === 'b' && !e.def.w) s += e.uid ? 2 : w.suicide ? 3 : 14; else if (e.def.worker) s += 3;
       if (w.bonus) for (const t in w.bonus) if (has(e.def, t)) s -= 2;
       s += e.hp / 400;
@@ -41,6 +42,7 @@ export const combat = {
     }
     const a = Math.atan2(e.y - u.y, e.x - u.x);
     u.aim = a;
+    if (w.rg > 2 && g < this.reach(u, w) * (u.def.air ? .75 : .85)) u.post = this.tick; // close enough, see separate()
     const ok = u.kind === 'b' || u.sieged || this.face(u, a, 14); // a dug-in tank only turns its turret
     if (u.cd <= 0 && ok) this.fire(u, e, w);
     return true;
@@ -95,7 +97,7 @@ export const combat = {
       if (!E.length) return;
       const e = E[Math.floor(this.rand() * E.length)];
       c[i] = w.cd * (.9 + this.rand() * .2);
-      u.shotAt2 = T;
+      if (w.rg > 5) u.salvo = T;
       this.launch(u, e, w, 1 + .1 * P.up.atk);
     });
   },

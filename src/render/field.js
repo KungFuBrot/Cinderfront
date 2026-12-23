@@ -262,14 +262,13 @@ export const field = {
         );
         if (fx === 'glob') D.add(x, y, z, 0, .2, 0, .7, .4, 1.1, .2, .32, .07, .3);
       } else if (fx === 'plasma') {
-        const b = p.big ? 1.5 : 1;
-        A.add(x, y, z, 0, 0, 0, .05, .95 * b, .8 * b, .35, .68, 1, 1);
-        A.add(x, y, z, 0, 0, 0, .04, .4 * b, .4 * b, .9, .97, 1, 1, 0, 0, STAR);
-        this.beam(x - X * 1.3 * b, y - dyy * 1.3 * b, z - Z * 1.3 * b, x, y, z, .12 * b, [.25, .6, 1], .05, 1.8, TRACE);
+        const b = p.big > .9 ? 1.5 : 1;
+        A.add(x, y, z, 0, 0, 0, .05, .55 * b, .45 * b, .35, .68, 1, 1);
+        this.beam(x - X * 1.1 * b, y - dyy * 1.1 * b, z - Z * 1.1 * b, x, y, z, .06 * b, [.25, .6, 1], .05, 2.1, TRACE);
         if (R() < .5) A.add(
           x - X * .4, y, z - Z * .4, (R() - .5) * 1.5, (R() - .5) * 1.5, (R() - .5) * 1.5, .25, .05, .02, .5, .8, 1, 1, 0, .8, STREAK
         );
-        if (R() < .14) this.bolt(x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, [.45, .75, 1], .08, 1.2, .1);
+        if (b > 1 && R() < .1) this.bolt(x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, [.45, .75, 1], .08, 1, .08);
       } else if (fx === 'rocket') {
         const q = Math.sin(k * Math.PI) * (p.side || 0) * .8, up = Math.sin(k * Math.PI) * (p.a0 ? .3 : 1.6),
           rx = x - Z * q, rz = z + X * q, ry = y + up,
@@ -532,7 +531,7 @@ export const field = {
           }
           continue;
         }
-        this.beam(z.x, g - .4, z.y, z.x, g + 24, z.y, z.r * (.42 + Math.sin(T * 40) * .03), [.25, .55, 1], .05, 1.5);
+        this.beam(z.x, g - .4, z.y, z.x, g + 24, z.y, z.r * (.3 + Math.sin(T * 40) * .02), [.25, .55, 1], .05, 1.5);
         for (let i = 0; i < 2; i++) { // lightning winds itself around the pillar
           const a = R() * 6.283, b = a + 1.6;
           this.bolt(

@@ -285,6 +285,10 @@ export const units = {
     const s = this.sim, T = this.time, C = FXCOL[e.def.f];
     if (!this.lit(x, z)) { st.jet = null; return; }
     if (jet) this.flamer(b, mats, st, dt);
+    // mutants leave something behind wherever they go
+    if (e.def.f === 'm' && e.kind === 'u' && !e.def.worker && R() < dt * (.5 + st.mv * 1.6 + 2.2 * (1 - e.hp / e.hpMax))) this.pSmoke.add(
+      x + (R() - .5) * e.r, st.y + b.M.h * (.3 + R() * .3), z + (R() - .5) * e.r, 0, -.3, 0, .55, .05 + e.r * .03, .03, .3, .02, .03, .95, 9, .2, GOO
+    );
     if (st.burn > T && R() < dt * 26) {
       const a = R() * 6.28, r = R() * e.r * .8;
       this.lick(x + Math.cos(a) * r, st.y + R() * b.M.h * .7, z + Math.sin(a) * r, .7);

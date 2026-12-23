@@ -149,15 +149,15 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           float gr=w1.y*.6+w2.y*.4,kind=-vMat.x,clean=smoothstep(.2,.4,kind),worn=smoothstep(.65,.9,kind),metal=step(.3,vMat.x);
           // what is polished also stays clean
           w1.y=mix(.5,w1.y,smoothstep(.3,.62,vMat.y));gr=mix(.5,gr,smoothstep(.25,.6,vMat.y));
-          if(vMat.z<1.)diffuseColor.rgb*=mix(mix(.55+gr*.8,.82+w2.w*.2+gr*.26,1.-metal),mix(.93+w2.w*.12,.66+gr*.3+w2.z*.4,worn),clean);
+          if(vMat.z<1.)diffuseColor.rgb*=mix(mix(.66+gr*.6,.86+w2.w*.14+gr*.2,1.-metal),mix(.93+w2.w*.12,.66+gr*.3+w2.z*.4,worn),clean);
           diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'max(0.,vMat.w)'});`
               + (b
                 ? `
           float wet=mix(gr,.55,clean),vein=0.;
           if(vMat.z<1.&&metal<.5&&clean<1.){
             vein=smoothstep(.05,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.))*(1.-clean);
-            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.25,.35),vein*.6);
-            diffuseColor.rgb*=mix(vec3(.82,.72,.7),vec3(1.2,1.1,1.02),mix(wet,.6,clean));
+            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.12,.16),vein*.85);
+            diffuseColor.rgb*=mix(vec3(.62,.5,.48),vec3(1.12,1.,.92),mix(wet,.75,clean));
           }`
                 : '')
               + `
@@ -169,13 +169,13 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
             pnl=(smoothstep(.47-pw*.3,.5,cf.x)*step(.45,fract(sin(dot(ci.yz,vec2(12.9,78.2)))*437.5))
               +smoothstep(.47-pw*.3,.5,cf.y)*step(.5,fract(sin(dot(ci.xz,vec2(39.3,11.1)))*437.5)))*smoothstep(.5,.12,pw);
             pnl=min(pnl,1.);
-            diffuseColor.rgb=diffuseColor.rgb*(1.-pnl*.6)+smoothstep(.55,.85,w1.x)*vec3(.075,.075,.08)+smoothstep(.6,.9,w2.x)*vec3(.03);
+            diffuseColor.rgb=diffuseColor.rgb*(1.-pnl*.42)+smoothstep(.55,.85,w1.x)*vec3(.045,.045,.05);
           }`
           )
           .replace(
             '#include <normal_fragment_maps>',
             `{ // small dents, seams and pores: the surface is bent by the slope of the pattern, so it costs no geometry
-          float hgt=trk*1.6+(metal>.5?w1.y*.25+w2.x*.3-w1.x*.25-pnl*.8:mix(w2.w*.5+w1.w*.5${b ? '-vein*.3' : ''},mix(w2.w*.22,w2.z*.7+w1.w*.5,worn),clean));
+          float hgt=trk*1.6+(metal>.5?w1.y*.2+w2.x*.18-w1.x*.15-pnl*.55:mix(w2.w*.5+w1.w*.5${b ? '-vein*.3' : ''},mix(w2.w*.22,w2.z*.7+w1.w*.5,worn),clean));
           vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1);
           vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*.0125; float gl=length(gd),gm=abs(dt)*.75;
           if(gl>gm)gd*=gm/gl; if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd); }`
@@ -352,12 +352,12 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
   // Finer models when the camera is close, coarser ones when a big battle would exceed the vertex budget
   pickLods() {
     const px = this.scale * this.px, top = { low: 0, mid: 2, high: 2 }[this.quality],
-      want = Math.min(top, px > (this.quality === 'high' ? 40 : 62) ? 2 : px > 17 || this.quality === 'high' ? 1 : 0),
+      want = Math.min(top, px > (this.quality === 'high' ? 48 : 78) ? 2 : px > 21 || this.quality === 'high' ? 1 : 0),
       L = [];
     for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
     const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0);
     let sum = L.reduce((n, b) => n + cost(b), 0);
-    const max = this.quality === 'high' ? 2e6 : 3.2e5;
+    const max = this.quality === 'high' ? 1.4e6 : 2.2e5;
     while (sum > max) {
       const b = L.filter(b => b.want > 0).sort((a, c) => cost(c) - cost(a))[0];
       if (!b) break;

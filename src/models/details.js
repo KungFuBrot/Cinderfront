@@ -1,8 +1,7 @@
-// Fine details added to finished units, so the skeletons stay readable
+// Fine details added to finished units: only close up and in the codex. From further away they would just be noise
 import { place, S, B, T, pair, L, C, R, ringOf, ca, sa } from '../shapes.js';
 import { more, row, bolts, missile, ports, hose, spike, wield } from './kit.js';
 
-// Small shapes are left out far away (SKIP), so they only cost something when the camera is close
 const pilot = (x, y, z, k = 1) => place(
   [
     S('fair', .09, 0, .06, 0, .95, 1.1, .85), S('cera', .125, -.03, .1, 0, 1.02, 1, 1), B('visor', .02, .05, .17, .118, .085, 0),

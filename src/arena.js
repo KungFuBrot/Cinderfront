@@ -66,7 +66,7 @@ export class General extends AI {
       wait = !hot && this.dist(this.front, goal) > 14 && us.filter(u => this.dist(u, this.front) > 8).length > us.length * .25;
     this.lag = wait ? (this.lag || 0) + 1 : 0;
     for (const u of us) {
-      if (u.sieged || u.q[0]?.t === 'cast' || (u.q[0]?.t === 'amove' && T % 60 >= 10)
+      if (u.sieged || u.q[0]?.t === 'cast' || u.q[0]?.back || (u.q[0]?.t === 'amove' && T % 60 >= 10)
           || (u.q[0]?.t === 'move' && T - (this.fled || -999) < 30))
         continue;
       if (this.s.get(u.tgt) && T - u.shotAt < 30) continue;

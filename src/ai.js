@@ -683,8 +683,9 @@ export class AI {
       const id = [u.id];
       const use = (x, y) => {
         const q = u.q;
+        const back = u.def.air && ab === 'bombs' && { t: 'move', x: u.x, y: u.y, back: 1 }; // over them, drop, and out of reach again
         s.ability(id, ab, x, y);
-        if (u.q !== q) u.q.push(...q.filter(o => o.t === 'amove'));
+        if (u.q !== q) u.q.push(...(back ? [back] : []), ...q.filter(o => o.t === 'amove'));
       };
       if (ab === 'net') {
         const c = foes(u, 9, e => e.kind === 'u' && !e.def.air),

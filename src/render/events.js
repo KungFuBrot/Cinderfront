@@ -125,29 +125,29 @@ export const ON = {
         break;
       }
       case 'laser':
-        this.beam(x, y, z, X, Y, Z, .055, RED, .13, 2);
-        this.flash(x, y, z, .55, [1, .2, .1], .06);
-        this.pAdd.add(X, Y, Z, 0, 0, 0, .16, .9, .4, 1, .3, .12, 1);
-        this.pAdd.add(X, Y, Z, 0, 0, 0, .1, .6, .7, 1, .4, .25, 1, 0, 0, STAR);
-        this.glow(X, Z, 1.7, RED, .5, .14);
-        this.spark(X, Y, Z, 5, [1, .45, .2], 2.8, .08);
-        this.pSmoke.add(X, Y, Z, 0, .8, 0, .5, .08, .5, .12, .1, .1, .5);
+        // a needle, gone at once
+        this.beam(x, y, z, X, Y, Z, .017, RED, .1, 2.4);
+        this.flash(x, y, z, .3, [1, .2, .1], .05);
+        this.pAdd.add(X, Y, Z, 0, 0, 0, .14, .45, .2, 1, .3, .12, 1);
+        this.glow(X, Z, 1, RED, .4, .12);
+        this.spark(X, Y, Z, 4, [1, .45, .2], 2.6, .06);
+        this.pSmoke.add(X, Y, Z, 0, .8, 0, .5, .06, .35, .12, .1, .1, .45);
         break;
       case 'plasma':
-        this.flash(x, y, z, .8, BLUE, .08);
-        this.pAdd.add(x, y, z, 0, 0, 0, .16, .3, 1, ...BLUE, .7, 0, 0, RING);
-        this.glow(x, z, 2.2, BLUE, .4, .12);
+        this.flash(x, y, z, .5, BLUE, .07);
+        this.pAdd.add(x, y, z, 0, 0, 0, .14, .2, .6, ...BLUE, .6, 0, 0, RING);
+        this.glow(x, z, 1.5, BLUE, .35, .12);
         break;
       case 'rail': { // a needle of light, rings of air around it, and a spiral that slowly fades
-        this.beam(x, y, z, X, Y, Z, .055, [.14, .42, 1], .45, 2);
-        this.beam(x, y, z, X, Y, Z, .16, [.08, .28, 1], .3, .55, FLOW);
+        this.beam(x, y, z, X, Y, Z, .024, [.14, .42, 1], .45, 2.3);
+        this.beam(x, y, z, X, Y, Z, .08, [.08, .28, 1], .3, .45, FLOW);
         const l = Math.hypot(X - x, Y - y, Z - z), n = Math.min(26, Math.round(l * 3)), C = -Math.sin(a), N = Math.cos(a);
         for (let i = 1; i < n; i++) {
-          const q = i / n, w = q * l * 2.4, k = Math.cos(w) * .17;
+          const q = i / n, w = q * l * 2.4, k = Math.cos(w) * .11;
           this.pAdd.add(
-            x + (X - x) * q + C * k, y + (Y - y) * q + Math.sin(w) * .17, z + (Z - z) * q + N * k, C * k * 1.5, Math.sin(w) * .25,
+            x + (X - x) * q + C * k, y + (Y - y) * q + Math.sin(w) * .11, z + (Z - z) * q + N * k, C * k * 1.5, Math.sin(w) * .25,
             N * k * 1.5, .35 + q * .3,
-            .14, .04, .45, .75, 1, .9
+            .09, .03, .45, .75, 1, .8
           );
         }
         for (let i = 1; i < 4; i++) this.pAdd.add(
@@ -160,17 +160,16 @@ export const ON = {
         break;
       }
       case 'ebeam':
-        this.beam(x, y, z, X, Y, Z, .055, [.12, .42, 1], .3, 1.8);
-        this.bolt(x, y, z, X, Y, Z, BLUE, .16, .9, .08);
-        this.pAdd.add(X, Y, Z, 0, 0, 0, .25, 1.3, .5, ...BLUE, 1);
-        this.flash(X, Y, Z, .6, BLUE, .1);
-        this.glow(X, Z, 2, BLUE, .45, .2);
+        this.beam(x, y, z, X, Y, Z, .03, [.12, .42, 1], .28, 2);
+        this.pAdd.add(X, Y, Z, 0, 0, 0, .22, .8, .3, ...BLUE, 1);
+        this.flash(X, Y, Z, .45, BLUE, .1);
+        this.glow(X, Z, 1.6, BLUE, .4, .2);
         this.spark(X, Y, Z, 6, [.6, .85, 1], 3, .09);
         break;
       case 'nova': {
         const G = this.groundY(e.tx, e.ty);
-        this.beam(x, y, z, X, Y, Z, .2, [.08, .34, 1], .5, 1.8);
-        for (let i = 0; i < 3; i++) this.bolt(x, y, z, X, Y, Z, [.2, .5, 1], .3 + i * .1, 1.3, .28);
+        this.beam(x, y, z, X, Y, Z, .1, [.08, .34, 1], .5, 2);
+        for (let i = 0; i < 2; i++) this.bolt(x, y, z, X, Y, Z, [.2, .5, 1], .3 + i * .1, 1.1, .2);
         this.flash(x, y, z, 2.6, BLUE, .14);
         this.boom(X, Y - .3, Z, 1.8, c.e, [.14, .15, .18]);
         this.bubble(X, G, Z, 3.2, BLUE, .5, 1.8);
@@ -227,12 +226,13 @@ export const ON = {
         break;
       }
       case 'beam': {
-        const h = Math.min(1, e.hot / 7), C = [1, .03 + h * .26, .01 + h * .05];
-        this.beam(x, y, z, e.tx, Y, e.ty, .04 + h * .07, C, .5, 1.3 + h * .9);
-        this.glow(e.tx, e.ty, 1.5 + h * 1.6, C, .4 + h * .3, .3);
-        this.pAdd.add(e.tx, Y, e.ty, 0, 0, 0, .12, .5 + h, .7 + h, ...C, 1, 0, 0, STAR);
-        this.pAdd.add(e.tx, Y, e.ty, 0, 0, 0, .3, .8 + h * 1.2, .3, ...C, 1);
-        this.pAdd.add(x, y, z, 0, 0, 0, .3, .7 + h * .4, .3, ...C, 1);
+        // thin as a wire at first, the longer it stays the hotter; only the Titan's is broad
+        const h = Math.min(1, e.hot / 7), C = [1, .03 + h * .26, .01 + h * .05], w = u?.def.only && !e.mz ? 1.9 : 1;
+        this.beam(x, y, z, e.tx, Y, e.ty, (.014 + h * .026) * w, C, .5, 1.6 + h * .9);
+        this.glow(e.tx, e.ty, 1 + h * 1.2 * w, C, .35 + h * .3, .3);
+        this.pAdd.add(e.tx, Y, e.ty, 0, 0, 0, .12, (.3 + h * .5) * w, (.4 + h * .5) * w, ...C, 1, 0, 0, STAR);
+        this.pAdd.add(e.tx, Y, e.ty, 0, 0, 0, .3, (.4 + h * .7) * w, .2, ...C, 1);
+        this.pAdd.add(x, y, z, 0, 0, 0, .3, (.35 + h * .25) * w, .2, ...C, 1);
         if (h > .4) { this.spark(X, Y, Z, 3 + h * 5, C, 3, .1); this.pSmoke.add(X, Y, Z, 0, 1, 0, .8, .15, .8, .1, .085, .08, .5); }
         break;
       }
@@ -509,7 +509,7 @@ export const ON = {
       for (let i = 1; i <= 16; i++) {
         const k = i / 16, X = e.x0 + dx * k, Z = e.y0 + dz * k, Y = this.groundY(X, Z) + .1;
         this.after(k * .3, () => {
-          this.beam(e.x0, y0, e.y0, X, Y, Z, .07, [1, .14, .04], .09, 2.2);
+          this.beam(e.x0, y0, e.y0, X, Y, Z, .04, [1, .14, .04], .09, 2.4);
           this.fire(X, Y, Z, .34, 1, [1, .45, .12]);
           this.spark(X, Y, Z, 3, EMBER, 3, .08);
           for (let j = 0; j < 3; j++) this.lick(X + (R() - .5) * .7, Y, Z + (R() - .5) * .7, 1);

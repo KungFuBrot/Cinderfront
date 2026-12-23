@@ -19,7 +19,7 @@ const U = undefined,
     // resources, buildings, pods
     gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U,
     snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U, open: U,
-    arm: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0,
+    arm: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
     // units
     fed: U, stage: U, might: U, line: U, hot: U, hotId: U, fab: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
   });
@@ -502,7 +502,7 @@ export class Sim {
       case 'move': if (this.go(u, o.x, o.y, .25, o.via) || this.jam(u, o)) next(); break;
       case 'patrol':
       case 'amove': {
-        if (this.fight(u)) break;
+        if (this.fight(u) || T - u.salvo < 40) break; // nothing for the main gun, but the side guns are busy: stay
         if (this.go(u, o.x, o.y, .25, o.via) || this.jam(u, o)) {
           if (o.t === 'patrol') { [o.x, o.y, o.x0, o.y0] = [o.x0, o.y0, o.x, o.y]; u.best = 0; } else next();
         }
@@ -527,14 +527,14 @@ export class Sim {
         break;
       }
       case 'cast': {
-        const A = ABILITIES[o.ab];
+        const A = ABILITIES[o.ab], rg = A.rg + Math.max(0, u.r - .8); // a giant reaches further than its middle
         if (u.sieged) { next(); break; }
-        if (A.each || hyp(o.x - u.x, o.y - u.y) <= A.rg) {
+        if (A.each || hyp(o.x - u.x, o.y - u.y) <= rg) {
           u.ang = Math.atan2(o.y - u.y, o.x - u.x);
           this.cast(u, o.ab, o.x, o.y);
           u.busy = u.mark ? u.mark.at + 2 : T + 6;
           next();
-        } else this.go(u, o.x, o.y, A.rg - .1);
+        } else this.go(u, o.x, o.y, rg - .1);
         break;
       }
       case 'gather': this.gather(u, o, next); break;
@@ -597,12 +597,12 @@ export class Sim {
 
   fight(u, extra = 1.5) {
     let e = this.get(u.tgt);
-    if (!this.valid(u, e) || (this.tick + u.id) % 8 === 0) {
-      if ((this.tick + u.id) % 4 === 0) {
-        e = this.acquire(u, extra);
-        u.tgt = e?.id;
-      } else if (!this.valid(u, e)) e = null;
-    }
+    const lost = !this.valid(u, e);
+    // whoever has just lost a target looks for the next one at once, instead of walking on
+    if (lost ? u.tgt || (this.tick + u.id) % 4 === 0 : (this.tick + u.id) % 8 === 0) {
+      e = this.acquire(u, extra);
+      u.tgt = e?.id;
+    } else if (lost) e = null;
     return e ? this.engage(u, e) : false;
   }
 
@@ -707,10 +707,18 @@ export class Sim {
   separate() {
     const ghost = u => u.def.worker && u.q[0]?.t === 'gather',
       P = [], T = this.tick,
-      heavy = a => (a.sieged || a.brace > T || a.q[0]?.t === 'hold' ? 50 : 1) * a.r * a.r * (a.move ? 1 : 1.5);
+      // shooters who have a target in reach keep their distance: those behind may push them aside, but not forward
+      posted = a => a.post >= T - 1,
+      heavy = a => (a.sieged || a.brace > T || a.q[0]?.t === 'hold' ? 50 : posted(a) ? 3 : 1) * a.r * a.r * (a.move ? 1 : 1.5);
     for (const u of this.list) if (u.kind === 'u' && !u.dead && !ghost(u)) for (const e of this.near(u.x, u.y, u.r + .15, e =>
-        e.kind === 'u' && e.id > u.id && !!e.def.air === !!u.def.air && !ghost(e)))
-      P.push([u, e, heavy(u), heavy(e)]);
+        e.kind === 'u' && e.id > u.id && !ghost(e))) {
+      if (!!e.def.air === !!u.def.air) P.push([u, e, heavy(u), heavy(e)]);
+      // giants do not hang inside each other either: whoever flies makes room, unless it only passes over
+      else if (u.r > .9 && e.r > .9 && u.r + e.r > 2.6) {
+        const over = (u.def.air ? u : e).q[0]?.t;
+        if (over !== 'cast' && over !== 'move') P.push(u.def.air ? [u, e, 0, 1] : [u, e, 1, 0]);
+      }
+    }
     for (let it = 0; it < 3; it++) for (const [u, e, wu, we] of P) {
       let dx = e.x - u.x, dy = e.y - u.y, d = hyp(dx, dy);
       const o = u.r + e.r - d;
@@ -722,7 +730,13 @@ export class Sim {
       }
       const s = Math.min(o, .3) * .4;
       for (const [a, k, sg] of [[u, we / (wu + we), -1], [e, wu / (wu + we), 1]]) {
-        const x = a.x + dx / d * s * k * sg, y = a.y + dy / d * s * k * sg;
+        let X = dx / d * s * k * sg, Y = dy / d * s * k * sg;
+        if (posted(a)) {
+          const c = Math.cos(a.aim), n = Math.sin(a.aim), f = Math.max(0, X * c + Y * n);
+          X -= f * c;
+          Y -= f * n;
+        }
+        const x = a.x + X, y = a.y + Y;
         if (a.def.air ? this.inside(x, y) : !this.blocked(x, y)) { a.x = x; a.y = y; }
       }
     }

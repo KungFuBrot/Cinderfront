@@ -235,7 +235,7 @@ const HARD = new Set([
   'bone', 'coal', 'aether', 'gun', 'plate', 'blade', 'char', 'warn', 'helm', 'glowR', 'shell', 'shellb', 'eyew', 'iris', 'wood', 'rope',
   'silver',
 ]);
-const FINE = [2.5, 1.5, .8], FINE_P = [2.4, 1.2, .8]; // cell size per level of detail, relative to the finest
+const FINE = [2.6, 1.9, 1.05], FINE_P = [2.5, 1.6, 1]; // cell size per level of detail, relative to the finest
 // People: what is worn and what is grown. Everything else stays the hard thing it is
 const LAYER = {
   human: 'skin', fair: 'skin', lip: 'skin', pink: 'skin', stubble: 'skin', chest: 'hair', coalhair: 'hair', platin: 'hair',
@@ -256,7 +256,7 @@ export function skinned(parts, level, MAT, bake, o = {}) {
   const zf = z => (o.zone?.[z] ?? .55) * (level === 2 && z === 'head' ? .8 : 1); // faces get a finer mesh
   const rest = [], people = o.people, zoneOf = p => o.zone && (o.zone[p] ? p : null);
   parts.forEach((p, i) => { const q = p.parent < 0 ? [0, 0, 0] : rest[p.parent]; rest[i] = p.p.map((v, j) => v + q[j]); });
-  const all = parts.flatMap((p, bone) => p.shapes.flat(9).map(s => {
+  const all = parts.flatMap((p, bone) => p.shapes.flat(9).filter(s => level === 2 || !s.fine).map(s => {
     const M = new THREE.Matrix4();
     for (const o of s.g.ops) M.premultiply(o);
     M.premultiply(new THREE.Matrix4().makeTranslation(...rest[bone]));

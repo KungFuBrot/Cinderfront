@@ -25,11 +25,11 @@ export function def(id, parts, anim, opt = {}) {
   };
 }
 // Extra shapes for parts that already exist, so the skeletons above stay readable
-export function more(id, parts) {
+export function more(id, parts, fine = 1) { // fine: only visible close up
   for (const [n, shapes] of Object.entries(parts)) {
     const p = MODELS[id].parts.find(p => p.n === n);
     if (!p) throw new Error(id + ' has no part ' + n);
-    p.shapes.push(...shapes);
+    p.shapes.push(...shapes.flat(9).map(s => (fine ? { ...s, fine } : s)));
   }
 }
 // ---- animation helpers. u: {t time, w walk phase, mv 0..1 moving, a seconds since shot, wk working 0..1, sg siege 0..1, aim, hp 0..1}
@@ -265,7 +265,7 @@ export const paw = (n, r = 0, len = 0, mat) => (fr, s, x, y, R, m2) => {
 };
 export const both = l => [l].flat(9).map(s => ({ ...s, both: 'head' })); // a neck: part of the body and of the finer mesh of the head
 // Eye deep in its socket, with lids around it. z points away from the head
-export const orb = (sk, x, y, z, r, m = 'glowG') => {
+export const orb = (sk, x, y, z, r, m = 'glowE') => {
   const s = Math.sign(z);
   return [
     cut(r * .9, E(sk, [x, y, z + s * r * .6], [r * 1.7, r * 1.25, r * 1.2])), { ...S(m, r, x, y, z), hard: 1 },

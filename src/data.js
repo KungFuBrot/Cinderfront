@@ -139,7 +139,7 @@ export const UNITS = {
     d: 'A balloon of bat leather over the hull of a Pallbearer, with broadsides and bombs.',
   },
   s_fort: {
-    n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.1, si: 12, cost: [920, 690], sup: 16, t: 121, only: 1,
+    n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.5, si: 12, cost: [920, 690], sup: 16, t: 121, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 's_fac', req: ['s_air', 's_tech'],
     w: [{ dmg: 45, rg: 10, cd: 2.8, vs: 'g', spl: 2, bonus: { armored: 25 }, fx: 'shell', v: 18 }],
     guns: [
@@ -231,7 +231,7 @@ export const UNITS = {
     d: 'Carries a pool of acid on its back and throws it over the front line.',
   },
   m_deep: {
-    n: 'The Deep One', body: 'Giant', gene: 'Telepathy', hp: 3345, ar: 3, sp: 2.1, r: 2, si: 13, cost: [920, 745], sup: 16, t: 121,
+    n: 'The Deep One', body: 'Giant', gene: 'Telepathy', hp: 3345, ar: 3, sp: 2.1, r: 2.4, si: 13, cost: [920, 745], sup: 16, t: 121,
     only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_nest', 'm_aci'],
     w: [{ dmg: 34, rg: 2.8, cd: 1.1, vs: 'ga', spl: 1.7, push: 2, fx: 'smash' }],
     guns: [
@@ -293,7 +293,7 @@ export const UNITS = {
       + 'aircraft, merciless to everything below.',
   },
   r_titan: {
-    n: 'Titan', hp: 2375, ar: 4, sp: 1.7, r: 1.55, si: 13, cost: [975, 690], sup: 16, t: 121, only: 1,
+    n: 'Titan', hp: 2375, ar: 4, sp: 1.7, r: 1.9, si: 13, cost: [975, 690], sup: 16, t: 121, only: 1,
     tags: ['armored', 'mech', 'massive'],
     from: 'r_heavy', req: ['r_dock', 'r_tech'], boom: 1, w: [{ dmg: 24, rg: 8.5, cd: 1.1, vs: 'ga', heat: .12, fx: 'beam' }],
     guns: [
@@ -341,7 +341,7 @@ export const UNITS = {
     d: 'Star ship with beam cannons. Its ion pulse switches machines off.',
   },
   e_dread: {
-    n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.5, r: 2.1, si: 14, cost: [920, 745], sup: 16, t: 121, only: 1,
+    n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.5, r: 2.55, si: 14, cost: [920, 745], sup: 16, t: 121, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 'e_port', req: ['e_tech', 'e_fac'], air: 1,
     w: [{ dmg: 50, rg: 10, cd: 2.4, vs: 'ga', spl: 1.8, bonus: { building: 30 }, fx: 'nova' }],
     guns: [

@@ -12,22 +12,23 @@ export const MAT = {
   denim: [0x36455c, -1, .95], olive: [0x4e5135, -1, .95], wool: [0x5f4238, -1, .98], canvas: [0x7a6a4c, -1, .95],
   scarf: [0xb8b8b8, -1, .9, .03, 1], boot: [0x33241a, -.8, .7], glove: [0x2b2622, -.8, .75], sole: [0x17130f, -.8, .9],
   weave: [0x39424f, -.7, .42], weave2: [0x1c222b, -.7, .5], greyhair: [0x8d857a, -.44, .8], redhair: [0x7a3a1c, -.44, .7],
-  eyew: [0xcfc6b8, 0, .25], iris: [0x20140c, 0, .15], stubble: [0x5a463c, -.5, .75], tent: [0x3d3350, 0, .32], tentb: [0x8c6f80, 0, .4],
-  brain: [0xa85c92, 0, .3, .22],
+  eyew: [0xcfc6b8, 0, .25], iris: [0x20140c, 0, .15], stubble: [0x5a463c, -.5, .75], tent: [0x2a2433, 0, .42], tentb: [0x75606a, 0, .45],
+  brain: [0x5b3444, 0, .42, .05],
   hazard: [0xc99a1e, .2, .6], wood: [0x6b4a2c, 0, .9], cloth: [0x857657, -1, .95], rope: [0xb09a6a, 0, .95], leaf: [0x49552a, 0, .9],
   dry: [0x5a4630, 0, .95],
   cera: [0x9fabb8, .4, .42], navy: [0x1d2a42, .6, .42], fair: [0xb4917c, -.5, .58], lip: [0x9a4f45, -.5, .5], platin: [0xe2d2ae, -.44, .6],
   chest: [0x5a3522, -.44, .6], coalhair: [0x1d1714, -.44, .55], suit: [0x232c3c, -1, .9], cloak: [0x2f3b34, -1, .95],
   visor: [0x3fa8e8, .2, .15, .55], glassy: [0x24425e, .5, .1, .05], glass: [0x8fcdf0, .3, .12, .12],
   gun: [0x2b2f37, .85, .42], plate: [0x4b515c, .9, .36], blade: [0xb4bdc8, 1, .22], char: [0x16171b, .5, .6], warn: [0xb0261a, .3, .5],
-  glowR: [0xff0400, 0, .6, .85], helm: [0xb07c2a, .85, .4],
-  human: [0xa98368, -.5, .62], bruise: [0x6e4a63, 0, .5], pink: [0xb4766e, 0, .5], mole: [0x4b4449, 0, .92], rat: [0x5d5044, 0, .92],
-  toad: [0x5d6a26, 0, .45], toadb: [0xb9a862, 0, .45], night: [0x2c2234, 0, .7], membrane: [0x4e1f30, 0, .85], dust: [0x8c8360, 0, .95],
-  rhino: [0x666a70, 0, .7], heart: [0x74202c, 0, .3, .07], heartb: [0xa04c44, 0, .36, .08],
-  deer: [0x50341f, 0, .92], mush: [0xd86c25, 0, .5, .3], mushb: [0x7650d8, 0, .5, .55], shag: [0x6b3a1e, 0, .95], shell: [0x26331f, .1, .6],
+  gore: [0x5e0d10, 0, .16], gut: [0x8c3a36, 0, .2], glowE: [0xffc861, 0, .4, 2.1], glowD: [0xc9861c, 0, .2, .55], gaunt: [0x2c2420, 0, .85], shroud: [0x3d372f, 0, .9],
+  glowR: [0xff0400, 0, .6, .85], helm: [0x6b4d22, .7, .62],
+  human: [0xa98368, -.5, .62], bruise: [0x6e4a63, 0, .5], pink: [0xb4766e, 0, .5], mole: [0x322d33, 0, .8], rat: [0x40352f, 0, .75],
+  toad: [0x48511f, 0, .3], toadb: [0x968c58, 0, .32], night: [0x211a26, 0, .55], membrane: [0x4e1f30, 0, .85], dust: [0x8c8360, 0, .95],
+  rhino: [0x4d4b4c, 0, .55], heart: [0x74202c, 0, .3, .07], heartb: [0xa04c44, 0, .36, .08],
+  deer: [0x50341f, 0, .92], mush: [0xd86c25, 0, .5, .3], mushb: [0x7650d8, 0, .5, .55], shag: [0x3a2218, 0, .95], shell: [0x26331f, .1, .6],
   shellb: [0x7d6c34, .1, .6], leech: [0x4a2230, 0, .3], dog: [0x6a4a34, 0, .9], dogb: [0xa58a68, 0, .9], bear: [0x3d2c22, 0, .95],
   bearb: [0x6b5138, 0, .95], fur: [0x6b553c, -.12, .98],
-  husk: [0xa07c66, 0, .55], horn: [0x2a221c, 0, .45], horn2: [0xb3a27c, 0, .6], horn3: [0xc7b48c, 0, .6], bone2: [0xd9cba8, 0, .45],
+  husk: [0x8a7c68, 0, .42], horn: [0x2a221c, 0, .45], horn2: [0xb3a27c, 0, .6], horn3: [0xc7b48c, 0, .6], bone2: [0xd9cba8, 0, .45],
   carap: [0x2f3b22, 0, .5], carapb: [0x8a7638, 0, .55],
   rock: [0x6b5f55, 0, .95], straw: [0x8f7440, 0, .95], cactus: [0x4f7048, 0, .8], bloom: [0xe0482c, 0, .6, .35], fern: [0x3b521c, 0, .9],
   petal: [0xb794ee, 0, .5, .55], frost: [0x54709f, 0, .5, .03], frond: [0x34548a, 0, .7], bark: [0x43362c, 0, .95],
@@ -48,7 +49,7 @@ export const MAT = {
 // How finely shapes are built: 0 far away and shadows (tiny shapes left out), 1 medium, 2 close up
 let DETAIL = 1;
 export const setDetail = l => (DETAIL = l), getDetail = () => DETAIL;
-const SKIP = [.075, .02, 0];
+const SKIP = [.09, .034, .012];
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // A shape is a recipe. It is built when a model is first needed, at the current detail, so call sites can still turn and move it.
 export function lazy(m, make, first, d) { // d describes simple shapes, so that they can melt into living skin
@@ -266,8 +267,9 @@ const small = s => {
   return null;
 };
 export function bake(shapes) {
-  let all = shapes.flat(9).map(s => small(s) || build(s));
-  const big = all.filter(s => s.g.boundingSphere.radius >= SKIP[DETAIL]);
+  let all = shapes.flat(9).filter(s => DETAIL === 2 || !s.fine).map(s => small(s) || build(s));
+  // glowing eyes are seen from further away than anything else of that size
+  const big = all.filter(s => s.g.boundingSphere.radius >= SKIP[DETAIL] * (MAT[s.m][3] > .5 ? .3 : 1));
   if (big.length) all = big;
   let n = 0, t = 0;
   for (const { g } of all) { n += g.attributes.position.count; t += g.index ? g.index.count : g.attributes.position.count; }

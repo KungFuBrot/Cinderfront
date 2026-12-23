@@ -129,6 +129,7 @@ export const BUILDINGS = {
   // Mission-only structures, never buildable
   x_seal: { n: 'Turbine Hall Seven', hp: 3000, ar: 2, size: 4, cost: [0, 0], t: 1, si: 11, special: 1, d: 'The last working turbine hall on Varn.' },
   x_train: { n: 'Armoured Train "Last Ember"', hp: 1800, ar: 2, size: 4, cost: [0, 0], t: 1, si: 9, special: 1, d: 'The last train to Varn. It needs time to build up steam.' },
+  x_ark: { n: 'Colony Ship "New Dawn"', hp: 2800, ar: 2, size: 4, cost: [0, 0], t: 1, si: 11, special: 1, d: 'Nine thousand sleepers on board.' },
   x_relic: { n: 'Memory Bank', hp: 500, size: 2, cost: [0, 0], t: 1, si: 4, special: 1, inert: 1, d: 'A piece of what the machine once knew.' },
 };
 

@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>Cinderfront model gallery</title><style>body{margin:0;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 <script type="module">
-// Developer page: ?f=s|m|r shows every model of a faction, ?anim=walk|attack|work|siege picks the motion.
+// Developer page: ?f=s|m|r|e shows every model of a faction, ?anim=walk|attack|work|siege picks the motion.
 import { View } from './src/render.js'; import { Sim } from './src/sim.js'; import { makeMap } from './src/map.js'; import { UNITS, BUILDINGS } from './src/data.js';
-const q = new URLSearchParams(location.search), f = q.get('f') || 's', v = new View(document.getElementById('c')), map = makeMap({ N: 60, seed: 3, flora: 0, wrecks: 0, theme: q.get('t') || { s: 'ash', m: 'rot', r: 'aether' }[f], scatter: 0, bases: [] });
+const q = new URLSearchParams(location.search), f = q.get('f') || 's', v = new View(document.getElementById('c')), map = makeMap({ N: 60, seed: 3, flora: 0, wrecks: 0, theme: q.get('t') || { s: 'ash', m: 'rot', r: 'aether', e: 'ash' }[f], scatter: 0, bases: [] });
 const s = new Sim(map, [{ faction: f }, { faction: f === 's' ? 'm' : 's' }]); const us = Object.values(UNITS).filter(u => u.f === f), bs = Object.values(BUILDINGS).filter(b => b.f === f && !b.pod || (q.has('x') && b.f === 'x'));
 if (q.get('b') !== '0') bs.forEach((b, i) => s.build(b.id, 0, 14 + (i % 5) * 6 + (b.size % 2 ? .5 : 0), 20 + Math.floor(i / 5) * 6 + (b.size % 2 ? .5 : 0)));
 if (f === 'm') { const p = s.build('m_pod', 0, 32, 42, false); p.uid = 'm_brute'; p.prog = .9; } us.forEach((u, i) => { const e = s.spawn(u.id, 0, 14 + (i % 5) * 4.6, 32.5 + Math.floor(i / 5) * 4.6, { ang: 1.1 }); e.die = 0; }); v.reveal = true; v.load(s, 0); v.look.set(+q.get('x0') || 26, 0, +q.get('y0') || 29); v.zoom = v.zoomT = +q.get('z') || 27;

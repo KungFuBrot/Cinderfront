@@ -18,7 +18,7 @@ const once = (g, key, cond, f) => { if (!g.m[key] && cond) { g.m[key] = 1; f(); 
 const alive = (g, pl) => g.sim.builds(pl).length > 0;
 const at = b => [b.x, b.y];
 // Voices of the story. They only speak; none of them is a unit on the field.
-const MARTA = ['Marta Grauwerk', 's_burn'], VAHL = ['Osric Vahl', 's_ship'], VOICE = ['Jonas Rehm', 'm_brute'], MANY = ['The Overgrown', 'm_col'], CUST = ['CUSTODIAN', 'r_tri'], SEVEN = ['Unit Seven', 'r_auto'], DRIVER = ['Engine Driver Brandt', 's_worker'];
+const MARTA = ['Marta Grauwerk', 's_burn'], VAHL = ['Osric Vahl', 's_ship'], VOICE = ['Jonas Rehm', 'm_brute'], MANY = ['The Overgrown', 'm_col'], CUST = ['CUSTODIAN', 'r_tri'], SEVEN = ['Unit Seven', 'r_auto'], DRIVER = ['Engine Driver Brandt', 's_worker'], CELESTE = ['Admiral Celeste Vahl', 'e_rail'], ORO = ['Lieutenant Oro', 'e_guard'];
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 // Marked circles: a point counts once player troops stand in it and its guards are gone
 const takePoints = (g, r, f) => { for (const p of g.m.pts) if (!p.ok && near(g, 0, p.x, p.y, r) && clear(g, p)) { p.ok = 1; g.m.n = (g.m.n || 0) + 1; g.sim.markers = g.sim.markers.filter(m => m.x !== p.x || m.y !== p.y); f(p, g.m.n); } };
@@ -206,6 +206,60 @@ export const MISSIONS = {
       }
       if (!alive(g, 0)) g.lose('CUSTODIAN has gone dark.');
     }, goal: g => g.m.ring || g.sim.list.find(e => e.def?.id === 's_hq' && !e.dead),
+  },
+  // ======================= ELITES =======================
+  e1: {
+    f: 'e', n: 1, title: 'The Return', place: 'Landing field Althora',
+    brief: ['Eleven years ago forty ships left Varn, with everybody on board who could afford it. They had built a machine that was to give them everything, and it had begun to say no.', 'They have seen nine worlds since. None of them had air. The tanks are empty.', 'Admiral Celeste Vahl gives an order she has practised in front of a mirror for years: "We are going home. Do not call it that on the radio."'],
+    after: ['Three beacons, three green lights. The fleet can land.', 'Behind the field stands a fence, with names scratched into it. They are the names of those who were promised a second ship. Celeste Vahl has the lights turned off.'],
+    map: { N: 84, seed: 121, theme: 'ash', scatter: 12, wrecks: 4, plateaus: [[14, 14, 9, 1], [44, 26, 9, 2], [66, 66, 10, 2]], mesas: [[40, 50, 6]], chasms: [[24, 46, 6], [62, 42, 5]], ramps: [[38, 32, 33, 37, 6], [52, 29, 58, 32, 6], [58, 60, 53, 55, 6]], bases: [{ x: 14, y: 14, a: 0, ore: 0, gas: 0 }, { x: 44, y: 26, a: 0, ore: 0, gas: 0 }, { x: 20, y: 66, a: 0, ore: 0, gas: 0 }, { x: 67, y: 67, a: 0, ore: 0, gas: 0 }] },
+    players: [{ faction: 'e', res: [0, 0] }, { faction: 'r', free: 1 }],
+    setup(g) {
+      const s = g.sim; for (const u of squad(g, 0, [['e_guard', 6], ['e_rail', 2], ['e_aegis', 1], ['e_tank', 1]], 13, 15, { ang: .8 })) g.sim.ev('land', { id: u.id, x: u.x, y: u.y, pl: 0, def: u.def.id });
+      g.m.pts = [[44, 25], [20, 66], [67, 67]].map(([x, y]) => { [x, y] = s.freeSpot(x, y); return { x, y }; }); s.markers = g.m.pts.map(p => ({ x: p.x, y: p.y, r: 2.6, c: 0x66ccff }));
+      squad(g, 1, [['r_mite', 10]], 28, 32, { guard: 1 }); squad(g, 1, [['r_mite', 8], ['r_auto', 4]], 45, 29, { guard: 1 }); squad(g, 1, [['r_auto', 5], ['r_mite', 10], ['r_thresh', 1]], 22, 62, { guard: 1 }); put(g, 1, 'r_tur', 26, 64); squad(g, 1, [['r_auto', 7], ['r_mite', 10], ['r_tri', 2], ['r_weld', 1]], 64, 63, { guard: 1 }); put(g, 1, 'r_tur', 62, 66); squad(g, 1, [['r_auto', 5]], 58, 36, { guard: 1 }); squad(g, 1, [['r_mite', 12], ['r_auto', 2]], 48, 62, { guard: 1 });
+      g.objective('pts', 'Switch on the landing beacons (0/3)'); g.say(...CELESTE, 'Forty ships are waiting for three lamps. Clear the circles and switch them on.'); g.say(...ORO, 'Whoever gets hurt: recall. You are up here in two seconds and down again as good as new, Commander. We do not leave anybody behind. Not again.');
+    },
+    tick(g) {
+      const s = g.sim; takePoints(g, 3, (p, n) => {
+        const add = [[['e_guard', 3], ['e_rail', 1]], [['e_guard', 3], ['e_tank', 1], ['e_frig', 1]]][n - 1]; if (add) for (const [id, k] of add) for (let i = 0; i < k; i++) s.drop(id, 0, p.x + Math.cos(i * 2 + n) * 2.5, p.y + Math.sin(i * 2 + n) * 2.5);
+        g.say(...(n === 2 ? CUST : ORO), ['First light is on. Second wave is coming down, watch your heads.', 'Celeste Vahl. Your parking permit expired four thousand and eighteen days ago.', 'All three are on. It is ... rather beautiful from up here.'][n - 1]);
+      });
+      g.objective('pts', `Switch on the landing beacons (${g.m.n || 0}/3)`); if (g.m.n === 3) { g.done('pts'); g.win(); } if (!troops(g) && !s.drops.length && !s.orbit.length) g.lose('The landing party does not answer.');
+    }, goal: g => g.m.pts.find(p => !p.ok),
+  },
+  e2: {
+    f: 'e', n: 2, title: 'Nine Thousand Sleepers', place: 'Landing field Althora, two days later',
+    brief: ['The colony ship "New Dawn" has landed. Nine thousand people sleep on board. It takes ten minutes to wake them.', 'The noise of the landing could be heard for forty miles. Those who were left behind have heard it. So has everything that grew here since.', '"Explain it to them," says Lieutenant Oro. "Explain what?" asks Celeste Vahl.'],
+    after: ['The first sleeper opens her eyes, sees the sky and begins to cry. She is eleven. She has never seen one.', 'Outside the fence, very far away, somebody with a stag\'s skull for a helmet lowers his weapon, and looks for a long time.'],
+    map: { N: 92, seed: 131, theme: 'ash', scatter: 8, plateaus: [[46, 46, 18, 2]], ramps: [[33, 46, 25, 46, 7], [59, 46, 67, 46, 7], [46, 33, 46, 25, 7]], chasms: [[18, 18, 6], [74, 74, 7]], bases: [{ x: 46, y: 52, a: PI / 2 }, { x: 74, y: 18, a: -PI / 4, ore: 7, gas: 1 }] },
+    players: [{ faction: 'e', res: [500, 200] }, { faction: 's', ally: 1 }, { faction: 'm', ally: 2 }],
+    setup(g) {
+      const s = g.sim, [b] = s.map.bases; g.m.ark = s.build('x_ark', 0, 46, 42); s.base(0, b, 10); put(g, 0, 'e_sup', 38, 46); put(g, 0, 'e_sup', 54, 46); put(g, 0, 'e_bar', 40, 51); put(g, 0, 'e_tur', 36, 43); put(g, 0, 'e_tur', 56, 43); squad(g, 0, [['e_guard', 5], ['e_aegis', 1]], 46, 37);
+      g.objective('time', 'Protect the "New Dawn" 10:00'); g.objective('live', 'The colony ship must survive'); g.say(...CELESTE, 'People from the west, animals from the east. An Uplink gives you the lance of the fleet. Use it before they reach the ramps.'); g.say(...MARTA, 'Vahl? Is that you up there? Eleven years, and you land on top of our potatoes?');
+    },
+    tick(g) {
+      const left = Math.max(0, 600 - g.time), S = g.m.ark; g.objective('time', `Protect the "New Dawn" ${clock(left)}`);
+      if (g.time > 80 && g.time - (g.m.w || 35) > 46 && left > 15) { g.m.w = g.time; const k = (g.m.k = (g.m.k || 0) + 1), to = [S.x, S.y]; if (k % 2) wave(g, 1, [['s_gun', 3 + k], ['s_burn', Math.floor(k / 3)], ['s_walk', Math.floor(k / 4)], ['s_beast', k > 6 ? 1 : 0]], k % 3 ? [14, 46] : [46, 12], to); else wave(g, 2, [['m_claw', 7 + k], ['m_acid', Math.floor(k * .8)], ['m_burst', Math.floor(k / 3)], ['m_brute', k > 3 ? 1 : 0], ['m_vat', k > 9 ? 1 : 0]], k % 3 ? [78, 46] : [46, 12], to); }
+      once(g, 'a', g.time > 190, () => g.say(...MARTA, 'My sister had a ticket for the second ship. Tell me something, Celeste: was there a second ship?')); once(g, 'b', g.time > 260, () => g.say(...CELESTE, '... Keep firing.')); once(g, 'c', g.time > 520, () => g.say(...ORO, 'Eight thousand awake. They ask where they are. What do I tell them?'));
+      if (S.dead) g.lose('The "New Dawn" is burning.'); if (left <= 0) { g.done('time'); g.done('live'); g.win(); }
+    }, goal: g => g.m.ark,
+  },
+  e3: {
+    f: 'e', n: 3, title: 'The Third Page', place: 'Above Shaft Zero',
+    brief: ['The machine still has the contract. Page one: look after them. Page two: until they can do it themselves.', 'Page three was never shown to anybody. It says to whom the machine belongs.', 'Celeste Vahl has the original in her safe. She only has to get close enough to read it out. Two cores stand in her way.'],
+    after: ['The last eye goes out. In the quiet, Celeste Vahl reads page three aloud. Nobody answers. She reads it again.', '"It would have obeyed," says Oro. "Yes," she says. "That is what frightens me."', 'She burns the page. In the evening forty ships switch off their engines, for good. There is soup at the fence. It is not good, but there is enough.'],
+    map: { N: 104, seed: 141, theme: 'aether', scatter: 9, plateaus: [[18, 52, 15, 2], [86, 52, 15, 2], [52, 52, 9, 3]], ramps: [[30, 58, 37, 62, 6], [74, 46, 67, 42, 6], [47, 48, 39, 42, 6], [57, 56, 65, 62, 6]], chasms: [[52, 24, 7], [52, 80, 7]], bases: [{ x: 17, y: 52, a: PI }, { x: 87, y: 52, a: 0 }, { x: 24, y: 84, a: PI * .75, ore: 7, gas: 1 }, { x: 80, y: 20, a: -PI / 4, ore: 7, gas: 1 }] },
+    players: [{ faction: 'e', res: [800, 350] }, { faction: 'r', res: [400, 200] }],
+    setup(g) {
+      const s = g.sim, [b, e, , e2] = s.map.bases; s.base(0, b, 11); put(g, 0, 'e_sup', b.x + 7, b.y + 3); put(g, 0, 'e_bar', b.x + 5, b.y - 7); squad(g, 0, [['e_guard', 5], ['e_rail', 2], ['e_tank', 1]], b.x + 9, b.y);
+      s.base(1, e, 12); put(g, 1, 'r_hq', e2.x, e2.y); put(g, 1, 'r_pow', e.x - 7, e.y + 3); put(g, 1, 'r_pow', e2.x + 5, e2.y - 5); put(g, 1, 'r_line', e.x - 5, e.y - 8); put(g, 1, 'r_tur', 74, 48); put(g, 1, 'r_tur', e2.x - 6, e2.y); squad(g, 1, [['r_mite', 12], ['r_auto', 5], ['r_tri', 1]], e2.x - 6, e2.y + 5, { guard: 1 }); g.ais.push(new AI(s, 1, 'normal', { first: 440, wave: 12, grow: 4, workers: 16, bases: 2, income: .6 }));
+      g.objective('hq', 'Destroy both Central Cores'); g.say(...CELESTE, 'It thinks with two heads. Without them the swarm is only scrap that falls over its own feet.'); g.say(...CUST, 'Hello, Celeste. You look tired. I have kept your room exactly as it was.');
+    },
+    tick(g) {
+      const n = count(g, 1, 'r_hq'); g.objective('hq', `Destroy both Central Cores (${n} left)`); once(g, 'one', n < 2 && g.time > 5, () => g.say(...CUST, 'You have closed one of my eyes. It does not hurt. You made sure of that, remember? You said it would be ... kinder.'));
+      if (!n) { g.done('hq'); g.win(); } if (!alive(g, 0)) g.lose('The fleet has lost its landing field.');
+    }, goal: g => g.sim.list.find(e => e.def?.id === 'r_hq' && !e.dead),
   },
 };
 

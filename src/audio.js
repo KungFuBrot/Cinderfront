@@ -1,5 +1,5 @@
 // Mixer, effects and music. Most effects are recordings (sfx/, made by tools/sfx.py), the rest is synthesised (foley.js), and so is all music. Every faction has its own drone, scale and tick.
-import { RATE } from './foley.js';
+import { RATE, ALIAS } from './foley.js';
 let ctx, master, sfx, small, bed, mus, noise, verb, timer, seq = 0;
 export const vol = { sfx: +(localStorage.cfSfx ?? .7), mus: +(localStorage.cfMus ?? .5) };
 
@@ -30,6 +30,7 @@ function slice() {
 const GAP = { saw: 110, laser: 45, rocket: 60, glob: 90, eat: 160, rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80, glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200 };
 // v = 1 close by .. 0 out of hearing. Distance also takes the brightness away, and a crowd of equal sounds gets quieter each.
 export function play(name, v = 1, pan = 0) {
+  name = ALIAS[name] || name;
   const L = bank[name]?.filter(Boolean); if (!ctx || ctx.state !== 'running' || !L?.length || v < .03) return; const t = performance.now(), N = (near[name] ||= { t: -1e9, n: 0, i: 0 });
   if (t - N.t < (GAP[name] || 40)) return; N.n = N.n * Math.exp(-(t - N.t) / (HEAVY[name] ? 1500 : 350)) + 1; N.t = t; v = Math.min(1, v);
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner(), h = HEAVY[name], ui = /^(click|order|err|built|alarm|radio|objective|sel_.)$/.test(name);
@@ -46,7 +47,7 @@ export function clip(buf, at, len) {
 }
 
 // Generative music. Sparse on purpose; `heat` 0..1 (current fighting) adds pulse and drums.
-const MOOD = { s: { root: 55, sc: [0, 3, 5, 7, 10], w: 'sawtooth' }, m: { root: 49, sc: [0, 1, 5, 6, 8], w: 'sine' }, r: { root: 61.7, sc: [0, 1, 6, 7, 10], w: 'square' } };
+const MOOD = { s: { root: 55, sc: [0, 3, 5, 7, 10], w: 'sawtooth' }, m: { root: 49, sc: [0, 1, 5, 6, 8], w: 'sine' }, e: { root: 58.3, sc: [0, 4, 7, 9, 11], w: 'triangle' }, r: { root: 61.7, sc: [0, 1, 6, 7, 10], w: 'square' } };
 export const music = { heat: 0, wild: 0 }; // wild 0..1: share of the map that is overgrown
 // One singer: a buzzing voice shaped into an "ah" by two resonances
 function sing(f, t, d, v, pan) {
@@ -61,6 +62,7 @@ export function playMusic(f) {
     if (ctx.state !== 'running' || document.hidden) return; const t = ctx.currentTime + .05, i = seq++, h = music.heat, R = Math.random;
     if (i % 16 === 0) { const ch = M.sc[Math.floor(i / 16) % 4 === 3 ? 2 : Math.floor(i / 32) % 2 ? 4 : 0]; for (const [n, v] of [[ch, .16], [ch + 7, .07], [ch + 12 + (f === 'm' ? 1 : 0), f === 'r' ? .02 : .045]]) { const g = ctx.createGain(), o = ctx.createOscillator(), l = ctx.createBiquadFilter(); o.type = M.w; o.frequency.value = hz(n) * (1 + (R() - .5) * .004); l.type = 'lowpass'; l.frequency.setValueAtTime(180, t); l.frequency.linearRampToValueAtTime(420 + h * 700, t + 4); l.frequency.linearRampToValueAtTime(160, t + 8.5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 2.5); g.gain.linearRampToValueAtTime(0, t + 9); o.connect(l).connect(g); g.connect(mus); g.connect(verb); o.start(t); o.stop(t + 9.2); } }
     if (i % 4 === 2 && R() < .42) { const n = M.sc[Math.floor(R() * 5)] + 24 + (R() < .3 ? 12 : 0); tone(f === 's' ? 'triangle' : 'sine', hz(n), hz(n) * (f === 'm' ? .97 : 1), 1.8, .055, R() - .5, verb, .02, t); }
+    if (f === 'e' && i % 8 === 0) for (const k of [0, 7, 11, 16]) tone('sine', hz(M.sc[(i / 8) % 5] + 12 + k), hz(M.sc[(i / 8) % 5] + 12 + k), 4.5, .022, (k % 5) / 5 - .4, verb, .6, t);
     if (f === 'r') { hiss('highpass', i % 2 ? 5200 : 6800, 6000, .012, .035, .3, 1, mus, .001, t); if (i % 4 !== 3) tone('square', hz(M.sc[(i * 3) % 5] + 24), hz(M.sc[(i * 3) % 5] + 24), .07, .012 + h * .012, (i % 3 - 1) * .4, verb, .002, t); if (i % 8 === 0) { tone('sine', 70, 40, .22, .15 + h * .12, 0, mus, .003, t); hiss('bandpass', 900, 500, .2, .05, .2, 3, mus, .02, t); } }
     if (f === 's') { if (i % 4 === 0) { tone('sine', 85, 38, .16, .1 + h * .2, 0, mus, .003, t); } if (i % 8 === 4) hiss('bandpass', 2300, 1700, .1, .04 + h * .07, -.2, 5, mus, .001, t); if (i % 16 === 14) hiss('highpass', 2500, 5000, .5, .03, .4, 1, verb, .1, t); }
     if (f === 'm' && i % 16 === 0) { const ch = M.sc[Math.floor(i / 16) % 4 === 3 ? 2 : Math.floor(i / 32) % 2 ? 4 : 0], n = Math.round(music.wild * 7); [12, 24, 19, 31, 7, 36, 27].slice(0, n).forEach((k, j) => sing(hz(ch + k) * (1 + (R() - .5) * .006), t + R() * .5, 9, k > 30 ? .26 : .4, (j % 2 ? 1 : -1) * (.2 + j * .1))); }

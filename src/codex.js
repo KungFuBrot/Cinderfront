@@ -58,6 +58,23 @@ const LORE = {
   r_heavy: 'The floor shakes so evenly that the neighbours, when there were neighbours, set their clocks by it.',
   r_dock: 'One launch every few minutes, day and night. No landing lights: few come back in need of them.',
   r_tur: 'It counts everything that moves within eight hundred paces. It rounds up.',
+  r_mite: 'Costs less than the bullet that stops it. That was the whole idea.',
+  e_worker: 'Was sold as a butler. Still folds the towels in the airlock when it thinks nobody is looking.',
+  e_guard: 'Volunteered for eternal youth, a pension on another planet and a white helmet. Got the helmet.',
+  e_rail: 'One shot, one report. The reports are very short.',
+  e_aegis: 'Built for opera nights in bad neighbourhoods. The neighbourhood has grown.',
+  e_tank: 'Leaves no tracks, so that afterwards nobody can say it was there.',
+  e_wing: 'Used to escort yachts. The pilots still say "madam" when they return fire.',
+  e_frig: 'Its ion pulse was made to switch off a single machine. It was used too late.',
+  e_dread: 'Nine worlds have seen it from below. None of them had anybody to look up.',
+  e_hq: 'It was only supposed to stop here for fuel. That was also the plan the other nine times.',
+  e_sup: 'Four trees, one lawn, one hundred and twenty beds. The waiting list has eleven years.',
+  e_gas: 'The old kind of greed, with a better filter.',
+  e_bar: 'A circle on the ground. Whoever stands in it should take two steps back.',
+  e_tech: 'The fleet hears everything through this dish. Lately it has been asked to stop listening to the fence.',
+  e_fac: 'Smells of new leather. It has done so for eleven years.',
+  e_port: 'Guides four hundred thousand tons down to the metre. The potatoes were not on the map.',
+  e_tur: 'Greets everyone by name before it fires. The list is out of date.',
 };
 const TAG = { light: 'Light', armored: 'Armoured', bio: 'Organic', mech: 'Machine', massive: 'Massive', building: 'Building' };
 export const entries = f => [Object.values(UNITS).filter(u => u.f === f), Object.values(BUILDINGS).filter(b => b.f === f && !b.special)];

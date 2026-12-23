@@ -9,7 +9,7 @@ const reach = (s, from, pts, name) => { const F = s.field(from.x + 4.5, from.y -
 for (const id in MAPS) { const m = makeMap(MAPS[id].opts), s = new Sim(m, [{ faction: 's' }, { faction: 'm' }]); reach(s, m.bases[0], m.bases.map(b => [b.x, b.y]), id); }
 for (const id in MISSIONS) { const M = MISSIONS[id], g = new Session(M, makeMap(M.map), Sim, 1); reach(g.sim, M.map.bases[0], [...M.map.bases, ...(g.sim.markers || [])].map(p => [p.x, p.y]).concat((M.map.keep || []).map(k => [k[0], k[1]])), id); assert(M.goal(g), id); for (let i = 0; i < 100; i++) g.step(); assert(!g.result, id + ' ends at once'); }
 // economy, building and training for each faction
-for (const f of ['s', 'm', 'r']) {
+for (const f of ['s', 'm', 'r', 'e']) {
   const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: f, res: [2000, 1000] }, { faction: 's' }]), hq = s.base(0, m.bases[0]), F = FACTIONS[f]; s.base(1, m.bases[1]); run(s, 1); const r0 = s.players[0].res[0]; run(s, 30); assert(s.players[0].res[0] > r0 + 80, f + ' mines');
   const w = s.units(0)[0], n0 = s.units(0).length; let ok = false; for (let r = 5; r < 9 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .4) { const x = Math.round(hq.x + Math.cos(a) * r), y = Math.round(hq.y + Math.sin(a) * r); if (!s.canPlace(0, F.supply, x, y)) ok = s.orderBuild(w.id, F.supply, x, y); }
   assert(ok); run(s, 45); assert(s.has(0, F.supply), f + ' finishes supply'); assert.equal(s.units(0).length, n0 - (f === 'm' ? 1 : 0)); assert(s.train(hq.id, F.worker)); run(s, 14); assert.equal(s.units(0).length, n0 + (f === 'm' ? 0 : 1));
@@ -35,8 +35,8 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   s.ability([t.id], 'siege'); s.order([t.id], { t: 'amove', x: 45, y: 30 }); run(s, 4); assert(t.x > 21, 'tank mode drives again');
 }
 { // every weapon and every sound the game asks for exists and is audible
-  const { NAMES, make, loudness } = await import('../src/foley.js'), src = (await import('fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) for (const w of [...(d.w || []), d.siege].filter(Boolean)) assert(NAMES.includes(w.fx), 'sound for ' + w.fx);
+  const { NAMES, ALIAS, make, loudness } = await import('../src/foley.js'), src = (await import('fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) for (const w of [...(d.w || []), d.siege].filter(Boolean)) assert(NAMES.includes(ALIAS[w.fx] || w.fx), 'sound for ' + w.fx);
   for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{(.*?)\};/g)) for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(NAMES.includes(n), 'sound ' + n);
   for (const n of NAMES) { const b = make(n); assert(b.every(Number.isFinite) && loudness(b) > .02 && b.every(x => Math.abs(x) <= 1.51), n + ' is audible and clean'); }
 }
@@ -65,6 +65,16 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   for (let i = 0; i < 4; i++) s.train(L.id, 'r_auto'); const T0 = s.tick; while (L.q.length) s.step(); assert((s.tick - T0) / 20 < UNITS.r_auto.t * 4 * .9 && L.run.n === 4, 'the line warms up'); s.train(L.id, 'r_auto'); s.step(); assert.equal(L.q[0].T, UNITS.r_auto.t); while (L.q.length) s.step(); s.has = () => true; s.train(L.id, 'r_weld'); s.step(); assert.equal(L.q[0].T, UNITS.r_weld.t + GRID.retool, 'changing over takes time');
   const t = s.spawn('r_thresh', 0, 40, 40); for (let x = 42; x < 48; x++) s.flora[40 * s.N + x] = 1; const e0 = P.stats.fed; run(s, 9); assert(P.stats.fed - e0 === 6 * GRID.plant && s.ash[40 * s.N + 45] > s.tick && t.x > 44, 'a Thresher eats its way through the bushes'); s.kill(s.spawn('s_burn', 1, 50, 42), 0); run(s, 6); assert(P.stats.fed > e0 + 6 * GRID.plant + 10, 'and the dead');
   s.list.filter(b => b.def.make).forEach(b => s.kill(b, null, true)); for (let i = 0; i < 20; i++) s.spawn('r_tri', 0, 30 + i % 5 * 2, 25 + (i / 5 | 0) * 2); P.res[1] = 0; run(s, 5); assert(P.en.volt < .6 && s.speed(t) < t.def.sp * .8, 'without power everything is slow');
+}
+{ // the mind of the Robots: directives reach everybody, and without a core the swarm staggers
+  const s = flat([{ faction: 'r', res: [900, 200] }, { faction: 's' }]), hq = s.build('r_hq', 0, 15, 15), m = s.spawn('r_mite', 0, 30, 30); run(s, 2); const v = s.speed(m); assert(s.ability([hq.id], 'hunt') && s.speed(m) > v * 1.15, 'a directive reaches every machine'); assert(!s.ability([hq.id], 'burn'), 'the mind needs a moment');
+  s.kill(hq, 1); run(s, 4); assert(s.players[0].en.volt < .7 && s.speed(m) < v, 'headless machines are slow');
+}
+{ // Elites: troops fall from the sky where the player can see, wounded ones go up, heal and land again
+  const s = flat([{ faction: 'e', res: [900, 300] }, { faction: 'r' }]), hq = s.build('e_hq', 0, 15, 15), B = s.build('e_bar', 0, 21.5, 15.5); s.build('e_sup', 0, 15, 22); const scout = s.spawn('e_worker', 0, 40, 40); s.count(); run(s, 1);
+  s.setRally(B.id, 41, 42); const foe = s.spawn('r_auto', 1, 41, 42.5); foe.stun = 1e9; s.train(B.id, 'e_guard'); while (!s.drops.length) s.step(); assert(s.players[0].sup === 3, 'falling troops use supply'); run(s, 2.2); const g = s.units(0, u => u.def.id === 'e_guard')[0]; assert(g && Math.hypot(g.x - 41, g.y - 42) < 2 && foe.hp < foe.hpMax, 'drop pods land at the rally point, on somebody');
+  g.hp = 30; s.setRally(hq.id, 15, 20); s.ability([g.id], 'recall'); run(s, 3); assert(!s.units(0, u => u.def.id === 'e_guard').length && s.orbit.length === 1 && s.players[0].sup === 3, 'recalled'); run(s, 22); const h = s.units(0, u => u.def.id === 'e_guard')[0]; assert(h?.hp === h?.hpMax && Math.hypot(h.x - 15, h.y - 20) < 3, 'healed and back');
+  const a = s.spawn('e_aegis', 0, 30, 20), p = s.spawn('e_guard', 0, 31, 20); run(s, 1); const h0 = p.hp; s.damage(p, 20, 0, 1); assert(Math.abs(h0 - p.hp - 13) < .1, 'the dome takes a third'); const f = s.spawn('e_frig', 0, 30, 30), t = s.spawn('r_tri', 1, 33, 30); s.cast(f, 'ion', 33, 30); s.step(); s.step(); s.cast(f, 'ion', 33, 30); assert(t.stun > s.tick, 'the ion pulse switches machines off');
 }
 { // the codex has a text for everything it shows
   const src = (await import('fs')).readFileSync(new URL('../src/codex.js', import.meta.url), 'utf8');

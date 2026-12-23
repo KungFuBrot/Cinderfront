@@ -109,6 +109,9 @@ const S = {
   objective: [3, 1, .1, b => { ring(b, { v: .8, f: 196, L: BRASS, d: 2.4 }); ring(b, { t: .3, v: .6, f: 294, L: BRASS, d: 2 }); ring(b, { t: .6, v: .6, f: 392, L: BRASS, d: 2 }); }],
   sel_s: [.35, 1, .045, b => { ring(b, { v: .5, f: 330, d: .5 }); hiss(b, { t: .03, v: .4, a: .01, d: .05, type: 'bp', f0: 3400, f1: 2200, q: .6 }); }],
   sel_m: [.4, 1, .045, b => { hiss(b, { v: 1, a: .04, d: .06, type: 'bp', f0: 380, f1: 260, q: 3, am: .5, amf: 30 }); drops(b, 4, .02, .2, .3); }],
+  sel_e: [.6, 1, .04, b => { ring(b, { v: .5, f: 880, L: GLASS, d: 1.2 }); ring(b, { t: .07, v: .5, f: 1318, L: GLASS, d: 1.4 }); }],
+  cast_e: [1, 2, .12, b => { ring(b, { v: .4, f: 660, L: GLASS, d: 1.6 }); hiss(b, { v: .8, a: .15, d: .2, type: 'bp', f0: 900, f1: 3200, fd: .3, q: 2 }); volt(b, { v: .3, a: .1, d: .2, f0: 220, f1: 440, fd: .2, r: 2, i0: .8, i1: .3 }); }],
+  lance: [3.4, 1, .4, b => { volt(b, { v: .5, a: 1.2, d: .4, f0: 90, f1: 260, fd: 1.2, r: 1.5, i0: 1, i1: 3 }); hiss(b, { t: 1.4, v: 2, a: .02, d: .7, f0: 4200, f1: 500, fd: .8 }); thump(b, { t: 1.4, v: 1, d: .7, f0: 90, f1: 38 }); hiss(b, { t: 1.4, v: .8, a: .05, d: .9, type: 'bp', f0: 1800, f1: 900, q: 1, am: .7, amf: 60 }); }],
   sel_r: [.3, 1, .04, b => { volt(b, { v: .5, d: .05, f0: 880, f1: 860, r: 2, i0: .6, i1: .2 }); volt(b, { t: .08, v: .5, d: .07, f0: 1320, f1: 1310, r: 2, i0: .6, i1: .2 }); }],
   saw: [.4, 4, .09, b => { ring(b, { v: .4, f: R(500, 700), d: .5 }); hiss(b, { v: 1, a: .01, d: .09, type: 'bp', f0: R(1500, 2100), f1: 900, fd: .1, q: 2, am: .8, amf: 75 }); volt(b, { v: .4, a: .01, d: .1, f0: 120, f1: 95, r: 1.02, i0: 3, i1: 2 }); }],
   laser: [.35, 5, .085, b => { volt(b, { v: 1, a: .001, d: .05, f0: R(1500, 1900), f1: 240, fd: .035, r: 1.02, i0: 3, i1: .6 }); hiss(b, { v: .8, d: .03, type: 'bp', f0: 5200, f1: 1800, fd: .04, q: 1.2 }); thump(b, { v: .35, d: .04, f0: 210, f1: 90 }); }],
@@ -117,6 +120,8 @@ const S = {
   splash: [1.2, 3, .2, b => { hiss(b, { v: 1.6, a: .004, d: .12, f0: 2600, f1: 300, fd: .1 }); thump(b, { v: .8, d: .14, f0: 150, f1: 60 }); drops(b, 22, .04, .8, .5); hiss(b, { t: .1, v: .5, a: .05, d: .3, type: 'hp', f0: 3500, am: .7, amf: 40 }); }],
   eat: [.5, 4, .06, b => { rubble(b, 14, 0, .3, .5, 1500); hiss(b, { v: .6, a: .02, d: .12, type: 'bp', f0: 900, f1: 500, fd: .15, q: 1.5, am: .8, amf: 45 }); }],
 };
+// Weapons that share a sound with another one
+export const ALIAS = { plasma: 'bolt', rail: 'ray', ebeam: 'beam', nova: 'ray' };
 export const NAMES = Object.keys(S), variants = n => S[n][1];
 // How loud a listener finds it: the strongest 60 ms, without the lowest bass
 export function loudness(b) { let y = 0, x0 = 0, e = 0, m = 0; const w = Math.round(RATE * .06), q = new Float32Array(b.length); for (let i = 0; i < b.length; i++) { y = .983 * (y + b[i] - x0); x0 = b[i]; q[i] = y * y; e += q[i] - (i >= w ? q[i - w] : 0); if (e > m) m = e; } return Math.sqrt(m / w); }

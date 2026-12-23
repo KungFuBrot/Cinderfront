@@ -282,7 +282,7 @@ export const bristles = (m, n, f, r = .02) => Array.from({ length: n * 3 }, (_, 
 export const BEAST = { zone: { head: .6 }, melt: .5 };
 export const bags = (n, f) => Array.from({ length: n }, (_, i) => {
   const [x, y, z] = f(i);
-  return S('cloth', .1, x, y, z, 1.25, .62, .95);
+  return S('cloth', .069, x, y, z, 1.81, .9, 1.38); // small enough to count as a small ball, they come in heaps
 });
 export const skull = (eye = 'coal') => [
   S('bone', .15, 0, .06, 0, 1.1, .95, .9), L('bone', .1, .06, [.06, 0, 0], [.3, -.07, 0]),

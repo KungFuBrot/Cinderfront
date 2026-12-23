@@ -13,11 +13,11 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/arena.js` | Arena: its maps, picking armies, and the generals (`General`) who lead them without a base |
 | `src/missions.js` | Twelve campaign missions and the session around a match |
 | `src/shapes.js` | Materials and the basic shapes, hard and soft |
-| `src/models.js` | Loads all models and gives them their size. The models with their animations are in `src/models/`, one file per faction plus `buildings`, `details`, `world`, `plants`, `landmarks` and `wildlife`; what they share is in `kit` |
+| `src/models.js` | Loads all models and gives them their size. The models with their animations are in `src/models/`, one file per faction for the units, `buildings/` with one file per faction for the buildings, plus `details`, `world`, `plants`, `landmarks` and `wildlife`; what they share is in `kit` |
 | `src/people.js` | Human heads, hands, clothes and limbs |
 | `src/flesh.js` | Living skin and clothes: melts the soft shapes of a model into one mesh that bends with the skeleton |
 | `src/meshes.js`, `src/meshes.worker.js` | Computes sculpted bodies in the background, one level of detail at a time |
-| `src/render.js` | Drawing: setup, instancing, fog of war, the frame loop, picking. The rest is in `src/render/`: `ground` (terrain, weather), `nature` (plants, stones, animals), `textures` (close-up surfaces, drawn once at the start), `post` (bloom, tone mapping, smooth edges, sharpening), `units`, `field` (shots, the fallen, landings), `events` (what each event of the simulation looks like), `effects`, `portrait` |
+| `src/render.js` | Drawing: setup, instancing, fog of war, the frame loop, picking. The rest is in `src/render/`: `ground` (terrain, weather), `nature` (plants, stones, animals), `textures` (close-up surfaces, drawn once at the start), `post` (bloom, tone mapping, smooth edges, sharpening), `units`, `field` (shots, the fallen, landings), `events` (what each event of the simulation looks like), `effects` (explosions, sparks, smoke and the other building blocks), `particles`, `light` (beams, lightning, waves, burns, domes), `portrait` |
 | `src/ui.js` | HUD, selection, input, minimap. The command grid is in `src/ui/card.js` |
 | `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
 | `src/foley.js` | Synthesised sound effects: used where there is no recording, and for all if the recordings cannot be loaded |
@@ -74,6 +74,11 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **People** come from `src/people.js`: `head` takes hair, beard, jaw, nose and age, `jacket`, `sleeve`, `arm`, `thigh` and `shin` do the rest. Every unit type has one look and one voice, and the types are split between women and men.
 - **Survivors** wear coats and work boots. What they found is tied on top with `plank`, `strap`, `skull` or robot parts and `place`.
 - **Elites** are tall bred soldiers with bare skin, implants and worn armour (`eHead`, `muscle`, `eVest`). Their vehicles hover.
+- **Buildings** have no neat square underneath: rubble, claws or landing gear, and trodden ground around them (`tread` in `src/render.js`). Each one moves while it waits and moves more while it works (`u.wk`).
+- **Living lights**: materials such as `blinkR`, `fire`, `runB` and `tube` in `src/shapes.js` blink, flicker or run without any animation code. `track` is a caterpillar track whose links follow the distance driven.
+- **Signs of life** of a building are listed in its model as `signs`: fire, welding, lightning, steam, drops, light on the ground. `signs` in `src/render/units.js` knows the kinds.
+- **Physics**: rifles are held with both hands (`wield`, `ready` in `src/models/kit.js`), the lower foot always touches the ground (`stand`), and what has wheels or four legs is tilted by the slope (`tilt` in `src/render/units.js`). Nothing may float without an engine or a strut.
+- **Effects** are put together from a few building blocks in `src/render/effects.js` (`flash`, `fire`, `smoke`, `spark`, `chunks`, `goo`, `bolt`, `bubble`, `wave`, `shock`). Fireballs and smoke are pictures drawn once at the start (`fx` in `src/render/textures.js`). Delays use `after`, never `setTimeout`, so they stop with the game. The four strongest fires also light up units and buildings.
 - **Surfaces** come from tiles that hold slope, brightness and height (`src/render/textures.js`): earth, mud, grass, leaves, slabs, rock and overgrowth for the ground, scratches, dirt, cloth and pores for units. Noise alone looks washed out.
 - **Landscape**: `LANDMARKS` in `src/map.js` holds the footprint of large objects, nobody walks through them. Small growth, trees at the edge, boulders and animals exist only on screen (`src/render/nature.js`).
 - **Details** that only matter up close are added with `more` in `src/models/details.js`; far away `SKIP` leaves them out. Seams, scratches, fur, cloth and pores come from the unit shader and cost no geometry.

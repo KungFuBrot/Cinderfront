@@ -273,7 +273,7 @@ export const units = {
     }
     if (e.def.aura) {
       const r = e.def.aura * (1 + Math.sin(T * 2 + st.seed * 6) * .012);
-      this.putDome(x, g, z, r, r * .72, [.3, .66, 1], .85 + st.fl * 2);
+      this.putDome(x, g, z, r, r * .72, [.2, .55, 1], .6 + st.fl * 2);
     }
     if (e.lift) {
       this.beam(x, g, z, x, g + 12, z, .3 + e.r * .6, [.3, .62, 1], .05, .9, FLOW);

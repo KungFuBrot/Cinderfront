@@ -105,7 +105,7 @@ export const portraits = {
     cam.lookAt(F.c.x, F.c.y + F.z * (un && !o ? .05 : 0) + q.sg * .1, F.c.z);
     const V = cv.width, W = Math.min(V * 2, this.canvas.width, this.canvas.height); // twice the size, for smooth edges
     if (M.nozzle) {
-      const A = (this.pFire ||= new Particles(this.pS, 260, true));
+      const A = (this.pFire ||= new Particles(this.pS, 260, false));
       A.mat.uniforms.uS.value = W * 1.287;
       this.flamer(b, mats, q, dt, A);
       A.step(dt);

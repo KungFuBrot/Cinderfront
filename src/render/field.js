@@ -25,7 +25,7 @@ export const field = {
     const [part, nx, ny, nz] = b.M.nozzle,
       m = mats[(b.noz ??= b.M.parts.findIndex(p => p.n === part))],
       p = new V3(nx, ny, nz).applyMatrix4(m), d = new V3(1, 0, 0).transformDirection(m),
-      q = st.jet || { p, d }, f = st.fire || 0, main = A === this.pSmoke;
+      q = st.jet || { p, d }, f = st.fire || 0, main = A === this.pSmoke, z0 = main ? 1 : .45; // portraits are close by
     st.jet = { p, d };
     // pilot light
     if (R() < dt * 30) A.add(p.x, p.y, p.z, d.x, .3, d.z, .12, .16, .06, .3, .5, 1, .9, 0, .8, FLAME, 0, 0);
@@ -38,8 +38,8 @@ export const field = {
         back = (1 - k) * dt;
       const X = (dx + (R() - .5) * w) * v, Y = (drop + (R() - .5) * w * .8) * v, Z = (dz + (R() - .5) * w) * v;
       if (back > life * .8) continue;
-      if (h < .2) A.add(x + X * back, y + Y * back, z + Z * back, X, Y, Z, life * .8, .1, .45, 1, .75, .35, .9, 0, 1, FLAME, 0, Math.atan2(-X, -Z * .7));
-      else A.add(x + X * back, y + Y * back, z + Z * back, X, Y, Z, life, .16, .7 + h * 1.15, 1, .5 - h * .2, .1, .85, -7 * h, 2.2, FIRE);
+      if (h < .2) A.add(x + X * back, y + Y * back, z + Z * back, X, Y, Z, life * .8, .1 * z0, .45 * z0, 1, .75, .35, .9, 0, 1, FLAME, 0, Math.atan2(-X, -Z * .7));
+      else A.add(x + X * back, y + Y * back, z + Z * back, X, Y, Z, life, .16 * z0, (.7 + h * 1.15) * z0, 1, .5 - h * .2, .1, .85, -7 * h, 2.2, FIRE);
     }
     if (!main) return;
     this.flash(p.x, p.y, p.z, .3, [1, .8, .45], .04);

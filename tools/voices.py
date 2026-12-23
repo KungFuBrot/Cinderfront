@@ -1,7 +1,7 @@
 """Speaks tools/lines.json with the free Kokoro model and writes voice/<faction>.mp3 plus voice/<faction>.json.
 
-Only needed when lines change: python tools/voices.py <faction s|m|r> <kokoro.onnx> <voices.bin>
-Needs: pip install kokoro-onnx soundfile scipy. In the json every unit lists [start, length] per line, in seconds.
+Only needed when lines change: python tools/voices.py <faction s|m|r|e> <kokoro.onnx> <voices.bin>
+Needs: pip install kokoro-onnx soundfile scipy (on this PC everything is ready in C:/Education/Tools/kokoro). In the json every unit lists [start, length] per line, in seconds.
 """
 import json, sys, pathlib
 import numpy as np, soundfile as sf
@@ -19,8 +19,10 @@ CAST = {
     'm_worker': ('af_nicole', 1.25, 1), 'm_claw': ('af_nicole', 1.35, 3), 'm_acid': ('am_echo', 1.05, -2), 'm_burst': ('am_adam', 1.0, -3),
     'm_moth': ('af_nicole', 1.2, 4), 'm_spore': ('bf_isabella', .95, -1), 'm_col': ('am_onyx', .95, -5),
     # Robots: the last number is the note they hum on, in semitones from 130 Hz
-    'r_worker': ('af_sarah', 1.1, 2), 'r_thresh': ('am_fenrir', .95, -9), 'r_auto': ('bm_george', 1.0, -5), 'r_weld': ('af_sky', 1.1, 4),
+    'r_mite': ('af_sky', 1.2, 7), 'r_worker': ('af_sarah', 1.1, 2), 'r_thresh': ('am_fenrir', .95, -9), 'r_auto': ('bm_george', 1.0, -5), 'r_weld': ('af_sky', 1.1, 4),
     'r_tri': ('bf_emma', .92, -2), 'r_bomb': ('bm_daniel', .92, -7), 'r_moloch': ('am_onyx', .85, -14),
+    'e_worker': ('bm_lewis', 1.05, 0), 'e_guard': ('am_michael', 1.1, 0), 'e_rail': ('bf_emma', 1.0, -1), 'e_aegis': ('af_sarah', 1.05, 0),
+    'e_tank': ('am_eric', 1.1, -1), 'e_wing': ('af_bella', 1.15, 0), 'e_frig': ('bm_george', 1.05, 0), 'e_dread': ('bf_isabella', .92, -1),
     'm_brute': ('am_fenrir', .95, -4), 'm_shell': ('am_onyx', .9, -6), 'm_veil': ('af_nicole', 1.1, 3), 'm_vat': ('bm_george', .8, -6),
 }
 tts = Kokoro(MODEL, VOICES)
@@ -94,7 +96,16 @@ def robots(t, v, p, s):  # no lungs, no mercy: the words are played by a growlin
     return room(mix((click, 1, 0), (np.tanh(y * 1.8) * .7, 1, .05)), .45, .2, 150, 4200)
 
 
-fx = {'s': survivors, 'm': mutants, 'r': robots}[F]
+def elites(t, v, p, s):  # a perfect line from orbit: clear, close, with the size of the ship behind it
+    x = speak(t, v, p, s)
+    x = x / np.abs(x).max()
+    y = band(x, 160, 7200) * .9 + np.tanh(band(x, 900, 4200) * 2) * .16
+    n = np.arange(1100) / SR
+    ping = np.sin(2 * np.pi * 1568 * n) * np.exp(-n * 90) * .14
+    return room(mix((ping, 1, 0), (y, 1, .07), (ping * .7, 1, .1 + len(y) / SR)), .9, .13, 300, 6500)
+
+
+fx = {'s': survivors, 'm': mutants, 'r': robots, 'e': elites}[F]
 lines = json.loads((ROOT / 'tools/lines.json').read_text('utf8'))
 parts, index, at = [], {}, 0
 for unit, kinds in lines.items():

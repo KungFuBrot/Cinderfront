@@ -108,7 +108,7 @@ export const BUILDINGS = {
   m_tur: { n: 'Scourge Thorn', hp: 300, ar: 1, size: 2, cost: [90, 0], t: 20, si: 10, req: 'm_pit', w: [{ dmg: 18, rg: 7, cd: 1.2, vs: 'ga', fx: 'acid', v: 18 }], d: 'Defence against ground and air.' },
   m_pod: { n: 'Pod', hp: 110, size: 1, cost: [0, 0], t: 1, si: 3, pod: 1, special: 1, d: 'Something is growing in there.' },
 
-  r_hq: { n: 'Central Core', hp: 1700, ar: 1, size: 4, cost: [400, 0], t: 70, si: 11, hq: 1, make: 'core', ab: ['hunt', 'burn', 'endure'], d: 'Houses the mind of the swarm. Assembles Drudges and Threshers, and gives directives to every machine.' },
+  r_hq: { n: 'Central Core', hp: 1700, ar: 1, size: 4, cost: [400, 0], t: 70, si: 11, hq: 1, make: 'core', ab: ['hunt', 'burn', 'endure'], d: 'Houses the mind of the swarm. Gives directives to every machine.' },
   r_pow: { n: 'Dynamo Hall', hp: 380, ar: 1, size: 2, cost: [125, 0], t: 22, si: 8, make: 'dynamo', boom: 1, d: 'Generates energy, anywhere. Explodes when destroyed.' },
   r_gas: { n: 'Core Tap', hp: 520, ar: 1, size: 3, cost: [100, 0], t: 22, si: 7, gas: 1, auto: 1, make: 'tap', d: 'Turns a well into energy. Needs no workers.' },
   r_line: { n: 'Assembly Line', hp: 1250, ar: 1, size: 4, cost: [225, 0], t: 46, si: 9, req: 'r_pow', line: 1, d: 'Mites, Automatons and Welders. Gets faster the longer it builds the same.' },

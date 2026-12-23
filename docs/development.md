@@ -10,7 +10,7 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/map.js` | Seeded map generator (terrain, resources, plants, wrecks, wild nests) and the three skirmish maps |
 | `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
-| `src/missions.js` | Nine campaign missions and the session around a match |
+| `src/missions.js` | Twelve campaign missions and the session around a match |
 | `src/models.js` | Unit and building models with their animation functions |
 | `src/flesh.js` | Living skin of the Mutants: melts the shapes of a model into one mesh that bends with the skeleton |
 | `src/render.js` | Drawing: instancing, terrain, fog of war, effects, picking |
@@ -24,9 +24,9 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `sfx/` | Recorded sound effects in one mp3 with an index. Sources and how to rebuild it: [sounds.md](sounds.md) |
 | `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. |
 | `src/main.js` | Menus, start and end of a match, main loop |
-| `gallery.html` | All models of a faction: `?f=s|m|r&anim=walk|attack|work|siege` |
+| `gallery.html` | All models of a faction: `?f=s|m|r|e&anim=walk|attack|work|siege` |
 
-Faction prefixes: `s` Survivors, `m` Mutants, `r` Robots, `x` neutral. A unit keeps its prefix when it changes sides, so rules about the owner ask for `player.f`, rules about the body for `def.f`.
+Faction prefixes: `s` Survivors, `m` Mutants, `r` Robots, `e` Elites, `x` neutral. A unit keeps its prefix when it changes sides, so rules about the owner ask for `player.f`, rules about the body for `def.f`.
 
 ## Faction rules
 
@@ -37,12 +37,15 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Survivors** (`salvage`, `tame`): Scavengers strip or restore wrecks, the net changes the owner of small, weakened mutants.
 - **Mutants** (`sprout`, `hatch`, `digest`, `bulk`): a pod is a building without a footprint that turns into a unit. The number of pods depends on the overgrown land. Units that eat while unhurt grow twice at most.
 - **Robots** (`power`, `munch`, `graze`): energy is the second resource. When it runs out, `en.volt` drops and slows down movement, fire and production. Assembly lines remember what they built last in `b.run`.
+- **The mind** (`mode`, `head`): the Central Core has three directives that reach every machine (`MIND`). Without any core the swarm works at a bit more than half its pace. Machines near each other are linked and fire faster (`rank`). On screen all of them share one clock.
+- **Elites** (`drop`, `fleet`): new troops are entries in `sim.drops` until their pod lands, recalled ones wait in `sim.orbit` and come back healed. Both count as supply. Buildings can have abilities too, they act at any distance on visible ground (`lance`).
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
 ## Looks
 
 - **Robots** are black, angular and lit in red. Their parts are functions in `src/models.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
 - **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
+- **Elites** are white ceramic with gold trim and blue light, and hover whenever they can.
 - **Survivors** reuse robot parts with `place`, together with `skull`, hides and rope. A new unit should show where its parts come from.
 
 ## Rules worth keeping
@@ -70,4 +73,4 @@ Every model exists in three levels of detail, built from the same shapes in `src
 
 ## Voices
 
-The lines are spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and then filtered per faction: a radio for the Survivors, a whispering crowd for the Mutants, a humming public address system for the Robots. To change a line, edit `tools/lines.json` and run `tools/voices.py` for that faction. The script lists what it needs.
+The lines are spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and then filtered per faction: a radio for the Survivors, a whispering crowd for the Mutants, a growling machine for the Robots, a clear line from orbit for the Elites. To change a line, edit `tools/lines.json` and run `tools/voices.py` for that faction. The script lists what it needs.

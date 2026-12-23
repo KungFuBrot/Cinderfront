@@ -80,8 +80,11 @@ export const gear = (m, r, n, w) => [C(m, r * .82, r * .82, w, 0, 0, 0, 0, 0, 0,
 export const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 6.283, i)).flat();
 export const ca = Math.cos, sa = Math.sin;
 
+// One shape as geometry. At medium distance small ones do with the coarse version
+const build = s => { const g = s.g.make(); let turned = 1; for (const o of s.g.ops) { g.applyMatrix4(o); if (o.determinant() < 0) turned = -turned; } if (turned < 0 && g.index) { const i = g.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 1]; i[k + 1] = t; } } g.computeBoundingSphere(); return { g, m: s.m }; };
+const small = s => { if (DETAIL !== 1 || s.statue) return null; DETAIL = 0; const q = build(s); DETAIL = 1; if (q.g.boundingSphere.radius < .085) return q; q.g.dispose(); return null; };
 export function bake(shapes) {
-  let all = shapes.flat(9).map(s => { const g = s.g.make(); let turned = 1; for (const o of s.g.ops) { g.applyMatrix4(o); if (o.determinant() < 0) turned = -turned; } if (turned < 0 && g.index) { const i = g.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 1]; i[k + 1] = t; } } g.computeBoundingSphere(); return { g, m: s.m }; }); const big = all.filter(s => s.g.boundingSphere.radius >= SKIP[DETAIL]); if (big.length) all = big; let n = 0, t = 0;
+  let all = shapes.flat(9).map(s => small(s) || build(s)); const big = all.filter(s => s.g.boundingSphere.radius >= SKIP[DETAIL]); if (big.length) all = big; let n = 0, t = 0;
   for (const { g } of all) { n += g.attributes.position.count; t += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), mat = new Float32Array(n * 4), idx = new (n > 65535 ? Uint32Array : Uint16Array)(t), c = new THREE.Color(); let o = 0, q = 0;
   for (const { g, m } of all) {

@@ -61,14 +61,14 @@ export class View {
   }
   // b: batch with living skin, otherwise the plain unit material
   unitMaterial(b) {
-    const own = b && { tBone: { value: b.bones }, uWob: { value: b.wob } };
+    const own = b && { tBone: { value: b.bones }, uWob: { value: b.wob } }, fine = this.quality === 'high'; // fine: noise from two sides, without streaks
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMap: this.env, envMapIntensity: .75 });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.uni, own);
       s.vertexShader = (b ? BONES : '') + 'attribute vec4 aMat;attribute vec3 iTeam;attribute vec4 iFx;varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;\n' + s.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat;vTeam=iTeam;vFx=iFx;vL=position;' + (b ? 'transformed=(SK*vec4(position+normal*quiver(position,iFx.w),1.)).xyz;vW=transformed;' : 'vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;'));
       if (b) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'mat4 SK=skin();vec3 objectNormal=normalize(mat3(SK)*normal);');
-      s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;uniform sampler2D tFow;uniform float uN,uT,uFow;\n' + NOISE + (b ? 'float fn(vec3 x){return clamp((vn(x)+vn(x.yzx*1.07+3.7)-1.)*.72+.5,0.,1.);}\n' : '') + s.fragmentShader
+      s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;uniform sampler2D tFow;uniform float uN,uT,uFow;\n' + NOISE + (b ? (fine ? 'float fn(vec3 x){return clamp((vn(x)+vn(x.yzx*1.07+3.7)-1.)*.72+.5,0.,1.);}\n' : '#define fn vn\n') : '') + s.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           float edge=vFx.x-vW.y; if(edge<0.)discard; if(vFx.z>1.5&&vFx.z<4.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard; // building ghosts and cloaked units are only half there
           float gr=${b ? 'fn(vL*8.)*.6+fn(vL*21.)*.4' : 'vn(vL*8.)*.6+vn(vL.yzx*21.)*.4'}, kind=-vMat.x, clean=smoothstep(.2,.4,kind), worn=smoothstep(.65,.9,kind); if(vMat.z<1.)diffuseColor.rgb*=mix(.62+gr*.7,mix(.9+gr*.2,.76+gr*.48,worn),clean); diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'vMat.w'});` + (b ? `
@@ -85,7 +85,7 @@ export class View {
         .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=(diffuseColor.rgb*1.1+vec3(.02,.022,.03))*rim*step(vMat.z,1.)${b ? '; outgoingLight+=diffuseColor.rgb*vec3(1.,.3,.2)*pow(rim,.5)*.35*(1.-worn)*step(vMat.x,.3)' : ''}; // light along the silhouette, and through living skin
 #include <opaque_fragment>\n` + FOW);
     };
-    if (b) { m.customProgramCacheKey = () => 'flesh'; b.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); b.depth.onBeforeCompile = s => { Object.assign(s.uniforms, { uT: this.uni.uT }, own); s.vertexShader = BONES + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=(skin()*vec4(position,1.)).xyz;'); }; b.depth.customProgramCacheKey = () => 'fleshDepth'; }
+    if (b) { m.customProgramCacheKey = () => 'flesh' + (this.quality === 'high'); b.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); b.depth.onBeforeCompile = s => { Object.assign(s.uniforms, { uT: this.uni.uT }, own); s.vertexShader = BONES + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=(skin()*vec4(position,1.)).xyz;'); }; b.depth.customProgramCacheKey = () => 'fleshDepth'; }
     return m;
   }
   setQuality(q) {
@@ -214,7 +214,7 @@ export class View {
   pickLods() {
     const px = this.scale * this.r.getPixelRatio(), top = { low: 0, mid: 2, high: 2 }[this.quality], want = Math.min(top, px > (this.quality === 'high' ? 40 : 62) ? 2 : px > 17 || this.quality === 'high' ? 1 : 0), L = [];
     for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
-    const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0); let sum = L.reduce((n, b) => n + cost(b), 0); const max = this.quality === 'high' ? 2e6 : 5.5e5;
+    const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0); let sum = L.reduce((n, b) => n + cost(b), 0); const max = this.quality === 'high' ? 2e6 : 4.7e5;
     while (sum > max) { const b = L.filter(b => b.want > 0).sort((a, c) => cost(c) - cost(a))[0]; if (!b) break; sum -= cost(b); b.want--; sum += cost(b); }
     for (const b of L) if (b.lod !== b.want || b.shown !== this.lodGeo(b, b.want)) { b.lod = b.want; this.useLod(b, b.lod); }
   }

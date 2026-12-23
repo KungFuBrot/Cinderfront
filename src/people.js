@@ -39,7 +39,7 @@ export function head(o = {}) {
   if (style === 'bun') l.push(cap(.008), ...face(.31), E(hr, [-.42, .34, 0], [.14, .13, .14]), cut(.03, R(hr, .1, .014, -.32, .28, 0, 0, 1.2, 0)));
   if (style === 'ring') l.push(cap(.0), cut(.05, E(hr, [.05, .42, 0], [.55, .32, .5])), ...face(.2, .0));
   if (o.beard) { const b = o.beard; l.push(...[loft(hr, 'y', [[-.53 - b * .12, .25, .08, .06], [-.5 - b * .07, .335, .02, .14 * j], [-.42, .372, -.03, .218 * j], [-.32, .362, -.06, .27 * j], [-.2, .3, -.075, .295], [-.08, .1, -.09, .322]]), cut(.03, E(hr, [.4, -.31, 0], [.14, .043, .1])), cut(.05, X(hr, [.47, .06, 0], [.33, .24, .5], .05)), ...pair(s => L(hr, .034, .018, [.362, -.248, s * .035], [.3, -.32, s * .135]))].flat().map(s => ({ ...s, lay: 'beard' }))); }
-  return put(l, 0, .0825, 0, HEAD * (o.k || 1)).map(s => ({ ...s, zone: 'head' }));
+  return put(l, 0, .0825, 0, HEAD * (o.k || 1)).map(s => ({ ...s, zone: 'head', soft: !s.hard }));
 }
 
 // A closed hand around something that points along x. palm at p

@@ -14,7 +14,10 @@ rng = np.random.default_rng(7)
 
 def eq(x, lo=0, hi=0, tilt=None):
     """Soft low cut, high cut and an optional shelf (hertz, factor) above a frequency."""
-    n = len(x) * 2; X = np.fft.rfft(x, n); f = np.fft.rfftfreq(n, 1 / SR) + 1e-3; g = np.ones_like(f)
+    n = len(x) * 2
+    X = np.fft.rfft(x, n)
+    f = np.fft.rfftfreq(n, 1 / SR) + 1e-3
+    g = np.ones_like(f)
     if lo: g *= 1 / np.sqrt(1 + (lo / f) ** 6)
     if hi: g *= 1 / np.sqrt(1 + (f / hi) ** 6)
     if tilt: g *= 1 + (tilt[1] - 1) / (1 + (tilt[0] / f) ** 2)
@@ -22,40 +25,66 @@ def eq(x, lo=0, hi=0, tilt=None):
 
 def loud(x):
     """Strongest 60 ms without the lowest bass, the same measure as in src/foley.js."""
-    y = eq(x, 120); w = int(SR * .06); c = np.cumsum(np.concatenate([[0], y ** 2])); return np.sqrt((c[w:] - c[:-w]).max() / w) if len(y) > w else np.sqrt((y ** 2).mean() + 1e-12)
+    y = eq(x, 120)
+    w = int(SR * .06)
+    c = np.cumsum(np.concatenate([[0], y ** 2]))
+    return np.sqrt((c[w:] - c[:-w]).max() / w) if len(y) > w else np.sqrt((y ** 2).mean() + 1e-12)
 
 def cut(name, at=None, sec=1., v=1., p=1., lo=0, hi=0, out=.35, a=.002, d=None, tilt=None):
     """A piece of a recording, equally loud whatever the source: p = pitch (below 1 is lower), a = fade in, out = share of the length that fades out, d = decay in seconds."""
     f = next((q for q in FILES if name in q.as_posix()), None)
     if f is None: raise SystemExit('missing recording: ' + name)
-    r = sf.info(f).samplerate; x, _ = sf.read(f, dtype='float32', always_2d=True, start=int((at or 0) * r), frames=-1 if at is None else int((sec * p + .3) * r)); x = x.mean(1).astype(float)
+    r = sf.info(f).samplerate
+    x, _ = sf.read(f, dtype='float32', always_2d=True, start=int((at or 0) * r), frames=-1 if at is None else int((sec * p + .3) * r))
+    x = x.mean(1).astype(float)
     if at is None:  # small files: start at their first loud moment
-        h = max(1, int(r * .004)); e = np.abs(x[:len(x) // h * h]).reshape(-1, h).max(1); x = x[max(0, (int(np.argmax(e > e.max() * .16)) - 1) * h):]
-    n = int(min(sec, len(x) / r / p) * SR); y = np.interp(np.arange(n) * p * r / SR, np.arange(len(x)), x)
+        h = max(1, int(r * .004))
+        e = np.abs(x[:len(x) // h * h]).reshape(-1, h).max(1)
+        x = x[max(0, (int(np.argmax(e > e.max() * .16)) - 1) * h):]
+    n = int(min(sec, len(x) / r / p) * SR)
+    y = np.interp(np.arange(n) * p * r / SR, np.arange(len(x)), x)
     if p * r > SR * 1.05: y = eq(y, hi=SR * .45)
-    y = eq(np.pad(y, (0, 400)), max(lo, 35), hi, tilt)[:n]; t = np.arange(n) / SR; y *= np.minimum(1, t / a); k = max(1, int(n * out)); y[-k:] *= np.linspace(1, 0, k) ** 1.6
+    y = eq(np.pad(y, (0, 400)), max(lo, 35), hi, tilt)[:n]
+    t = np.arange(n) / SR
+    y *= np.minimum(1, t / a)
+    k = max(1, int(n * out))
+    y[-k:] *= np.linspace(1, 0, k) ** 1.6
     if d: y *= np.exp(-t / d)
     return y / (loud(y) + 1e-9) * v
 
 def syn(name, v=1., i=0, sec=None):
-    y = np.fromfile(synth / f'{name}-{i}.f32', dtype='<f4').astype(float); y = y[:int(sec * SR)] if sec else y; return y / loud(y) * v
+    y = np.fromfile(synth / f'{name}-{i}.f32', dtype='<f4').astype(float)
+    y = y[:int(sec * SR)] if sec else y
+    return y / loud(y) * v
 
 def crack(v=1., d=.006, lo=2200):  # the bright edge that old recordings have lost
-    n = int(d * 9 * SR); y = eq(rng.standard_normal(n), lo) * np.exp(-np.arange(n) / SR / d); return y / (abs(y).max()) * v
+    n = int(d * 9 * SR)
+    y = eq(rng.standard_normal(n), lo) * np.exp(-np.arange(n) / SR / d)
+    return y / (abs(y).max()) * v
 
 def sub(v=1., f0=150, f1=48, d=.22, fd=.05):
-    n = int(d * 6 * SR); t = np.arange(n) / SR; ph = 2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-t / fd)) / SR; return np.sin(ph) * np.exp(-t / d) * np.minimum(1, t / .003) * v * .65
+    n = int(d * 6 * SR)
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-t / fd)) / SR
+    return np.sin(ph) * np.exp(-t / d) * np.minimum(1, t / .003) * v * .65
 
 def mix(sec, *layers, drive=0, air=0, punch=0):
     """layers: sound or (second, sound). drive = overload, air = bright noise that follows the loudness, punch = seconds after which the first blow gives way to the quieter tail."""
     b = np.zeros(int(sec * SR))
     for l in layers:
-        t, y = l if isinstance(l, tuple) else (0, l); o = int(t * SR); y = y[:len(b) - o]; b[o:o + len(y)] += y
+        t, y = l if isinstance(l, tuple) else (0, l)
+        o = int(t * SR)
+        y = y[:len(b) - o]
+        b[o:o + len(y)] += y
     if air:
-        w = int(SR * .006); e = np.sqrt(np.convolve(b ** 2, np.ones(w) / w, 'same')); b += eq(rng.standard_normal(len(b)), 4200, 13000) * e * air
+        w = int(SR * .006)
+        e = np.sqrt(np.convolve(b ** 2, np.ones(w) / w, 'same'))
+        b += eq(rng.standard_normal(len(b)), 4200, 13000) * e * air
     if drive: b = np.tanh(b * drive) / np.tanh(drive)
     if punch: b *= .34 + .66 * np.exp(-np.maximum(0, np.arange(len(b)) / SR - punch * .4) / punch)
-    k = int(min(.2, sec * .3) * SR); b[-k:] *= np.linspace(1, 0, k) ** 1.5; return b
+    k = int(min(.2, sec * .3) * SR)
+    b[-k:] *= np.linspace(1, 0, k) ** 1.5
+    return b
 
 OGA = lambda pack, n: f'{pack}/{n}.ogg'
 hit = lambda n, **k: cut(OGA('sfx_breaking_and_falling', 'bfh1_' + n), **k)
@@ -133,7 +162,14 @@ parts, index = [np.zeros(int(.1 * SR)), .9 * np.sin(np.linspace(0, 6 * np.pi, 66
 at = sum(map(len, parts))
 for name, (level, L) in S.items():
     for y in L:
-        y = y * level / loud(y); pk = abs(y).max(); y = np.tanh(y / .97) * .97 if pk > .97 else y; index.setdefault(name, []).append([round(at / SR, 4), round(len(y) / SR, 3), round(float(loud(y)), 3)]); parts += [y, np.zeros(int(.06 * SR))]; at += len(y) + int(.06 * SR)
-out = here / 'sfx'; out.mkdir(exist_ok=True); sf.write(out / 'sfx.mp3', np.concatenate(parts).astype(np.float32), SR, format='MP3', bitrate_mode='VARIABLE', compression_level=.35)
+        y = y * level / loud(y)
+        pk = abs(y).max()
+        y = np.tanh(y / .97) * .97 if pk > .97 else y
+        index.setdefault(name, []).append([round(at / SR, 4), round(len(y) / SR, 3), round(float(loud(y)), 3)])
+        parts += [y, np.zeros(int(.06 * SR))]
+        at += len(y) + int(.06 * SR)
+out = here / 'sfx'
+out.mkdir(exist_ok=True)
+sf.write(out / 'sfx.mp3', np.concatenate(parts).astype(np.float32), SR, format='MP3', bitrate_mode='VARIABLE', compression_level=.35)
 (out / 'sfx.json').write_text(json.dumps(index, separators=(',', ':')) + '\n', newline='\n')
 print(len(index), 'sounds,', sum(map(len, index.values())), 'versions,', round(at / SR), 's,', (out / 'sfx.mp3').stat().st_size // 1024, 'KB')

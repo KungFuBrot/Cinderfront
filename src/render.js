@@ -33,7 +33,7 @@ const col = new THREE.Color(), tm = new M4(), tm2 = new M4(), tq = new THREE.Qua
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
 // Some units come in more than one shape: people differ, and every second hound is a machine
 const size = M => M.sc || 1.15;
-const LOOKS = { s_hound: ['s_hound', 's_hound_r'], s_gun: ['s_gun', 's_gun_b', 's_gun_c', 's_gun_d'], ...Object.fromEntries(['s_worker', 's_burn', 's_catch', 's_walk', 'e_worker', 'e_guard', 'e_rail', 'e_aegis'].map(id => [id, [id, id + '_b']])) }; // half of them women
+const LOOKS = { s_hound: ['s_hound', 's_hound_r'], s_gun: ['s_gun', 's_gun_b', 's_gun_c', 's_gun_d'], ...Object.fromEntries(['s_worker', 's_burn', 's_catch', 's_walk', 'e_worker', 'e_guard', 'e_aegis'].map(id => [id, [id, id + '_b']])) }; // half of them women
 export const skin = (id, n) => (LOOKS[id] ? LOOKS[id][n % LOOKS[id].length] : id);
 const KICK = { rivet: .5, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, plasma: 1.2, rail: 2.6, ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, melee: -1, smash: -2.8, lash: -1.2 };
 // Seconds that a giant staggers before it goes down
@@ -250,7 +250,8 @@ export class View {
     for (let i = 0; i < N * N; i++) { const t = all || p.vis[i] ? 1 : p.seen[i] ? .3 : .035; F[i] += (t - F[i]) * (snap ? 1 : .3); D[i * 4] = F[i] * 255; const c = s.creep[i] ? 255 : 0; D[i * 4 + 1] += (c - D[i * 4 + 1]) * (snap ? 1 : .2); const h = s.ash[i] > s.tick ? 255 : 0, q = D[i * 4 + 3]; if (h !== q) D[i * 4 + 3] = snap ? h : h ? Math.min(255, q + 26) : Math.max(0, q - 4); }
     this.fowTex.needsUpdate = true;
   }
-  shows(e) { if (this.reveal || e.pl === this.pl) return true; if (e.kind === 'n') return !!this.sim.players[this.pl].seen[this.sim.ci(e.x, e.y)]; const v = this.sim.players[this.pl].vis[this.sim.ci(e.x, e.y)]; return !!v || (e.kind === 'b' && !!e.spot?.[this.pl]); }
+  secret(e) { return !this.reveal && this.sim.hostile(this.pl, e.pl) && this.sim.hidden(e) && !e.known?.[this.pl]; }
+  shows(e) { if (this.reveal || e.pl === this.pl) return true; if (this.secret(e)) return false; if (e.kind === 'n') return !!this.sim.players[this.pl].seen[this.sim.ci(e.x, e.y)]; const v = this.sim.players[this.pl].vis[this.sim.ci(e.x, e.y)]; return !!v || (e.kind === 'b' && !!e.spot?.[this.pl]); }
   lit(x, y) { return this.reveal || !!this.sim.players[this.pl].vis[this.sim.ci(Math.max(0, Math.min(this.sim.N - 1, x)), Math.max(0, Math.min(this.sim.N - 1, y)))]; }
   groundY(x, y) { return heightAt(this.sim.map, x, y); }
   posOf(e, a = this.alpha) { const st = this.st.get(e.id); return [e.px + (e.x - e.px) * a, st?.y ?? this.groundY(e.x, e.y), e.py + (e.y - e.py) * a]; }
@@ -275,7 +276,7 @@ export class View {
       if (e.kind === 'n') { if (!this.shows(e) || !near(x, z) || e.cover) continue; const b = this.model(e.t); this.put(b, this.solve(b, x, g, z, st.seed * 6, e.t === 'ore' ? .75 + .45 * e.amt / e.max : 1), [.5, .5, .5]); if (e.t === 'gas' && this.lit(x, z) && Math.random() < dt * 4) this.pSmoke.add(x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35); continue; }
       const air = e.def.air, ty = air ? Math.max(LV, g) + 3 : g; st.y = st.y === null ? ty : air ? st.y + (ty - st.y) * Math.min(1, dt * 3) : ty;
       const dx = x - st.x, dz = z - st.z, d = Math.min(1, Math.hypot(dx, dz)); st.x = x; st.z = z;
-      if (e.sel) ring(x, g, z, e.r * 1.25 + .1, e.pl === this.pl ? 0x5dff6a : s.hostile(this.pl, e.pl) ? 0xff4a3a : 0xffd84a);
+      if (e.sel && !this.secret(e)) ring(x, g, z, e.r * 1.25 + .1, e.pl === this.pl ? 0x5dff6a : s.hostile(this.pl, e.pl) ? 0xff4a3a : 0xffd84a);
       if (!this.shows(e) || !near(x, z)) continue;
       if (e.kind === 'u') {
         st.w += d / Math.max(.6, e.scale); st.mv += ((e.move && d > .002 ? 1 : 0) - st.mv) * Math.min(1, dt * 9);
@@ -289,7 +290,7 @@ export class View {
       const V = e.pl >= 0 ? s.players[e.pl].en.volt : 1; st.t = e.def.f === 'r' && e.kind === 'u' && V > .7 ? T : (st.t || st.seed * 20) + dt * V; /* the swarm shares one clock: every head turns at the same moment */ const since = (s.tick + alpha - e.shotAt) * DT, busy = e.kind === 'b' ? (e.q.length ? 1 : 0) : s.tick - (e.work || -99) < 4 ? 1 : 0; st.wk += (busy - st.wk) * Math.min(1, dt * 6);
       const jet = b0Jet(e); if (jet) st.fire = Math.max(0, Math.min(1, (st.fire || 0) + (since < jet * 1.35 ? dt * 9 : -dt * 5)));
       if (st.hv || st.hy) { st.hy = (st.hy || 0) + st.hv * dt; st.hv -= 17 * dt; if (st.hy <= 0) { if (st.hv < -3) this.pSmoke.add(x, g + .15, z, 0, .4, 0, .7, .3, 1.2, .3, .24, .19, .5); st.hy = st.hv = 0; } } // blown off its feet
-      Object.assign(u, { t: st.t, w: st.w, mv: st.mv, a: since, wk: st.wk, sg: st.sg, tw: st.tw, sway: st.sw, pitch: st.pi, jolt: (st.jo || 0) * (st.seed > .5 ? 1 : -1), aim: e.aim || 0, shots: e.shots || 0, fire: st.fire || 0, brace: e.brace > s.tick, hot: e.hot || 0, eat: s.tick - (e.ate ?? -99) < 14 ? 1 : 0, belt: (st.belt = (st.belt || 0) + dt * V * .22 * st.wk * (1 + (e.run?.n || 0) * .15)), dash: e.dash > s.tick, hp: e.hp / e.hpMax });
+      Object.assign(u, { t: st.t, w: st.w, mv: st.mv, a: since, wk: st.wk, sg: st.sg, tw: st.tw, sway: st.sw, pitch: st.pi, jolt: (st.jo || 0) * (st.seed > .5 ? 1 : -1), aim: e.aim || 0, shots: e.shots || 0, fire: st.fire || 0, brace: e.brace > s.tick, hot: e.hot || 0, eat: s.tick - (e.ate ?? -99) < 14 ? 1 : 0, belt: (st.belt = (st.belt || 0) + dt * V * .22 * st.wk * (1 + (e.run?.n || 0) * .15)), dash: e.dash > s.tick, hp: e.hp / e.hpMax, open: e.open > s.tick, G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null });
       const b = this.model(skin(e.def.id, e.id)), age = T - st.born, C = FXCOL[e.def.f], org = e.def.f === 'm'; let sc = e.scale, cut = 999;
       if (e.kind === 'b' && e.prog < 1) { if (org) sc *= .25 + .75 * Math.sqrt(e.prog) + Math.sin(T * 5) * .012; else cut = g + .15 + b.M.h * e.prog * 1.05; if (Math.random() < dt * (e.uid ? 1.5 : 7) && this.lit(x, z)) { const a = Math.random() * 6.28, r = e.r * .9; this.pAdd.add(x + Math.cos(a) * r, org ? g + .3 : cut, z + Math.sin(a) * r, 0, .8, 0, .5, .16, .02, ...C, 1); } }
       else if (e.kind === 'u' && org && age < .4 && e.born > s.tick - 40) sc *= .3 + .7 * age / .4;

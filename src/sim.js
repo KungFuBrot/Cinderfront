@@ -1,6 +1,6 @@
 // The whole game state and its rules. Fixed 20 ticks per second, deterministic, no DOM and no Three.js.
 // The renderer, the UI, the AI and the tests all talk to it through the same command methods.
-import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, WRECK, GROWTH, GRID, MIND, ORBIT, DT, TICK, MAX_SUPPLY, upCost, upTime, trains, needs, drivable } from './data.js';
+import { HIDE, DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, UPGRADES, WRECK, GROWTH, GRID, MIND, ORBIT, DT, TICK, MAX_SUPPLY, upCost, upTime, trains, needs, drivable } from './data.js';
 import { heightAt, rng, LV } from './map.js';
 
 const hyp = Math.hypot, INF = 65535;
@@ -10,7 +10,7 @@ export const has = (d, tag) => d.tags.includes(tag);
 const U = undefined, blank = () => ({
   id: 0, kind: U, def: U, dead: U, pl: -1, x: 0, y: 0, px: 0, py: 0, r: 0, ang: 0, scale: 1, hp: U, hpMax: U, q: U, cd: 0, ab: U, born: 0, shotAt: -99, hurtAt: -999, hurtBy: 0, move: 0, prog: U, rally: U, cr: 0, sel: U, spot: U, busy: 0, tgt: 0, aim: U, work: U, // everybody
   t: U, amt: U, max: U, cover: U, node: U, uid: U, T: U, home: U, crew: U, run: U, loop: U, rot: U, // resources, buildings, pods
-  gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U, snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, // units
+  gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U, snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U, open: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, // units
   fed: U, stage: U, might: U, line: U, hot: U, hotId: U, fab: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
 });
 
@@ -49,10 +49,11 @@ export class Sim {
     this.ver++; this.fields.clear();
   }
   units(pl, f) { return this.list.filter(e => e.kind === 'u' && !e.dead && e.pl === pl && (!f || f(e))); }
-  builds(pl, f) { return this.list.filter(e => e.kind === 'b' && !e.dead && e.pl === pl && (!f || f(e))); }
+  builds(pl, f) { return this.list.filter(e => e.kind === 'b' && !e.dead && e.pl === pl && !e.def.trap && (!f || f(e))); } // houses, not traps
   has(pl, id) { return !id || [].concat(id).every(i => this.players[pl].have[i] > 0); }
   lacks(pl, d) { return BUILDINGS[needs(d).find(i => !this.has(pl, i))]?.n; } // name of the first building that is missing
-  sees(pl, e) { return e.pl === pl || !!this.players[pl].vis[this.ci(e.x, e.y)]; }
+  hidden(e) { return e.def?.trap ? e.prog >= 1 && !(e.open > this.tick) : e.veil > this.tick && this.tick - e.shotAt > HIDE.shot; } // traps and cloaked units
+  sees(pl, e) { return e.pl === pl || (!!this.players[pl].vis[this.ci(e.x, e.y)] && (!this.hidden(e) || !!e.known?.[pl] || !this.hostile(pl, e.pl))); }
   gap(u, e) { // distance between hulls
     if (e.kind === 'b') { const s = e.def.size / 2, dx = Math.max(0, Math.abs(u.x - e.x) - s), dy = Math.max(0, Math.abs(u.y - e.y) - s); return hyp(dx, dy) - (u.kind === 'b' ? u.def.r : u.r); }
     return hyp(u.x - e.x, u.y - e.y) - u.r - e.r;
@@ -83,7 +84,7 @@ export class Sim {
     const def = BUILDINGS[id];
     const b = this.add({ kind: 'b', def, pl, x, y, px: x, py: y, r: def.r, ang: 0, scale: 1, hpMax: def.hp, hp: done ? def.hp : def.hp * .1, prog: done ? 1 : 0, q: [], cd: 0, ab: {}, shotAt: -99, hurtAt: -999, born: this.tick, rally: null, cr: 0, move: 0 });
     if (def.gas) { const g = this.list.find(e => e.kind === 'n' && e.t === 'gas' && !e.dead && hyp(e.x - x, e.y - y) < .6); if (g) { b.node = g.id; g.cover = b.id; } }
-    if (!def.pod) this.stamp(x, y, def.size, b.id);
+    if (!def.pod && !def.trap) this.stamp(x, y, def.size, b.id);
     if (done) { this.finish(b, true); if (def.creep) b.cr = def.creep * .8; }
     return b;
   }
@@ -269,7 +270,7 @@ export class Sim {
   }
   // Walk toward (tx,ty); true once within `stop`
   go(u, tx, ty, stop = .25, via) {
-    const D = hyp(tx - u.x, ty - u.y); if (D <= stop) return true; if (u.sieged || u.brace > this.tick) return false; // braced on its supports
+    const D = hyp(tx - u.x, ty - u.y); if (D <= stop) return true; if (u.sieged || u.brace > this.tick || u.held > this.tick) return false; // braced on its supports, or caught in a trap
     let wx = tx, wy = ty;
     if (!u.def.air) {
       if (!u.wp || u.wpx !== tx || u.wpy !== ty || (this.tick + u.id) % 4 === 0) {
@@ -362,7 +363,7 @@ export class Sim {
       return !g ? 'Must be on an aether well' : g.cover ? 'Well is taken' : null;
     }
     const h0 = this.map.H[y0 * W + x0];
-    for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (Math.abs(this.map.H[(y0 + j) * W + x0 + i] - h0) > .05) return 'Ground is not level';
+    if (!d.steep) for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (Math.abs(this.map.H[(y0 + j) * W + x0 + i] - h0) > .05) return 'Ground is not level';
     let creep = 0;
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
       const c = (y0 + j) * N + x0 + i;
@@ -373,6 +374,8 @@ export class Sim {
     }
     if (d.hq) for (const e of this.list) if (e.kind === 'n' && !e.dead && hyp(e.x - x, e.y - y) < 5.4) return 'Too close to resources';
     if (d.f === 'm' && !d.free && creep < (d.near ? 1 : s * s)) return 'Needs overgrown ground';
+    if (d.tie && !this.list.some(e => e.kind === 'b' && e.pl === pl && !e.dead && e.prog >= 1 && !e.def.w && hyp(e.x - x, e.y - y) < d.tie)) return 'Too far from your other buildings';
+    if (d.trap) { const T = this.list.filter(e => e.kind === 'b' && e.pl === pl && e.def.trap && !e.dead); if (T.some(e => hyp(e.x - x, e.y - y) < 1.4)) return 'Too close to another trap'; if (T.length >= HIDE.traps) return `No more than ${HIDE.traps} traps`; }
     return null;
   }
   pay(pl, c, quiet) {
@@ -444,6 +447,9 @@ export class Sim {
     else if (ab === 'scream') for (const e of this.near(u.x, u.y, A.r + u.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl) && !e.def.inert)) { if (has(e.def, 'mech')) e.slow = T + 80; else e.stun = T + (e.def.only ? 20 : 60); }
     else if (A.set) { p.mode = ab; for (const b of this.builds(u.pl, b => b.def.hq)) for (const a of ['hunt', 'burn', 'endure']) b.ab[a] = T + A.cd * TICK; }
     else if (ab === 'recall') u.lift = T + ORBIT.up * TICK;
+    else if (ab === 'cloak') u.veil = T + A.t * TICK;
+    else if (ab === 'snipe') { const e = this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl) && !e.def.inert && this.sees(u.pl, e)).sort((a, b) => b.def.cost[0] + b.def.cost[1] - a.def.cost[0] - a.def.cost[1] || b.hp - a.hp)[0]; if (!e) { u.ab[ab] = T + 10; p.res[1] += A.en; } else { u.shotAt = T; u.shots++; u.cd = u.def.w[0].cd; this.ev('shot', { id: u.id, to: e.id, fx: 'rail', x: u.x, y: u.y, tx: e.x, ty: e.y, air: false, tair: !!e.def.air, v: 0, big: 1 }); this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'rail' }); this.damage(e, A.dmg, u.id, u.pl); } }
+    else if (ab === 'strike') { u.mark = { x, y, at: T + A.t * TICK }; u.aim = Math.atan2(y - u.y, x - u.x); for (const q of this.players) if (this.hostile(u.pl, q.id)) this.ev('marked', { pl: q.id, x, y }); }
     else if (ab === 'ion') for (const e of this.near(x, y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.inert)) { if (e.kind === 'b' || has(e.def, 'mech')) e.stun = T + (has(e.def, 'massive') ? 45 : 80); else e.slow = T + 80; }
     else if (ab === 'lance') this.zones.push({ k: ab, x, y, r: A.r, from: T + 30, end: T + 92, dps: 70, pl: u.pl, ground: 1 });
     else if (ab === 'sear') { const dx = (x - u.x) / A.rg, dy = (y - u.y) / A.rg; for (let i = 1; i <= A.rg; i++) this.burn(u.x + dx * i, u.y + dy * i, .8, 20); for (const e of this.near(u.x + dx * 4, u.y + dy * 4, 6, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) { const X = e.x - u.x, Y = e.y - u.y, k = X * dx + Y * dy; if (k < -e.r || k > A.rg + e.r || Math.abs(X * dy - Y * dx) > A.r + e.r) continue; this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 45, fx: 'sweep' }); this.damage(e, 45, u.id, u.pl); } }
@@ -463,7 +469,7 @@ export class Sim {
   acquire(u, extra = 0) {
     const w = u.sieged ? u.def.siege : u.def.w?.[0]; if (!w) return null;
     const R = Math.max(this.reach(u, w), u.kind === 'b' ? 0 : u.sieged ? 0 : this.players[u.pl].wild ? 4 : 7) + extra + u.r; let best = null, bs = 1e9;
-    for (const e of this.near(u.x, u.y, R, e => this.valid(u, e))) {
+    for (const e of this.near(u.x, u.y, R, e => !e.def.trap && this.valid(u, e))) {
       let s = this.gap(u, e); if (w.min && s < w.min) continue;
       if (e.kind === 'b' && !e.def.w) s += e.uid ? 2 : w.suicide ? 3 : 14; else if (e.def.worker) s += 3;
       if (w.bonus) for (const t in w.bonus) if (has(e.def, t)) s -= 2;
@@ -500,7 +506,7 @@ export class Sim {
   battery(u) {
     const T = this.tick, G = u.def.guns, c = (u.guns ||= G.map((_, i) => i * .2)), P = this.players[u.pl]; G.forEach((w, i) => {
       if (c[i] > 0) { c[i] -= DT * (u.rage > T ? 3 : 1) * P.en.volt; return; } if ((T + i * 2) % 5) return;
-      const L = this.near(u.x, u.y, w.rg + u.r, e => e.kind !== 'n' && !e.def.inert && this.hostile(u.pl, e.pl) && w.vs.includes(e.def.air ? 'a' : 'g') && this.sees(u.pl, e) && this.gap(u, e) <= w.rg && !(e.kind === 'b' && !e.def.w && !e.uid)); const E = L.length ? L : this.near(u.x, u.y, w.rg + u.r, e => e.kind === 'b' && !e.def.inert && this.hostile(u.pl, e.pl) && w.vs.includes('g') && this.sees(u.pl, e) && this.gap(u, e) <= w.rg); if (!E.length) return;
+      const L = this.near(u.x, u.y, w.rg + u.r, e => e.kind !== 'n' && !e.def.inert && !e.def.trap && this.hostile(u.pl, e.pl) && w.vs.includes(e.def.air ? 'a' : 'g') && this.sees(u.pl, e) && this.gap(u, e) <= w.rg && !(e.kind === 'b' && !e.def.w && !e.uid)); const E = L.length ? L : this.near(u.x, u.y, w.rg + u.r, e => e.kind === 'b' && !e.def.inert && !e.def.trap && this.hostile(u.pl, e.pl) && w.vs.includes('g') && this.sees(u.pl, e) && this.gap(u, e) <= w.rg); if (!E.length) return;
       const e = E[Math.floor(this.rand() * E.length)]; c[i] = w.cd * (.9 + this.rand() * .2); u.shotAt2 = T; this.launch(u, e, w, 1 + .1 * P.up.atk);
     });
   }
@@ -526,7 +532,7 @@ export class Sim {
   kill(e, pl, quiet) {
     if (e.dead) return; e.dead = true; if (e.kind === 'u') this.release(e);
     this.byId.delete(e.id);
-    if (e.kind === 'b' && !e.uid) {
+    if (e.kind === 'b' && !e.uid && !e.def.trap) {
       this.stamp(e.x, e.y, e.def.size, 0);
       if (e.node) { const g = this.byId.get(e.node); if (g) { g.cover = 0; this.stamp(g.x, g.y, 3, g.id); } }
       for (const j of e.q) if (j.up) this.players[e.pl].busy[j.up] = false;
@@ -570,6 +576,7 @@ export class Sim {
       if (crew) { const s = DT / d.t; b.prog += s; b.hp = Math.min(b.hpMax, b.hp + s * b.hpMax * .9); if (b.prog >= 1) this.finish(b); }
       return;
     }
+    if (d.trap) { if (!(b.open > T)) { const e = this.near(b.x, b.y, d.trap.r, e => e.kind === 'u' && this.hostile(b.pl, e.pl) && !e.def.air && !e.def.inert && !e.leap)[0]; if (e) this.snap(b, e); } return; }
     if (d.f === 'm') b.hp = Math.min(b.hpMax, b.hp + 1.2 * DT);
     else if (!d.special && T % 10 === 0 && this.creep[this.ci(b.x, b.y)] && this.hostile(b.pl, this.creep[this.ci(b.x, b.y)] - 1)) { b.hp -= GROWTH.rot / 2; b.rot = T; if (b.hp <= 0) { this.kill(b, this.creep[this.ci(b.x, b.y)] - 1); return; } } // roots in the walls
     if (b.stun > T) return; if (b.cd > 0) b.cd -= DT;
@@ -579,6 +586,19 @@ export class Sim {
     if (d.line) { if (b.run?.u !== j.u) { if (b.run) j.T += GRID.retool; b.run = { u: j.u, n: 0 }; } pace *= 1 + Math.min(GRID.hot, b.run.n * GRID.warm); }
     j.t += DT * pace; if (j.t < j.T) return; b.q.shift();
     if (j.up) { p.up[j.up]++; p.busy[j.up] = false; this.ev('upgrade', { pl: b.pl, up: j.up, lvl: p.up[j.up] }); } else { if (b.run) b.run.n++; this.deliver(b, UNITS[j.u]); }
+  }
+  // Somebody stepped on it
+  snap(b, e) {
+    const q = b.def.trap, T = this.tick; b.shotAt = T; this.ev('snap', { id: b.id, to: e.id, x: b.x, y: b.y, def: b.def.id, pl: b.pl });
+    for (const o of q.spl ? this.near(b.x, b.y, q.spl, o => this.hostile(b.pl, o.pl) && !o.def.air && !o.def.inert) : [e]) { const d = Math.max(1, q.dmg - o.def.ar); this.ev('hurt', { id: o.id, by: b.id, x: b.x, y: b.y, d, fx: q.hold ? 'claw' : 'smash' }); if (!q.hold) this.knock(o, b.x, b.y, 1.4); this.damage(o, d, 0, b.pl); }
+    if (q.hold && !e.dead) { e.snare = Math.max(e.snare || 0, T + q.hold * TICK); if (!has(e.def, 'massive')) e.held = T + q.hold * TICK; }
+    if (q.cloud) this.zones.push({ k: 'pool', x: b.x, y: b.y, r: q.cloud.r, end: T + q.cloud.t * TICK, dps: q.cloud.dps, pl: b.pl, ground: 1, slow: 1 });
+    if (q.again) b.open = T + q.again * TICK; else this.kill(b, null, true);
+  }
+  // A Spectre held the laser long enough
+  rod(u) {
+    const m = u.mark, A = ABILITIES.strike; u.mark = null; this.ev('rod', { x: m.x, y: m.y, r: A.r, pl: u.pl });
+    for (const e of this.near(m.x, m.y, A.r, e => e.kind !== 'n' && !e.def.inert && !e.def.air)) { const d = A.dmg * (this.hostile(u.pl, e.pl) ? 1 : .5) * (hyp(e.x - m.x, e.y - m.y) < A.r * .55 ? 1 : .65); this.ev('hurt', { id: e.id, by: u.id, x: m.x, y: m.y, d, fx: 'smash' }); this.knock(e, m.x, m.y, 2.4); this.damage(e, d, u.id, u.pl); }
   }
   deliver(b, d) {
     const r = b.rally, a = r ? Math.atan2(r.y - b.y, r.x - b.x) : 1.2, l = [...Array(d.pair || 1).fill(d.id), ...(d.with ? Array(d.with[1]).fill(d.with[0]) : [])];
@@ -604,7 +624,7 @@ export class Sim {
     if (u.die && T >= u.die) { this.kill(u, null, true); return; }
     if (u.move > 0) u.move--;
     if (u.fly) { const F = u.fly, x = u.x + F.x, y = u.y + F.y; if (!this.blocked(x, y)) { u.x = x; u.y = y; } if (!--F.n) { u.fly = null; u.wp = null; } return; }
-    if (u.stun > T) return; if (u.lift && T >= u.lift) { const back = Math.max(ORBIT.stay, (1 - u.hp / u.hpMax) / ORBIT.heal); this.orbit.push({ def: d.id, pl: u.pl, x: u.x, y: u.y, back: T + back * TICK, state: { scale: u.scale, r: u.r, hpMax: u.hpMax, might: u.might } }); this.ev('beam', { x: u.x, y: u.y, pl: u.pl, def: d.id }); this.kill(u, null, true); return; }
+    if (u.stun > T) { u.mark = null; return; } if (u.mark && T >= u.mark.at) this.rod(u); if (u.lift && T >= u.lift) { const back = Math.max(ORBIT.stay, (1 - u.hp / u.hpMax) / ORBIT.heal); this.orbit.push({ def: d.id, pl: u.pl, x: u.x, y: u.y, back: T + back * TICK, state: { scale: u.scale, r: u.r, hpMax: u.hpMax, might: u.might } }); this.ev('beam', { x: u.x, y: u.y, pl: u.pl, def: d.id }); this.kill(u, null, true); return; }
     if (d.guns && !(u.stun > T)) this.battery(u);
     if (d.aura && T % 5 === 0) for (const e of this.near(u.x, u.y, d.aura, e => e.kind === 'u' && e.pl === u.pl && e.def !== d)) e.ward = T + 7;
     if (u.cd > 0) u.cd -= DT;
@@ -628,7 +648,7 @@ export class Sim {
       case 'attack': { const e = this.get(o.id); if (!e || !this.engage(u, e)) next(); break; }
       case 'follow': { const e = this.get(o.id); if (!e) next(); else if (!this.fight(u, 0)) this.go(u, e.x, e.y, u.r + e.r + 1); break; }
       case 'hold': { const e = (T + u.id) % 4 ? this.get(u.tgt) : this.acquire(u); u.tgt = e?.id; if (e) this.engage(u, e, false); u.gx = u.x; u.gy = u.y; break; }
-      case 'cast': { const A = ABILITIES[o.ab]; if (u.sieged) { next(); break; } if (A.each || hyp(o.x - u.x, o.y - u.y) <= A.rg) { u.ang = Math.atan2(o.y - u.y, o.x - u.x); this.cast(u, o.ab, o.x, o.y); u.busy = T + 6; next(); } else this.go(u, o.x, o.y, A.rg - .1); break; }
+      case 'cast': { const A = ABILITIES[o.ab]; if (u.sieged) { next(); break; } if (A.each || hyp(o.x - u.x, o.y - u.y) <= A.rg) { u.ang = Math.atan2(o.y - u.y, o.x - u.x); this.cast(u, o.ab, o.x, o.y); u.busy = u.mark ? u.mark.at + 2 : T + 6; next(); } else this.go(u, o.x, o.y, A.rg - .1); break; }
       case 'gather': this.gather(u, o, next); break;
       case 'salvage': this.salvage(u, o, next); break;
       case 'build': {
@@ -723,7 +743,8 @@ export class Sim {
         const dx = x + .5 - e.x, dy = y + .5 - e.y; if (dx * dx + dy * dy <= R * R && this.map.H[y * (N + 1) + x] <= h) { p.vis[y * N + x] = 1; p.seen[y * N + x] = 1; }
       }
     }
-    for (const e of this.list) if (e.kind === 'b') for (const p of this.players) if (p.vis[this.ci(e.x, e.y)]) (e.spot ||= {})[p.id] = 1;
+    for (const e of this.list) if (e.kind === 'b' && !e.def.trap) for (const p of this.players) if (p.vis[this.ci(e.x, e.y)]) (e.spot ||= {})[p.id] = 1;
+    for (const e of this.list) if (!e.dead && e.kind !== 'n' && this.hidden(e)) { e.known = null; for (const o of this.near(e.x, e.y, HIDE.tower, o => this.hostile(o.pl, e.pl) && !o.def.trap && (o.kind === 'b' ? o.def.w && o.prog >= 1 : hyp(o.x - e.x, o.y - e.y) < HIDE.near + o.r))) for (const p of this.players) if (p.ally === this.players[o.pl].ally) (e.known ||= {})[p.id] = 1; }
   }
   grow() { // the overgrowth spreads, withers, and grows bushes; burnt ground stays bare
     const N = this.N, T = this.tick, src = this.list.filter(e => e.kind === 'b' && e.def.creep && !e.dead && e.prog >= 1); let changed = this.creepDirty;

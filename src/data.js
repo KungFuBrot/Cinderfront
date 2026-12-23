@@ -12,12 +12,14 @@ export const GRID = { core: 1.1, tap: 1.1, dry: .3, dynamo: 1, store: 300, cell:
 export const MIND = { lost: .55, speed: 1.2, fire: 1.18, armour: 2, link: 6, pulse: .05 }; // Robots, the mind: pace once every core is gone; what the three directives give; how many machines are linked, and how much faster each of them lets the others fire
 export const ORBIT = { fall: 2, hit: 16, r: 1.5, up: 2.2, stay: 5, heal: .08, ward: .65 }; // Elites: seconds a drop pod falls, its impact, seconds until a recalled unit is gone, seconds it stays at least, share of health it regains per second up there; share of damage that gets through an Aegis
 
+export const HIDE = { near: 2.4, tower: 5, shot: 30, traps: 24 }; // hidden things (traps, cloaked units): cells from which units and towers notice them, ticks a shot gives them away, most traps per player
+
 export const FACTIONS = {
   s: {
     id: 's', name: 'The Survivors', short: 'Survivors', color: 0xe8862e, glow: 0xff8a2a,
     motto: 'Nothing is thrown away.',
     style: 'What is left of mankind. People in coats and work boots who use whatever they find: robot parts, mutant bones, planks, a garden gate. What still walks gets a leash, what still drives gets a driver.',
-    traits: ['Salvage: strip wrecks for ore, or get them running again', 'Handlers tame weakened mutants for good', 'Siege mode: the longest range in the game', 'Workers repair machines and buildings', 'Super unit: Old Bertha, a tank with everybody\'s guns on it'],
+    traits: ['Traps and towers anywhere on the map, on slopes and overgrown ground too', 'Salvage: strip wrecks for ore, or get them running again', 'Handlers tame weakened mutants for good', 'Siege mode: the longest range in the game', 'Workers repair machines and buildings', 'Super unit: Old Bertha, a tank with everybody\'s guns on it'],
     worker: 's_worker', hq: 's_hq', supply: 's_sup', gas: 's_gas', tech: 's_tech', turret: 's_tur', second: 'aether',
   },
   m: {
@@ -38,7 +40,7 @@ export const FACTIONS = {
     id: 'e', name: 'The Elites', short: 'Elites', color: 0x5fb4f0, glow: 0x9fdcff,
     motto: 'We left nothing behind. Only people.',
     style: 'They paid for the machine, lost control of it and left in their own ships. Now they are back in orbit, still without a home. Few soldiers, but bred for war, with the best weapons from before it, and a fleet overhead.',
-    traits: ['Genetically optimised soldiers land in drop pods wherever you can see', 'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space', 'Super unit: the Battle Cruiser, flagship of the fleet'],
+    traits: ['Genetically optimised soldiers land in drop pods wherever you can see', 'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space', 'Spectres: cloaked agents who mark targets for the fleet', 'Super unit: the Battle Cruiser, flagship of the fleet'],
     worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', gas: 'e_gas', tech: 'e_tech', turret: 'e_tur', second: 'aether',
   },
 };
@@ -54,7 +56,14 @@ export const UNITS = {
   s_beast: { n: 'Warbeast', hp: 270, ar: 1, sp: 2.9, r: 1, si: 9, cost: [175, 75], sup: 4, t: 28, tags: ['armored', 'bio'], from: 's_fac', req: 's_tech', w: [{ dmg: 12, n: 3, rg: 7, cd: 2.1, vs: 'ga', spl: 1, fx: 'rocket', v: 15 }], ab: ['hurl'], d: 'A tamed bear with a robot arm and a missile battery on its back.' },
   s_tank: { n: 'Thunder Roller', hp: 225, ar: 2, sp: 2.6, r: 1.3, si: 10, cost: [150, 125], sup: 3, t: 26, tags: ['armored', 'mech'], from: 's_fac', w: [{ dmg: 16, rg: 6.5, cd: 1.1, vs: 'g', bonus: { armored: 9 }, fx: 'cannon', v: 24 }], siege: { dmg: 50, rg: 12, min: 2, cd: 2.9, vs: 'g', spl: 1.8, bonus: { armored: 25 }, fx: 'shell', v: 17 }, ab: ['siege'], d: 'Siege tank: hull of a Thresher, plates of a Moloch. Twin guns on the move; in siege mode one huge gun with a range of 12.' },
   s_ship: { n: 'Iron Cloud', hp: 500, ar: 3, sp: 2.1, r: 1.8, si: 11, cost: [275, 200], sup: 6, t: 48, tags: ['armored', 'mech', 'massive'], from: 's_air', air: 1, w: [{ dmg: 9, rg: 6, cd: .28, vs: 'ga', bonus: { mech: 2 }, fx: 'broadside' }], ab: ['bombs'], d: 'A balloon of bat leather over the hull of a Pallbearer, with broadsides and bombs.' },
-  s_fort: { n: 'Old Bertha', hp: 1250, ar: 3, sp: 1.6, r: 2.8, si: 12, cost: [800, 600], sup: 12, t: 110, only: 1, tags: ['armored', 'mech', 'massive'], from: 's_fac', req: ['s_air', 's_tech'], w: [{ dmg: 45, rg: 10, cd: 2.8, vs: 'g', spl: 2, bonus: { armored: 25 }, fx: 'shell', v: 18 }], guns: [{ dmg: 11, rg: 7.5, cd: 1, vs: 'g', bonus: { armored: 8 }, fx: 'cannon', v: 24, at: [2.1, 1.66, -.92] }, { dmg: 11, rg: 7.5, cd: 1.1, vs: 'g', bonus: { armored: 8 }, fx: 'cannon', v: 24, at: [2, 1.68, .92] }, { dmg: 5, rg: 6.5, cd: .35, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet', at: [1, 2.43, .62] }, { dmg: 5, rg: 6.5, cd: .4, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet', at: [-.54, 2.43, -.4] }, { dmg: 18, rg: 8, cd: 1.9, vs: 'ga', bonus: { armored: 14 }, fx: 'harpoon', v: 20, at: [1.65, 2.47, -.52] }, { dmg: 9, n: 3, rg: 8.5, cd: 2.6, vs: 'ga', spl: 1, fx: 'rocket', v: 15, at: [-1.2, 2.5, .2] }], ab: ['allguns'], d: 'Super unit, only one at a time. A tank as large as a house, with every gun anybody could spare.' },
+  s_fort: { n: 'Old Bertha', hp: 1250, ar: 3, sp: 1.6, r: 3, si: 12, cost: [800, 600], sup: 12, t: 110, only: 1, tags: ['armored', 'mech', 'massive'], from: 's_fac', req: ['s_air', 's_tech'], w: [{ dmg: 45, rg: 10, cd: 2.8, vs: 'g', spl: 2, bonus: { armored: 25 }, fx: 'shell', v: 18 }],
+    guns: [...[-.92, .9].map((z, i) => ({ dmg: 9, rg: 7.5, cd: 1.1 + i * .1, vs: 'g', bonus: { armored: 7 }, fx: 'cannon', v: 24, at: [2.1, 1.66, z] })), // side guns
+      ...[[1, 2.43, .62], [-.54, 2.43, -.4], [2.25, 1.58, -.5], [2.25, 1.58, .5]].map((at, i) => ({ dmg: 4, rg: 6.5, cd: .5 + i * .04, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet', at })), // machine guns
+      { dmg: 17, rg: 8, cd: 2, vs: 'ga', bonus: { armored: 13 }, fx: 'harpoon', v: 20, at: [1.65, 2.47, -.52] },
+      ...[-1.28, 1.28].map((z, i) => ({ dmg: 7, n: 4, rg: 9, cd: 3 + i * .3, vs: 'ga', spl: 1, fx: 'rocket', v: 15, at: [-1.45, 1.95, z] })), // rocket racks
+      ...[-1.3, 1.3].map((z, i) => ({ dmg: 13, rg: 7, cd: 2.6 + i * .3, vs: 'g', spl: 1.5, bonus: { light: 5 }, fx: 'glob', v: 13, at: [.05, 1.68, z] })), // squeezed toads
+      ...[-1.02, 1.02].map((z, i) => ({ dmg: 4, rg: 2.8, cd: .6 + i * .05, vs: 'g', spl: 1.1, bonus: { light: 3 }, fx: 'flame', at: [2.75, 1.22, z] })), // flamethrowers
+      { dmg: 5, rg: 7.5, cd: .7, vs: 'ga', fx: 'beam', at: [-.75, 2.84, .42] }], ab: ['allguns'], d: 'Super unit, only one at a time. A tank as large as a house: great gun, side guns, machine guns, rockets, harpoon, flamethrowers, a stolen heat ray, and two toads that spit when somebody turns the wheel.' },
   // ---- Mutants: body is the page in the growth menu, gene what makes the creature special. Each one used to be a different animal, or a human ----
   m_worker: { n: 'Digger Mole', hp: 40, sp: 3, r: .48, si: 8, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'bio'], from: 'm_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Digs for ore, and turns itself into buildings.' },
   m_claw: { n: 'Gnaw Rat', body: 'Small', gene: 'Teeth', hp: 41, sp: 4.5, r: .42, si: 8, cost: [50, 0], sup: .5, pair: 2, t: 15, tags: ['light', 'bio'], from: 'm_hq', req: 'm_pit', w: [{ dmg: 5, rg: .3, cd: .52, vs: 'g', fx: 'claw' }], ab: ['leap'], d: 'Two rats from one pod. Fast, cheap, hungry.' },
@@ -82,7 +91,7 @@ export const UNITS = {
   // ---- Elites ----
   e_worker: { n: 'Engineer', hp: 50, sp: 3.2, r: .4, si: 8, cost: [50, 0], sup: 1, t: 12, tags: ['light', 'bio'], from: 'e_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Mines, and marks the place where a module is to land.' },
   e_guard: { n: 'Vanguard', hp: 119, ar: 1, sp: 3.1, r: .5, si: 10, cost: [100, 0], sup: 2, t: 18, tags: ['light', 'bio'], from: 'e_bar', w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, fx: 'plasma', v: 26 }], ab: ['recall'], d: 'Bred for war: faster, stronger, and all with the same face. Plasma rifle against ground and air.' },
-  e_rail: { n: 'Spectre', hp: 85, sp: 3.2, r: .45, si: 12, cost: [100, 75], sup: 2, t: 26, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech', w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, fx: 'rail' }], ab: ['recall'], d: 'Sniper with perfect eyes and a railgun. One shot, one machine less.' },
+  e_rail: { n: 'Spectre', hp: 85, sp: 3.2, r: .45, si: 12, cost: [100, 75], sup: 2, t: 26, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech', w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, fx: 'rail' }], ab: ['cloak', 'snipe', 'strike', 'recall'], d: 'Agent in a suit that bends light. Shoots from very far, and marks targets for the fleet.' },
   e_aegis: { n: 'Aegis', hp: 170, ar: 1, sp: 3.1, r: .6, si: 9, cost: [75, 100], sup: 2, t: 28, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech', aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: .9, vs: 'ga', fx: 'plasma', v: 26 }], ab: ['recall'], d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage.' },
   e_tank: { n: 'Lancer', hp: 290, ar: 2, sp: 3.5, r: 1.3, si: 10, cost: [175, 100], sup: 4, t: 34, tags: ['armored', 'mech'], from: 'e_fac', w: [{ dmg: 32, rg: 7, cd: 1.7, vs: 'g', spl: 1.5, bonus: { armored: 6, light: 14 }, fx: 'plasma', v: 20 }], ab: ['recall'], d: 'Hover tank with a plasma cannon. Glides, and never leaves a track.' },
   e_wing: { n: 'Interceptor', hp: 135, sp: 5.6, r: .95, si: 11, cost: [125, 75], sup: 2, t: 26, tags: ['light', 'mech'], from: 'e_port', air: 1, w: [{ dmg: 9, rg: 4.5, cd: .55, vs: 'ga', bonus: { massive: 4 }, fx: 'plasma', v: 30 }], ab: ['recall'], d: 'Fast fighter against everything that flies or runs away.' },
@@ -98,7 +107,11 @@ export const BUILDINGS = {
   s_tech: { n: 'Tinker Shop', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 's_bar', up: 1, d: 'Upgrades. Unlocks the Handler.' },
   s_fac: { n: 'Scrapyard', hp: 1100, ar: 1, size: 3, cost: [125, 100], t: 36, si: 9, req: 's_bar', d: 'Turns captured machines into tanks and walkers.' },
   s_air: { n: 'Balloon Yard', hp: 1100, ar: 1, size: 4, cost: [150, 150], t: 48, si: 9, req: 's_fac', d: 'Stitches the Iron Cloud together.' },
-  s_tur: { n: 'Rivet Tower', hp: 320, ar: 1, size: 2, cost: [80, 0], t: 22, si: 10, req: 's_bar', w: [{ dmg: 13, rg: 7, cd: .8, vs: 'ga', fx: 'rivet' }], d: 'Defence against ground and air.' },
+  s_tur: { n: 'Rivet Tower', hp: 320, ar: 1, size: 2, cost: [80, 0], t: 16, steep: 1, si: 10, req: 's_bar', w: [{ dmg: 13, rg: 7, cd: .8, vs: 'ga', fx: 'rivet' }], d: 'Defence against ground and air. Survivors put up towers wherever they can stand.' },
+  s_spit: { n: 'Toad Press', hp: 340, ar: 1, size: 2, cost: [110, 40], t: 20, si: 10, steep: 1, req: 's_tech', w: [{ dmg: 24, rg: 8, cd: 2.2, vs: 'g', spl: 1.6, bonus: { light: 8 }, fx: 'glob', v: 13 }], d: 'A caged Bile Toad under a screw press. Squeeze it, and it spits. Splash damage against ground.' },
+  s_jaw: { n: 'Jaw Trap', hp: 60, size: 1, cost: [20, 0], t: 4, si: 2, steep: 1, req: 's_bar', trap: { r: .75, dmg: 30, hold: 4, again: 14 }, d: 'Snaps shut on the first ground enemy: 30 damage, and it holds the victim for 4 s. Winds itself up again. Enemies do not see traps until they stand next to them.' },
+  s_mine: { n: 'Scrap Mine', hp: 60, size: 1, cost: [35, 0], t: 5, si: 2, steep: 1, req: 's_bar', trap: { r: .9, dmg: 65, spl: 2.2 }, d: 'A boiler full of nails. 65 damage around it when an enemy steps on it. Works once.' },
+  s_jar: { n: 'Bile Jar', hp: 60, size: 1, cost: [30, 15], t: 5, si: 2, steep: 1, req: 's_tech', trap: { r: .9, dmg: 10, spl: 1.6, cloud: { r: 2.3, dps: 17, t: 7 } }, d: 'Breaks under the first step and leaves a cloud of acid for 7 s: 17 damage/s, and slow. Works once.' },
 
   m_hq: { n: 'Motherheart', hp: 1500, ar: 1, size: 4, cost: [350, 0], t: 70, sup: 15, si: 11, hq: 1, creep: 11, free: 1, d: 'Main building. Choose a body, then its mutation.' },
   m_sup: { n: 'Root Spire', hp: 380, size: 2, cost: [100, 0], t: 20, sup: 8, si: 11, creep: 10, near: 1, d: '+8 supply. Spreads the overgrowth, and with it the room for pods.' },
@@ -118,7 +131,7 @@ export const BUILDINGS = {
   r_tech: { n: 'Logic Core', hp: 750, ar: 1, size: 3, cost: [125, 50], t: 32, si: 8, req: 'r_line', up: 1, d: 'Upgrades. Unlocks the Welder and the Moloch.' },
   r_heavy: { n: 'Heavy Works', hp: 1400, ar: 1, size: 4, cost: [225, 150], t: 48, si: 9, req: 'r_line', line: 1, d: 'War machines: Tripods and Molochs. They swallow whole stores of energy.' },
   r_dock: { n: 'Sky Dock', hp: 1100, ar: 1, size: 3, cost: [150, 125], t: 46, si: 9, req: 'r_heavy', line: 1, d: 'Launches Pallbearers.' },
-  r_tur: { n: 'Missile Battery', hp: 330, ar: 1, size: 2, cost: [125, 0], t: 24, si: 10, req: 'r_line', w: [{ dmg: 11, n: 2, rg: 7.5, cd: 1.3, vs: 'ga', fx: 'rocket', v: 18 }], d: 'Defence against ground and air. Slows down without power.' },
+  r_tur: { n: 'Missile Battery', hp: 330, ar: 1, size: 2, tie: 11, cost: [125, 0], t: 24, si: 10, req: 'r_line', w: [{ dmg: 11, n: 2, rg: 7.5, cd: 1.3, vs: 'ga', fx: 'rocket', v: 18 }], d: 'Defence against ground and air. Has to stand near the other halls, and slows down without power.' },
 
   e_hq: { n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, sup: 15, si: 12, hq: 1, d: 'Main building. Calls down Engineers. Recalled units land at its rally point.' },
   e_sup: { n: 'Habitat Module', hp: 420, ar: 1, size: 2, cost: [90, 0], t: 18, sup: 8, si: 9, d: '+8 supply. Fresh air, white sheets, a view.' },
@@ -127,7 +140,7 @@ export const BUILDINGS = {
   e_tech: { n: 'Uplink', hp: 700, ar: 1, size: 3, cost: [125, 75], t: 34, si: 9, req: 'e_bar', up: 1, ab: ['lance'], d: 'Upgrades, and the line to the fleet: fires the orbital lance.' },
   e_fac: { n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', d: 'Lancers, straight from the hold.' },
   e_port: { n: 'Orbital Dock', hp: 1150, ar: 1, size: 4, cost: [175, 150], t: 48, si: 10, req: 'e_bar', d: 'Guides star ships down from orbit.' },
-  e_tur: { n: 'Sentinel', hp: 340, ar: 1, size: 2, cost: [110, 0], t: 22, si: 11, req: 'e_bar', w: [{ dmg: 20, rg: 7, cd: 1.1, vs: 'ga', spl: 1, fx: 'plasma', v: 26 }], d: 'Automatic plasma turret against ground and air.' },
+  e_tur: { n: 'Sentinel', hp: 340, ar: 1, size: 2, tie: 11, cost: [110, 0], t: 22, si: 11, req: 'e_bar', w: [{ dmg: 20, rg: 7, cd: 1.1, vs: 'ga', spl: 1, fx: 'plasma', v: 26 }], d: 'Automatic plasma turret against ground and air. Has to stand near other modules.' },
 
   // Mission-only structures, never buildable
   x_seal: { n: 'Turbine Hall Seven', hp: 3000, ar: 2, size: 4, cost: [0, 0], t: 1, si: 11, special: 1, d: 'The last working turbine hall on Varn.' },
@@ -137,7 +150,7 @@ export const BUILDINGS = {
 };
 
 for (const [id, d] of Object.entries(UNITS)) { d.id = id; d.f = id[0]; d.kind = 'u'; d.ar ??= 0; }
-for (const [id, d] of Object.entries(BUILDINGS)) { d.id = id; d.f = id[0]; d.kind = 'b'; d.ar ??= 0; d.tags = d.pod ? ['light', 'bio'] : ['building', 'armored']; d.r = d.size / 2; }
+for (const [id, d] of Object.entries(BUILDINGS)) { d.id = id; d.f = id[0]; d.kind = 'b'; d.ar ??= 0; d.tags = d.pod ? ['light', 'bio'] : d.trap ? ['light'] : ['building', 'armored']; d.r = d.size / 2; }
 export const DEF = { ...UNITS, ...BUILDINGS };
 
 export const needs = d => (d.req ? [].concat(d.req) : []);
@@ -179,6 +192,9 @@ export const ABILITIES = {
   endure: { n: 'Directive: Endure', type: 'self', cd: 12, set: 1, d: 'Every machine gains 2 armour until the mind decides otherwise.' },
   recall: { n: 'Recall', type: 'self', cd: 30, d: 'Back to orbit within 2 s. The unit heals up there and lands again at the rally point of the Flagship.' },
   ion: { n: 'Ion Pulse', type: 'point', rg: 7.5, r: 2.4, cd: 26, d: 'Switches off machines and buildings in the area for 4 s, everything else is slowed.' },
+  cloak: { n: 'Vanish', type: 'self', cd: 26, en: 15, t: 14, d: 'The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers from five. A shot gives it away for a moment. Costs 15 aether.' },
+  snipe: { n: 'Dead Eye', type: 'point', rg: 11, r: .9, cd: 16, en: 20, dmg: 110, d: 'One perfect shot at the strongest enemy under the mark: 110 damage, and armour does not count. Costs 20 aether.' },
+  strike: { n: 'Mark for the Fleet', type: 'point', rg: 10, r: 3.2, cd: 80, en: 75, t: 3, dmg: 170, d: 'Holds a laser on the ground for 3 s. If the Spectre lives that long, the fleet drops a rod of tungsten there: 170 damage to every enemy below, half of that to friends. Costs 75 aether.' },
   lance: { n: 'Orbital Lance', type: 'point', rg: 999, r: 2.2, cd: 50, en: 75, d: 'The fleet burns a visible place for 3 s: 70 damage/s, buildings included. Costs 75 aether.' },
   scorch: { n: 'Scorch', type: 'self', r: 3.6, cd: 20, d: 'Burns everything that grows around it, overgrowth included, and turns the plants into energy. Nothing grows there for a minute.' },
   brace: { n: 'Lock Joints', type: 'self', cd: 16, d: 'Takes half damage for 5 s, but cannot take a step.' },

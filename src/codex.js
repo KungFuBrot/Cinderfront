@@ -4,7 +4,7 @@ import { glyph, cost, fxName } from './ui.js';
 import { voice } from './voice.js';
 
 // Names for the extra guns of the super units
-const GUN = { cannon: 'Side gun', rivet: 'Riveter nest', harpoon: 'Harpoon', rocket: 'Rocket rack', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret' };
+const GUN = { cannon: 'Side gun', rivet: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon', rocket: 'Rocket rack', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret' };
 const LORE = {
   s_worker: 'Was a plumber. The claw on his arm used to belong to a Drudge, and he says it is the first tool that never got lost.',
   s_gun: 'A coat, a scarf, a plate from a garden gate. The rifle has four fathers, and none of them would recognise it.',
@@ -15,7 +15,7 @@ const LORE = {
   s_beast: 'Raised on soup from the day they found it. The arm comes from a Welder, the battery from a Moloch, the bad temper it had before.',
   s_tank: 'The hull harvested people, the plates come from a Moloch, the barrel from a mine. Harmless on the road, terrible once the supports are down. Right next to the tracks the great gun is blind.',
   s_ship: 'Forty-one bats, one mammoth and a Pallbearer. It should not fly. Nobody has told the crew.',
-  s_fort: 'It began as a tank. Then everybody brought something along: a gun, a door, a stove, an aunt. There is only one Bertha, because there is nothing left to build a second one from.',
+  s_fort: 'It began as a tank. Then everybody brought something along: a gun, a door, a stove, two toads, an aunt. There is only one Bertha, because there is nothing left to build a second one from.',
   s_hq: 'A fence, a stove and a light that never goes out. As long as it burns, somebody will find the way home.',
   s_sup: 'Eight bunks, sixteen sleepers, two shifts. The soup is better than it looks.',
   s_gas: 'Drives a pipe into the glowing wound of the planet and drinks. Everybody knows how that ended last time.',
@@ -23,7 +23,11 @@ const LORE = {
   s_tech: 'Every invention starts with the sentence: hold this for a moment.',
   s_fac: 'A machine comes in on ropes and drives out on its own. What is left over becomes a roof.',
   s_air: 'Needles as long as an arm, and a hydrogen permit nobody has asked for in years.',
-  s_tur: 'Two barrels and a very tired gunner. Stops a raid until help arrives, usually.',
+  s_tur: 'Two barrels and a very tired gunner. Stops a raid until help arrives, usually. Two people carry it anywhere in an afternoon.',
+  s_spit: 'It took nine people to get the toad in and one to turn the wheel. The toad is fed well. It has not forgiven anybody.',
+  s_jaw: 'Made for wolves, back when there were wolves. The spring comes from a Thresher and has teeth of its own.',
+  s_mine: 'One boiler, two pounds of nails, one bad idea. Please remember where you put it.',
+  s_jar: 'Pickled in 31, labelled in chalk: DO NOT OPEN. Somebody always does.',
   m_worker: 'Has not needed eyes since the lamps went out. It digs, it hums, and one day it lies down and becomes a house.',
   m_claw: 'They lived in the shafts long before the miners did. One is a nuisance, forty are weather.',
   m_acid: 'The pond behind the smelter had nineteen colours. This is what still lived in it.',
@@ -66,7 +70,7 @@ const LORE = {
   r_mite: 'Costs less than the bullet that stops it. That was the whole idea.',
   e_worker: 'Four degrees, no doubts, and hands that have never slipped. Both were ordered from a catalogue.',
   e_guard: 'Volunteered as an embryo. Six foot five, resting pulse thirty-one, and the same smile as the other nine hundred.',
-  e_rail: 'Her eyes see the heat of a mouse at two miles. She has asked for a pair that sees less.',
+  e_rail: 'She was in the room when you decided to look for her. The suit bends light, the mask hides the only face among them that was never copied, and one word from her brings the sky down.',
   e_aegis: 'The first series could lift a car. This one can hold a dome over his friends for as long as he has any.',
   e_tank: 'Leaves no tracks, so that afterwards nobody can say it was there.',
   e_wing: 'Used to escort yachts. The pilots still say "madam" when they return fire.',

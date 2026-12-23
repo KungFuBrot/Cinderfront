@@ -97,7 +97,8 @@ const FINE = [2.5, 1.5, .8], FINE_P = [2.4, 1.2, .8]; // cell size per level of 
 // People: what is worn and what is grown. Everything else stays the hard thing it is
 const LAYER = { human: 'skin', fair: 'skin', lip: 'skin', pink: 'skin', stubble: 'skin', chest: 'hair', coalhair: 'hair', platin: 'hair', greyhair: 'hair', redhair: 'hair', fur: 'fur' };
 for (const m of ['denim', 'olive', 'wool', 'cloth', 'canvas', 'leather', 'suit', 'cloak', 'scarf', 'boot', 'glove', 'sole', 'weave', 'weave2']) LAYER[m] = m;
-const WORN = { fold: ['denim', 'olive', 'wool', 'cloth', 'canvas', 'cloak', 'scarf'], lock: ['hair', 'beard'], tuft: ['fur'] };
+for (const m of ['toad', 'toadb', 'husk', 'pus']) LAYER[m] = 'toad'; // caught, not worn
+const WORN = { wart: ['toad'], fold: ['denim', 'olive', 'wool', 'cloth', 'canvas', 'cloak', 'scarf'], lock: ['hair', 'beard'], tuft: ['fur'] };
 
 // parts: skeleton with shapes ({g: recipe, m: material, d: description}); bake: turns leftover hard shapes into one geometry
 // o: { fine: smaller cells, people: clothed person, zone: {part: factor} own finer surface for heads and hands (shapes marked both belong to it as well), relief: [name, strength], melt: how far shapes flow }
@@ -123,7 +124,7 @@ export function skinned(parts, level, MAT, bake, o = {}) {
   const info = {}, P = [], Q = [], C = [], A = [], I = [], W = [], idx = []; let n = 0;
   for (const Z of Object.values(zones)) {
     if (!Z.soft.some(q => !q.s?.cut && !q.s?.paint)) continue; const { cell, k } = Z, names = [...new Set(Z.soft.map(q => q.s?.lay || (people ? LAYER[q.m] : 'a')))];
-    const layers = names.map(l => { const r = people ? Object.keys(WORN).find(x => WORN[x].includes(l)) : l === 'a' && o.relief?.[0]; return { k: k * (people ? (l === 'skin' ? .8 : l === 'hair' || l === 'beard' ? .6 : 1) : 1), relief: r && cell < diag * .02 ? RELIEF[r] : null, amp: people ? { fold: .0075, lock: .0045, tuft: .012 }[r] * (diag / 1.5) : (o.relief?.[1] || 0) }; });
+    const layers = names.map(l => { const r = people ? Object.keys(WORN).find(x => WORN[x].includes(l)) : l === 'a' && o.relief?.[0]; return { k: k * (people ? (l === 'skin' ? .8 : l === 'hair' || l === 'beard' ? .6 : 1) : 1), relief: r && cell < diag * .02 ? RELIEF[r] : null, amp: people ? { fold: .0075, lock: .0045, tuft: .012, wart: .012 }[r] * (diag / 1.5) : (o.relief?.[1] || 0) }; });
     const prims = Z.soft.map(q => { const lay = names.indexOf(q.s?.lay || (people ? LAYER[q.m] : 'a')); return { ...q.d, axis: q.d.axis, bone: q.bone, lay, k: layers[lay].k, cut: (q.s?.cut || 0) * (q.s?.k || 1), paint: q.s?.paint || 0, blur: (q.s?.blur || 0) * (q.s?.k || 1), m: MAT[q.m], c: new THREE.Color(MAT[q.m][0]), s: q.sc, q: uni(q), inv: q.M.clone().invert().elements, cx: q.M.elements[12], cy: q.M.elements[13], cz: q.M.elements[14], R: rad(q) }; });
     const paints = prims.filter(p => p.paint), f = field(prims, k, layers), B = box(Z.soft.filter(q => !q.s?.cut && !q.s?.paint)), pad = cell * 2 + k * 1.5, { pos, tri, block, span } = surface(f, B[0].map(v => v - pad), B[1].map(v => v + pad), cell), m = pos.length / 3; Z.f = f; info[Object.keys(zones).find(n => zones[n] === Z) || 'body'] = [m, +cell.toFixed(4), prims.length];
     const e = cell * .35, bw = new Float32Array(parts.length), kb = Math.max(k, diag * .012), h = people ? diag * .02 : k * 4;

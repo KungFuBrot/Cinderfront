@@ -250,7 +250,7 @@ export const units = {
     }
     const M = b.M;
     if (M.smoke?.length && e.prog !== 0 && !(e.prog < 1)
-        && (st.smoke += dt * (e.kind === 'b' ? isShop(e.def) ? .25 + st.wk * 11 : 5 : 3 + st.mv * 6 + (e.stim > s.tick ? 14 : 0))) > 1) {
+        && (st.smoke += dt * (e.kind === 'b' ? isShop(e.def) ? .25 + st.wk * 11 : 1.8 : 3 + st.mv * 6 + (e.stim > s.tick ? 14 : 0))) > 1) {
       st.smoke = 0;
       const q = M.smoke[Math.floor(R() * M.smoke.length)], c = Math.cos(st.yaw), n = Math.sin(st.yaw), X = q[0] * sc, Z = q[2] * sc,
         k = e.kind === 'b' ? .15 + st.wk * .03 : .18, hb = e.kind === 'b';

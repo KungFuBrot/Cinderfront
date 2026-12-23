@@ -62,6 +62,10 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - The arena is a `Session` like a mission. Players 0 and 1 are the armies, player 2 watches (`watch`: sees everything, owns nothing). Units and generals start in random order, otherwise the side that is counted first would win every even fight.
 - Developer mode (settings, off by default) sets `dev` on the human player: `purse` refills the money, `haste` speeds up everything that is built. It never helps the computer.
 
+## Pace
+
+Fights are meant to be read and steered: few units that take a lot, limited supply (`MAX_SUPPLY`), slow movement, and abilities that decide more than numbers. Two armies of the same value should fight for about 40 seconds. When changing health or damage, keep the relation to abilities, towers and healing, and scale the squads in the missions with `FEW` in `src/missions.js`.
+
 ## Moving in groups
 
 `formation` keeps the shape of a group and packs it by body size, `around` leads past friends who stand still, `separate` pushes bodies apart. The collision radius `r` in `src/data.js` has to fit the size of the model (`SIZE` in `src/models.js`), or units look stacked.
@@ -76,6 +80,7 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Elites** are tall bred soldiers with bare skin, implants and worn armour (`eHead`, `muscle`, `eVest`). Their vehicles hover.
 - **Buildings** have no neat square underneath: rubble, claws or landing gear, and trodden ground around them (`tread` in `src/render.js`). Each one moves while it waits and moves more while it works (`u.wk`).
 - **Living lights**: materials such as `blinkR`, `fire`, `runB` and `tube` in `src/shapes.js` blink, flicker or run without any animation code. `track` is a caterpillar track whose links follow the distance driven.
+- **Working or not**: `atWork` in `src/render/units.js` decides whether a building is busy. Without work its machines run down, chimneys stop and the lights go out (`nap` in the unit shader), for every player to see. One's own buildings also show what they make (`drawWork` in `src/ui.js`).
 - **Signs of life** of a building are listed in its model as `signs`: fire, welding, lightning, steam, drops, light on the ground. `signs` in `src/render/units.js` knows the kinds.
 - **Physics**: rifles are held with both hands (`wield`, `ready` in `src/models/kit.js`), the lower foot always touches the ground (`stand`), and what has wheels or four legs is tilted by the slope (`tilt` in `src/render/units.js`). Nothing may float without an engine or a strut.
 - **Effects** are put together from a few building blocks in `src/render/effects.js` (`flash`, `fire`, `smoke`, `spark`, `chunks`, `goo`, `bolt`, `bubble`, `wave`, `shock`). Fireballs and smoke are pictures drawn once at the start (`fx` in `src/render/textures.js`). Delays use `after`, never `setTimeout`, so they stop with the game. The four strongest fires also light up units and buildings.

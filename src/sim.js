@@ -458,7 +458,7 @@ export class Sim {
         this.count();
       }
     }
-    if (d.f === 'm' && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + (this.creep[this.ci(u.x, u.y)] ? 2.5 : .4) * DT);
+    if (d.f === 'm' && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + (this.creep[this.ci(u.x, u.y)] ? 4 : .7) * DT);
     if (u.leap) {
       const L = u.leap;
       L.t += .1;
@@ -477,7 +477,7 @@ export class Sim {
     if (u.trample > T && T % 5 === 0)
       for (const e of this.near(u.x, u.y, u.r + .4, e => this.hostile(u.pl, e.pl) && !e.def.air)) if (!e.def.inert) {
         this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 14, fx: 'smash' });
-        this.damage(e, 9, u.id, u.pl);
+        this.damage(e, 15, u.id, u.pl);
       }
     if (u.busy > T) return;
     if (!d.air && this.blocked(u.x, u.y) && T % 3 === 0) {
@@ -568,7 +568,7 @@ export class Sim {
         this.face(u, Math.atan2(e.y - u.y, e.x - u.x));
         u.work = T;
         if (e.prog < 1) e.crew = T;
-        else if (this.players[u.pl].res[0] > 1) { e.hp = Math.min(e.hpMax, e.hp + 14 * DT); this.players[u.pl].res[0] -= DT * 1.2; }
+        else if (this.players[u.pl].res[0] > 1) { e.hp = Math.min(e.hpMax, e.hp + 20 * DT); this.players[u.pl].res[0] -= DT * 1.2; }
         break;
       }
       default: next();

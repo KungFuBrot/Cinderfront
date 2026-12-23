@@ -38,6 +38,7 @@ export const orders = {
         u.wp = null;
         u.food = null;
         u.fast = 0;
+        u.best = 0;
       }
       if (o.t === 'stop') {
         u.gx = u.x;
@@ -203,12 +204,12 @@ export const orders = {
     }
     this.ev('cast', { ab, id: u.id, x, y, x0: u.x, y0: u.y, pl: u.pl, r: A.r });
     if (ab === 'stim') {
-      if (u.hp > 12) { u.hp -= 10; u.stim = T + 6 * TICK; }
+      if (u.hp > A.hp + 2) { u.hp -= A.hp; u.stim = T + 6 * TICK; }
     } else if (ab === 'vent') for (const e of this.near(u.x, u.y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.air)) {
       if (e.def.inert) continue;
       e.slow = T + 60;
-      this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 22, fx: 'vent' });
-      this.damage(e, 22, u.id, u.pl);
+      this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'vent' });
+      this.damage(e, A.dmg, u.id, u.pl);
     }
     else if (ab === 'snare') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
     else if (ab === 'leap') {
@@ -216,7 +217,7 @@ export const orders = {
       let k = Math.min(1, A.rg / d);
       while (k > .05 && !this.clear(u.x, u.y, u.x + (x - u.x) * k, u.y + (y - u.y) * k, .1)) k *= .7;
       u.leap = { t: 0, x0: u.x, y0: u.y, x: u.x + (x - u.x) * k, y: u.y + (y - u.y) * k };
-    } else if (ab === 'pool') this.zones.push({ k: ab, x, y, r: A.r, end: T + 100, dps: 13, pl: u.pl, ground: 1 });
+    } else if (ab === 'pool') this.zones.push({ k: ab, x, y, r: A.r, end: T + 100, dps: A.dps, pl: u.pl, ground: 1 });
     else if (ab === 'detonate') {
       const w = u.def.w[0];
       this.land({ w, src: u.id, pl: u.pl, mul: 1 + .1 * this.players[u.pl].up.atk }, null, u.x, u.y);
@@ -243,9 +244,9 @@ export const orders = {
         this.tame(e, u.pl);
     }
     else if (ab === 'hurl') for (const e of this.near(u.x, u.y, A.r + u.r, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {
-      this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 18, fx: 'smash' });
+      this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'smash' });
       this.knock(e, u.x, u.y, 2.6);
-      this.damage(e, 18, u.id, u.pl);
+      this.damage(e, A.dmg, u.id, u.pl);
     }
     else if (ab === 'scorch') {
       const n = this.burn(u.x, u.y, A.r, GRID.ash);
@@ -299,18 +300,18 @@ export const orders = {
       this.nukes.push({ x0: u.x, y0: u.y, x, y, t0: T, at, pl: u.pl, r: A.r });
       this.zones.push({ k: ab, x, y, r: A.r, from: at, end: at, dps: 1, pl: u.pl });
       this.ev('launch', { x0: u.x, y0: u.y, x, y, pl: u.pl });
-    } else if (ab === 'lance') this.zones.push({ k: ab, x, y, r: A.r, from: T + 30, end: T + 92, dps: 70, pl: u.pl, ground: 1 });
+    } else if (ab === 'lance') this.zones.push({ k: ab, x, y, r: A.r, from: T + 30, end: T + 92, dps: A.dps, pl: u.pl, ground: 1 });
     else if (ab === 'sear') {
       const dx = (x - u.x) / A.rg, dy = (y - u.y) / A.rg;
       for (let i = 1; i <= A.rg; i++) this.burn(u.x + dx * i, u.y + dy * i, .8, 20);
       for (const e of this.near(u.x + dx * 4, u.y + dy * 4, 6, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {
         const X = e.x - u.x, Y = e.y - u.y, k = X * dx + Y * dy;
         if (k < -e.r || k > A.rg + e.r || Math.abs(X * dy - Y * dx) > A.r + e.r) continue;
-        this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 45, fx: 'sweep' });
-        this.damage(e, 45, u.id, u.pl);
+        this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'sweep' });
+        this.damage(e, A.dmg, u.id, u.pl);
       }
     } else if (ab === 'assemble') u.fab = { n: 6, at: T + 14 };
-    else if (ab === 'spores') this.zones.push({ k: ab, x, y, r: A.r, end: T + 120, dps: 11, pl: u.pl, slow: 1 });
-    else if (ab === 'bombs' || ab === 'barrage') this.zones.push({ k: ab, x, y, r: A.r, end: T + 32, dps: 50, pl: u.pl, ground: 1 });
+    else if (ab === 'spores') this.zones.push({ k: ab, x, y, r: A.r, end: T + 120, dps: A.dps, pl: u.pl, slow: 1 });
+    else if (ab === 'bombs' || ab === 'barrage') this.zones.push({ k: ab, x, y, r: A.r, end: T + 32, dps: A.dps, pl: u.pl, ground: 1 });
   },
 };

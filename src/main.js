@@ -302,7 +302,7 @@ class Game {
         + '<dt>Double click</dt><dd>All units of that type</dd><dt>Right click</dt>'
         + '<dd>Move, attack, gather, repair, salvage, set rally point</dd><dt>Wheel</dt><dd>Zoom</dd>'
         + '<dt>Screen edge, middle drag</dt><dd>Move the camera</dd></dl></div><div><h4>Keyboard</h4><dl><dt>Letter keys</dt>'
-        + '<dd>The command grid at the bottom right</dd><dt>Shift</dt><dd>Queue orders, train five</dd>'
+        + '<dd>The command grid at the bottom right</dd><dt>Shift</dt><dd>Queue orders and see the whole plan, train five</dd>'
         + '<dt>Ctrl or Alt + number</dt><dd>Create a group</dd><dt>Shift + number</dt><dd>Add to a group</dd>'
         + '<dt>Number, twice</dt><dd>Select group, jump to it</dd><dt>F1 / F2</dt><dd>Idle worker / whole army</dd><dt>Tab</dt>'
         + '<dd>Next unit type in the selection</dd><dt>Space, Backspace</dt><dd>Last event, main building</dd><dt>Esc</dt>'

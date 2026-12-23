@@ -13,7 +13,9 @@ export function put(g, pl, id, x, y) { // place a building at the nearest spot t
     if (!bad || bad.startsWith('Needs')) return s.build(id, pl, X, Y);
   }
 }
-const squad = (g, pl, list, x, y, opt = {}) => list.flatMap(([id, n]) => Array.from({ length: n }, (_, i) => {
+// Few but tough: the numbers in the missions are from a time of larger armies
+const FEW = .7;
+const squad = (g, pl, list, x, y, opt = {}) => list.flatMap(([id, n]) => Array.from({ length: Math.max(n > 0 ? 1 : 0, Math.round(n * FEW)) }, (_, i) => {
   const a = i * 2.4, r = .6 * Math.sqrt(i + 1) + .5, u = g.sim.spawn(id, pl, x + Math.cos(a) * r, y + Math.sin(a) * r, opt);
   u.guard = opt.guard;
   return u;
@@ -79,7 +81,7 @@ export const MISSIONS = {
       put(g, 1, 'm_tur', e.x - 4, e.y + 9);
       squad(g, 1, [['m_claw', 10], ['m_acid', 4]], e.x - 7, e.y + 8, { guard: 1 });
       g.objective('bar', 'Build a Muster Hall');
-      g.objective('army', 'Train Riveters (0/8)');
+      g.objective('army', 'Train Riveters (0/6)');
       g.objective('nest', 'Destroy the nest in the south-east');
       g.objective('heart', 'Destroy the Motherheart in the north-east');
       g.say(...MARTA, 'No light in the winding tower. Get the stove going, people. We are staying longer than planned.');
@@ -89,12 +91,12 @@ export const MISSIONS = {
       );
     },
     tick(g) {
-      const s = g.sim, [b, n, e] = s.map.bases, k = Math.min(8, count(g, 0, 's_gun'));
+      const s = g.sim, [b, n, e] = s.map.bases, k = Math.min(6, count(g, 0, 's_gun'));
       once(g, 'bar', count(g, 0, 's_bar') > 0, () => {
         g.done('bar');
         g.say(...MARTA, 'The hall stands. Hand out the guns, and write down the names.');
       });
-      if (!g.m.army) { g.objective('army', `Train Riveters (${k}/8)`); once(g, 'army', k >= 8, () => g.done('army')); }
+      if (!g.m.army) { g.objective('army', `Train Riveters (${k}/6)`); once(g, 'army', k >= 6, () => g.done('army')); }
       once(g, 'see', near(g, 0, n.x, n.y, 15), () => g.say(
         ...MARTA, 'Hold your fire for a second ... that thing is wearing a miner\'s helmet.'
       ));
@@ -807,7 +809,7 @@ export const MISSIONS = {
 // Wild mutants: they belong to nobody and guard their thicket
 export const WILD = { faction: 'm', wild: 1, ally: 99, color: 0x9a8a60 };
 export const wilds = (s, pl) => {
-  for (const w of s.map.wilds) for (let i = 0; i < w.n; i++) s.spawn(
+  for (const w of s.map.wilds) for (let i = 0; i < Math.round(w.n * FEW); i++) s.spawn(
     i === 3 ? 'm_acid' : 'm_claw', pl, w.x + Math.cos(i * 2.1) * 1.1, w.y + Math.sin(i * 2.1) * 1.1, { ang: i }
   );
 };

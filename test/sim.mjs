@@ -3,7 +3,7 @@ import assert from 'assert';
 import { AI } from '../src/ai.js';
 import { Sim } from '../src/sim.js';
 import { makeMap, MAPS } from '../src/map.js';
-import { UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, trains, needs, buildable } from '../src/data.js';
+import { MAX_SUPPLY, UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, trains, needs, buildable } from '../src/data.js';
 import { MISSIONS, Session } from '../src/missions.js';
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) s.step(); };
 // data
@@ -144,9 +144,9 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   assert(P.res[0] > 225 && !s.remains.includes(a), 'small wrecks are stripped');
   const r0 = P.res[0];
   s.order([w.id], { t: 'salvage', id: t.id, how: 'fix' });
-  run(s, 18);
+  run(s, 25);
   const T = s.units(0, u => u.def.id === 'r_tri')[0];
-  assert(T && T.hp < T.hpMax && P.res[0] === r0 - s.fixCost(UNITS.r_tri)[0] && P.sup === 4, 'a restored Tripod belongs to the Survivors');
+  assert(T && T.hp < T.hpMax && P.res[0] === r0 - s.fixCost(UNITS.r_tri)[0] && P.sup === 1 + UNITS.r_tri.sup, 'a restored Tripod belongs to the Survivors');
   const h = s.spawn('s_catch', 0, 30, 40), weak = s.spawn('m_acid', 2, 34, 40),
     fit = s.spawn('m_acid', 2, 34.5, 41), big = s.spawn('m_brute', 2, 34, 39);
   weak.hp = 30;
@@ -166,14 +166,14 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   while (s.train(hq.id, 'm_claw', true)) n++;
   assert.equal(n, s.slots(0), 'land limits the pods');
   const p = s.pods(0)[0];
-  assert(Math.hypot(p.x - 15, p.y - 22) < 3 && P.sup === n, 'pods grow at the rally point');
-  run(s, 16);
+  assert(Math.hypot(p.x - 15, p.y - 22) < 3 && P.sup === n * 2 * UNITS.m_claw.sup, 'pods grow at the rally point');
+  run(s, UNITS.m_claw.t + 1);
   assert(s.units(0).length === n * 2 && !s.pods(0).length, 'two Runners per pod');
   for (const u of s.units(0)) s.kill(u, null, true);
   const r0 = P.res[0];
   s.kill(s.spawn('s_gun', 1, 19, 20), 0);
   run(s, 5);
-  assert(Math.abs(P.res[0] - r0 - 10) < .1, 'overgrowth digests the dead');
+  assert(Math.abs(P.res[0] - r0 - UNITS.s_gun.cost[0] * GROWTH.part) < .1, 'overgrowth digests the dead');
   const r = s.spawn('m_claw', 0, 45, 45);
   r.hp = 5;
   for (let i = 0; i < 4; i++) s.kill(s.spawn('s_burn', 1, 45.3, 45 + i * .3), 0);
@@ -200,7 +200,7 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   const L = s.build('r_line', 0, 22, 15);
   s.build('r_pow', 0, 15, 22);
   run(s, 2);
-  assert(P.cap === 120 && P.en.make > 2 && P.res[1] > 50, 'no supply buildings, but energy');
+  assert(P.cap === MAX_SUPPLY && P.en.make > 2 && P.res[1] > 50, 'no supply buildings, but energy');
   for (let i = 0; i < 4; i++) s.train(L.id, 'r_auto');
   const T0 = s.tick;
   while (L.q.length) s.step();
@@ -249,7 +249,7 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   foe.stun = 1e9;
   s.train(B.id, 'e_guard');
   while (!s.drops.length) s.step();
-  assert(s.players[0].sup === 3, 'falling troops use supply');
+  assert(s.players[0].sup === 1 + UNITS.e_guard.sup, 'falling troops use supply');
   run(s, 2.2);
   const g = s.units(0, u => u.def.id === 'e_guard')[0];
   assert(g && Math.hypot(g.x - 41, g.y - 42) < 2 && foe.hp < foe.hpMax, 'drop pods land at the rally point, on somebody');
@@ -257,7 +257,7 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   s.setRally(hq.id, 15, 20);
   s.ability([g.id], 'recall');
   run(s, 3);
-  assert(!s.units(0, u => u.def.id === 'e_guard').length && s.orbit.length === 1 && s.players[0].sup === 3, 'recalled');
+  assert(!s.units(0, u => u.def.id === 'e_guard').length && s.orbit.length === 1 && s.players[0].sup === 1 + UNITS.e_guard.sup, 'recalled');
   run(s, 22);
   const h = s.units(0, u => u.def.id === 'e_guard')[0];
   assert(h?.hp === h?.hpMax && Math.hypot(h.x - 15, h.y - 20) < 3, 'healed and back');

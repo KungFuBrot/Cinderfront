@@ -647,9 +647,11 @@ export class UI {
     }
   }
 
+  // Where the bars of a building hang: above most of it, but still on the screen for tall ones
+  top(e) { return Math.max(e.def.size * .55 + .8, this.view.model(e.def.id).M.h * .82); }
   // What a building of one's own is making: its picture and how far it has got
   drawWork(e, sx, sy) {
-    const j = e.q[0], id = e.uid || j?.u, k = e.uid || e.prog < 1 ? e.prog : j.t / j.T, g = this.og, W = 46, H = 18, x = Math.round(sx - W / 2 - (id ? H / 2 : 0)), y = Math.round(sy);
+    const j = e.q[0], id = e.uid || j?.u, k = e.uid || e.prog < 1 ? e.prog : j.t / j.T, g = this.og, W = 62, H = 24, x = Math.round(sx - W / 2 - (id ? H / 2 : 0)), y = Math.round(sy);
     g.fillStyle = '#000c';
     g.fillRect(x - 2, y - 2, W + 4 + (id ? H : 0), H + 4);
     if (id) {
@@ -658,11 +660,11 @@ export class UI {
     }
     const X = x + (id ? H : 0);
     g.fillStyle = '#3a2c18';
-    g.fillRect(X + 3, y + 5, W - 6, 8);
+    g.fillRect(X + 3, y + 7, W - 6, 10);
     g.fillStyle = j?.up ? '#66ccff' : '#ffb84a';
-    g.fillRect(X + 3, y + 5, (W - 6) * Math.max(.02, Math.min(1, k)), 8);
+    g.fillRect(X + 3, y + 7, (W - 6) * Math.max(.02, Math.min(1, k)), 10);
     g.fillStyle = '#fff';
-    for (let i = 1; i < e.q.length; i++) g.fillRect(X + 1 + i * 5, y + H - 3, 3, 3); // one dot for each that waits
+    for (let i = 1; i < e.q.length; i++) g.fillRect(X - 3 + i * 6, y + H - 4, 4, 3); // one dot for each that waits
   }
 
   // Circle on the ground, e.g. the reach of a siege tank
@@ -728,14 +730,14 @@ export class UI {
     }
     for (const e of s.list) {
       if (e.dead || e.kind !== 'b' || e.pl !== this.pl || !(e.q.length || e.prog < 1) || e.def.inert) continue;
-      const [x, y, z] = v.screen(e.x, v.groundY(e.x, e.y) + e.def.size * .55 + .8, e.y);
-      if (z < 1 && x > -60 && x < innerWidth + 60 && y > -20 && y < innerHeight) this.drawWork(e, x, y - (e.sel || e.hp < e.hpMax ? 26 : 12));
+      const [x, y, z] = v.screen(e.x, v.groundY(e.x, e.y) + this.top(e), e.y);
+      if (z < 1 && x > -60 && x < innerWidth + 60 && y > -20 && y < innerHeight) this.drawWork(e, x, y - (e.sel || e.hp < e.hpMax ? 32 : 16));
     }
     if (this.planning) this.drawPlans();
     for (const e of s.list) {
       if (e.dead || e.kind === 'n' || !(e.sel || (e.hp < e.hpMax && v.lit(e.x, e.y))) || !v.shows(e) || e.def.inert) continue;
       const [x, y, z] = v.posOf(e),
-        [sx, sy, sz] = v.screen(x, y + (e.kind === 'b' ? e.def.size * .55 + .8 : e.r * 1.1 + 1.05 * e.scale), z);
+        [sx, sy, sz] = v.screen(x, y + (e.kind === 'b' ? this.top(e) : e.r * 1.1 + 1.05 * e.scale), z);
       if (sz > 1 || sx < -50 || sx > innerWidth + 50 || sy < -20 || sy > innerHeight) continue;
       const w = Math.max(18, e.r * 1.7 * sc), k = e.hp / e.hpMax, h = 4;
       let Y = sy;

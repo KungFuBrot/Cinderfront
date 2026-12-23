@@ -38,11 +38,17 @@ void main(){
 }`;
 // uP: one pixel of the scene. Edges are found and mixed in a compressed range, so that glowing pixels do not eat their neighbours.
 // Three.js adds the tone mapping functions by itself when a pass draws to the screen.
-const LAST = `uniform sampler2D tS,tB;uniform vec2 uP;uniform float uBloom,uSharp;
+// uW: up to three pressure waves in the air: middle, radius, strength
+const LAST = `uniform sampler2D tS,tB;uniform vec2 uP;uniform float uBloom,uSharp,uA;uniform vec4 uW[3];uniform int uN;
 vec3 tap(vec2 p){vec3 c=texture2D(tS,p).rgb;return c/(1.+max(c.r,max(c.g,c.b)));}
 float lum(vec3 c){return sqrt(dot(c,vec3(.299,.587,.114)));}
 void main(){
-  vec3 m=tap(vUv),a=tap(vUv+uP*vec2(-.5,-.5)),b=tap(vUv+uP*vec2(.5,-.5)),c=tap(vUv+uP*vec2(-.5,.5)),d=tap(vUv+uP*vec2(.5,.5));
+  vec2 U=vUv;
+  for(int i=0;i<uN;i++){
+    vec2 w=(vUv-uW[i].xy)*vec2(uA,1.);float l=length(w),x=(l-uW[i].z)/(.012+uW[i].z*.16);
+    if(abs(x)<2.5)U-=w/max(l,.001)*vec2(1./uA,1.)*exp(-x*x*1.4)*uW[i].w*.022;
+  }
+  vec3 m=tap(U),a=tap(U+uP*vec2(-.5,-.5)),b=tap(U+uP*vec2(.5,-.5)),c=tap(U+uP*vec2(-.5,.5)),d=tap(U+uP*vec2(.5,.5));
   float lm=lum(m),la=lum(a),lb=lum(b),lc=lum(c),ld=lum(d),lo=min(lm,min(min(la,lb),min(lc,ld))),hi=max(lm,max(max(la,lb),max(lc,ld)));
   vec3 o=m;
   #ifdef SMOOTH
@@ -51,7 +57,7 @@ void main(){
     vec2 dir=vec2((lc+ld)-(la+lb),(la+lc)-(lb+ld));
     float k=1./(min(abs(dir.x),abs(dir.y))+max((la+lb+lc+ld)*.03,.0078));
     dir=clamp(dir*k,-6.,6.)*uP;
-    vec3 A=.5*(tap(vUv+dir*(1./3.-.5))+tap(vUv+dir*(2./3.-.5))),B=A*.5+.25*(tap(vUv-dir*.5)+tap(vUv+dir*.5));
+    vec3 A=.5*(tap(U+dir*(1./3.-.5))+tap(U+dir*(2./3.-.5))),B=A*.5+.25*(tap(U-dir*.5)+tap(U+dir*.5));
     float lB=lum(B);
     o=mix(m,lB<lo||lB>hi?A:B,edge);
   }
@@ -80,7 +86,8 @@ export class Post {
     this.down = shader(DOWN, u());
     this.up = shader(UP, u(), { blending: THREE.AdditiveBlending, transparent: true });
     this.last = shader(
-      LAST, {...u(), tB: { value: this.mip[0].texture }, uBloom: { value: bloom ? .42 : 0 }, uSharp: { value: .55 }, },
+      LAST, {...u(), tB: { value: this.mip[0].texture }, uBloom: { value: bloom ? .42 : 0 }, uSharp: { value: .55 }, uA: { value: 1 }, uN: { value: 0 },
+        uW: { value: [0, 1, 2].map(() => new THREE.Vector4()) } },
       { defines: samples ? {} : { SMOOTH: 1 } }
     );
     const g = new THREE.BufferGeometry();
@@ -96,6 +103,14 @@ export class Post {
     h = Math.max(4, Math.round(h));
     this.main.setSize(w, h);
     this.mip.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
+  }
+
+  // l: waves in the air as [x, y, radius, strength], measured in screen heights
+  bend(l) {
+    const u = this.last.uniforms;
+    u.uN.value = Math.min(3, l.length);
+    u.uA.value = this.main.width / this.main.height;
+    l.slice(-3).forEach((w, i) => u.uW.value[i].set(...w));
   }
 
   pass(mat, from, to) {

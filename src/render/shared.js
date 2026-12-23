@@ -8,4 +8,4 @@ export const M4 = THREE.Matrix4, V3 = THREE.Vector3;
 export const col = new THREE.Color(), tm = new M4(), tm2 = new M4(), tq = new THREE.Quaternion(),
   tq2 = new THREE.Quaternion(), te = new THREE.Euler(), tp = new V3(), ts = new V3();
 export const size = M => M.sc || 1.15;
-export const FXCOL = { s: [1, .5, .12], m: [.55, 1, .15], r: [1, .24, .1], e: [.42, .78, 1], x: [.7, .4, 1] };
+export const FXCOL = { s: [1, .5, .12], m: [.55, 1, .15], r: [1, .24, .1], e: [.18, .5, 1], x: [.7, .4, 1] };

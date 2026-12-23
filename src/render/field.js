@@ -3,90 +3,105 @@ import * as THREE from 'three';
 import { DT, LANDING, ABILITIES, DEF } from '../data.js';
 import { LV } from '../map.js';
 import { V3, tm, col, tp, tq, te, ts, tq2, tm2, FXCOL, size } from './shared.js';
+import { RAY, TRACE, FLOW, ROPE } from './light.js';
+import { FIRE, SMOKE, STREAK, STAR, GOO, FLAME } from './particles.js';
+
+const R = Math.random;
 
 export const field = {
   // ---------- fire ----------
-  lick(x, y, z, s, A = this.pAdd) {
-    const h = Math.random();
-    A.add(
-      x, y, z, (Math.random() - .5) * .5, 1.2 + Math.random(), (Math.random() - .5) * .5, .3 + Math.random() * .3, s * .75, s * .12, 1,
-      .34 + h * .3, .05 + h * .08, .75, -1.5
+  // A tongue of flame that stands upright and is gone
+  lick(x, y, z, s, c = [1, .42, .08]) {
+    this.pSmoke.add(
+      x, y + s * .3, z, (R() - .5) * .3, .7 + R() * .8, (R() - .5) * .3, .3 + R() * .3, s * (.9 + R() * .5), s * .7, c[0], c[1] * (.75 + R() * .5), c[2],
+      .95, 0, .8, FLAME, 0, (R() - .5) * .5
     );
-    if (A === this.pAdd && h < .22) this.pSmoke.add(x, y + .4, z, .2, 1.3, 0, 1.1, s * .4, s * 1.4, .07, .06, .055, .45);
+    if (R() < .16) this.pSmoke.add(x, y + s * .7, z, .2, 1.3, 0, 1.1, s * .4, s * 1.5, .07, .06, .055, .4, 0, .8, SMOKE, .15);
+    if (R() < .12) this.pAdd.add(x, y + s * .4, z, (R() - .5), 1.5 + R() * 1.5, (R() - .5), .8, .05, .02, 1, .6, .2, 1, 0, .8, STREAK);
   },
   // The flamethrower. The jet leaves the nozzle of the posed model, so it follows every step and turn; fuel already in the air keeps its
   // course and trails behind.
-  flamer(b, mats, st, dt, A = this.pAdd) {
+  flamer(b, mats, st, dt, A = this.pSmoke) {
     const [part, nx, ny, nz] = b.M.nozzle,
       m = mats[(b.noz ??= b.M.parts.findIndex(p => p.n === part))],
-      R = Math.random, p = new V3(nx, ny, nz).applyMatrix4(m), d = new V3(1, 0, 0).transformDirection(m),
-      q = st.jet || { p, d }, f = st.fire || 0, main = A === this.pAdd;
+      p = new V3(nx, ny, nz).applyMatrix4(m), d = new V3(1, 0, 0).transformDirection(m),
+      q = st.jet || { p, d }, f = st.fire || 0, main = A === this.pSmoke;
     st.jet = { p, d };
     // pilot light
-    if (R() < dt * 40) A.add(p.x, p.y, p.z, d.x, .3, d.z, .1, .2, .05, .35, .55, 1, .8);
+    if (R() < dt * 30) A.add(p.x, p.y, p.z, d.x, .3, d.z, .12, .16, .06, .3, .5, 1, .9, 0, .8, FLAME, 0, 0);
     if (f < .05 || !dt) return;
-    const len = Math.max(2.3, st.jl || 2.7) * (.55 + .45 * f), drop = main ? (st.jy ?? -.15) : -.05, n = Math.min(44, 400 * dt * f) + R();
+    const len = Math.max(2.3, st.jl || 2.7) * (.55 + .45 * f), drop = main ? (st.jy ?? -.15) : -.05, n = Math.min(26, 220 * dt * f) + R();
     for (let i = 1; i < n; i++) { // spread over the time since the last picture, so that the jet has no gaps at low frame rates
       const k = R(), x = q.p.x + (p.x - q.p.x) * k, y = q.p.y + (p.y - q.p.y) * k,
         z = q.p.z + (p.z - q.p.z) * k, dx = q.d.x + (d.x - q.d.x) * k, dz = q.d.z + (d.z - q.d.z) * k,
-        h = R(), life = .12 + h * .34, v = len / .3 * (1.25 - h * .35), w = .07 + h * .34,
+        h = R(), life = .16 + h * .34, v = len / .3 * (1.2 - h * .4), w = .05 + h * .3,
         back = (1 - k) * dt;
       const X = (dx + (R() - .5) * w) * v, Y = (drop + (R() - .5) * w * .8) * v, Z = (dz + (R() - .5) * w) * v;
       if (back > life * .8) continue;
-      if (h < .22) A.add(x + X * back, y + Y * back, z + Z * back, X, Y, Z, life * .9, .2, .5, 1, .72, .32, .55, 0, 1);
-      else A.add(
-        x + X * back, y + Y * back, z + Z * back, X, Y, Z, life, .26, .75 + h * 1.15, 1, .46 - h * .27, .09 - h * .07, .42, -7 * h, 2.2
-      );
+      if (h < .2) A.add(x + X * back, y + Y * back, z + Z * back, X, Y, Z, life * .8, .1, .45, 1, .75, .35, .9, 0, 1, FLAME, 0, Math.atan2(-X, -Z * .7));
+      else A.add(x + X * back, y + Y * back, z + Z * back, X, Y, Z, life, .16, .7 + h * 1.15, 1, .5 - h * .2, .1, .85, -7 * h, 2.2, FIRE);
     }
-    A.add(p.x, p.y, p.z, d.x * 2, 0, d.z * 2, .06, .55, .3, 1, .8, .45, .8);
     if (!main) return;
+    this.flash(p.x, p.y, p.z, .3, [1, .8, .45], .04);
     const ex = p.x + d.x * len * .92, ez = p.z + d.z * len * .92, G = this.groundY(ex, ez);
-    this.glow(p.x + d.x * len * .7, p.z + d.z * len * .7, 3.2, [1, .36, .08], (.42 + R() * .12) * f, .01);
-    if (R() < dt * 30 * f) this.lick(ex + (R() - .5) * 1.3, G + .1, ez + (R() - .5) * 1.3, .8);
-    if (R() < dt * 16 * f) this.pSmoke.add(ex, G + .7, ez, d.x * 1.5, 1.6, d.z * 1.5, 1.3, .4, 1.7, .06, .052, .05, .5);
-    if (R() < dt * 14 * f) A.add(
-      ex, G + .4, ez, d.x * 2 + (R() - .5) * 2, 2 + R() * 2, d.z * 2 + (R() - .5) * 2, .9, .07, .02, 1, .6, .2, 1, 1
+    this.glow(p.x + d.x * len * .7, p.z + d.z * len * .7, 3.4, [1, .36, .08], (.5 + R() * .16) * f, .01);
+    if (R() < dt * 30 * f) this.lick(ex + (R() - .5) * 1.3, G + .05, ez + (R() - .5) * 1.3, .8);
+    if (R() < dt * 14 * f) this.pSmoke.add(ex, G + .8, ez, d.x * 1.5, 1.6, d.z * 1.5, 1.4, .5, 1.9, .06, .052, .05, .5);
+    if (R() < dt * 18 * f) this.pAdd.add(
+      ex, G + .4, ez, d.x * 2 + (R() - .5) * 2, 2 + R() * 2, d.z * 2 + (R() - .5) * 2, .9, .05, .02, 1, .6, .2, 1, 1, .8, STREAK
     );
     if (R() < dt * 2.5 * f) this.burnt(ex, ez, .7 + R() * .4);
   },
   // Scorched ground. It stays for a while, so a battlefield shows where the shells came down.
-  burnt(x, z, r) {
+  // acid: a puddle instead of a burn
+  burnt(x, z, r, acid = 0) {
     const y = this.groundY(x, z);
     if (Math.max(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => Math.abs(this.groundY(x + a * .7, z + b * .7) - y))) > .25) return;
-    const o = this.scorch.find(s => Math.hypot(s.x - x, s.z - z) < Math.max(s.r, r) * .6);
+    const o = this.scorch.find(s => s.acid === acid && Math.hypot(s.x - x, s.z - z) < Math.max(s.r, r) * .6);
     if (o) {
-      o.r = Math.min(2.2, Math.max(o.r, r) + .06);
-      o.t = 0;
+      o.r = Math.min(2.8, Math.max(o.r, r) + .06);
+      o.t = Math.min(o.t, .8);
       return;
     }
-    this.scorch.push({ x, y, z, r, a: Math.random() * 6.28, t: 0 });
-    if (this.scorch.length > 70) this.scorch.shift();
+    this.scorch.push({ x, y, z, r, acid, a: R() * 6.28, s: R(), t: 0, d: acid ? 9 : 34 });
+    if (this.scorch.length > 90) this.scorch.shift();
   },
-  // Firelight on the ground
-  glow(x, z, r, c, i, d) { if (this.glows.length < 60) this.glows.push({ x, z, r, c, i, d, t: 0 }); },
+  // Firelight on the ground, and the strongest four also fall on units and buildings
+  glow(x, z, r, c, i, d, y = 1) { if (this.glows.length < 130) this.glows.push({ x, z, r, c, i, d, y, t: 0 }); },
   drawScorch(dt) {
     let g = 0;
+    const L = [];
     for (const l of this.glows) {
       const k = l.i * (1 - l.t / l.d) ** 2;
       tm.makeScale(l.r, 1, l.r).setPosition(l.x, this.groundY(l.x, l.z) + .06, l.z);
       this.glowMesh.setMatrixAt(g, tm);
       this.glowMesh.setColorAt(g++, col.setRGB(l.c[0] * k, l.c[1] * k, l.c[2] * k));
+      if (l.d > .02 && k * l.r > .25) L.push({ l, k, w: k * l.r - Math.hypot(l.x - this.look.x, l.z - this.look.z) * .03 });
       l.t += dt;
+    }
+    L.sort((a, b) => b.w - a.w);
+    for (let i = 0; i < 4; i++) {
+      const q = L[i], p = this.uni.uL.value[i], c = this.uni.uLc.value[i];
+      if (!q) { p.set(0, -99, 0, 1); c.set(0, 0, 0); continue; }
+      p.set(q.l.x, this.groundY(q.l.x, q.l.z) + q.l.y, q.l.z, q.l.r * 1.25);
+      c.set(...q.l.c).multiplyScalar(q.k * 6);
     }
     this.glows = this.glows.filter(l => l.t < l.d);
     this.glowMesh.count = g;
     this.glowMesh.instanceMatrix.needsUpdate = this.glowMesh.instanceColor.needsUpdate = true;
+    const K = this.scorchMesh.userData.k;
     let n = 0;
     for (const s of this.scorch) {
       s.t += dt;
       if (!this.lit(s.x, s.z)) continue;
-      const r = s.r * Math.min(1, s.t * 12 + .3, (32 - s.t) / 6);
+      const r = s.r * Math.min(1, s.t * 12 + .3) * 1.25;
       tm.compose(tp.set(s.x, s.y + .045, s.z), tq.setFromEuler(te.set(0, s.a, 0)), ts.set(r, 1, r));
-      this.scorchMesh.setMatrixAt(n++, tm);
+      this.scorchMesh.setMatrixAt(n, tm);
+      K.array.set([s.t, s.s, s.acid, Math.min(1, (s.d - s.t) / (s.acid ? 3 : 8))], n++ * 4);
     }
-    this.scorch = this.scorch.filter(s => s.t < 32);
+    this.scorch = this.scorch.filter(s => s.t < s.d);
     this.scorchMesh.count = n;
-    this.scorchMesh.instanceMatrix.needsUpdate = true;
+    this.scorchMesh.instanceMatrix.needsUpdate = K.needsUpdate = true;
   },
   // ---------- bodies, shots and whatever falls from the sky ----------
   // The dead: giants stagger and burst, airships crash, flesh is thrown and collapses in one piece, machines fly apart
@@ -107,10 +122,10 @@ export const field = {
           c.rest.forEach((m, i) => out[i].multiplyMatrices(tm, m));
           this.put(b, out, c.c, 999, .06 + .1 * Math.abs(Math.sin(c.t * 21)), 0, .3);
         }
-        if (vis && Math.random() < dt * 9) {
-          const x = c.x + c.fx * run + (Math.random() - .5) * c.r * 1.6,
-            z = c.z + c.fz * run + (Math.random() - .5) * c.r * 1.6,
-            y = c.y - c.drop * k * k + Math.random() * c.h * .7;
+        if (vis && R() < dt * 9) {
+          const x = c.x + c.fx * run + (R() - .5) * c.r * 1.6,
+            z = c.z + c.fz * run + (R() - .5) * c.r * 1.6,
+            y = c.y - c.drop * k * k + R() * c.h * .7;
           if (c.flesh) this.gore(x, y, z, 8, 0, 0, 3); else this.boom(x, y, z, .5, FXCOL[c.f] || FXCOL.x);
         }
         continue;
@@ -140,11 +155,11 @@ export const field = {
       }
       const t = c.t - c.hold;
       if (!vis) continue;
-      if (c.burn && t < 1.8 && Math.random() < dt * 30) {
+      if (c.burn && t < 1.8 && R() < dt * 30) {
         const k = c.flesh ? Math.min(1, t * 2.2) * c.far : 0;
         this.lick(
-          c.x + c.dx * k + (Math.random() - .5) * c.r * 1.5, this.groundY(c.x, c.z) + .2 + Math.random() * .3,
-          c.z + c.dz * k + (Math.random() - .5) * c.r * 1.5, .7
+          c.x + c.dx * k + (R() - .5) * c.r * 1.5, this.groundY(c.x, c.z) + .2 + R() * .3,
+          c.z + c.dz * k + (R() - .5) * c.r * 1.5, .7
         );
       }
       if (c.flesh) {
@@ -157,6 +172,13 @@ export const field = {
         else about(c, c.dx * far, y - end * .35, c.dz * far, c.roll * k, c.far * k, 1 + .28 * k, 1 - .62 * k - .2 * end);
         c.rest.forEach((m, i) => out[i].multiplyMatrices(tm, m));
         this.put(b, out, c.c, 999, Math.max(0, .3 - t), 0, .3);
+        continue;
+      }
+      if (c.house) { // a building shakes, leans over and goes down into its own rubble
+        const k = Math.min(1, t / c.d), q = Math.sin(this.time * 61) * .03 * (1 - k);
+        about(c, q, -c.h * 1.05 * k ** 2.2, q, .2 * k + q, 0);
+        c.rest.forEach((m, i) => out[i].multiplyMatrices(tm, m));
+        this.put(b, out, c.c, 999, .05 + .1 * Math.abs(Math.sin(t * 23)) * (1 - k), k > .3 ? 1 : 0, 0);
         continue;
       }
       c.parts ||= this.debris(c, 1);
@@ -184,7 +206,6 @@ export const field = {
   },
   // Loose parts, thrown away from the killer
   debris(c, k) {
-    const R = Math.random;
     return c.rest.map(m => {
       const p = {
         q: new THREE.Quaternion(), s: new V3(), ax: new V3(R() - .5, R() - .5, R() - .5).normalize(), a: 0, w: (R() - .5) * 14 * k,
@@ -209,47 +230,61 @@ export const field = {
         y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * arc;
       const X = dx / L, Z = dy / L, dyy = (y1 - y0) / tot;
       if (p.wait > 0) continue;
+      const A = this.pAdd, D = this.pSmoke;
       if (fx === 'harpoon') {
-        this.beam(x - X * .8, y - dyy * .8, z - Z * .8, x, y, z, .09, [1, .75, .4], .05, 1.2);
-        this.pSmoke.add(x - X, y, z - Z, 0, .1, 0, .5, .12, .35, .5, .45, .4, .4);
+        this.beam(x - X * 1.1, y - dyy * 1.1, z - Z * 1.1, x, y, z, .07, [1, .75, .4], .04, 1.6, TRACE);
+        this.beam(x - X * 5 * k, y - dyy * 5 * k, z - Z * 5 * k, x - X, y - dyy, z - Z, .025, [.5, .4, .25], .04, .8, ROPE);
+        D.add(x - X, y, z - Z, 0, .1, 0, .6, .12, .45, .5, .45, .4, .35);
       } else if (fx === 'cannon' || fx === 'shell') {
-        this.pAdd.add(x, y, z, 0, 0, 0, .07, fx === 'shell' ? 1.1 : .55, .4, 1, .6, .2, 1);
-        this.pSmoke.add(x, y, z, 0, .2, 0, .7, .18, .6, .25, .22, .2, .5);
-      } else if (fx === 'acid') {
-        this.pAdd.add(x, y, z, 0, 0, 0, .07, .45, .35, .6, 1, .2, 1);
-        if (Math.random() < .5) this.pAdd.add(x, y, z, 0, -.5, 0, .4, .16, .03, .5, .9, .1, .8, 4);
-      } else if (fx === 'glob') {
-        this.pAdd.add(x, y, z, 0, 0, 0, .08, 1.15, .9, .5, 1, .16, 1);
-        for (let i = 0; i < 2; i++) this.pAdd.add(
-          x, y, z, (Math.random() - .5) * 1.5, -.5, (Math.random() - .5) * 1.5, .5, .26, .04, .5, .9, .1, .9, 5
+        const big = fx === 'shell', b = big ? 1.6 : 1;
+        this.beam(x - X * b, y - dyy * b, z - Z * b, x, y, z, .06 * b, [1, .6, .2], .04, 2.2, TRACE);
+        A.add(x, y, z, 0, 0, 0, .05, .5 * b, .4 * b, 1, .7, .35, 1);
+        if (big) { D.add(x, y, z, 0, .2, 0, .9, .25, .9, .22, .2, .18, .45); this.lick(x - X * .3, y - .2, z - Z * .3, .35); }
+        else if (R() < .6) D.add(x, y, z, 0, .2, 0, .6, .12, .5, .25, .22, .2, .35);
+      } else if (fx === 'acid' || fx === 'glob' || fx === 'spore') { // a wobbling drop that loses smaller ones
+        const b = fx === 'glob' ? 1 : fx === 'acid' ? .42 : .3, w = 1 + Math.sin(this.time * 31 + p.x0) * .12;
+        D.add(x, y, z, 0, 0, 0, .045, b * w, b * w, .45, .88, .13, 1, 0, 0, GOO);
+        A.add(x, y, z, 0, 0, 0, .06, b * 1.9, b * 1.5, .4, .9, .12, .5);
+        if (R() < (fx === 'glob' ? .9 : .35)) D.add(
+          x - X * b * .4, y, z - Z * b * .4, X + (R() - .5) * b * 2, .5, Z + (R() - .5) * b * 2, .55, b * (.15 + R() * .2), .04, .42, .85, .1, 1, 7, .4, GOO
         );
+        if (fx === 'glob') D.add(x, y, z, 0, .2, 0, .7, .4, 1.1, .2, .32, .07, .3);
       } else if (fx === 'plasma') {
-        this.pAdd.add(x, y, z, 0, 0, 0, .06, .75, .5, .4, .75, 1, 1);
-        this.pAdd.add(x - X * .4, y, z - Z * .4, 0, 0, 0, .18, .45, .1, .25, .5, 1, .8);
-        this.beam(x - X * .8, y - dyy * .8, z - Z * .8, x, y, z, .1, [.3, .65, 1], .06, 1.3);
+        const b = p.big ? 1.5 : 1;
+        A.add(x, y, z, 0, 0, 0, .05, .95 * b, .8 * b, .35, .68, 1, 1);
+        A.add(x, y, z, 0, 0, 0, .04, .4 * b, .4 * b, .9, .97, 1, 1, 0, 0, STAR);
+        this.beam(x - X * 1.3 * b, y - dyy * 1.3 * b, z - Z * 1.3 * b, x, y, z, .12 * b, [.25, .6, 1], .05, 1.8, TRACE);
+        if (R() < .5) A.add(x - X * .4, y, z - Z * .4, (R() - .5) * 1.5, (R() - .5) * 1.5, (R() - .5) * 1.5, .25, .05, .02, .5, .8, 1, 1, 0, .8, STREAK);
+        if (R() < .14) this.bolt(x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, [.45, .75, 1], .08, 1.2, .1);
       } else if (fx === 'rocket') {
         const q = Math.sin(k * Math.PI) * (p.side || 0) * .8, up = Math.sin(k * Math.PI) * (p.a0 ? .3 : 1.6),
-          rx = x - Z * q, rz = z + X * q, ry = y + up, R = Math.random;
-        this.beam(rx - X * .45, ry - dyy * .45, rz - Z * .45, rx, ry, rz, .11, [.5, .45, .42], .05, 1.1);
-        this.pAdd.add(rx - X * .5, ry, rz - Z * .5, -X * 3, 0, -Z * 3, .09, .55, .15, 1, .55, .2, 1);
-        this.pSmoke.add(rx - X * .6, ry, rz - Z * .6, (R() - .5) * .4, .25, (R() - .5) * .4, .9, .16, .75, .42, .4, .39, .55);
-      } else if (fx === 'spore') this.pAdd.add(x, y, z, 0, 0, 0, .25, .4, .1, .7, 1, .3, .7);
-      else this.pAdd.add(x, y, z, 0, 0, 0, .06, .55, .4, 1, .4, .2, 1);
+          rx = x - Z * q, rz = z + X * q, ry = y + up, w = Math.cos(k * Math.PI) * Math.PI / tot * (p.a0 ? .3 : 1.6) + dyy;
+        this.beam(rx - X * .42, ry - w * .42, rz - Z * .42, rx, ry, rz, .055, [.5, .46, .42], .04, 1.1, ROPE);
+        this.beam(rx - X * .42, ry - w * .42, rz - Z * .42, rx - X * 1.25, ry - w * 1.25, rz - Z * 1.25, .1, [1, .5, .15], .04, 1.5, RAY);
+        A.add(rx - X * .5, ry - w * .5, rz - Z * .5, 0, 0, 0, .06, .5, .4, 1, .62, .25, 1);
+        D.add(rx - X * .9, ry - w * .9, rz - Z * .9, (R() - .5) * .5, .2, (R() - .5) * .5, .8 + R() * .5, .14, .7, .4, .38, .37, .5);
+        if (R() < .3) A.add(rx - X * .6, ry, rz - Z * .6, -X * 3 + (R() - .5) * 2, R(), -Z * 3 + (R() - .5) * 2, .3, .05, .02, 1, .6, .25, 1, 6, .8, STREAK);
+      } else {
+        this.beam(x - X * .7, y - dyy * .7, z - Z * .7, x, y, z, .07, [1, .3, .12], .04, 1.8, TRACE);
+        A.add(x, y, z, 0, 0, 0, .05, .5, .4, 1, .4, .2, 1);
+      }
     }
   },
   // Robots: the foundry in orbit fires a kit at the marked spot. f: how far it has fallen, open: how far its plates have folded out
   kit(e, x, g, z, f, n, open) {
-    const b = this.model('r_kit'), R = Math.random, u = this.kitU ||= { t: 0, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 };
+    const b = this.model('r_kit'), u = this.kitU ||= { t: 0, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 };
     u.open = open;
     if (f < 1) {
       const k = 1 - f, X = x - k * 16, Y = g + k * 46, Z = z - k * 9;
       this.put(b, this.solve(b, X, Y, Z, 0, n * .8, u, .1, .28, .16), this.teamCol(e.pl), 999, .35 * f);
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 3; i++) {
         const q = R() * 3;
-        this.pAdd.add(X - q * .34, Y + q, Z - q * .2, (R() - .5) * 1.5, 1, (R() - .5) * 1.5, .3, n * .75, .3, 1, .42 + R() * .3, .12, .9);
+        this.pSmoke.add(X - q * .34, Y + q, Z - q * .2, (R() - .5) * 1.5, 1, (R() - .5) * 1.5, .35, n * .4, n * .85, 1, .4, .1, 1, 0, .8, FIRE);
       }
-      this.pAdd.add(X, Y - .3, Z, 0, 0, 0, .08, n * 1.3, n, 1, .75, .45, 1);
-      this.pSmoke.add(X - .8, Y + 2.2, Z - .5, (R() - .5), .4, (R() - .5), 1.8, n * .3, n * .9, .22, .2, .2, .45);
+      this.pAdd.add(X, Y - .3, Z, 0, 0, 0, .08, n * 1.5, n * 1.2, 1, .6, .3, .9);
+      this.pAdd.add(X, Y, Z, (R() - .5) * 8, 6 + R() * 8, (R() - .5) * 8, .5, .07, .03, 1, .6, .25, 1, 4, .8, STREAK);
+      this.pSmoke.add(X - .8, Y + 2.2, Z - .5, (R() - .5), .4, (R() - .5), 1.8, n * .3, n * .9, .16, .145, .14, .5);
+      if (f > .75) this.glow(x, z, n * 1.6 * f, [1, .4, .14], (f - .75) * 2, .01);
       return;
     }
     const sink = Math.max(0, e.prog - .8) * 5;
@@ -282,23 +317,23 @@ export const field = {
         ),
         this.teamCol(e.pl)
       );
-      for (const w of [-1, 1]) if (Math.random() < dt * 40) this.pAdd.add(
-        x + c * (d - 1.9 * sc) - q * w * .92 * sc, g + y + .25 * sc, z + q * (d - 1.9 * sc) + c * w * .92 * sc, -c * 5, 0, -q * 5, .3,
-        sc * .8, .1, .4, .75, 1, .9
-      );
+      for (const w of [-1, 1]) {
+        const X = x + c * (d - 1.9 * sc) - q * w * .92 * sc, Z = z + q * (d - 1.9 * sc) + c * w * .92 * sc, Y = g + y + .25 * sc;
+        this.beam(X, Y, Z, X - c * sc * (1.1 + R() * .3), Y, Z - q * sc * (1.1 + R() * .3), sc * .14, [.35, .7, 1], .03, 1.2, RAY);
+      }
     }
     if (A >= low) return 0;
     const k = Math.max(0, (A - in1) / (low - in1)), up = (1 - k * k * (3 - 2 * k)) * 2.1;
     if (h) return -1;
-    for (const w of [-1, 1]) for (const v of [-1, 1]) if (Math.random() < dt * 30) this.beam(
+    for (const w of [-1, 1]) for (const v of [-1, 1]) if (R() < dt * 30) this.beam(
       x + c * v * sc - q * w * .77 * sc, g + top - .36 * sc, z + q * v * sc + c * w * .77 * sc, x + (c * v - q * w) * n * .42, g + up + .2,
-      z + (q * v + c * w) * n * .42, .05, [.35, .7, 1], .1, 1
+      z + (q * v + c * w) * n * .42, .06, [.35, .7, 1], .12, 1, FLOW
     );
     return up;
   },
   // The atomic bomb: out of the silo, out of sight, and down on the mark. The mark is visible to everybody, fog or not
   drawNukes(dt, ring) {
-    const s = this.sim, R = Math.random, T = this.time, still = this.nukeU ||= { t: 0 };
+    const s = this.sim, T = this.time, still = this.nukeU ||= { t: 0 };
     for (const n of s.nukes) {
       const a = (s.tick + this.alpha - n.t0) * DT, left = (n.at - s.tick - this.alpha) * DT,
         g = this.groundY(n.x, n.y), g0 = this.groundY(n.x0, n.y0),
@@ -313,10 +348,11 @@ export const field = {
         const y = g0 + .35 + 1.5 * Math.max(0, a - .7) ** 2.7, k = Math.min(1, a / .7);
         if (y < g0 + 70 && see) {
           this.put(b, this.solve(b, n.x0 + (R() - .5) * .03 * k, y, n.y0, a * .4, 1, still), c, 999, 0);
-          this.pAdd.add(n.x0, y - .1, n.y0, 0, -4, 0, .12, 2.2 * k, .8, 1, .72, .35, 1);
-          for (let i = 0; i < 4; i++) this.pAdd.add(
-            n.x0 + (R() - .5) * .3, y - R() * 1.2, n.y0 + (R() - .5) * .3, (R() - .5), -5, (R() - .5), .3, .9, .2, 1, .45 + R() * .3, .12,
-            .9
+          this.beam(n.x0, y, n.y0, n.x0, y - (1.6 + R() * .5) * k, n.y0, .34, [1, .55, .2], .03, 2, RAY);
+          this.pAdd.add(n.x0, y - .1, n.y0, 0, -4, 0, .1, 2.4 * k, 1.4, 1, .62, .28, .9);
+          for (let i = 0; i < 4; i++) this.pSmoke.add(
+            n.x0 + (R() - .5) * .3, Math.max(g0 + .3, y - .4 - R() * 1.2), n.y0 + (R() - .5) * .3, (R() - .5) * 2, y - g0 > 2 ? -5 : .4, (R() - .5) * 2, .4,
+            .5, 1.5, 1, .45, .12, 1, 0, 1.5, FIRE
           );
           for (let i = 0; i < 3; i++) {
             const w = R() * 6.28, v = a < 2 ? 3 + R() * 3 : .6;
@@ -330,9 +366,10 @@ export const field = {
       if (left < 1.5) {
         const y = g + left * 42, x = n.x - left * 7;
         this.put(b, this.solve(b, x, y + 2.2, n.y, 0, 1.25, still, Math.PI, .16, 0), c, 999, .1);
-        for (let i = 0; i < 5; i++) {
+        this.beam(x, y + 2, n.y, x - 1.1, y + 9, n.y, .3, [1, .5, .18], .03, 1.6, TRACE);
+        for (let i = 0; i < 3; i++) {
           const q = R() * 5;
-          this.pAdd.add(x - q * .16, y + 2 + q, n.y, (R() - .5), 2, (R() - .5), .35, 1.1, .2, 1, .5 + R() * .3, .15, .9);
+          this.pSmoke.add(x - q * .16, y + 2 + q, n.y, (R() - .5), 2, (R() - .5), .4, .5, 1.3, 1, .45, .12, 1, 0, .8, FIRE);
         }
         this.pSmoke.add(x, y + 4, n.y, (R() - .5) * .4, .3, (R() - .5) * .4, 2.4, .6, 1.8, .4, .38, .36, .5);
       }
@@ -341,7 +378,7 @@ export const field = {
     for (const m of this.mush ||= []) {
       m.t += dt;
       const k = m.t / m.d, h = 1.5 + 9 * (1 - (1 - Math.min(1, k * 1.6)) ** 2.4),
-        n = Math.ceil(dt * 230 * Math.max(0, 1 - k * 1.15)), hot = Math.max(0, 1 - m.t / 3.4),
+        n = Math.ceil(dt * 170 * Math.max(0, 1 - k * 1.15)), hot = Math.max(0, 1 - m.t / 3.4),
         cap = 1.6 + 4.6 * Math.min(1, k * 1.8) ** .65;
       for (let i = 0; i < n; i++) {
         const a = R() * 6.28, C = Math.cos(a), S = Math.sin(a), c = .022 + R() * .035;
@@ -359,22 +396,25 @@ export const field = {
           );
         }
         if (hot > .06 && i % 2) {
-          const w = cap * .75 * R();
-          this.pAdd.add(
-            m.x + C * w, m.g + h + R() * 1.2 - .3, m.y + S * w, C * .8, 1.4, S * .8, .5 + hot * .4, 1.4 + 2.4 * hot, .6, 1, .34 + hot * .2,
-            .06, .5 * hot + .1
+          const w = cap * .85 * R();
+          this.pSmoke.add(
+            m.x + C * w, m.g + h + R() * 1.6 - .3, m.y + S * w, C * 1.4, 1.6 - w * .5, S * 1.4, .7 + hot * .5, 1.6, 3.4 + 1.4 * hot, 1, .36 + hot * .2,
+            .07, .4 + hot * .6, 0, .8, FIRE
           );
         }
       }
-      if (hot > 0) this.glow(m.x, m.y, 13 * hot + 3, [1, .4, .1], .5 * hot, .1);
+      if (hot > 0) this.glow(m.x, m.y, 13 * hot + 3, [1, .4, .1], .6 * hot, .1, h);
+      if (hot > .3 && R() < dt * 9) this.bolt(
+        m.x + (R() - .5) * cap, m.g + h, m.y + (R() - .5) * cap, m.x + (R() - .5) * cap * 1.6, m.g + h * .4, m.y + (R() - .5) * cap, [1, .7, .5], .2, 1.4, .25
+      );
     }
     this.mush = this.mush.filter(m => m.t < m.d);
-    this.flash = Math.max(0, (this.flash || 0) - dt * (this.flash > .5 ? 2.6 : .7));
-    this.r.toneMappingExposure = 1.25 * (1 + (this.flash || 0) ** 1.6 * 5);
+    this.white = Math.max(0, (this.white || 0) - dt * (this.white > .5 ? 2.6 : .7));
+    this.r.toneMappingExposure = 1.25 * (1 + (this.white || 0) ** 1.6 * 5);
   },
   // From orbit: a pod on a tail of fire, or a ship that sinks through the clouds
   drawDrops(near, ring) {
-    const s = this.sim, R = Math.random;
+    const s = this.sim;
     for (const d of s.drops) {
       if (!near(d.x, d.y, 9)) continue;
       const D = DEF[d.def], g = this.groundY(d.x, d.y), k = Math.max(0, (d.at - s.tick - this.alpha) / 40),
@@ -388,18 +428,20 @@ export const field = {
         }),
         this.teamCol(d.pl)
       );
-      if (D.air) { this.pAdd.add(d.x, y - .6, d.y, 0, -4, 0, .3, D.r * 1.5, .3, .35, .7, 1, .35); continue; }
+      if (D.air) {
+        this.beam(d.x, y - .3, d.y, d.x, g + .1, d.y, D.r * .5, [.3, .66, 1], .03, .4, FLOW);
+        this.pAdd.add(d.x, y - .6, d.y, 0, -4, 0, .3, D.r * 1.5, .3, .35, .7, 1, .35);
+        continue;
+      }
       this.pAdd.add(x, y - .2, d.y, 0, 0, 0, .1, 1.5, .9, 1, .62, .28, 1);
-      for (let i = 0; i < 2; i++) this.pAdd.add(
-        x - (R() * .5), y + .5 + R() * 1.2, d.y + (R() - .5) * .3, (R() - .5) * .8, 1, (R() - .5) * .8, .35, .8, .2, 1, .45 + R() * .3, .15,
-        .8
-      );
+      this.beam(x, y, d.y, x - .55, y + 3.2, d.y, .16, [1, .5, .2], .03, 1.5, TRACE);
+      this.pSmoke.add(x - R() * .5, y + .5 + R() * 1.2, d.y + (R() - .5) * .3, (R() - .5) * .8, 1, (R() - .5) * .8, .38, .45, .95, 1, .45, .13, 1, 0, .8, FIRE);
       this.pSmoke.add(x - .3, y + 1.2, d.y, (R() - .5) * .5, .4, (R() - .5) * .5, 1, .4, 1.4, .3, .28, .27, .4);
     }
   },
   // The dead: flesh lies in heaps, machines stand burnt out where they stopped
   drawRemains(dt, near) {
-    const s = this.sim, R = Math.random, A = this.pAdd;
+    const s = this.sim, A = this.pAdd;
     if (!s.remains.length) return;
     const still = this.stillU ||= { t: 2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 };
     for (const r of s.remains) {
@@ -447,7 +489,7 @@ export const field = {
     }
   },
   drawZones(dt) {
-    const T = this.time, A = this.pAdd, R = Math.random;
+    const T = this.time, A = this.pAdd;
     for (const z of this.sim.zones) {
       if (z.k === 'strike' || z.k === 'sunfall' || !this.lit(z.x, z.y)) continue;
       const g = this.groundY(z.x, z.y),
@@ -458,41 +500,50 @@ export const field = {
           for (let i = 0; i < 3; i++) {
             const a = T * 3 + i * 2.094, r = z.r * (.2 + wait / 30 * 2);
             this.beam(
-              z.x + Math.cos(a) * r, g + 14, z.y + Math.sin(a) * r, z.x + Math.cos(a) * r * .6, g + .1, z.y + Math.sin(a) * r * .6, .05,
-              [.3, .7, 1], .06, 1.6
+              z.x + Math.cos(a) * r, g + 14, z.y + Math.sin(a) * r, z.x + Math.cos(a) * r * .6, g + .1, z.y + Math.sin(a) * r * .6, .06,
+              [.3, .7, 1], .05, 1.5
             );
+            A.add(z.x + Math.cos(a) * r * .6, g + .15, z.y + Math.sin(a) * r * .6, 0, 0, 0, .06, .7, .5, .5, .8, 1, 1, 0, 0, STAR);
           }
           continue;
         }
-        this.beam(z.x, g, z.y, z.x, g + 20, z.y, z.r * (1.1 + Math.sin(T * 40) * .08), [.25, .55, 1], .06, 1);
-        this.beam(z.x, g, z.y, z.x, g + 20, z.y, z.r * .5, [.8, .92, 1], .06, 1.4);
-        this.glow(z.x, z.y, z.r * 4, [.4, .7, 1], .3, .1);
-        this.shakeAt(z.x, z.y, .3);
-        for (let i = 0; i < 4; i++) {
-          const [x, y] = pt();
-          A.add(x, g + .2, y, (x - z.x) * 2, 2 + R() * 4, (y - z.y) * 2, .5, .5, .1, .6, .85, 1, 1, 6);
+        this.beam(z.x, g - .4, z.y, z.x, g + 24, z.y, z.r * (.42 + Math.sin(T * 40) * .03), [.25, .55, 1], .05, 1.5);
+        for (let i = 0; i < 2; i++) { // lightning winds itself around the pillar
+          const a = R() * 6.283, b = a + 1.6;
+          this.bolt(z.x + Math.cos(a) * z.r * .8, g + R() * 2, z.y + Math.sin(a) * z.r * .8, z.x + Math.cos(b) * z.r * .5, g + 4 + R() * 5, z.y + Math.sin(b) * z.r * .5, [.5, .78, 1], .12, 1.5, .25);
         }
+        this.glow(z.x, z.y, z.r * 4.5, [.4, .7, 1], .55, .1, 2);
+        this.shakeAt(z.x, z.y, .3);
+        if (R() < dt * 9) { this.wave(z.x, g, z.y, z.r * 2.4, [.35, .65, 1], .35, .8); this.shock(z.x, g + .5, z.y, z.r * 2.6, .4, .4); }
+        for (let i = 0; i < 3; i++) {
+          const [x, y] = pt();
+          A.add(x, g + .2, y, (x - z.x) * 3, 3 + R() * 5, (y - z.y) * 3, .6, .08, .03, .6, .85, 1, 1, 8, .8, STREAK);
+        }
+        if (R() < .3) { const [x, y] = pt(); this.pSmoke.add(x, g + .2, y, x - z.x, 1, y - z.y, .5, .6, 1.6, .3, .6, 1, 1, 0, 1, FIRE); }
         if (R() < .4) { const [x, y] = pt(); this.pSmoke.add(x, g + .3, y, (x - z.x), 1.5, (y - z.y), 1.6, .6, 2.4, .2, .19, .19, .5); }
         if (R() < .15) this.burnt(z.x + (R() - .5) * z.r, z.y + (R() - .5) * z.r, 1.4);
         continue;
       }
       if (z.k === 'spores') {
         if (R() < dt * 45) { const [x, y] = pt(); this.pSmoke.add(x, g + .3, y, .2, .5, 0, 1.6, .5, 1.7, .1, .2, .03, .4); }
-        if (R() < dt * 30) { const [x, y] = pt(); A.add(x, g + R() * 1.5, y, 0, .5, 0, .9, .12, .02, .7, 1, .3, 1); }
+        if (R() < dt * 30) { const [x, y] = pt(); A.add(x, g + R() * 1.5, y, R() - .5, .5, R() - .5, .9, .13, .03, .7, 1, .3, 1); }
+        if (R() < dt * 5) this.glow(z.x, z.y, z.r * 1.8, [.35, .6, .1], .18, .4);
       } else if (z.k === 'fallout') {
         if (R() < dt * 50) { const [x, y] = pt(); this.pSmoke.add(x, g + 2.5 + R() * 2, y, .3, -.7, .1, 2.2, .09, .07, .55, .53, .48, .8); }
         if (R() < dt * 26) { const [x, y] = pt(); A.add(x, g + .2 + R() * .8, y, 0, .3, 0, 1.4, .2, .05, .75, 1, .25, .7); }
         if (R() < dt * 9) { const [x, y] = pt(); this.pSmoke.add(x, g + .3, y, .2, .3, 0, 2.4, 1, 2.8, .34, .36, .2, .22); }
       } else if (z.k === 'pool') {
-        if (R() < dt * 40) { const [x, y] = pt(); A.add(x, g + .1, y, 0, .25, 0, .8, .5, .15, .35, .8, .08, .6); }
-        if (R() < dt * 16) { const [x, y] = pt(); this.pSmoke.add(x, g + .2, y, 0, .7, 0, 1.2, .3, 1, .3, .45, .1, .3); }
+        this.burnt(z.x, z.y, z.r * .9, 1);
+        if (R() < dt * 16) { const [x, y] = pt(), s = .1 + R() * .16; this.pSmoke.add(x, g + .04, y, 0, .12, 0, .5, s * .3, s, .42, .85, .1, 1, 0, 0, GOO); }
+        if (R() < dt * 9) { const [x, y] = pt(); this.goo(x, g + .1, y, 2, 1.6, undefined, .08); }
+        if (R() < dt * 12) { const [x, y] = pt(); this.pSmoke.add(x, g + .2, y, 0, .7, 0, 1.4, .3, 1.1, .2, .32, .07, .32); }
       } else if (z.k === 'barrage') {
         if (R() < dt * 16) {
           const [x, y] = pt(), a = R() * 6.28;
           for (let i = 0; i < 7; i++) this.pSmoke.add(
             x + Math.cos(a) * i * .4, g + .5 + i * .75, y + Math.sin(a) * i * .4, 0, .2, 0, .7 + i * .06, .2, .6, .45, .42, .4, .5
           );
-          this.beam(x + Math.cos(a) * 1.6, g + 3.4, y + Math.sin(a) * 1.6, x, g + .2, y, .07, [1, .5, .2], .12, 1.8);
+          this.beam(x + Math.cos(a) * 2.6, g + 5.4, y + Math.sin(a) * 2.6, x, g + .2, y, .08, [1, .5, .2], .12, 2, TRACE);
           this.boom(x, g + .2, y, 1, [1, .5, .12]);
         }
       } else if (z.k === 'bombs' && R() < dt * 15) { const [x, y] = pt(); this.boom(x, g + .2, y, 1, [1, .5, .12]); }

@@ -2,7 +2,11 @@
 import { MODELS } from '../models.js';
 import { DT, LANDING, ABILITIES } from '../data.js';
 import { LV } from '../map.js';
-import { FXCOL, size, tm } from './shared.js';
+import { FXCOL, V3, size } from './shared.js';
+import { RAY, FLOW } from './light.js';
+import { STREAK, STAR, GOO } from './particles.js';
+
+const R = Math.random, tv = new V3(), tw = new V3();
 
 const jetTime = e => (e.def.w?.[0].fx === 'flame' ? e.def.w[0].cd : 0); // seconds between two bursts of a flamethrower
 
@@ -13,14 +17,14 @@ export const units = {
     const x = e.px === undefined ? e.x : e.px + (e.x - e.px) * alpha, z = e.py === undefined ? e.y : e.py + (e.y - e.py) * alpha;
     let st = this.st.get(e.id);
     if (!st) this.st.set(e.id, (st = {
-      w: Math.random() * 6, mv: 0, sg: 0, yaw: e.ang || 0, y: null, seed: Math.random(), wk: 0, x, z, smoke: 0, born: T,
+      w: R() * 6, mv: 0, sg: 0, yaw: e.ang || 0, y: null, seed: R(), wk: 0, x, z, smoke: 0, born: T,
     }));
     const g = this.groundY(x, z);
     if (e.kind === 'n') {
       if (!this.shows(e) || !near(x, z) || e.cover) return;
       const b = this.model(e.t);
       this.put(b, this.solve(b, x, g, z, st.seed * 6, e.t === 'ore' ? .75 + .45 * e.amt / e.max : 1), [.5, .5, .5]);
-      if (e.t === 'gas' && this.lit(x, z) && Math.random() < dt * 4) this.pSmoke.add(
+      if (e.t === 'gas' && this.lit(x, z) && R() < dt * 4) this.pSmoke.add(
         x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35
       );
       return;
@@ -78,18 +82,19 @@ export const units = {
         hang = this.haul(e, b, x, g, z, A, n, dt);
         if (hang < 0) return;
       }
-      if (Math.random() < dt * 6 && this.lit(x, z)) {
-        const a = Math.random() * 6.28, q = e.r * .9;
-        this.pAdd.add(
-          x + Math.cos(a) * q, e.def.f === 'r' ? cut : g + Math.random() * b.M.h, z + Math.sin(a) * q, 0, .8, 0, .5, .16, .02, ...C, 1
-        );
+      if (R() < dt * 6 && this.lit(x, z)) {
+        const a = R() * 6.28, q = e.r * .9;
+        const X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, Y = e.def.f === 'r' ? cut : g + R() * b.M.h;
+        if (e.def.f === 'r') { this.spark(X, Y, Z, 3, C, 2, .09); this.pAdd.add(X, Y, Z, 0, 0, 0, .1, .5, .3, 1, .6, .4, 1, 0, 0, STAR); }
+        else this.pAdd.add(X, Y, Z, 0, .8, 0, .5, .16, .02, ...C, 1);
       }
     } else if (e.kind === 'b' && e.prog < 1) {
       if (org) sc *= .25 + .75 * Math.sqrt(e.prog) + Math.sin(T * 5) * .012;
       else cut = g + .15 + b.M.h * e.prog * 1.05;
-      if (Math.random() < dt * (e.uid ? 1.5 : 7) && this.lit(x, z)) {
-        const a = Math.random() * 6.28, r = e.r * .9;
-        this.pAdd.add(x + Math.cos(a) * r, org ? g + .3 : cut, z + Math.sin(a) * r, 0, .8, 0, .5, .16, .02, ...C, 1);
+      if (R() < dt * (e.uid ? 1.5 : 7) && this.lit(x, z)) {
+        const a = R() * 6.28, r = e.r * .9;
+        if (org) this.goo(x + Math.cos(a) * r, g + .25, z + Math.sin(a) * r, 2, 1.8, undefined, .1);
+        else this.spark(x + Math.cos(a) * r, cut, z + Math.sin(a) * r, 3, [1, .7, .35], 1.8, .09);
       }
     } else if (e.kind === 'u' && org && age < .4 && e.born > s.tick - 40) sc *= .3 + .7 * age / .4;
     const bk = e.kind === 'b' ? 0 : 1, jx = st.jx || 0, jz = st.jz || 0, ln = bk ? 1.15 : .22;
@@ -111,8 +116,8 @@ export const units = {
     if (e.mark) {
       const m = e.mark, G = this.groundY(m.x, m.y), k = Math.max(0, (m.at - s.tick - alpha) / 60),
         X = m.x + Math.sin(T * 23) * .06, Z = m.y + Math.cos(T * 19) * .06;
-      this.beam(x + Math.cos(e.aim) * 1.2, st.y + 1, z + Math.sin(e.aim) * 1.2, X, G + .05, Z, .018, [1, .06, .05], .05, 2);
-      this.pAdd.add(X, G + .08, Z, 0, 0, 0, .06, .5, .3, 1, .1, .08, 1);
+      this.beam(x + Math.cos(e.aim) * 1.2, st.y + 1, z + Math.sin(e.aim) * 1.2, X, G + .05, Z, .025, [1, .06, .05], .04, 1.6, RAY);
+      this.pAdd.add(X, G + .08, Z, 0, 0, 0, .06, .55, .4, 1, .1, .08, 1, 0, 0, STAR);
       ring(m.x, G, m.y, ABILITIES.strike.r * (.25 + .75 * k), 0xff3020);
       ring(m.x, G, m.y, ABILITIES.strike.r, 0x701510);
     }
@@ -151,88 +156,138 @@ export const units = {
       if (Math.abs(st.jx) + Math.abs(st.jz) + Math.abs(st.jvx) + Math.abs(st.jvz) < .01) { st.jv = 0; st.jx = st.jz = st.jvx = st.jvz = 0; }
     }
   },
+  // A welding spot: a blue-white point that throws sparks
+  weld(x, y, z, c = [.7, .85, 1]) {
+    this.pAdd.add(x, y, z, 0, 0, 0, .06, .35 + R() * .3, .3, ...c, 1, 0, 0, STAR);
+    this.spark(x, y, z, 2, [1, .75, .4], 2, .07);
+    if (R() < .4) this.glow(x, z, 1.6, c, .4, .06);
+  },
+  // Fires, sparks, steam and light that belong to a building: [kind, part, x, y, z, ...]
+  signs(M, mats, st, dt) {
+    const at = (part, x, y, z, v = tv) => v.set(x, y, z).applyMatrix4(mats[(M.at ||= {})[part] ??= M.parts.findIndex(p => p.n === part)]),
+      wk = st.wk, T = this.time, now = n => R() < dt * n, A = this.pAdd, S = this.pSmoke;
+    for (const [kind, part, X, Y, Z, a, b, c, ...more] of M.signs) {
+      const { x, y, z } = at(part, X, Y, Z);
+      if (kind === 'pool') this.glow(x, z, a, b, c * (.88 + .12 * Math.sin(T * 7 + st.seed * 9) * Math.sin(T * 3.1)), .001);
+      else if (kind === 'fire') { if (now(17)) this.lick(x + (R() - .5) * a * .3, y - .1, z + (R() - .5) * a * .3, a); }
+      else if (kind === 'weld') { if (wk > .5 && Math.sin(T * 2.3 + X * 9 + Z * 5) > -.2 && now(22)) this.weld(x, y, z); }
+      else if (kind === 'arc') {
+        if (!now(more[2] * (.35 + wk))) continue;
+        const q = at(a, b, c, more[0], tw);
+        this.bolt(x, y, z, q.x, q.y, q.z, more[1], .16, 1.5, .1);
+        this.flash(q.x, q.y, q.z, .3, more[1], .05);
+      } else if (kind === 'steam') { // in puffs, like something that breathes out
+        if (Math.sin(T * 1.1 + X * 7 + st.seed * 20) > .82 - wk * .5 && now(12)) S.add(x, y, z, (R() - .5) * .5, 1.2, (R() - .5) * .5, 1.2 + R() * .6, a * .6, a * 4, .5, .48, .46, .32);
+      } else if (kind === 'mist') { if (now(2.2 + wk * 2)) S.add(x + (R() - .5) * a, y, z + (R() - .5) * a, .15, .55, 0, 2.4, a * .7, a * 2.4, ...b, .26); }
+      else if (kind === 'spores') { if (now(5)) A.add(x + (R() - .5) * a, y, z + (R() - .5) * a, (R() - .5) * .7, .5 + R() * .4, (R() - .5) * .7, 2.2, .1, .05, .6, 1, .25, .9); }
+      else if (kind === 'motes') { if (now(9 + wk * 10)) A.add(x + (R() - .5) * a * 2, y, z + (R() - .5) * a * 2, 0, 1 + R(), 0, 1.3, .05, .02, ...b, .9, 0, .8, STREAK); }
+      else if (kind === 'embers') { if (now(6 + wk * 14)) A.add(x + (R() - .5) * a * 2, y, z + (R() - .5) * a * 2, (R() - .5) * .8, 1.4 + R(), (R() - .5) * .8, 1.2, .05, .02, 1, .5, .15, 1, 0, .8, STREAK); }
+      else if (kind === 'drip') { if (now(1.6 + wk * 2)) S.add(x, y, z, 0, -.2, 0, .7, .1, .07, .45, .9, .1, 1, 7, .4, GOO); }
+      else if (kind === 'bubble') {
+        if (now(3)) S.add(x + (R() - .5) * a * 1.4, y, z + (R() - .5) * a * 1.4, 0, .15, 0, .6, .03, .1 + R() * .1, .5, .95, .12, 1, 0, 0, GOO);
+      } else if (kind === 'jet') {
+        const k = b ? wk * (mats[M.at[part]].getMaxScaleOnAxis() > .3) : .3 + .2 * Math.sin(T * 2);
+        if (k > .1) A.add(x, y, z, 0, 0, 0, .05, a * (2 + R()) * (.6 + k), a, .35, .7, 1, k);
+      } else if (kind === 'cone' || kind === 'scan') { // light that wanders over the ground
+        const q = at(part, X + 1, Y, Z, tw).sub(tv), l = Math.hypot(q.x, q.z) || 1, d = a * (kind === 'scan' ? .75 + .25 * Math.sin(T * 1.7) : 1), ex = x + q.x / l * d,
+          ez = z + q.z / l * d, ey = this.groundY(ex, ez) + .06;
+        if (kind === 'scan') { this.beam(x, y, z, ex, ey, ez, .03, [1, .08, .03], .02, .9, RAY); this.pAdd.add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8); }
+        else { this.beam(x, y, z, ex, ey, ez, .3, b, .02, .16, RAY); this.glow(ex, ez, 1.5, b, .5, .001); }
+      }
+    }
+  },
+  // A building that has taken damage: first smoke, then fire, or whatever its makers bleed
+  wounds(e, st, b, x, g, z, dt) {
+    const k = 1 - e.hp / e.hpMax, f = e.def.f, n = 1 + Math.floor(k * 3.6), H = b.M.h;
+    for (let i = 0; i < n; i++) {
+      const a = st.seed * 40 + i * 2.4, r = e.r * (.3 + (i * .37 % .5)), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, Y = g + H * (.25 + (i * .29 % .4));
+      if (f === 'm') {
+        if (R() < dt * 5) this.pSmoke.add(X, Y, Z, (R() - .5) * 1.4, .6, (R() - .5) * 1.4, .7, .13, .07, ...(i % 2 ? [.45, .85, .1] : [.32, .03, .04]), 1, 9, .4, GOO);
+        if (R() < dt * 1.5) this.pSmoke.add(X, Y, Z, .2, .8, 0, 1.6, .3, 1.2, .16, .2, .07, .35);
+        continue;
+      }
+      if (R() < dt * 5) this.pSmoke.add(X, Y + .4, Z, .3, 1.5, 0, 2.2, .35, 1.7, .07, .063, .06, .55);
+      if (k > .5 && R() < dt * 14) this.lick(X + (R() - .5) * .3, Y, Z + (R() - .5) * .3, .45 + k * .4, f === 'e' ? [.3, .6, 1] : undefined);
+      if (f !== 's' && R() < dt * 1.2) this.crackle(X, Y, Z, .45, 1, f === 'e' ? [.5, .8, 1] : [1, .3, .15], .16);
+    }
+    if (k > .5) this.glow(x, z, e.r * 2.2, f === 'm' ? [.4, .8, .12] : f === 'e' ? [.35, .65, 1] : [1, .4, .1], .3 + .12 * Math.sin(this.time * 11 + st.seed * 9), .001);
+  },
   // Smoke, damage, and the signs of everything that acts on a unit
   ambience(e, st, b, mats, x, g, z, sc, dt, { jet, busy, V }) {
     const s = this.sim, T = this.time, C = FXCOL[e.def.f];
     if (!this.lit(x, z)) { st.jet = null; return; }
     if (jet) this.flamer(b, mats, st, dt);
-    if (st.burn > T && Math.random() < dt * 26) {
-      const a = Math.random() * 6.28, r = Math.random() * e.r * .8;
-      this.lick(x + Math.cos(a) * r, st.y + Math.random() * b.M.h * .7, z + Math.sin(a) * r, .7);
+    if (st.burn > T && R() < dt * 26) {
+      const a = R() * 6.28, r = R() * e.r * .8;
+      this.lick(x + Math.cos(a) * r, st.y + R() * b.M.h * .7, z + Math.sin(a) * r, .7);
     }
     const M = b.M;
     if (M.smoke?.length && e.prog !== 0 && !(e.prog < 1)
-        && (st.smoke += dt * (e.kind === 'b' ? 4.5 + st.wk * 4 : 3 + st.mv * 6 + (e.stim > s.tick ? 14 : 0))) > 1) {
+        && (st.smoke += dt * (e.kind === 'b' ? 5 + st.wk * 5 : 3 + st.mv * 6 + (e.stim > s.tick ? 14 : 0))) > 1) {
       st.smoke = 0;
-      const q = M.smoke[Math.floor(Math.random() * M.smoke.length)], c = Math.cos(st.yaw),
-        n = Math.sin(st.yaw), X = q[0] * sc, Z = q[2] * sc;
+      const q = M.smoke[Math.floor(R() * M.smoke.length)], c = Math.cos(st.yaw), n = Math.sin(st.yaw), X = q[0] * sc, Z = q[2] * sc,
+        k = e.kind === 'b' ? .15 + st.wk * .03 : .18, hb = e.kind === 'b';
       this.pSmoke.add(
-        x + X * c - Z * n, st.y + q[1] * sc, z + X * n + Z * c, .35, 1.1, .1, e.kind === 'b' ? 3 : 1.1, q[3] * 1.2,
-        q[3] * (e.kind === 'b' ? 5 : 3.5), .2, .18, .17, .5
+        x + X * c - Z * n, st.y + q[1] * sc, z + X * n + Z * c, .35, hb ? 1.3 : 1.1, .1, hb ? 3.2 : 1.1, q[3] * 1.3, q[3] * (hb ? 6.5 : 4), k, k * .9,
+        k * .85, hb ? .4 : .5
       );
     }
-    if (e.kind === 'b' && e.prog >= 1 && e.hp < e.hpMax * .55 && Math.random() < dt * 9 * (1.2 - e.hp / e.hpMax)) {
-      const a = st.seed * 40 + Math.floor(T) * 2.4, r = e.r * .5;
-      const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r;
-      if (e.def.f === 's') this.pAdd.add(X, g + 1.1, Z, 0, 1.5, 0, .7, .6, .15, 1, .45, .1, .8);
-      else this.pAdd.add(X, g + 1, Z, 0, .7, 0, .8, .3, .05, ...C, .9);
-      this.pSmoke.add(X, g + 1.4, Z, .3, 1.4, 0, 2, .4, 1.6, .08, .07, .07, .6);
+    if (e.kind === 'b' && e.prog >= 1) {
+      if (M.signs && V > .5) this.signs(M, mats, st, dt);
+      if (e.hp < e.hpMax * .66) this.wounds(e, st, b, x, g, z, dt);
     }
-    if (e.rot > s.tick - 12 && Math.random() < dt * 9) {
-      const a = Math.random() * 6.28, r = e.r * 1.05;
+    if (e.rot > s.tick - 12 && R() < dt * 9) {
+      const a = R() * 6.28, r = e.r * 1.05;
       this.pAdd.add(x + Math.cos(a) * r, g + .2, z + Math.sin(a) * r, -Math.cos(a) * .4, .9, -Math.sin(a) * .4, 1, .2, .05, .5, 1, .2, .9);
     }
-    if (V < .9 && e.def.f === 'r' && Math.random() < dt * 2.2) this.spark(x, st.y + b.M.h * .5, z, 3, C, 1.6, .09);
-    if (e.def.eat && e.ate > s.tick - 12 && Math.random() < dt * 30) {
-      const a = st.yaw + (Math.random() - .5), r = e.r * .9;
+    if (V < .9 && e.def.f === 'r' && R() < dt * 1.6) this.crackle(x, st.y + b.M.h * .5, z, .2 + e.r * .6, 1, [1, .3, .15], .14);
+    if (e.def.eat && e.ate > s.tick - 12 && R() < dt * 30) {
+      const a = st.yaw + (R() - .5), r = e.r * .9;
       this.pSmoke.add(
-        x + Math.cos(a) * r, g + .3, z + Math.sin(a) * r, (Math.random() - .5) * 2 - Math.cos(a), 2 + Math.random() * 2,
-        (Math.random() - .5) * 2 - Math.sin(a), .6, .14, .1, .2, .24, .09, 1, 8, .3
+        x + Math.cos(a) * r, g + .3, z + Math.sin(a) * r, (R() - .5) * 2 - Math.cos(a), 2 + R() * 2,
+        (R() - .5) * 2 - Math.sin(a), .6, .14, .1, .2, .24, .09, 1, 8, .3
       );
     }
-    if (e.blind > s.tick && Math.random() < dt * 9) this.pSmoke.add(
-      x + (Math.random() - .5) * e.r, st.y + b.M.h * .75, z + (Math.random() - .5) * e.r, 0, .15, 0, .9, .35, .8, .42, .4, .26, .5
+    if (e.blind > s.tick && R() < dt * 9) this.pSmoke.add(
+      x + (R() - .5) * e.r, st.y + b.M.h * .75, z + (R() - .5) * e.r, 0, .15, 0, .9, .35, .8, .42, .4, .26, .5
     );
-    if (e.brace > s.tick && Math.random() < dt * 6) this.pAdd.add(x, st.y + .5, z, 0, .2, 0, .35, e.r * 2.6, e.r * 2, ...C, .35);
+    if (e.brace > s.tick) this.putDome(x, st.y - .1, z, e.r * 1.5, Math.max(b.M.h * 1.05, e.r * 1.3), C, .55 + .15 * Math.sin(T * 9 + st.seed * 9) + st.fl * 2);
     // the links of the swarm
-    if (e.def.f === 'r' && e.kind === 'u' && V > .7 && e.id % 4 === (s.tick >> 3) % 4 && Math.random() < dt * 9) {
+    if (e.def.f === 'r' && e.kind === 'u' && V > .7 && e.id % 4 === (s.tick >> 3) % 4 && R() < dt * 9) {
       const o = s.near(e.x, e.y, 3.4, o => o.kind === 'u' && o.def.f === 'r' && o.pl === e.pl && o !== e)[0];
       if (o) {
         const q = this.posOf(o);
-        this.beam(x, st.y + b.M.h * .7, z, q[0], q[1] + (MODELS[o.def.id]?.h || 1) * .7, q[2], .016, [1, .05, .02], .28, .55);
+        this.beam(x, st.y + b.M.h * .7, z, q[0], q[1] + (MODELS[o.def.id]?.h || 1) * .7, q[2], .03, [1, .05, .02], .3, .5, FLOW);
       }
     }
-    if (e.def.aura && this.domes < 24) {
+    if (e.def.aura) {
       const r = e.def.aura * (1 + Math.sin(T * 2 + st.seed * 6) * .012);
-      tm.makeScale(r, r * .72, r).setPosition(x, g, z);
-      this.dome.setMatrixAt(this.domes++, tm);
+      this.putDome(x, g, z, r, r * .72, [.3, .66, 1], .85 + st.fl * 2);
     }
     if (e.lift) {
-      this.beam(x, g, z, x, g + 12, z, .3 + e.r * .6, [.3, .62, 1], .06, .7);
-      if (Math.random() < dt * 50) {
-        const a = Math.random() * 6.28;
-        this.pAdd.add(x + Math.cos(a) * e.r, g + .1, z + Math.sin(a) * e.r, 0, 5, 0, .7, .16, .04, .5, .8, 1, 1);
+      this.beam(x, g, z, x, g + 12, z, .3 + e.r * .6, [.3, .62, 1], .05, .9, FLOW);
+      if (R() < dt * 50) {
+        const a = R() * 6.28;
+        this.pAdd.add(x + Math.cos(a) * e.r, g + .1, z + Math.sin(a) * e.r, 0, 6, 0, .8, .06, .03, .5, .8, 1, 1, 0, .8, STREAK);
       }
     }
-    if (e.stun > s.tick && Math.random() < dt * 14) this.spark(
-      x + (Math.random() - .5) * e.r, st.y + b.M.h * Math.random(), z + (Math.random() - .5) * e.r, 2, [.5, .8, 1], 1.4, .1
-    );
+    if (e.stun > s.tick) {
+      if (R() < dt * 12) this.crackle(x, st.y + b.M.h * .5, z, .2 + e.r * .8, 1, [.45, .75, 1], .16);
+      if (R() < dt * 8) this.spark(x + (R() - .5) * e.r, st.y + b.M.h * R(), z + (R() - .5) * e.r, 3, [.5, .8, 1], 1.6, .09);
+    }
     if (e.dash > s.tick) this.pSmoke.add(x, g + .2, z, 0, .4, 0, .8, .8, 2, .3, .25, .2, .4);
-    if (e.snare > s.tick && Math.random() < dt * 9) this.pAdd.add(
-      x + (Math.random() - .5), st.y + .2, z + (Math.random() - .5), 0, .3, 0, .4, .22, .05, 1, .7, .3, 1
+    if (e.snare > s.tick && R() < dt * 9) this.pAdd.add(
+      x + (R() - .5), st.y + .2, z + (R() - .5), 0, .3, 0, .4, .22, .05, 1, .7, .3, 1
     );
-    if (e.slow > s.tick && Math.random() < dt * 5) this.pSmoke.add(x, st.y + .5, z, 0, .4, 0, .8, .3, .7, .3, .6, .1, .4);
-    if (e.kind === 'u' && e.def.id === 's_worker' && busy && Math.random() < dt * 14
+    if (e.slow > s.tick && R() < dt * 5) this.pSmoke.add(x, st.y + .5, z, 0, .4, 0, .8, .3, .7, .3, .6, .1, .4);
+    if (e.kind === 'u' && e.def.id === 's_worker' && busy && R() < dt * 14
         && (e.q[0]?.t === 'repair' || e.q[0]?.t === 'salvage')) {
       const f = e.r + .5;
-      for (let i = 0; i < 3; i++) this.pAdd.add(
-        x + Math.cos(st.yaw) * f, st.y + .5, z + Math.sin(st.yaw) * f, (Math.random() - .5) * 3, 2 + Math.random() * 2,
-        (Math.random() - .5) * 3, .4, .1, .02, 1, .8, .4, 1, 9
-      );
+      this.weld(x + Math.cos(st.yaw) * f, st.y + .5, z + Math.sin(st.yaw) * f, [1, .75, .4]);
     }
     if (e.kind === 'u' && e.load) {
       const o = e.load[0] ? [.6, .4, 1] : [.4, .85, 1];
-      if (Math.random() < dt * 12) this.pAdd.add(
+      if (R() < dt * 12) this.pAdd.add(
         x + Math.cos(st.yaw) * .35, st.y + .5, z + Math.sin(st.yaw) * .35, 0, .1, 0, .35, .3, .12, ...o, .8
       );
     }

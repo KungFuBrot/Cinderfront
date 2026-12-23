@@ -26,6 +26,8 @@ vec2 stones(vec2 p,float n,float k){
   vec3 c=cells(p,n);float r=.2+.24*fract(c.z*7.3);
   return c.z<k?vec2(sqrt(max(0.,1.-c.x*c.x/(r*r)))*r*2.2,fract(c.z*17.7)):vec2(0.);
 }
+// round billows on several scales
+float puff(vec2 p){float s=0.,a=.52;for(int i=0;i<4;i++){vec3 c=cells(p,64.);s+=a*(1.-c.x*c.x*1.25);p=p*2.03+3.7;a*=.5;}return s;}
 float cracks(vec2 p,float n,float w){p+=(vec2(fbm(p*2.,n*2.),fbm(p*2.+5.,n*2.))-.5)*.7;vec3 c=cells(p,n);return smoothstep(w,0.,c.y-c.x);}
 // blades of grass: thousands of short strokes that lie over each other
 vec2 blades(vec2 p,float n,float len,float wide,float seed){
@@ -77,6 +79,20 @@ const SURFACES = {
   growth: `vec2 w=(vec2(fbm(p*5.,5.),fbm(p*5.+8.,5.))-.5);vec3 c=cells(p*8.+w*2.,8.),d=cells(p*23.+w*3.,23.);float v=smoothstep(.14,0.,c.y-c.x);
     float h=.55*(1.-c.x*c.x)+.16*(1.-d.x)+v*.12;return vec2(h,.2+.42*(1.-c.x)+.2*d.z*(1.-d.x)-v*.05+(vn(p*200.,200.)-.5)*.1);`,
 };
+// Sprites for effects, 8 x 8 pictures: 32 steps of a fireball that opens and falls apart, 16 clouds of smoke, 16 tongues of flame.
+// The height is what covers, the brightness is the heat.
+SURFACES.fx = `vec2 g=floor(p*8.),q=fract(p*8.)*2.-1.;float id=g.x+g.y*8.,l=length(q);
+    if(id<32.){
+      float f=id/31.,R=.46+.46*sqrt(f);vec2 u=q/(.52+.5*f)*1.35+vec2(3.7,9.1-f*.5);u+=(vec2(fbm(u*1.3,64.),fbm(u*1.3+9.,64.))-.5)*.8;
+      float n=puff(u),e=1.-l/R,d=smoothstep(0.,.42,e+(n-.6)*.8)*(1.-smoothstep(.5,1.05,f+(.62-n)*.9));
+      return vec2(d*(.3+.7*n),clamp((e*.85+(n-.5)*1.7+.42)*(1.22-f*1.55),0.,1.)*step(.01,d));
+    }
+    if(id<48.){
+      vec2 u=q*1.35+id*5.3;u+=(vec2(fbm(u*.9,64.),fbm(u*.9+9.,64.))-.5)*.8;float n=puff(u)*.75+fbm(u*1.6,64.)*.25,d=smoothstep(0.,.8,1.-l/.95+(n-.6)*.6);return vec2(d*(.35+.65*n),0.);
+    }
+    float s=id*3.7;vec2 u=vec2(q.x*1.5+(fbm(vec2(q.y*1.3+s,s),64.)-.5)*1.1*(q.y+1.),q.y);float h=(q.y+1.)*.5,w=.5*pow(max(0.,1.-h),.65)*smoothstep(-.02,.2,h);
+    float n=fbm(vec2(u.x*3.,q.y*1.6)+s,64.),d=smoothstep(0.,.3,w-abs(u.x)*.8+(n-.5)*.62*(.3+h));
+    return vec2(d*(.45+.55*n),clamp((w*2.4-abs(u.x)*1.1+.18)*(1.15-h*.6)+(n-.5)*.7,0.,1.));`;
 // For units, four independent patterns: red scratches and grain of metal, green dirt and worn paint, blue woven cloth, alpha pores and
 // creases
 const WEAR = `float sc=0.;for(int i=0;i<4;i++){float a=float(i)*.9+.35,n=9.+float(i)*4.;vec2 q=p*n,g=floor(q),o=h2(g+float(i)*5.,n),d=vec2(cos(a+o.x*2.4),sin(a+o.x*2.4)),r=fract(q)-.5-(o-.5)*.5;

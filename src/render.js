@@ -14,6 +14,7 @@ import { effects } from './render/effects.js';
 import { portraits } from './render/portrait.js';
 import { units } from './render/units.js';
 import { bake } from './render/textures.js';
+import { Particles } from './render/particles.js';
 import { V3, NOISE, FOW, M4, tm, tq, te, tq2, ts, tp, tm2, col } from './render/shared.js';
 
 function noiseTex() {
@@ -71,8 +72,12 @@ export class View {
     this.time = 0;
     this.shakeK = +(localStorage.cfShake ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1));
     this.uni = { tFow: { value: null }, uN: { value: 100 }, uT: { value: 0 }, uFow: { value: 0 }, tNz: { value: noiseTex() } };
+    // the four strongest fires at the moment: place and reach, colour
+    this.uni.uL = { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 1)) };
+    this.uni.uLc = { value: Array.from({ length: 4 }, () => new V3()) };
     this.env = this.makeEnv();
     this.wear = { value: bake(r, 'wear', 1024) };
+    Particles.atlas.value = bake(r, 'fx', 1024, 1.5);
     this.mat = this.unitMaterial();
     window.addEventListener('resize', () => this.resize());
   }
@@ -105,19 +110,22 @@ export class View {
       Object.assign(s.uniforms, this.uni, own);
       s.vertexShader = (b ? BONES : '')
         + 'attribute vec4 aMat;attribute vec3 iTeam;attribute vec4 iFx;varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;'
-        + 'varying vec3 vW,vL,vLn;\n'
+        + 'varying vec3 vW,vL,vLn,vGl;uniform vec4 uL[4];uniform vec3 uLc[4];\n'
         + s.vertexShader.replace(
           '#include <begin_vertex>',
           '#include <begin_vertex>\nvMat=aMat;vTeam=iTeam;vFx=iFx;vL=position;vLn=normal;'
             + (b
               ? 'transformed=(SK*vec4(position+normal*quiver(position,iFx.w),1.)).xyz;vW=transformed;'
               : 'vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;')
+            // light of explosions and fires nearby
+            + `vec3 wn=${b ? 'objectNormal' : 'normalize(mat3(instanceMatrix)*normal)'};vGl=vec3(0.);
+for(int i=0;i<4;i++){vec3 d=uL[i].xyz-vW;float l=length(d),a=max(0.,1.-l/uL[i].w);vGl+=uLc[i]*a*a*(.3+.7*max(0.,dot(wn,d/max(l,.01))));}`
         );
       if (b) s.vertexShader = s.vertexShader.replace(
         '#include <beginnormal_vertex>', 'mat4 SK=skin();vec3 objectNormal=normalize(mat3(SK)*normal);'
       );
       // wear(): the pattern is laid on from the side the surface faces, so it never smears along a wall
-      s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW,vL,vLn;uniform sampler2D tFow,tW;'
+      s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW,vL,vLn,vGl;uniform sampler2D tFow,tW;'
         + 'uniform float uN,uT,uFow;\n' + NOISE
         + `vec3 ldx,ldy;vec2 face(vec3 v,vec3 a){return a.y>max(a.x,a.z)?v.xz:a.x>a.z?v.zy:v.xy;}
 vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(ldy,a)*k);}
@@ -135,7 +143,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           // what is polished also stays clean
           w1.y=mix(.5,w1.y,smoothstep(.3,.62,vMat.y));gr=mix(.5,gr,smoothstep(.25,.6,vMat.y));
           if(vMat.z<1.)diffuseColor.rgb*=mix(mix(.55+gr*.8,.82+w2.w*.2+gr*.26,1.-metal),mix(.93+w2.w*.12,.66+gr*.3+w2.z*.4,worn),clean);
-          diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'vMat.w'});`
+          diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'max(0.,vMat.w)'});`
               + (b
                 ? `
           float wet=mix(gr,.55,clean),vein=0.;
@@ -170,8 +178,16 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
             'float roughnessFactor=clamp(vMat.y+mix((.55-w2.w)*.5+(gr-.5)*.2*clean,(w1.y-.5)*.4-smoothstep(.55,.85,w1.x)*.2,metal),.16,1.);'
           )
           .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);')
-          .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*(.85+.15*sin(uT*3.+vFx.w*6.));
-          totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y;
+          .replace('#include <emissivemap_fragment>', `float lit=.85+.15*sin(uT*3.+vFx.w*6.),how=-vMat.w;
+          if(how>.5){ // see the lights in shapes.js
+            float ph=uT+vFx.w*7.;
+            lit=how<1.5?.05+1.5*pow(max(0.,sin(ph*2.6+floor(dot(vL,vec3(1.7,.9,2.3))*1.2))),10.)
+              :how<2.5?.45+1.1*vn(vec3(vL.x*3.+ph*2.,ph*5.,vL.z*3.))
+              :how<3.5?.18+1.3*pow(.5+.5*sin(vL.y*4.5-ph*4.),5.)
+              :(.35+.9*step(.35,fract(vL.y*9.-ph*.6)))*(.55+.6*step(.5,vn(vec3(floor(ph*7.)*3.7,1.,floor(vL.x*5.)))));
+          }
+          totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*lit;
+          totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y+(diffuseColor.rgb+.015)*vGl;
           if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
           // burnt out, ghost of a building, cloaked, not switched on yet
           if(vFx.z>.5&&vFx.z<1.5){
@@ -435,6 +451,21 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
     this.fowTex.needsUpdate = true;
   }
 
+  // The ground around buildings is trodden down
+  tread() {
+    const { N } = this.sim, D = this.fowData;
+    for (let i = 2; i < D.length; i += 4) D[i] = 0;
+    for (const b of this.sim.list) {
+      if (b.kind !== 'b' || b.dead || b.def.f === 'm' || b.def.trap) continue;
+      const r = b.def.size / 2 + .5;
+      for (let y = Math.floor(b.y - r); y < b.y + r; y++) for (let x = Math.floor(b.x - r); x < b.x + r; x++) {
+        if (x < 0 || y < 0 || x >= N || y >= N) continue;
+        const d = Math.hypot(Math.max(0, Math.abs(x + .5 - b.x) - r + 1.2), Math.max(0, Math.abs(y + .5 - b.y) - r + 1.2)), q = (y * N + x) * 4 + 2;
+        D[q] = Math.max(D[q], 255 * Math.min(1, 1.25 - d * .7) * (b.prog < 1 ? .4 + .6 * b.prog : 1));
+      }
+    }
+  }
+
   secret(e) { return !this.reveal && this.sim.hostile(this.pl, e.pl) && this.sim.hidden(e) && !e.known?.[this.pl]; }
   shows(e) {
     if (this.reveal || e.pl === this.pl) return true;
@@ -486,6 +517,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
     this.uni.uT.value = T;
     this.fowT = (this.fowT || 0) + dt;
     if (this.fowT > .07) { this.fowT = 0; this.updateFow(); }
+    if (T > (this.treadT || 0) || T < this.treadT - 2) { this.treadT = T + 1; this.tread(); }
     this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 9);
     this.shake = Math.max(0, this.shake - dt * 1.7);
     this.aimCamera(dt, ui);
@@ -507,8 +539,9 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
         this.ringMesh.setColorAt(rings++, col.set(c));
       };
     for (const e of s.list) if (!e.dead) this.drawEntity(e, dt, near, ring, core);
-    this.dome.count = this.domes;
-    this.dome.instanceMatrix.needsUpdate = true;
+    this.runQueue();
+    this.drawBubbles(dt);
+    this.drawFlyers(dt);
     this.drawDrops(near, ring);
     this.drawNukes(dt, ring);
     this.drawPlants();
@@ -538,10 +571,17 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
       for (const m of b.meshes) { m.count = b.n; m.instanceMatrix.needsUpdate = true; }
       b.team.needsUpdate = b.fx.needsUpdate = true;
     }
-    this.drawBeams(dt);
+    this.beams.step(dt);
     this.adapt(dt);
     this.pAdd.step(dt);
     this.pSmoke.step(dt);
+    // pushed air, as circles on the screen
+    for (const q of this.shocks) q.t += dt;
+    this.shocks = this.shocks.filter(q => q.t < q.d);
+    this.post.bend(this.shocks.map(q => {
+      const k = q.t / q.d, w = tp.set(q.x, q.y, q.z).project(this.cam);
+      return [w.x * .5 + .5, w.y * .5 + .5, q.r * this.scale / innerHeight * (1 - (1 - k) ** 2), q.k * (1 - k) * this.shakeK];
+    }));
     this.post.render(this.scene, this.cam);
     if (this.st.size > s.list.length + 200) for (const k of this.st.keys()) if (!s.byId.has(k)) this.st.delete(k);
   }

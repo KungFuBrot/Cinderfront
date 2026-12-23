@@ -23,7 +23,7 @@ export const MAT = {
   glowR: [0xff0400, 0, .6, .85], helm: [0xb07c2a, .85, .4],
   human: [0xa98368, -.5, .62], bruise: [0x6e4a63, 0, .5], pink: [0xb4766e, 0, .5], mole: [0x4b4449, 0, .92], rat: [0x5d5044, 0, .92],
   toad: [0x5d6a26, 0, .45], toadb: [0xb9a862, 0, .45], night: [0x2c2234, 0, .7], membrane: [0x4e1f30, 0, .85], dust: [0x8c8360, 0, .95],
-  rhino: [0x666a70, 0, .7],
+  rhino: [0x666a70, 0, .7], heart: [0x74202c, 0, .3, .07], heartb: [0xa04c44, 0, .36, .08],
   deer: [0x50341f, 0, .92], mush: [0xd86c25, 0, .5, .3], mushb: [0x7650d8, 0, .5, .55], shag: [0x6b3a1e, 0, .95], shell: [0x26331f, .1, .6],
   shellb: [0x7d6c34, .1, .6], leech: [0x4a2230, 0, .3], dog: [0x6a4a34, 0, .9], dogb: [0xa58a68, 0, .9], bear: [0x3d2c22, 0, .95],
   bearb: [0x6b5138, 0, .95], fur: [0x6b553c, -.12, .98],
@@ -32,9 +32,13 @@ export const MAT = {
   rock: [0x6b5f55, 0, .95], straw: [0x8f7440, 0, .95], cactus: [0x4f7048, 0, .8], bloom: [0xe0482c, 0, .6, .35], fern: [0x3b521c, 0, .9],
   petal: [0xb794ee, 0, .5, .55], frost: [0x54709f, 0, .5, .03], frond: [0x34548a, 0, .7], bark: [0x43362c, 0, .95], birch: [0xa9a08e, 0, .9],
   plume: [0x2a2a30, 0, .8], beak: [0xc98a2c, 0, .5], wool2: [0xb8a688, -.12, .98], chitin: [0x3a4a6a, .1, .35], capr: [0x7c422a, 0, .5, .02], capv: [0x4b3373, 0, .45, .1], redrock: [0x5b4033, 0, .95],
-  mossrock: [0x6b6d58, 0, .95], granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
+  mossrock: [0x6b6d58, 0, .95], crete: [0x4f4a45, .05, .95], bus: [0x9a6d22, .32, .7], paint: [0x8f8a80, .32, .7], granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
   team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7],
   glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
+  // Lights that live: the last number below zero says how. -1 blinks, -2 flickers like fire, -3 runs upwards, -4 is a bad screen
+  blinkR: [0xff1a08, 0, .5, 2.4, -1], blinkO: [0xffa030, 0, .5, 2.4, -1], blinkB: [0x6cc4ff, 0, .5, 2.4, -1], fire: [0xff6a14, 0, .5, 2.3, -2],
+  runR: [0xff1404, 0, .5, 1.7, -3], runB: [0x46a8f0, 0, .5, 2.2, -3], runG: [0x93e030, 0, .5, 1.7, -3], runV: [0xb06cff, 0, .5, 2.4, -3],
+  tube: [0x7fd8c8, 0, .4, 1.3, -4], glowT: [0xffffff, 0, .5, 1.5, 1],
 };
 // How finely shapes are built: 0 far away and shadows (tiny shapes left out), 1 medium, 2 close up
 let DETAIL = 1;

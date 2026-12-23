@@ -4,6 +4,7 @@ import { rng, heightAt } from '../map.js';
 import { Particles } from './particles.js';
 import { Post } from './post.js';
 import { bake } from './textures.js';
+import { Beams, waves, burns, pools, domes } from './light.js';
 import { col, NOISE, FOW } from './shared.js';
 
 // a, b: darkest and brightest ground; c: brightest tone of the second surface; tiles: ground, second surface, cliffs
@@ -45,7 +46,6 @@ export const ground = {
     this.batch = new Map();
     this.st = new Map();
     this.corpses = [];
-    this.beams = [];
     this.marks = [];
     this.waves = [];
     this.scorch = [];
@@ -61,17 +61,10 @@ export const ground = {
     this.props();
     this.plants();
     this.fauna();
-    this.pAdd = new Particles(S, 3500, true);
-    this.pSmoke = new Particles(S, 2500, false);
+    this.pAdd = new Particles(S, 3500, true, (x, z) => this.groundY(x, z));
+    this.pSmoke = new Particles(S, 3000, false, (x, z) => this.groundY(x, z));
     this.weather();
-    const bg = new THREE.BoxGeometry(1, 1, 1);
-    bg.translate(.5, 0, 0);
-    this.beamMesh = new THREE.InstancedMesh(
-      bg, new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), 400
-    );
-    this.beamMesh.frustumCulled = false;
-    this.beamMesh.setColorAt(0, col.set(0));
-    S.add(this.beamMesh);
+    this.beams = new Beams(S, this.uni, 500);
     const rg = new THREE.RingGeometry(.86, 1, 36);
     rg.rotateX(-Math.PI / 2);
     this.ringMesh = new THREE.InstancedMesh(
@@ -81,81 +74,8 @@ export const ground = {
     this.ringMesh.setColorAt(0, col.set(0));
     this.ringMesh.renderOrder = 2;
     S.add(this.ringMesh);
-    const wg = new THREE.RingGeometry(.5, 1, 40, 3), wc = [];
-    for (let i = 0; i < wg.attributes.position.count; i++) {
-      const r = Math.hypot(wg.attributes.position.getX(i), wg.attributes.position.getY(i)), k = Math.max(0, 1 - Math.abs(r - .83) / .18);
-      wc.push(k, k, k);
-    }
-    wg.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3));
-    wg.rotateX(-Math.PI / 2);
-    this.waveMesh = new THREE.InstancedMesh(
-      wg,
-      new THREE.MeshBasicMaterial({
-        vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false,
-      }),
-      40
-    );
-    this.waveMesh.frustumCulled = false;
-    this.waveMesh.setColorAt(0, col.set(0));
-    this.waveMesh.renderOrder = 3;
-    S.add(this.waveMesh);
-    const sg = new THREE.RingGeometry(.001, 1, 28, 4), sc = [];
-    for (let i = 0; i < sg.attributes.position.count; i++) {
-      const r = Math.min(1, Math.hypot(sg.attributes.position.getX(i), sg.attributes.position.getY(i))),
-        a = Math.atan2(sg.attributes.position.getY(i), sg.attributes.position.getX(i));
-      sc.push(.02, .014, .01, Math.max(0, (1 - r) ** .8) * (.8 + .2 * Math.sin(a * 5 + r * 4)));
-    }
-    sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 4));
-    sg.rotateX(-Math.PI / 2);
-    this.scorchMesh = new THREE.InstancedMesh(
-      sg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }), 70
-    );
-    const lg = new THREE.RingGeometry(.001, 1, 24, 6), lc = [];
-    for (let i = 0; i < lg.attributes.position.count; i++) {
-      const r = Math.min(1, Math.hypot(lg.attributes.position.getX(i), lg.attributes.position.getY(i))), k = (1 - r) ** 2;
-      lc.push(k, k, k);
-    }
-    lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
-    lg.rotateX(-Math.PI / 2);
-    this.glowMesh = new THREE.InstancedMesh(
-      lg,
-      new THREE.MeshBasicMaterial({
-        vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false,
-      }),
-      60
-    );
-    this.glowMesh.frustumCulled = false;
-    this.glowMesh.setColorAt(0, col.set(0));
-    this.glowMesh.renderOrder = 2;
-    S.add(this.glowMesh);
-    this.glows = [];
-    // depth is compared a little closer to the camera, so that bumps in the ground do not cut the mark up
-    this.glowMesh.material.onBeforeCompile = this.scorchMesh.material.onBeforeCompile = p => {
-      p.vertexShader = p.vertexShader.replace(
-        '#include <project_vertex>',
-        '#include <project_vertex>\nvec4 sq = projectionMatrix * (mvPosition + vec4(0., 0., .45, 0.)); gl_Position.z = sq.z / '
-          + 'sq.w * gl_Position.w;'
-      );
-    };
-    { // the domes of the Aegis: light only where the edge turns away from the eye
-      const m = new THREE.ShaderMaterial({
-        uniforms: this.uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: 'varying vec3 vN,vV,vP;void main(){vec4 w=instanceMatrix*vec4(position,1.);vP=position;'
-          + 'vN=normalize(mat3(instanceMatrix)*normal);vV=normalize(cameraPosition-w.xyz);'
-          + 'gl_Position=projectionMatrix*viewMatrix*w;}',
-        fragmentShader: 'varying vec3 vN,vV,vP;uniform float uT;void main(){'
-          + 'float f=pow(1.-abs(dot(normalize(vN),vV)),2.2),h=smoothstep(.86,1.,max(abs(sin(vP.x*9.+vP.y*5.)),abs(sin(vP.z*9.-vP.y*5.))))*.07;'
-          + 'gl_FragColor=vec4(vec3(.3,.66,1.)*(f*.34+h*(.6+.4*sin(uT*2.+vP.y*6.))+.01),1.);}',
-      });
-      this.dome = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 10, 0, 6.2832, 0, Math.PI / 2), m, 24);
-      this.dome.frustumCulled = false;
-      this.dome.count = 0;
-      this.dome.renderOrder = 4;
-      S.add(this.dome);
-    }
-    this.scorchMesh.frustumCulled = false;
-    this.scorchMesh.renderOrder = 1;
-    S.add(this.scorchMesh);
+    for (const [n, make] of [['waveMesh', waves], ['scorchMesh', burns], ['glowMesh', pools], ['dome', domes]]) S.add((this[n] = make(this.uni)));
+    Object.assign(this, { glows: [], bubbles: [], flyers: [], shocks: [] });
     this.composer();
     this.updateFow(true);
     this.resize();
@@ -233,11 +153,16 @@ vec3 bumpy;float gloss=0.;
             c=mix(c,mix(${v(th.a)},${v(th.cliff)},C.b*(.75+.5*n1))*(.45+.55*smoothstep(.05,.5,C.a)),k);
             bumpy=mix(bumpy,(side?vec3(0.,cs.y,cs.x):vec3(cs.x,cs.y,0.))*1.25,k);
           }
+          // trodden earth around buildings: flat, oily, with a hard edge of dust
+          if(fw.b>.01){
+            float tr=smoothstep(.3,.62,fw.b+(A.a-.5)*.5+(n2-.5)*.35)*(1.-st);
+            c=mix(c,mix(${v(th.a)},${v(th.b)},.12+.3*A.b+.25*n1)*.8,tr*.85);bumpy*=1.-tr*.55;gloss=tr*smoothstep(.55,.8,n1+(n2-.5)*.4)*.35;
+          }
           float cm=0.;
           if(fw.g>.01){
             vec4 G=textureGrad(tG,q*1.35,dFdx(q)*1.35,dFdy(q)*1.35);cm=smoothstep(.42,.56,fw.g+(G.a-A.a)*.45+(n2-.5)*.3)*(1.-st);
             vec3 cc=mix(vec3(.03,.012,.014),vec3(.36,.17,.14),G.b)+vec3(.02,.06,.0)*smoothstep(.6,.72,n2)*G.b;
-            c=mix(c,cc,cm);bumpy=mix(bumpy,vec3(G.r*2.-1.,0.,G.g*2.-1.)*1.3,cm);gloss=cm*(.4+.6*G.a);
+            c=mix(c,cc,cm);bumpy=mix(bumpy,vec3(G.r*2.-1.,0.,G.g*2.-1.)*1.3,cm);gloss=max(gloss,cm*(.4+.6*G.a));
           }
           float ash=0.;
           if(fw.a>.004){

@@ -151,6 +151,7 @@ export class AI {
     // Train toward the wanted mix
     const cnt = {}; for (const u of s.units(pl)) cnt[u.def.id] = (cnt[u.def.id] || 0) + (u.def.pair ? .5 : 1); for (const b of bs) { for (const j of b.q) if (j.u) cnt[j.u] = (cnt[j.u] || 0) + 1; if (b.uid) cnt[b.uid] = (cnt[b.uid] || 0) + 1; }
     const great = Object.values(UNITS).find(u => u.only && u.f === this.f), save = great && s.tick > 8 * 1200 && p.sup > 45 && s.has(pl, great.req) && !s.taken(pl, great.id) && p.sup + great.sup <= p.cap; if (save) hold = great.cost; // put something aside for the one great unit
+    if (this.f === 'r' && this.L.wise && bs.some(b => b.def.id === 'r_silo' && b.prog >= 1 && b.ab.sunfall - s.tick < 500)) hold = [Math.max(hold[0], ABILITIES.sunfall.ore), Math.max(hold[1], ABILITIES.sunfall.en * (save ? 1.2 : 2.4))]; // and for the warhead
     const ratio = u => (cnt[u.id] || 0) / this.mix[u.id];
     for (const b of bs) {
       if (b.prog < 1) continue;
@@ -256,7 +257,7 @@ export class AI {
   // The warhead goes where it hurts most: houses and troops it knows about, and none of its own
   bomb() {
     const s = this.s, pl = this.pl, p = s.players[pl], A = ABILITIES.sunfall, b = s.builds(pl, b => b.def.id === 'r_silo' && b.prog >= 1 && (b.ab.sunfall || 0) <= s.tick)[0]; if (!b || p.res[1] < A.en + 40 || p.res[0] < A.ore) return;
-    const V = p.vis, foes = s.list.filter(e => e.kind !== 'n' && s.hostile(pl, e.pl) && !s.players[e.pl].wild && !e.def.trap && !e.def.inert && (V[s.ci(e.x, e.y)] || e.kind === 'b' && e.spot?.[pl])), worth = e => (e.kind === 'b' ? (e.def.cost[0] + e.def.cost[1]) * (e.def.hq ? .6 : 1) : price(e.def) * .4); /* troops can walk away */ let best = null, bn = 700;
+    const V = p.vis, foes = s.list.filter(e => e.kind !== 'n' && s.hostile(pl, e.pl) && !s.players[e.pl].wild && !e.def.trap && !e.def.inert && (V[s.ci(e.x, e.y)] || e.kind === 'b' && e.spot?.[pl])), worth = e => (e.kind === 'b' ? (e.def.cost[0] + e.def.cost[1]) * (e.def.hq ? .6 : 1) : price(e.def) * .4); /* troops can walk away */ let best = null, bn = 450;
     for (const e of foes) if (e.kind === 'b' || e.def.sup > 2) { const n = foes.reduce((k, o) => k + (hyp(o.x - e.x, o.y - e.y) < A.r * .75 ? worth(o) : 0), 0) - s.near(e.x, e.y, A.r + 1, o => o.pl === pl).reduce((k, o) => k + worth(o) * 1.5, 0); if (n > bn) { bn = n; best = e; } } if (best) s.ability([b.id], 'sunfall', best.x, best.y);
   }
   doomed() { const s = this.s; return s.nukes.some(n => s.tick - n.t0 > 12 && s.near(n.x, n.y, n.r + 3, e => e.kind === 'u' && e.pl === this.pl).length); }

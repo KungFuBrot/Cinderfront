@@ -1,21 +1,37 @@
 // The clay everything is made of: materials and simple shapes. A model lists shapes, they become geometry when it is first drawn.
 import * as THREE from '../vendor/three.module.js'; // by path, because workers know no import map
 
-// colour, metalness, roughness, glow, team tint. Below zero the second number names a surface instead: -1 cloth, -.8 leather, -.5 clean skin, -.44 hair
+// colour, metalness, roughness, glow, team tint. Below zero the second number names a surface instead: -1 cloth, -.8 leather, -.5 clean
+// skin, -.44 hair
 export const MAT = {
-  iron: [0x5a5c63, .85, .48], dark: [0x2a2b31, .7, .6], brass: [0x86704a, .6, .62], copper: [0x7d5641, .5, .7], rust: [0x7a4127, .45, .85], leather: [0x54392a, -.8, .78], coal: [0x18161a, .1, .95],
+  iron: [0x5a5c63, .85, .48], dark: [0x2a2b31, .7, .6], brass: [0x86704a, .6, .62], copper: [0x7d5641, .5, .7], rust: [0x7a4127, .45, .85],
+  leather: [0x54392a, -.8, .78], coal: [0x18161a, .1, .95],
   hide: [0x4f2422, 0, .42], skin: [0xc4c4c4, 0, .45, .06, 1], pus: [0x9fd43c, 0, .3, .55],
   flesh: [0x74483f, 0, .62], pale: [0x9c8a72, 0, .68], bone: [0xddd0b0, 0, .55], sinew: [0x5e2f35, 0, .5], moss: [0x4d5a2a, 0, .95],
   stone: [0x3f4454, .25, .7], slate: [0x272b38, .4, .55], silver: [0xaab4c8, .95, .28], ivory: [0xe2dfd2, .3, .4], gold: [0xd9b061, 1, .27],
-  denim: [0x36455c, -1, .95], olive: [0x4e5135, -1, .95], wool: [0x5f4238, -1, .98], canvas: [0x7a6a4c, -1, .95], scarf: [0xb8b8b8, -1, .9, .03, 1], boot: [0x33241a, -.8, .7], glove: [0x2b2622, -.8, .75], sole: [0x17130f, -.8, .9], weave: [0x39424f, -.7, .42], weave2: [0x1c222b, -.7, .5], greyhair: [0x8d857a, -.44, .8], redhair: [0x7a3a1c, -.44, .7], eyew: [0xcfc6b8, 0, .25], iris: [0x20140c, 0, .15], stubble: [0x5a463c, -.5, .75], tent: [0x3d3350, 0, .32], tentb: [0x8c6f80, 0, .4], brain: [0xa85c92, 0, .3, .22],
-  hazard: [0xc99a1e, .2, .6], wood: [0x6b4a2c, 0, .9], cloth: [0x857657, -1, .95], rope: [0xb09a6a, 0, .95], leaf: [0x49552a, 0, .9], dry: [0x5a4630, 0, .95],
-  cera: [0x9fabb8, .4, .42], navy: [0x1d2a42, .6, .42], fair: [0xb4917c, -.5, .58], lip: [0x9a4f45, -.5, .5], platin: [0xe2d2ae, -.44, .6], chest: [0x5a3522, -.44, .6], coalhair: [0x1d1714, -.44, .55], suit: [0x232c3c, -1, .9], cloak: [0x2f3b34, -1, .95], visor: [0x3fa8e8, .2, .15, .55], glassy: [0x24425e, .5, .1, .05], glass: [0x8fcdf0, .3, .12, .12],
-  gun: [0x2b2f37, .85, .42], plate: [0x4b515c, .9, .36], blade: [0xb4bdc8, 1, .22], char: [0x16171b, .5, .6], warn: [0xb0261a, .3, .5], glowR: [0xff0400, 0, .6, .85], helm: [0xb07c2a, .85, .4],
-  human: [0xa98368, -.5, .62], bruise: [0x6e4a63, 0, .5], pink: [0xb4766e, 0, .5], mole: [0x4b4449, 0, .92], rat: [0x5d5044, 0, .92], toad: [0x5d6a26, 0, .45], toadb: [0xb9a862, 0, .45], night: [0x2c2234, 0, .7], membrane: [0x4e1f30, 0, .85], dust: [0x8c8360, 0, .95], rhino: [0x666a70, 0, .7],
-  deer: [0x50341f, 0, .92], mush: [0xd86c25, 0, .5, .3], mushb: [0x7650d8, 0, .5, .55], shag: [0x6b3a1e, 0, .95], shell: [0x26331f, .1, .6], shellb: [0x7d6c34, .1, .6], leech: [0x4a2230, 0, .3], dog: [0x6a4a34, 0, .9], dogb: [0xa58a68, 0, .9], bear: [0x3d2c22, 0, .95], bearb: [0x6b5138, 0, .95], fur: [0x6b553c, -.12, .98],
-  husk: [0xa07c66, 0, .55], horn: [0x2a221c, 0, .45], horn2: [0xb3a27c, 0, .6], horn3: [0xc7b48c, 0, .6], bone2: [0xd9cba8, 0, .45], carap: [0x2f3b22, 0, .5], carapb: [0x8a7638, 0, .55],
+  denim: [0x36455c, -1, .95], olive: [0x4e5135, -1, .95], wool: [0x5f4238, -1, .98], canvas: [0x7a6a4c, -1, .95],
+  scarf: [0xb8b8b8, -1, .9, .03, 1], boot: [0x33241a, -.8, .7], glove: [0x2b2622, -.8, .75], sole: [0x17130f, -.8, .9],
+  weave: [0x39424f, -.7, .42], weave2: [0x1c222b, -.7, .5], greyhair: [0x8d857a, -.44, .8], redhair: [0x7a3a1c, -.44, .7],
+  eyew: [0xcfc6b8, 0, .25], iris: [0x20140c, 0, .15], stubble: [0x5a463c, -.5, .75], tent: [0x3d3350, 0, .32], tentb: [0x8c6f80, 0, .4],
+  brain: [0xa85c92, 0, .3, .22],
+  hazard: [0xc99a1e, .2, .6], wood: [0x6b4a2c, 0, .9], cloth: [0x857657, -1, .95], rope: [0xb09a6a, 0, .95], leaf: [0x49552a, 0, .9],
+  dry: [0x5a4630, 0, .95],
+  cera: [0x9fabb8, .4, .42], navy: [0x1d2a42, .6, .42], fair: [0xb4917c, -.5, .58], lip: [0x9a4f45, -.5, .5], platin: [0xe2d2ae, -.44, .6],
+  chest: [0x5a3522, -.44, .6], coalhair: [0x1d1714, -.44, .55], suit: [0x232c3c, -1, .9], cloak: [0x2f3b34, -1, .95],
+  visor: [0x3fa8e8, .2, .15, .55], glassy: [0x24425e, .5, .1, .05], glass: [0x8fcdf0, .3, .12, .12],
+  gun: [0x2b2f37, .85, .42], plate: [0x4b515c, .9, .36], blade: [0xb4bdc8, 1, .22], char: [0x16171b, .5, .6], warn: [0xb0261a, .3, .5],
+  glowR: [0xff0400, 0, .6, .85], helm: [0xb07c2a, .85, .4],
+  human: [0xa98368, -.5, .62], bruise: [0x6e4a63, 0, .5], pink: [0xb4766e, 0, .5], mole: [0x4b4449, 0, .92], rat: [0x5d5044, 0, .92],
+  toad: [0x5d6a26, 0, .45], toadb: [0xb9a862, 0, .45], night: [0x2c2234, 0, .7], membrane: [0x4e1f30, 0, .85], dust: [0x8c8360, 0, .95],
+  rhino: [0x666a70, 0, .7],
+  deer: [0x50341f, 0, .92], mush: [0xd86c25, 0, .5, .3], mushb: [0x7650d8, 0, .5, .55], shag: [0x6b3a1e, 0, .95], shell: [0x26331f, .1, .6],
+  shellb: [0x7d6c34, .1, .6], leech: [0x4a2230, 0, .3], dog: [0x6a4a34, 0, .9], dogb: [0xa58a68, 0, .9], bear: [0x3d2c22, 0, .95],
+  bearb: [0x6b5138, 0, .95], fur: [0x6b553c, -.12, .98],
+  husk: [0xa07c66, 0, .55], horn: [0x2a221c, 0, .45], horn2: [0xb3a27c, 0, .6], horn3: [0xc7b48c, 0, .6], bone2: [0xd9cba8, 0, .45],
+  carap: [0x2f3b22, 0, .5], carapb: [0x8a7638, 0, .55],
   rock: [0x51473f, 0, .95], ore: [0x6fb6c9, .7, .25, .25],
-  team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7], glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
+  team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7],
+  glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
 };
 // How finely shapes are built: 0 far away and shadows (tiny shapes left out), 1 medium, 2 close up
 let DETAIL = 1;
@@ -24,99 +40,296 @@ const SKIP = [.075, .02, 0];
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // A shape is a recipe. It is built when a model is first needed, at the current detail, so call sites can still turn and move it.
 export function lazy(m, make, first, d) { // d describes simple shapes, so that they can melt into living skin
-  const ops = first ? [first] : [], g = { make, ops, rotateX: a => (ops.push(new THREE.Matrix4().makeRotationX(a)), g), rotateZ: a => (ops.push(new THREE.Matrix4().makeRotationZ(a)), g), translate: (x, y, z) => (ops.push(new THREE.Matrix4().makeTranslation(x, y, z)), g) };
+  const ops = first ? [first] : [],
+    g = {
+      make, ops, rotateX: a => (ops.push(new THREE.Matrix4().makeRotationX(a)), g),
+      rotateZ: a => (ops.push(new THREE.Matrix4().makeRotationZ(a)), g),
+      translate: (x, y, z) => (ops.push(new THREE.Matrix4().makeTranslation(x, y, z)), g),
+    };
   return { g, m, d };
 }
-export const at = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
-const flat = g => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); return g; };
+export const at = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(
+  V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz)
+);
+const flat = g => {
+  g = g.index ? g.toNonIndexed() : g;
+  g.computeVertexNormals();
+  return g;
+};
 // Surface of revolution from [radius, y, normal r, normal y]
 function lathe(pr, n) {
   const pos = [], nor = [], idx = [], k = pr.length;
-  for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), t = Math.sin(a); for (const [r, y, nr, ny] of pr) { const l = Math.hypot(nr, ny) || 1; pos.push(r * c, y, r * t); nor.push(nr * c / l, ny / l, nr * t / l); } }
-  for (let i = 0; i < n; i++) for (let j = 0; j < k - 1; j++) { const p = i * k + j, q = p + k; if (pr[j][0] > 0) idx.push(p, p + 1, q); if (pr[j + 1][0] > 0) idx.push(q, p + 1, q + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2, c = Math.cos(a), t = Math.sin(a);
+    for (const [r, y, nr, ny] of pr) {
+      const l = Math.hypot(nr, ny) || 1;
+      pos.push(r * c, y, r * t);
+      nor.push(nr * c / l, ny / l, nr * t / l);
+    }
+  }
+  for (let i = 0; i < n; i++) for (let j = 0; j < k - 1; j++) {
+    const p = i * k + j, q = p + k;
+    if (pr[j][0] > 0) idx.push(p, p + 1, q);
+    if (pr[j + 1][0] > 0) idx.push(q, p + 1, q + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return g;
 }
 const round = r => (r < .08 ? [5, 8, 12] : r > .9 ? [16, 24, 36] : [7, 14, 20])[DETAIL];
 function cyl(a, b, h, n) { // cylinder with softened rims
   if (n <= 4) return flat(new THREE.CylinderGeometry(a, b, h, n));
   const e = Math.min(h * .3, Math.max(a, b) * .22, .06), sl = (b - a) / h, A = Math.max(0, a - e), B = Math.max(0, b - e);
-  return lathe([[0, -h / 2, 0, -1], [B, -h / 2, 0, -1], [b, -h / 2 + Math.min(e, h * .3), 1, sl], [a, h / 2 - Math.min(e, h * .3), 1, sl], [A, h / 2, 0, 1], [0, h / 2, 0, 1]], Math.max(round(Math.max(a, b)), n > 12 ? n : 0));
+  return lathe(
+    [
+      [0, -h / 2, 0, -1], [B, -h / 2, 0, -1], [b, -h / 2 + Math.min(e, h * .3), 1, sl], [a, h / 2 - Math.min(e, h * .3), 1, sl],
+      [A, h / 2, 0, 1], [0, h / 2, 0, 1],
+    ],
+    Math.max(round(Math.max(a, b)), n > 12 ? n : 0)
+  );
 }
 function box(w, h, d) { // box with rounded edges
-  const m = Math.min(w, h, d), r = Math.min(m * .42, .11), k = m < [.3, .035, .02][DETAIL] ? 0 : DETAIL === 2 && m > .12 ? 2 : 1; if (!k) return new THREE.BoxGeometry(w, h, d);
-  const n = k * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, q = g.attributes.normal, H = [w / 2, h / 2, d / 2];
-  const T = x => { const i = Math.round((x + .5) * n); return i <= k ? [-1, i === k ? 0 : 1 - i / k] : [1, i === k + 1 ? 0 : (i - k - 1) / k]; };
+  const m = Math.min(w, h, d), r = Math.min(m * .42, .11), k = m < [.3, .035, .02][DETAIL] ? 0 : DETAIL === 2 && m > .12 ? 2 : 1;
+  if (!k) return new THREE.BoxGeometry(w, h, d);
+  const n = k * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position,
+    q = g.attributes.normal, H = [w / 2, h / 2, d / 2];
+  const T = x => {
+    const i = Math.round((x + .5) * n);
+    return i <= k ? [-1, i === k ? 0 : 1 - i / k] : [1, i === k + 1 ? 0 : (i - k - 1) / k];
+  };
   for (let i = 0; i < p.count; i++) {
-    const c = [p.getX(i), p.getY(i), p.getZ(i)].map(T), v = c.map(([s, o]) => s * Math.tan(o * Math.PI / 4)), l = Math.hypot(...v) || 1, u = v.map(x => x / l);
-    p.setXYZ(i, ...c.map(([s], j) => s * (H[j] - r) + u[j] * r)); q.setXYZ(i, ...u);
-  } return g;
+    const c = [p.getX(i), p.getY(i), p.getZ(i)].map(T),
+      v = c.map(([s, o]) => s * Math.tan(o * Math.PI / 4)),
+      l = Math.hypot(...v) || 1,
+      u = v.map(x => x / l);
+    p.setXYZ(i, ...c.map(([s], j) => s * (H[j] - r) + u[j] * r));
+    q.setXYZ(i, ...u);
+  }
+  return g;
 }
-function ball(r) { const k = r < .07 ? [[5, 3], [8, 6], [12, 8]] : r > .6 ? [[13, 8], [22, 14], [32, 20]] : [[7, 5], [16, 10], [22, 14]]; return new THREE.SphereGeometry(r, ...k[DETAIL]); }
+function ball(r) {
+  const k = r < .07 ? [[5, 3], [8, 6], [12, 8]] : r > .6 ? [[13, 8], [22, 14], [32, 20]] : [[7, 5], [16, 10], [22, 14]];
+  return new THREE.SphereGeometry(r, ...k[DETAIL]);
+}
 function gem(r) { // softened octahedron for worked metal and stone
   const g = ball(Math.max(r, .08)), p = g.attributes.position, q = g.attributes.normal, e = 1.3;
-  for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], l = v.reduce((n, x) => n + Math.abs(x) ** e, 0) ** (1 / e), u = v.map(x => x / l), k = u.map(x => Math.sign(x) * Math.abs(x) ** (e - 1)), m = Math.hypot(...k) || 1; p.setXYZ(i, ...u.map(x => x * r)); q.setXYZ(i, ...k.map(x => x / m)); } return g;
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i), p.getY(i), p.getZ(i)],
+      l = v.reduce((n, x) => n + Math.abs(x) ** e, 0) ** (1 / e),
+      u = v.map(x => x / l),
+      k = u.map(x => Math.sign(x) * Math.abs(x) ** (e - 1)),
+      m = Math.hypot(...k) || 1;
+    p.setXYZ(i, ...u.map(x => x * r));
+    q.setXYZ(i, ...k.map(x => x / m));
+  }
+  return g;
 }
-function rock(r) { const g = flat(new THREE.IcosahedronGeometry(r, DETAIL ? 2 : 1)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, k = 1 + .13 * Math.sin(x * 4.1 + z * 2.3) * Math.cos(y * 3.7 + x) + .07 * Math.sin(z * 9 + y * 7); p.setXYZ(i, x * r * k, y * r * k, z * r * k); } g.computeVertexNormals(); return g; }
+function rock(r) {
+  const g = flat(new THREE.IcosahedronGeometry(r, DETAIL ? 2 : 1)), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r,
+      k = 1 + .13 * Math.sin(x * 4.1 + z * 2.3) * Math.cos(y * 3.7 + x) + .07 * Math.sin(z * 9 + y * 7);
+    p.setXYZ(i, x * r * k, y * r * k, z * r * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 export function sh(g, m, ...t) { // plain three.js geometry as a recipe
   const p = g.parameters, y = g.type;
-  return lazy(m, () => y === 'DodecahedronGeometry' ? rock(p.radius) : y === 'ConeGeometry' && !p.openEnded ? cyl(.004, p.radius, p.height, p.radialSegments) : y === 'CylinderGeometry' && !p.openEnded && p.thetaLength > 6 ? cyl(p.radiusTop, p.radiusBottom, p.height, p.radialSegments) : y === 'CylinderGeometry' ? new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, [10, 18, 28][DETAIL], 1, p.openEnded, p.thetaStart, p.thetaLength) : g.clone(), at(...t));
+  return lazy(
+    m,
+    () =>
+      y === 'DodecahedronGeometry'
+        ? rock(p.radius)
+        : y === 'ConeGeometry' && !p.openEnded ? cyl(.004, p.radius, p.height, p.radialSegments)
+        : y === 'CylinderGeometry' && !p.openEnded && p.thetaLength > 6 ? cyl(p.radiusTop, p.radiusBottom, p.height, p.radialSegments)
+        : y === 'CylinderGeometry'
+        ? new THREE.CylinderGeometry(
+          p.radiusTop, p.radiusBottom, p.height, [10, 18, 28][DETAIL], 1, p.openEnded, p.thetaStart, p.thetaLength
+        )
+        : g.clone(),
+    at(...t)
+  );
 }
 export const B = (m, w, h, d, ...t) => lazy(m, () => box(w, h, d), at(...t));
-export const C = (m, a, b, h, x, y, z, rx, ry, rz, n = 10) => lazy(m, () => cyl(a, b, h, n), at(x, y, z, rx, ry, rz), { y: 'limb', r0: b, r1: a, l: h * .8 });
-export const S = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => lazy(m, () => ball(r), at(x, y, z, 0, 0, rz, sx, sy, sz), { y: 'ball', r });
-export const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => lazy(m, () => new THREE.TorusGeometry(r, w, [3, 7, 10][DETAIL], Math.round((r < .15 ? 12 : n) * [r > .4 ? .75 : .5, 1.2, 1.8][DETAIL])), at(x, y, z, rx, ry, rz), { y: 'ring', r, w });
-export const O = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => lazy(m, () => MAT[m][3] || m === 'ore' ? new THREE.OctahedronGeometry(r) : gem(r), at(x, y, z, 0, ry, 0, sx, sy, sz)); // crystal
-export const METAL = new Set(['cera', 'navy', 'iron', 'dark', 'brass', 'copper', 'rust', 'silver', 'gold', 'slate', 'gun', 'plate', 'blade', 'char', 'helm']);
+export const C = (m, a, b, h, x, y, z, rx, ry, rz, n = 10) => lazy(
+  m, () => cyl(a, b, h, n), at(x, y, z, rx, ry, rz), { y: 'limb', r0: b, r1: a, l: h * .8 }
+);
+export const S = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => lazy(
+  m, () => ball(r), at(x, y, z, 0, 0, rz, sx, sy, sz), { y: 'ball', r }
+);
+export const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => lazy(
+  m, () => new THREE.TorusGeometry(r, w, [3, 7, 10][DETAIL], Math.round((r < .15 ? 12 : n) * [r > .4 ? .75 : .5, 1.2, 1.8][DETAIL])),
+  at(x, y, z, rx, ry, rz), { y: 'ring', r, w }
+);
+// crystal
+export const O = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => lazy(
+  m, () => MAT[m][3] || m === 'ore' ? new THREE.OctahedronGeometry(r) : gem(r), at(x, y, z, 0, ry, 0, sx, sy, sz)
+);
+export const METAL = new Set([
+  'cera', 'navy', 'iron', 'dark', 'brass', 'copper', 'rust', 'silver', 'gold', 'slate', 'gun', 'plate', 'blade', 'char', 'helm',
+]);
 export const L = (m, r0, r1, a, b) => { // tapered limb from a to b: rounded ends, slightly fuller in the middle
-  const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), mid = new THREE.Matrix4().compose(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1));
-  return lazy(m, () => { const k = [1, 2, 4][DETAIL], c = METAL.has(m) ? .4 : .95, sl = (r0 - r1) / l, bulge = METAL.has(m) ? 1 : 1.09, pr = [];
-    for (let i = 0; i <= k; i++) { const t = i / k * Math.PI / 2; pr.push([r0 * Math.sin(t), -l / 2 - r0 * c * Math.cos(t), Math.sin(t) * c, -Math.cos(t)]); }
-    if (bulge > 1) pr.push([(r0 * .6 + r1 * .4) * bulge, -l * .1, 1, sl]);
-    for (let i = k; i >= 0; i--) { const t = i / k * Math.PI / 2; pr.push([r1 * Math.sin(t), l / 2 + r1 * c * Math.cos(t), Math.sin(t) * c, Math.cos(t)]); }
-    return lathe(pr, round(Math.max(r0, r1))); }, mid, { y: 'limb', r0, r1, l });
+  const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(),
+    mid = new THREE.Matrix4().compose(
+      V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()),
+      V(1, 1, 1)
+    );
+  return lazy(
+    m,
+    () => {
+      const k = [1, 2, 4][DETAIL], c = METAL.has(m) ? .4 : .95, sl = (r0 - r1) / l, bulge = METAL.has(m) ? 1 : 1.09, pr = [];
+      for (let i = 0; i <= k; i++) {
+        const t = i / k * Math.PI / 2;
+        pr.push([r0 * Math.sin(t), -l / 2 - r0 * c * Math.cos(t), Math.sin(t) * c, -Math.cos(t)]);
+      }
+      if (bulge > 1) pr.push([(r0 * .6 + r1 * .4) * bulge, -l * .1, 1, sl]);
+      for (let i = k; i >= 0; i--) {
+        const t = i / k * Math.PI / 2;
+        pr.push([r1 * Math.sin(t), l / 2 + r1 * c * Math.cos(t), Math.sin(t) * c, Math.cos(t)]);
+      }
+      return lathe(pr, round(Math.max(r0, r1)));
+    },
+    mid, { y: 'limb', r0, r1, l }
+  );
 };
-export const pair = f => [f(-1), f(1)].flat(), studs = (m, r, n, R0, y, x0 = 0) => ringOf(n, a => [S(m, r, x0 + ca(a) * R0, y, sa(a) * R0)]);
-export const gear = (m, r, n, w) => [C(m, r * .82, r * .82, w, 0, 0, 0, 0, 0, 0, 16), ...Array.from({ length: n }, (_, i) => { const a = i / n * 6.283; return B(m, r * .3, w, r * .26, Math.cos(a) * r * .9, 0, Math.sin(a) * r * .9, 0, -a, 0); })];
+export const pair = f => [f(-1), f(1)].flat(),
+  studs = (m, r, n, R0, y, x0 = 0) => ringOf(n, a => [S(m, r, x0 + ca(a) * R0, y, sa(a) * R0)]);
+export const gear = (m, r, n, w) => [
+  C(m, r * .82, r * .82, w, 0, 0, 0, 0, 0, 0, 16),
+  ...Array.from({ length: n }, (_, i) => {
+    const a = i / n * 6.283;
+    return B(m, r * .3, w, r * .26, Math.cos(a) * r * .9, 0, Math.sin(a) * r * .9, 0, -a, 0);
+  }),
+];
 export const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 6.283, i)).flat();
 export const ca = Math.cos, sa = Math.sin;
 
 // One shape as geometry. At medium distance small ones do with the coarse version
-const build = s => { const g = s.g.make(); let turned = 1; for (const o of s.g.ops) { g.applyMatrix4(o); if (o.determinant() < 0) turned = -turned; } if (turned < 0 && g.index) { const i = g.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 1]; i[k + 1] = t; } } g.computeBoundingSphere(); return { g, m: s.m }; };
-const small = s => { if (DETAIL !== 1 || s.statue) return null; DETAIL = 0; const q = build(s); DETAIL = 1; if (q.g.boundingSphere.radius < .085) return q; q.g.dispose(); return null; };
-export function bake(shapes) {
-  let all = shapes.flat(9).map(s => small(s) || build(s)); const big = all.filter(s => s.g.boundingSphere.radius >= SKIP[DETAIL]); if (big.length) all = big; let n = 0, t = 0;
-  for (const { g } of all) { n += g.attributes.position.count; t += g.index ? g.index.count : g.attributes.position.count; }
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), mat = new Float32Array(n * 4), idx = new (n > 65535 ? Uint32Array : Uint16Array)(t), c = new THREE.Color(); let o = 0, q = 0;
-  for (const { g, m } of all) {
-    const k = g.attributes.position.count, M = MAT[m], N = g.attributes.normal.array; pos.set(g.attributes.position.array, o * 3); nor.set(N, o * 3); c.set(M[0]);
-    const own = g.attributes.aMat; if (own) { col.set(g.attributes.color.array, o * 3); mat.set(own.array, o * 4); } // already coloured
-    else for (let i = 0; i < k; i++) { const ao = M[3] > 1 ? 1 : .72 + .28 * (N[i * 3 + 1] * .5 + .5); col.set([c.r * ao, c.g * ao, c.b * ao], (o + i) * 3); mat.set([M[1], M[2], M[3] || 0, M[4] || 0], (o + i) * 4); }
-    if (g.index) for (const i of g.index.array) idx[q++] = o + i; else for (let i = 0; i < k; i++) idx[q++] = o + i;
-    o += k; g.dispose();
+const build = s => {
+  const g = s.g.make();
+  let turned = 1;
+  for (const o of s.g.ops) {
+    g.applyMatrix4(o);
+    if (o.determinant() < 0) turned = -turned;
   }
-  const G = new THREE.BufferGeometry(); G.setIndex(new THREE.BufferAttribute(idx, 1));
-  G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.setAttribute('aMat', new THREE.BufferAttribute(mat, 4));
+  if (turned < 0 && g.index) {
+    const i = g.index.array;
+    for (let k = 0; k < i.length; k += 3) {
+      const t = i[k];
+      i[k] = i[k + 1];
+      i[k + 1] = t;
+    }
+  }
+  g.computeBoundingSphere();
+  return { g, m: s.m };
+};
+const small = s => {
+  if (DETAIL !== 1 || s.statue) return null;
+  DETAIL = 0;
+  const q = build(s);
+  DETAIL = 1;
+  if (q.g.boundingSphere.radius < .085) return q;
+  q.g.dispose();
+  return null;
+};
+export function bake(shapes) {
+  let all = shapes.flat(9).map(s => small(s) || build(s));
+  const big = all.filter(s => s.g.boundingSphere.radius >= SKIP[DETAIL]);
+  if (big.length) all = big;
+  let n = 0, t = 0;
+  for (const { g } of all) { n += g.attributes.position.count; t += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3),
+    mat = new Float32Array(n * 4), idx = new (n > 65535 ? Uint32Array : Uint16Array)(t),
+    c = new THREE.Color();
+  let o = 0, q = 0;
+  for (const { g, m } of all) {
+    const k = g.attributes.position.count, M = MAT[m], N = g.attributes.normal.array;
+    pos.set(g.attributes.position.array, o * 3);
+    nor.set(N, o * 3);
+    c.set(M[0]);
+    const own = g.attributes.aMat;
+    if (own) {
+      col.set(g.attributes.color.array, o * 3);
+      mat.set(own.array, o * 4);
+    }
+    // already coloured
+    else for (let i = 0; i < k; i++) {
+      const ao = M[3] > 1 ? 1 : .72 + .28 * (N[i * 3 + 1] * .5 + .5);
+      col.set([c.r * ao, c.g * ao, c.b * ao], (o + i) * 3);
+      mat.set([M[1], M[2], M[3] || 0, M[4] || 0], (o + i) * 4);
+    }
+    if (g.index) for (const i of g.index.array) idx[q++] = o + i;
+    else for (let i = 0; i < k; i++) idx[q++] = o + i;
+    o += k;
+    g.dispose();
+  }
+  const G = new THREE.BufferGeometry();
+  G.setIndex(new THREE.BufferAttribute(idx, 1));
+  G.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  G.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  G.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  G.setAttribute('aMat', new THREE.BufferAttribute(mat, 4));
   return G;
 }
-export const T = (m, [w0, d0], [w1, d1], h, x, y, z, rx = 0, ry = 0, rz = 0, shift = 0) => lazy(m, () => { // tapered armour block: bottom w0 x d0, top w1 x d1
-  const g = new THREE.BoxGeometry(1, h, 1).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const top = p.getY(i) > 0; p.setX(i, p.getX(i) * (top ? w1 : w0) + (top ? shift : 0)); p.setZ(i, p.getZ(i) * (top ? d1 : d0)); } g.computeVertexNormals(); return g;
-}, at(x, y, z, rx, ry, rz));
-export const place = (l, x, y, z, k = 1, rx = 0, ry = 0, rz = 0) => l.flat(9).map(s => ({ ...s, d: undefined, g: { make: s.g.make, ops: [...s.g.ops, at(x, y, z, rx, ry, rz, k, k, k)], rotateX() { return this; }, rotateZ() { return this; }, translate() { return this; } } })); // a finished group of shapes, used again somewhere else
+export const T = (m, [w0, d0], [w1, d1], h, x, y, z, rx = 0, ry = 0, rz = 0, shift = 0) => lazy(
+  m,
+  () => { // tapered armour block: bottom w0 x d0, top w1 x d1
+    const g = new THREE.BoxGeometry(1, h, 1).toNonIndexed(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const top = p.getY(i) > 0;
+      p.setX(i, p.getX(i) * (top ? w1 : w0) + (top ? shift : 0));
+      p.setZ(i, p.getZ(i) * (top ? d1 : d0));
+    }
+    g.computeVertexNormals();
+    return g;
+  },
+  at(x, y, z, rx, ry, rz)
+);
+// a finished group of shapes, used again somewhere else
+export const place = (l, x, y, z, k = 1, rx = 0, ry = 0, rz = 0) => l.flat(9).map(s => ({
+  ...s, d: undefined,
+  g: {
+    make: s.g.make, ops: [...s.g.ops, at(x, y, z, rx, ry, rz, k, k, k)], rotateX() { return this; }, rotateZ() { return this; },
+    translate() { return this; },
+  },
+}));
 
 // ---- soft shapes. They only make sense in living skin (flesh.js), where they melt into their neighbours
 const turn = (p, r = []) => at(p[0], p[1], p[2], r[0] || 0, r[1] || 0, r[2] || 0);
 const clay = (m, d, M, make, o) => ({ ...lazy(m, make, M, d), ...o });
 // Ellipsoid: middle, three radii, turned by r
-export const E = (m, p, s, r = [], o) => { const R = Math.max(...s); return { ...lazy(m, () => ball(R), at(p[0], p[1], p[2], r[0] || 0, r[1] || 0, r[2] || 0, s[0] / R, s[1] / R, s[2] / R), { y: 'ball', r: R }), ...o }; };
+export const E = (m, p, s, r = [], o) => {
+  const R = Math.max(...s);
+  return {
+    ...lazy(m, () => ball(R), at(p[0], p[1], p[2], r[0] || 0, r[1] || 0, r[2] || 0, s[0] / R, s[1] / R, s[2] / R), { y: 'ball', r: R }),
+    ...o,
+  };
+};
 // Block with round edges: middle, half sizes, rounding
-export const X = (m, p, h, r, t, o) => clay(m, { y: 'box', h, r }, turn(p, t), () => box(2 * (h[0] + r), 2 * (h[1] + r), 2 * (h[2] + r)), o);
+export const X = (m, p, h, r, t, o) => clay(
+  m, { y: 'box', h, r }, turn(p, t), () => box(2 * (h[0] + r), 2 * (h[1] + r), 2 * (h[2] + r)), o
+);
 // Muscle from a to b, thickest in the middle
-export const M = (m, r0, belly, r1, a, b, o) => { const s = L(m, r0, r1, a, b); s.d.b = belly; return { ...s, ...o }; };
-// Outline drawn along x (up and down edge) or y (front and back edge): [position, edge, edge, half width, roundness 2 = ellipse, 4 = nearly a box]
-export const loft = (m, axis, st, p = [0, 0, 0], t, o) => clay(m, { y: 'loft', axis: axis === 'y' ? 1 : 0, st }, turn(p, t), () => ball(.05), o);
+export const M = (m, r0, belly, r1, a, b, o) => {
+  const s = L(m, r0, r1, a, b);
+  s.d.b = belly;
+  return { ...s, ...o };
+};
+// Outline drawn along x (up and down edge) or y (front and back edge): [position, edge, edge, half width, roundness 2 = ellipse, 4 = nearly
+// a box]
+export const loft = (m, axis, st, p = [0, 0, 0], t, o) => clay(
+  m, { y: 'loft', axis: axis === 'y' ? 1 : 0, st }, turn(p, t), () => ball(.05), o
+);
 // A row of limbs through points [x, y, z, radius]
 export const chain = (m, l, o) => l.slice(1).map((b, i) => ({ ...L(m, l[i][3], b[3], l[i], b), ...o }));
 export const cut = (w, s) => ({ ...s, cut: w }); // takes away instead of adding, with an edge as soft as w
 export const paint = (k, blur, s) => ({ ...s, paint: k, blur }); // only colours what is already there
-export const put = (l, x, y, z, k = 1, rx = 0, ry = 0, rz = 0) => l.flat(9).map(s => ({ ...s, k: (s.k || 1) * k, g: { make: s.g.make, ops: [...s.g.ops, at(x, y, z, rx, ry, rz, k, k, k)] } })); // like place, but stays soft
-export const flip = l => l.flat(9).map(s => ({ ...s, g: { make: s.g.make, ops: [...s.g.ops, new THREE.Matrix4().makeScale(1, 1, -1)] } })); // the same for the other side
+// like place, but stays soft
+export const put = (l, x, y, z, k = 1, rx = 0, ry = 0, rz = 0) => l.flat(9).map(s => ({
+  ...s, k: (s.k || 1) * k, g: { make: s.g.make, ops: [...s.g.ops, at(x, y, z, rx, ry, rz, k, k, k)] },
+}));
+// the same for the other side
+export const flip = l => l.flat(9).map(s => ({ ...s, g: { make: s.g.make, ops: [...s.g.ops, new THREE.Matrix4().makeScale(1, 1, -1)] } }));

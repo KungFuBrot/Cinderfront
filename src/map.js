@@ -14,20 +14,21 @@ export function rng(seed) {
 }
 
 // opts: {N, seed, theme, sym, plateaus:[[x,y,r,level]], ramps:[[x0,y0,x1,y1,w]], chasms:[[x,y,r]], mesas:[[x,y,r]],
-//        bases:[{x,y,a,ore,gas}], scatter, flora (how green, 1 = normal), wrecks, wilds (how many)} — with sym, everything is mirrored through the map centre.
+//        bases:[{x,y,a,ore,gas}], scatter, flora (how green, 1 = normal), wrecks, wilds (how many)} — with sym, everything is mirrored
+//        through the map centre.
 export function makeMap(o) {
   const N = o.N, W = N + 1, H = new Float32Array(W * W).fill(LV), R = rng(o.seed || 1);
   const phase = [R() * 6, R() * 6, R() * 6];
   const sym = (list, f) => list.flatMap(e => (o.sym ? [e, f(e)] : [e]));
   const flip = e => [N - e[0], N - e[1], ...e.slice(2)];
   const disc = (x, y, r, h, wob = .1) => {
-    for (let j = Math.max(0, Math.floor(y - r * 1.4)); j <= Math.min(N, y + r * 1.4); j++)
-      for (let i = Math.max(0, Math.floor(x - r * 1.4)); i <= Math.min(N, x + r * 1.4); i++) {
-        const dx = i - x, dy = j - y;
-        // point-symmetric wobble keeps mirrored maps fair
-        const a = Math.atan2(dy, dx), w = 1 + wob * (Math.sin(a * 2 + phase[0]) * .5 + Math.sin(a * 4 + phase[1]) * .4 + Math.sin(a * 6 + phase[2]) * .3);
-        if (Math.hypot(dx, dy) < r * w) H[j * W + i] = h;
-      }
+    for (let j = Math.max(0, Math.floor(y - r * 1.4)); j <= Math.min(N, y + r * 1.4); j++) for (let i = Math.max(0, Math.floor(x - r * 1.4)); i <= Math.min(N, x + r * 1.4); i++) {
+      const dx = i - x, dy = j - y;
+      // point-symmetric wobble keeps mirrored maps fair
+      const a = Math.atan2(dy, dx),
+        w = 1 + wob * (Math.sin(a * 2 + phase[0]) * .5 + Math.sin(a * 4 + phase[1]) * .4 + Math.sin(a * 6 + phase[2]) * .3);
+      if (Math.hypot(dx, dy) < r * w) H[j * W + i] = h;
+    }
   };
   const bases = sym(o.bases || [], b => ({ ...b, x: N - b.x, y: N - b.y, a: b.a + Math.PI }));
   sym(o.plateaus || [], flip).forEach(([x, y, r, l]) => disc(x, y, r, l * LV));
@@ -55,7 +56,13 @@ export function makeMap(o) {
     if (!bases.length) { map.reachable = map.cliff.map(c => 1 - c); return true; }
     const seen = new Uint8Array(N * N), st = [Math.floor(bases[0].y) * N + Math.floor(bases[0].x)];
     seen[st[0]] = 1;
-    while (st.length) { const c = st.pop(); for (const d of [1, -1, N, -N]) { const n = c + d; if (!seen[n] && !map.cliff[n]) { seen[n] = 1; st.push(n); } } }
+    while (st.length) {
+      const c = st.pop();
+      for (const d of [1, -1, N, -N]) {
+        const n = c + d;
+        if (!seen[n] && !map.cliff[n]) { seen[n] = 1; st.push(n); }
+      }
+    }
     map.reachable = seen;
     return bases.every(b => seen[Math.floor(b.y) * N + Math.floor(b.x)]);
   };
@@ -69,20 +76,32 @@ export function makeMap(o) {
     }
     for (let i = 0; i < (b.gas ?? 2); i++) {
       const a = b.a + (i ? -1 : 1) * ((n - 1) / 2 * .24 + .55);
-      map.nodes.push({ t: 'gas', x: Math.floor(b.x + Math.cos(a) * 7.3) + .5, y: Math.floor(b.y + Math.sin(a) * 7.3) + .5, amt: b.gasAmt || 2500 });
+      map.nodes.push({
+        t: 'gas', x: Math.floor(b.x + Math.cos(a) * 7.3) + .5, y: Math.floor(b.y + Math.sin(a) * 7.3) + .5, amt: b.gasAmt || 2500,
+      });
     }
   }
   for (const n of map.nodes) { // pull resources off cliffs toward their base
-    const b = bases.reduce((a, c) => (Math.hypot(a.x - n.x, a.y - n.y) < Math.hypot(c.x - n.x, c.y - n.y) ? a : c)), g = n.t === 'gas' ? 1 : 0;
-    const bad = () => { for (let j = -g; j <= g; j++) for (let i = -g; i <= g; i++) if (map.cliff[(Math.floor(n.y) + j) * N + Math.floor(n.x) + i]) return true; return map.nodes.some(m => m !== n && Math.hypot(m.x - n.x, m.y - n.y) < (g || m.t === 'gas' ? 2 : .9)); };
-    for (let k = 0; k < 6 && bad(); k++) { const d = Math.hypot(b.x - n.x, b.y - n.y) || 1; n.x = Math.floor(n.x + (b.x - n.x) / d) + .5; n.y = Math.floor(n.y + (b.y - n.y) / d) + .5; }
+    const b = bases.reduce((a, c) => (Math.hypot(a.x - n.x, a.y - n.y) < Math.hypot(c.x - n.x, c.y - n.y) ? a : c)),
+      g = n.t === 'gas' ? 1 : 0;
+    const bad = () => {
+      for (let j = -g; j <= g; j++) for (let i = -g; i <= g; i++) if (map.cliff[(Math.floor(n.y) + j) * N + Math.floor(n.x) + i]) return true;
+      return map.nodes.some(m => m !== n && Math.hypot(m.x - n.x, m.y - n.y) < (g || m.t === 'gas' ? 2 : .9));
+    };
+    for (let k = 0; k < 6 && bad(); k++) {
+      const d = Math.hypot(b.x - n.x, b.y - n.y) || 1;
+      n.x = Math.floor(n.x + (b.x - n.x) / d) + .5;
+      n.y = Math.floor(n.y + (b.y - n.y) / d) + .5;
+    }
   }
   const keep = [...bases.map(b => [b.x, b.y, 11]), ...ramps.flatMap(r => [[r[0], r[1], 4], [r[2], r[3], 4]]), ...(o.keep || [])];
   // Random mesas, each one undone if it cuts the map apart
   let want = o.scatter ?? 10, tries = 0;
   while (want > 0 && tries++ < 200) {
     const x = 6 + R() * (N - 12), y = 6 + R() * (N - 12), r = 1.6 + R() * 2.4;
-    if (keep.some(k => Math.hypot(k[0] - x, k[1] - y) < k[2] + r) || (o.sym && keep.some(k => Math.hypot(k[0] - N + x, k[1] - N + y) < k[2] + r))) continue;
+    if (keep.some(k => Math.hypot(k[0] - x, k[1] - y) < k[2] + r)
+        || (o.sym && keep.some(k => Math.hypot(k[0] - N + x, k[1] - N + y) < k[2] + r)))
+      continue;
     if (Math.abs(hAt(x, y) - hAt(x + r + 1 > N ? N : x + r + 1, y)) > .1) continue;
     const old = H.slice(), h = hAt(x, y) + (R() < .75 ? 3.2 : -6);
     disc(x, y, r, h, .25);
@@ -104,14 +123,51 @@ export function makeMap(o) {
 }
 // What still grows: thickets, old wrecks and the nests of wild mutants. Own random numbers, so the ground itself does not depend on them.
 function alive(map, o) {
-  const { N, bases, cliff, H } = map, R = rng((o.seed || 1) * 31 + 7), F = (map.flora = new Uint8Array(N * N)), both = f => (x, y, ...a) => { f(x, y, ...a); if (o.sym) f(N - x, N - y, ...a); };
-  const free = (x, y) => { const c = Math.floor(y) * N + Math.floor(x); return x > 3 && y > 3 && x < N - 3 && y < N - 3 && !cliff[c] && (!map.reachable || map.reachable[c]) && H[Math.floor(y) * (N + 1) + Math.floor(x)] > -1; };
-  const far = (x, y, d, l = bases) => l.every(b => Math.hypot(b.x - x, b.y - y) > d && (!o.sym || Math.hypot(b.x - N + x, b.y - N + y) > d)), taken = new Set(map.nodes.flatMap(n => [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => (Math.floor(n.y) + j) * N + Math.floor(n.x) + i))));
-  const grove = both((x, y, r, k, s) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const X = Math.floor(x + i), Y = Math.floor(y + j), d = Math.hypot(i, j) / r, h = Math.abs(Math.sin(X * 12.9 + Y * 78.2 + s) * 43758.5) % 1; if (d < 1 && h < k * (1.15 - d) && free(X + .5, Y + .5) && !taken.has(Y * N + X) && far(X, Y, 4.5)) F[Y * N + X] = 1; } });
-  for (let n = Math.round(N * N / 430 * (o.flora ?? 1)), t = 0; n > 0 && t < 400; t++) { const x = 4 + R() * (N - 8), y = 4 + R() * (N - 8); if (!free(x, y) || !far(x, y, 7)) continue; grove(x, y, 3 + Math.floor(R() * 5), .35 + R() * .3, o.sym ? 0 : R() * 9); n -= o.sym ? 2 : 1; }
-  if (o.sym) for (let c = 0; c < N * N; c++) if (F[c]) { const m = N * N - 1 - c; if (!cliff[m] && !taken.has(m)) F[m] = 1; } // fair for both sides
-  map.wrecks = []; map.wilds = []; const spots = (n, d, list, make) => { for (let t = 0; list.length < n && t < 900; t++) { const x = 5 + R() * (N - 10), y = 5 + R() * (N - 10); if (!free(x, y) || !far(x, y, d) || !far(x, y, 13, [...map.wrecks, ...map.wilds]) || !far(x, y, d * 1.7, bases.slice(0, 2))) continue; const e = make(list.length); list.push({ x, y, ...e }); if (o.sym && free(N - x, N - y)) list.push({ x: N - x, y: N - y, ...e }); } };
-  spots(o.wrecks ?? 6, 9, map.wrecks, i => ({ def: ['r_tri', 's_tank', 'r_thresh', 's_walk'][(i >> 1) % 4], a: R() * 6.28 })); spots(o.wilds ?? 0, 13, map.wilds, i => ({ n: 3 + (i >> 1) % 2 }));
+  const { N, bases, cliff, H } = map, R = rng((o.seed || 1) * 31 + 7),
+    F = (map.flora = new Uint8Array(N * N)),
+    both = f => (x, y, ...a) => {
+      f(x, y, ...a);
+      if (o.sym) f(N - x, N - y, ...a);
+    };
+  const free = (x, y) => {
+    const c = Math.floor(y) * N + Math.floor(x);
+    return x > 3 && y > 3 && x < N - 3 && y < N - 3 && !cliff[c] && (!map.reachable || map.reachable[c])
+      && H[Math.floor(y) * (N + 1) + Math.floor(x)] > -1;
+  };
+  const far = (x, y, d, l = bases) => l.every(b =>
+      Math.hypot(b.x - x, b.y - y) > d && (!o.sym || Math.hypot(b.x - N + x, b.y - N + y) > d)),
+    taken = new Set(map.nodes.flatMap(n => [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => (Math.floor(n.y) + j) * N + Math.floor(n.x) + i))));
+  const grove = both((x, y, r, k, s) => {
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      const X = Math.floor(x + i), Y = Math.floor(y + j), d = Math.hypot(i, j) / r,
+        h = Math.abs(Math.sin(X * 12.9 + Y * 78.2 + s) * 43758.5) % 1;
+      if (d < 1 && h < k * (1.15 - d) && free(X + .5, Y + .5) && !taken.has(Y * N + X) && far(X, Y, 4.5)) F[Y * N + X] = 1;
+    }
+  });
+  for (let n = Math.round(N * N / 430 * (o.flora ?? 1)), t = 0; n > 0 && t < 400; t++) {
+    const x = 4 + R() * (N - 8), y = 4 + R() * (N - 8);
+    if (!free(x, y) || !far(x, y, 7)) continue;
+    grove(x, y, 3 + Math.floor(R() * 5), .35 + R() * .3, o.sym ? 0 : R() * 9);
+    n -= o.sym ? 2 : 1;
+  }
+  // fair for both sides
+  if (o.sym) for (let c = 0; c < N * N; c++) if (F[c]) {
+    const m = N * N - 1 - c;
+    if (!cliff[m] && !taken.has(m)) F[m] = 1;
+  }
+  map.wrecks = [];
+  map.wilds = [];
+  const spots = (n, d, list, make) => {
+    for (let t = 0; list.length < n && t < 900; t++) {
+      const x = 5 + R() * (N - 10), y = 5 + R() * (N - 10);
+      if (!free(x, y) || !far(x, y, d) || !far(x, y, 13, [...map.wrecks, ...map.wilds]) || !far(x, y, d * 1.7, bases.slice(0, 2))) continue;
+      const e = make(list.length);
+      list.push({ x, y, ...e });
+      if (o.sym && free(N - x, N - y)) list.push({ x: N - x, y: N - y, ...e });
+    }
+  };
+  spots(o.wrecks ?? 6, 9, map.wrecks, i => ({ def: ['r_tri', 's_tank', 'r_thresh', 's_walk'][(i >> 1) % 4], a: R() * 6.28 }));
+  spots(o.wilds ?? 0, 13, map.wilds, i => ({ n: 3 + (i >> 1) % 2 }));
 }
 
 export function heightAt(map, x, y) {
@@ -123,27 +179,39 @@ export function heightAt(map, x, y) {
 const PI = Math.PI;
 export const MAPS = {
   cauldron: {
-    name: 'The Cauldron', opts: {
+    name: 'The Cauldron',
+    opts: {
       N: 100, seed: 11, wilds: 4, theme: 'ash', sym: 1, scatter: 7,
       plateaus: [[18, 18, 15, 2], [50, 50, 9, 2]], chasms: [[72, 24, 7]],
       ramps: [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
-      bases: [{ x: 17, y: 17, a: PI * 1.25 }, { x: 40, y: 15, a: -PI / 2 }, { x: 14, y: 50, a: PI, ore: 7, gas: 1 }, { x: 86, y: 12, a: -PI / 4, ore: 6, gas: 1 }],
+      bases: [
+        { x: 17, y: 17, a: PI * 1.25 }, { x: 40, y: 15, a: -PI / 2 }, { x: 14, y: 50, a: PI, ore: 7, gas: 1 },
+        { x: 86, y: 12, a: -PI / 4, ore: 6, gas: 1 },
+      ],
     },
   },
   maw: {
-    name: 'Maw of Varn', opts: {
+    name: 'Maw of Varn',
+    opts: {
       N: 112, seed: 23, wilds: 4, theme: 'rot', sym: 1, scatter: 9,
       plateaus: [[18, 56, 15, 2], [40, 20, 10, 2]], chasms: [[56, 56, 8]],
       ramps: [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
-      bases: [{ x: 17, y: 56, a: PI }, { x: 28, y: 82, a: PI * .75 }, { x: 40, y: 18, a: -PI / 2, ore: 7, gas: 1 }, { x: 14, y: 14, a: -PI * .75, ore: 6, gas: 1 }],
+      bases: [
+        { x: 17, y: 56, a: PI }, { x: 28, y: 82, a: PI * .75 }, { x: 40, y: 18, a: -PI / 2, ore: 7, gas: 1 },
+        { x: 14, y: 14, a: -PI * .75, ore: 6, gas: 1 },
+      ],
     },
   },
   orrery: {
-    name: 'Broken Orrery', opts: {
+    name: 'Broken Orrery',
+    opts: {
       N: 108, seed: 41, wilds: 4, theme: 'aether', sym: 1, scatter: 8,
       plateaus: [[20, 86, 15, 2], [54, 54, 7, 3]], chasms: [[24, 40, 7], [54, 78, 5]],
       ramps: [[30, 77, 36, 71, 6]],
-      bases: [{ x: 19, y: 88, a: PI * .75 }, { x: 46, y: 94, a: PI / 2 }, { x: 14, y: 60, a: PI, ore: 7, gas: 1 }, { x: 16, y: 18, a: -PI * .75, ore: 6, gas: 1 }],
+      bases: [
+        { x: 19, y: 88, a: PI * .75 }, { x: 46, y: 94, a: PI / 2 }, { x: 14, y: 60, a: PI, ore: 7, gas: 1 },
+        { x: 16, y: 18, a: -PI * .75, ore: 6, gas: 1 },
+      ],
     },
   },
 };

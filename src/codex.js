@@ -5,7 +5,10 @@ import { voice } from './voice.js';
 import { looks } from './render.js';
 
 // Names for the extra guns of the super units
-const GUN = { cannon: 'Side gun', rivet: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon', rocket: 'Rocket rack', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret' };
+const GUN = {
+  cannon: 'Side gun', rivet: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon',
+  rocket: 'Rocket rack', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret',
+};
 const LORE = {
   s_worker: 'Was a plumber. The claw on his arm used to belong to a Drudge, and he says it is the first tool that never got lost.',
   s_gun: 'A coat, a scarf, a plate from a garden gate. The rifle has four fathers, and none of them would recognise it.',
@@ -92,7 +95,9 @@ export const entries = f => [Object.values(UNITS).filter(u => u.f === f), Object
 
 export class Codex {
   constructor(game, f, id) {
-    const [us, bs] = entries(f); Object.assign(this, { game, f, us, bs, all: [...us, ...bs], yaw: 1.1, pitch: .36, zoom: 1, spin: .25, mode: 'idle' }); voice.load(f);
+    const [us, bs] = entries(f);
+    Object.assign(this, { game, f, us, bs, all: [...us, ...bs], yaw: 1.1, pitch: .36, zoom: 1, spin: .25, mode: 'idle' });
+    voice.load(f);
     const tile = d => `<button data-cx="${d.id}"><img src="${game.icons[d.id]}" alt=""><span>${d.n}</span></button>`;
     this.html = `<div class="cxHead"><h2>Codex</h2><div class="cxTabs">${Object.values(FACTIONS).map(F => `<button data-go="codex:${F.id}" class="${F.id === f ? 'on' : ''}" style="--c:#${F.color.toString(16).padStart(6, '0')}">${F.name}</button>`).join('')}</div></div>
       <div class="cx"><div class="cxList"><h4>Units</h4><div>${us.map(tile).join('')}</div><h4>Buildings</h4><div>${bs.map(tile).join('')}</div></div>
@@ -100,34 +105,97 @@ export class Codex {
       <div class="btns row"><button class="btn main" data-go="${game.ui ? 'pause:1' : 'home'}">Back</button></div>`;
     this.id = DEF[id]?.f === f ? id : us[0].id;
   }
+
   // The page is in the document now: wire it up
   open(root) {
-    this.root = root; this.cv = root.querySelector('#cxPic');
-    root.querySelector('.cxList').onclick = e => { const b = e.target.closest('[data-cx]'); if (b) this.pick(b.dataset.cx); };
-    root.querySelector('#cxModes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; if (b.dataset.m === 'speak') voice.say(looks(this.id)[this.look], 's', 1); else if (b.dataset.m === 'look') { this.look = (this.look + 1) % looks(this.id).length; this.modes(); } else { this.mode = b.dataset.m; this.modes(); } };
-    const cv = this.cv; cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); this.drag = [e.clientX, e.clientY]; this.spin = 0; };
-    cv.onpointermove = e => { if (!this.drag) return; this.yaw += (e.clientX - this.drag[0]) * .01; this.pitch = Math.max(-.05, Math.min(1.35, this.pitch + (e.clientY - this.drag[1]) * .008)); this.drag = [e.clientX, e.clientY]; };
-    cv.onpointerup = cv.onpointercancel = () => (this.drag = null); cv.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.max(.45, Math.min(1.4, this.zoom * 1.1 ** Math.sign(e.deltaY))); }, { passive: false });
+    this.root = root;
+    this.cv = root.querySelector('#cxPic');
+    root.querySelector('.cxList').onclick = e => {
+      const b = e.target.closest('[data-cx]');
+      if (b) this.pick(b.dataset.cx);
+    };
+    root.querySelector('#cxModes').onclick = e => {
+      const b = e.target.closest('[data-m]');
+      if (!b) return;
+      if (b.dataset.m === 'speak') voice.say(looks(this.id)[this.look], 's', 1);
+      else if (b.dataset.m === 'look') {
+        this.look = (this.look + 1) % looks(this.id).length;
+        this.modes();
+      } else {
+        this.mode = b.dataset.m;
+        this.modes();
+      }
+    };
+    const cv = this.cv;
+    cv.onpointerdown = e => {
+      cv.setPointerCapture(e.pointerId);
+      this.drag = [e.clientX, e.clientY];
+      this.spin = 0;
+    };
+    cv.onpointermove = e => {
+      if (!this.drag) return;
+      this.yaw += (e.clientX - this.drag[0]) * .01;
+      this.pitch = Math.max(-.05, Math.min(1.35, this.pitch + (e.clientY - this.drag[1]) * .008));
+      this.drag = [e.clientX, e.clientY];
+    };
+    cv.onpointerup = cv.onpointercancel = () => (this.drag = null);
+    cv.addEventListener(
+      'wheel', e => { e.preventDefault(); this.zoom = Math.max(.45, Math.min(1.4, this.zoom * 1.1 ** Math.sign(e.deltaY))); },
+      { passive: false }
+    );
     this.pick(this.id);
   }
+
   key(e) {
-    const n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code]; if (!n) return false;
-    const i = this.all.findIndex(d => d.id === this.id); this.pick(this.all[(i + n + this.all.length) % this.all.length].id); this.root.querySelector(`[data-cx="${this.id}"]`).focus(); return true;
+    const n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
+    if (!n) return false;
+    const i = this.all.findIndex(d => d.id === this.id);
+    this.pick(this.all[(i + n + this.all.length) % this.all.length].id);
+    this.root.querySelector(`[data-cx="${this.id}"]`).focus();
+    return true;
   }
+
   pick(id) {
-    this.id = id; this.mode = 'idle'; this.zoom = 1; this.look = 0; const d = DEF[id], u = d.kind === 'u', w = d.w?.[0], names = l => l.map(x => `<button class="ln" data-cx="${x.id}">${x.n}</button>`).join(', '), row = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
-    for (const b of this.root.querySelectorAll('.cxList [data-cx]')) { b.classList.toggle('on', b.dataset.cx === id); b.setAttribute('aria-pressed', b.dataset.cx === id); }
-    const made = u ? [] : trains(id), opens = this.all.filter(x => needs(x).includes(id)), gun = (g, n) => (g ? row(n, `${fxName(g)}${g.spl ? ' · splash' : ''}${g.suicide ? ' · dies with it' : ` · every ${g.cd} s`}`) : '');
+    this.id = id;
+    this.mode = 'idle';
+    this.zoom = 1;
+    this.look = 0;
+    const d = DEF[id], u = d.kind === 'u', w = d.w?.[0],
+      names = l => l.map(x => `<button class="ln" data-cx="${x.id}">${x.n}</button>`).join(', '),
+      row = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
+    for (const b of this.root.querySelectorAll('.cxList [data-cx]')) {
+      b.classList.toggle('on', b.dataset.cx === id);
+      b.setAttribute('aria-pressed', b.dataset.cx === id);
+    }
+    const made = u ? [] : trains(id),
+      opens = this.all.filter(x => needs(x).includes(id)),
+      gun = (g, n) => (g ? row(n, `${fxName(g)}${g.spl ? ' · splash' : ''}${g.suicide ? ' · dies with it' : ` · every ${g.cd} s`}`) : '');
     this.root.querySelector('#cxInfo').innerHTML = `<h3>${d.n}</h3><p class="tags">${d.tags.filter(t => u || t !== 'building').map(t => TAG[t]).join(' · ')}${d.air ? ' · Flying' : ''}</p><p class="what">${d.d}</p><p class="lore">${LORE[id] || ''}</p>
       <dl>${d.cost[0] || d.cost[1] ? row('Cost', `<span class="cost">${cost(d.cost, d.f)}${u && d.sup ? `<i class="sup">${d.sup * (d.pair || 1)}</i>` : ''}<i class="clock">${d.t} s</i></span>`) : ''}${row('Health', d.hp)}${row('Armour', d.ar)}${row('Speed', d.sp)}${row('Sight', d.si)}${gun(w, d.siege ? 'Twin guns' : 'Weapon')}${gun(d.siege, 'Siege gun')}${(d.guns || []).filter((g, i) => d.guns.findIndex(h => h.fx === g.fx && h.dmg === g.dmg) === i).map(g => gun(g, `${d.guns.filter(h => h.fx === g.fx && h.dmg === g.dmg).length} × ${GUN[g.fx]}`)).join('')}${d.heal ? row('Repairs', `${d.heal.rate} health per second · range ${d.heal.rg}`) : ''}${d.life ? row('Lifetime', d.life + ' s') : ''}${d.gene ? row('Mutation', d.gene) : ''}${d.with ? row('Comes with', names([DEF[d.with[0]]]) + ' ×' + d.with[1]) : ''}
       ${u && d.from ? row('Comes from', names([DEF[d.from]])) : ''}${d.req ? row('Requires', names(needs(d).map(i => DEF[i]))) : ''}${made.length ? row(d.f === 'm' ? 'Grows' : d.f === 'r' ? 'Builds' : 'Trains', names(made)) : ''}${opens.length ? row('Unlocks', names(opens)) : ''}</dl>
       ${(d.ab || []).map(a => { const A = ABILITIES[a]; return `<div class="ab">${glyph(a)}<p><b>${A.n}</b> ${A.d}${A.cd > 3 ? ` <small>Ready every ${A.cd} s.</small>` : ''}</p></div>`; }).join('')}`;
-    this.root.querySelector('#cxInfo').onclick = e => { const b = e.target.closest('[data-cx]'); if (b) this.pick(b.dataset.cx); };
+    this.root.querySelector('#cxInfo').onclick = e => {
+      const b = e.target.closest('[data-cx]');
+      if (b) this.pick(b.dataset.cx);
+    };
     this.modes();
   }
+
   modes() {
-    const d = DEF[this.id], u = d.kind === 'u', l = [['idle', u ? 'Stand' : 'Rest']]; if (u) l.push(['walk', d.air ? 'Fly' : 'Move']); if (d.w) l.push(['attack', 'Attack']); if (d.ab?.includes('sunfall')) l.push(['work', 'Load']); if (d.eat) l.push(['work', 'Devour']); if (d.siege) l.push(['siege', 'Siege mode']); if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
-    this.root.querySelector('#cxModes').innerHTML = l.map(([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '') + (looks(this.id).length > 1 ? `<button data-m="look" title="The same unit, somebody else">${{ s_hound: 'Another hound', s_tank: 'Another tank' }[this.id] || 'Another person'} <small>${this.look + 1}/${looks(this.id).length}</small></button>` : '');
+    const d = DEF[this.id], u = d.kind === 'u', l = [['idle', u ? 'Stand' : 'Rest']];
+    if (u) l.push(['walk', d.air ? 'Fly' : 'Move']);
+    if (d.w) l.push(['attack', 'Attack']);
+    if (d.ab?.includes('sunfall')) l.push(['work', 'Load']);
+    if (d.eat) l.push(['work', 'Devour']);
+    if (d.siege) l.push(['siege', 'Siege mode']);
+    if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
+    this.root.querySelector('#cxModes').innerHTML = l.map(
+      ([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`
+    ).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '')
+      + (looks(this.id).length > 1
+        ? `<button data-m="look" title="The same unit, somebody else">${{ s_hound: 'Another hound', s_tank: 'Another tank' }[this.id] || 'Another person'} <small>${this.look + 1}/${looks(this.id).length}</small></button>`
+        : '');
   }
+
   frame(dt) { this.yaw += this.spin * dt; this.game.view.portrait(this.cv, this.id, dt, null, voice.talking(this.id), this); }
 }

@@ -1,124 +1,452 @@
 // Fast checks: maps are connected, every definition is consistent, core rules work.
-import assert from 'assert'; import { AI } from '../src/ai.js'; import { Sim } from '../src/sim.js'; import { makeMap, MAPS } from '../src/map.js'; import { UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, trains, needs, buildable } from '../src/data.js'; import { MISSIONS, Session } from '../src/missions.js';
+import assert from 'assert';
+import { AI } from '../src/ai.js';
+import { Sim } from '../src/sim.js';
+import { makeMap, MAPS } from '../src/map.js';
+import { UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, trains, needs, buildable } from '../src/data.js';
+import { MISSIONS, Session } from '../src/missions.js';
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) s.step(); };
 // data
-for (const d of Object.values(UNITS)) { if (d.from) assert(BUILDINGS[d.from], d.id); for (const r of needs(d)) assert(BUILDINGS[r], d.id); for (const a of d.ab || []) assert(ABILITIES[a], a); }
-for (const f in FACTIONS) { assert(Object.values(UNITS).filter(u => u.f === f && u.from).length >= 7, f + ' has at least 7 units'); assert(buildable(f).length >= 8); }
+for (const d of Object.values(UNITS)) {
+  if (d.from) assert(BUILDINGS[d.from], d.id);
+  for (const r of needs(d)) assert(BUILDINGS[r], d.id);
+  for (const a of d.ab || []) assert(ABILITIES[a], a);
+}
+for (const f in FACTIONS) {
+  assert(Object.values(UNITS).filter(u => u.f === f && u.from).length >= 7, f + ' has at least 7 units');
+  assert(buildable(f).length >= 8);
+}
 // maps
-const reach = (s, from, pts, name) => { const F = s.field(from.x + 4.5, from.y - 3.5); for (const [x, y] of pts) { const [X, Y] = s.freeSpot(x, y); assert(F[s.ci(X, Y)] < 65535, `${name}: ${x},${y} unreachable`); } };
-for (const id in MAPS) { const m = makeMap(MAPS[id].opts), s = new Sim(m, [{ faction: 's' }, { faction: 'm' }]); reach(s, m.bases[0], m.bases.map(b => [b.x, b.y]), id); }
-for (const id in MISSIONS) { const M = MISSIONS[id], g = new Session(M, makeMap(M.map), Sim, 1); reach(g.sim, M.map.bases[0], [...M.map.bases, ...(g.sim.markers || [])].map(p => [p.x, p.y]).concat((M.map.keep || []).map(k => [k[0], k[1]])), id); assert(M.goal(g), id); for (let i = 0; i < 100; i++) g.step(); assert(!g.result, id + ' ends at once'); }
+const reach = (s, from, pts, name) => {
+  const F = s.field(from.x + 4.5, from.y - 3.5);
+  for (const [x, y] of pts) { const [X, Y] = s.freeSpot(x, y); assert(F[s.ci(X, Y)] < 65535, `${name}: ${x},${y} unreachable`); }
+};
+for (const id in MAPS) {
+  const m = makeMap(MAPS[id].opts), s = new Sim(m, [{ faction: 's' }, { faction: 'm' }]);
+  reach(s, m.bases[0], m.bases.map(b => [b.x, b.y]), id);
+}
+for (const id in MISSIONS) {
+  const M = MISSIONS[id], g = new Session(M, makeMap(M.map), Sim, 1);
+  reach(
+    g.sim, M.map.bases[0],
+    [...M.map.bases, ...(g.sim.markers || [])].map(p => [p.x, p.y]).concat((M.map.keep || []).map(k => [k[0], k[1]])), id
+  );
+  assert(M.goal(g), id);
+  for (let i = 0; i < 100; i++) g.step();
+  assert(!g.result, id + ' ends at once');
+}
 // economy, building and training for each faction
 for (const f of ['s', 'm', 'r', 'e']) {
-  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: f, res: [2000, 1000] }, { faction: 's' }]), hq = s.base(0, m.bases[0]), F = FACTIONS[f]; s.base(1, m.bases[1]); run(s, 1); const r0 = s.players[0].res[0]; run(s, 30); assert(s.players[0].res[0] > r0 + 80, f + ' mines');
-  const w = s.units(0)[0], n0 = s.units(0).length; let ok = false; for (let r = 5; r < 9 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .4) { const x = Math.round(hq.x + Math.cos(a) * r), y = Math.round(hq.y + Math.sin(a) * r); if (!s.canPlace(0, F.supply, x, y)) ok = s.orderBuild(w.id, F.supply, x, y); }
-  assert(ok); run(s, 45); assert(s.has(0, F.supply), f + ' finishes supply'); assert.equal(s.units(0).length, n0 - (f === 'm' ? 1 : 0)); assert(s.train(hq.id, F.worker)); run(s, 14); assert.equal(s.units(0).length, n0 + (f === 'm' ? 0 : 1));
+  const m = makeMap(MAPS.cauldron.opts),
+    s = new Sim(m, [{ faction: f, res: [2000, 1000] }, { faction: 's' }]), hq = s.base(0, m.bases[0]),
+    F = FACTIONS[f];
+  s.base(1, m.bases[1]);
+  run(s, 1);
+  const r0 = s.players[0].res[0];
+  run(s, 30);
+  assert(s.players[0].res[0] > r0 + 80, f + ' mines');
+  const w = s.units(0)[0], n0 = s.units(0).length;
+  let ok = false;
+  for (let r = 5; r < 9 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .4) {
+    const x = Math.round(hq.x + Math.cos(a) * r), y = Math.round(hq.y + Math.sin(a) * r);
+    if (!s.canPlace(0, F.supply, x, y)) ok = s.orderBuild(w.id, F.supply, x, y);
+  }
+  assert(ok);
+  run(s, 45);
+  assert(s.has(0, F.supply), f + ' finishes supply');
+  assert.equal(s.units(0).length, n0 - (f === 'm' ? 1 : 0));
+  assert(s.train(hq.id, F.worker));
+  run(s, 14);
+  assert.equal(s.units(0).length, n0 + (f === 'm' ? 0 : 1));
   assert(!s.train(hq.id, trains(f + '_hq').find(u => u.req)?.id || 's_tank'), 'tech is required');
 }
 const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, flora: 0, wrecks: 0, bases: [] }), players, seed);
 { // combat: the siege gun fires over the heads of the others
-  const s = flat([{ faction: 's' }, { faction: 'r' }]), t = s.spawn('s_tank', 0, 20, 30), b = s.spawn('r_auto', 1, 31, 30); s.order([b.id], { t: 'hold' }); s.spawn('s_gun', 0, 26, 30); s.ability([t.id], 'siege'); run(s, 6); assert(t.sieged && (b.dead || b.hp < b.hpMax), 'siege fires');
+  const s = flat([{ faction: 's' }, { faction: 'r' }]), t = s.spawn('s_tank', 0, 20, 30), b = s.spawn('r_auto', 1, 31, 30);
+  s.order([b.id], { t: 'hold' });
+  s.spawn('s_gun', 0, 26, 30);
+  s.ability([t.id], 'siege');
+  run(s, 6);
+  assert(t.sieged && (b.dead || b.hp < b.hpMax), 'siege fires');
 }
 { // no buildings on cut-off ledges at the map edge
-  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 'r' }, { faction: 'm' }]); s.base(0, m.bases[0]); s.players[0].seen.fill(1); s.step(); assert.equal(s.canPlace(0, 'r_pow', 5, 5), 'Nobody can get there', 'ledges are off limits');
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 'r' }, { faction: 'm' }]);
+  s.base(0, m.bases[0]);
+  s.players[0].seen.fill(1);
+  s.step();
+  assert.equal(s.canPlace(0, 'r_pow', 5, 5), 'Nobody can get there', 'ledges are off limits');
 }
 { // the player can point at everything, and workers mine after an order or via the rally point
   const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's', res: [500, 0] }, { faction: 'm' }]), hq = s.base(0, m.bases[0], 1);
   assert(s.list.every(e => Number.isFinite(e.px) && Number.isFinite(e.py)), 'every entity has a drawing position');
-  const ore = s.list.filter(e => e.t === 'ore').sort((a, b) => Math.hypot(a.x - hq.x, a.y - hq.y) - Math.hypot(b.x - hq.x, b.y - hq.y))[0], w = s.units(0, u => u.def.worker)[0];
-  s.order([w.id], { t: 'move', x: hq.x + 6, y: hq.y + 3 }); run(s, 4); s.order([w.id], { t: 'gather', id: ore.id }); run(s, 12); assert.equal(w.q[0]?.t, 'gather', 'worker keeps mining after the order');
-  s.setRally(hq.id, ore.x, ore.y, ore.id); s.train(hq.id, 's_worker'); run(s, 14); const n = s.units(0, u => u.def.worker).find(u => u !== w); assert.equal(n?.q[0]?.t, 'gather', 'new worker mines at the rally point');
+  const ore = s.list.filter(e => e.t === 'ore').sort((a, b) => Math.hypot(a.x - hq.x, a.y - hq.y) - Math.hypot(b.x - hq.x, b.y - hq.y))[0],
+    w = s.units(0, u => u.def.worker)[0];
+  s.order([w.id], { t: 'move', x: hq.x + 6, y: hq.y + 3 });
+  run(s, 4);
+  s.order([w.id], { t: 'gather', id: ore.id });
+  run(s, 12);
+  assert.equal(w.q[0]?.t, 'gather', 'worker keeps mining after the order');
+  s.setRally(hq.id, ore.x, ore.y, ore.id);
+  s.train(hq.id, 's_worker');
+  run(s, 14);
+  const n = s.units(0, u => u.def.worker).find(u => u !== w);
+  assert.equal(n?.q[0]?.t, 'gather', 'new worker mines at the rally point');
 }
 { // a braced siege tank never drives, whatever it is told
-  const s = flat([{ faction: 's' }, { faction: 'm' }]), t = s.spawn('s_tank', 0, 20, 30); s.ability([t.id], 'siege'); run(s, 2);
-  for (const o of ['move', 'amove', 'patrol']) { s.order([t.id], { t: o, x: 45, y: 30 }); run(s, 2); } s.order([t.id], { t: 'attack', id: s.spawn('s_gun', 1, 45, 30).id }); run(s, 2); assert(Math.hypot(t.x - 20, t.y - 30) < .1, 'siege mode stands still');
-  s.ability([t.id], 'siege'); s.order([t.id], { t: 'amove', x: 45, y: 30 }); run(s, 4); assert(t.x > 21, 'tank mode drives again');
+  const s = flat([{ faction: 's' }, { faction: 'm' }]), t = s.spawn('s_tank', 0, 20, 30);
+  s.ability([t.id], 'siege');
+  run(s, 2);
+  for (const o of ['move', 'amove', 'patrol']) { s.order([t.id], { t: o, x: 45, y: 30 }); run(s, 2); }
+  s.order([t.id], { t: 'attack', id: s.spawn('s_gun', 1, 45, 30).id });
+  run(s, 2);
+  assert(Math.hypot(t.x - 20, t.y - 30) < .1, 'siege mode stands still');
+  s.ability([t.id], 'siege');
+  s.order([t.id], { t: 'amove', x: 45, y: 30 });
+  run(s, 4);
+  assert(t.x > 21, 'tank mode drives again');
 }
 { // every weapon and every sound the game asks for exists and is audible
-  const { NAMES, ALIAS, make, loudness } = await import('../src/foley.js'), src = (await import('fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) for (const w of [...(d.w || []), ...(d.guns || []), d.siege].filter(Boolean)) assert(NAMES.includes(ALIAS[w.fx] || w.fx), 'sound for ' + w.fx);
+  const { NAMES, ALIAS, make, loudness } = await import('../src/foley.js'),
+    src = (await import('fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) for (const w of [...(d.w || []), ...(d.guns || []), d.siege].filter(
+      Boolean
+    )) assert(NAMES.includes(ALIAS[w.fx] || w.fx), 'sound for ' + w.fx);
   for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{(.*?)\};/g)) for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(NAMES.includes(n), 'sound ' + n);
-  for (const n of NAMES) { const b = make(n); assert(b.every(Number.isFinite) && loudness(b) > .02 && b.every(x => Math.abs(x) <= 1.51), n + ' is audible and clean'); }
+  for (const n of NAMES) {
+    const b = make(n);
+    assert(b.every(Number.isFinite) && loudness(b) > .02 && b.every(x => Math.abs(x) <= 1.51), n + ' is audible and clean');
+  }
 }
 { // the index of the recordings fits the game: known names, no overlaps, sensible loudness
-  const fs = await import('fs'), { NAMES } = await import('../src/foley.js'), I = JSON.parse(fs.readFileSync(new URL('../sfx/sfx.json', import.meta.url), 'utf8')); let end = .5;
-  for (const [n, L] of Object.entries(I)) for (const [at, len, loud] of L) { assert(NAMES.includes(n), 'unknown recording ' + n); assert(at >= end && len > .05 && len < 5 && loud > .02 && loud < .8, n + ' is cut cleanly'); end = at + len; }
+  const fs = await import('fs'), { NAMES } = await import('../src/foley.js'),
+    I = JSON.parse(fs.readFileSync(new URL('../sfx/sfx.json', import.meta.url), 'utf8'));
+  let end = .5;
+  for (const [n, L] of Object.entries(I)) for (const [at, len, loud] of L) {
+    assert(NAMES.includes(n), 'unknown recording ' + n);
+    assert(at >= end && len > .05 && len < 5 && loud > .02 && loud < .8, n + ' is cut cleanly');
+    end = at + len;
+  }
   assert(fs.statSync(new URL('../sfx/sfx.mp3', import.meta.url)).size > 5e5);
 }
 { // Survivors: wrecks can be stripped or driven again, weak mutants change sides
-  const s = flat([{ faction: 's', res: [200, 200] }, { faction: 'r' }, { faction: 'm' }]), P = s.players[0]; s.build('s_hq', 0, 12, 12); s.count(); const w = s.spawn('s_worker', 0, 30, 30);
-  s.kill(s.spawn('r_auto', 1, 32, 30), 0); s.kill(s.spawn('r_tri', 1, 36, 30), 0); const [a, t] = s.remains; assert(a.mech && t.mech && a.v > 20, 'machines leave wrecks');
-  s.order([w.id], { t: 'salvage', id: a.id, how: 'fix' }); run(s, 6); assert(P.res[0] > 225 && !s.remains.includes(a), 'small wrecks are stripped');
-  const r0 = P.res[0]; s.order([w.id], { t: 'salvage', id: t.id, how: 'fix' }); run(s, 18); const T = s.units(0, u => u.def.id === 'r_tri')[0]; assert(T && T.hp < T.hpMax && P.res[0] === r0 - s.fixCost(UNITS.r_tri)[0] && P.sup === 4, 'a restored Tripod belongs to the Survivors');
-  const h = s.spawn('s_catch', 0, 30, 40), weak = s.spawn('m_acid', 2, 34, 40), fit = s.spawn('m_acid', 2, 34.5, 41), big = s.spawn('m_brute', 2, 34, 39); weak.hp = 30; big.hp = 30; for (const u of [weak, fit, big, h]) s.order([u.id], { t: 'move', x: u.x, y: u.y }); s.step(); s.cast(h, 'net', 34, 40); assert(weak.pl === 0 && fit.pl === 2 && big.pl === 2, 'only small and weakened mutants are tamed');
+  const s = flat([{ faction: 's', res: [200, 200] }, { faction: 'r' }, { faction: 'm' }]), P = s.players[0];
+  s.build('s_hq', 0, 12, 12);
+  s.count();
+  const w = s.spawn('s_worker', 0, 30, 30);
+  s.kill(s.spawn('r_auto', 1, 32, 30), 0);
+  s.kill(s.spawn('r_tri', 1, 36, 30), 0);
+  const [a, t] = s.remains;
+  assert(a.mech && t.mech && a.v > 20, 'machines leave wrecks');
+  s.order([w.id], { t: 'salvage', id: a.id, how: 'fix' });
+  run(s, 6);
+  assert(P.res[0] > 225 && !s.remains.includes(a), 'small wrecks are stripped');
+  const r0 = P.res[0];
+  s.order([w.id], { t: 'salvage', id: t.id, how: 'fix' });
+  run(s, 18);
+  const T = s.units(0, u => u.def.id === 'r_tri')[0];
+  assert(T && T.hp < T.hpMax && P.res[0] === r0 - s.fixCost(UNITS.r_tri)[0] && P.sup === 4, 'a restored Tripod belongs to the Survivors');
+  const h = s.spawn('s_catch', 0, 30, 40), weak = s.spawn('m_acid', 2, 34, 40),
+    fit = s.spawn('m_acid', 2, 34.5, 41), big = s.spawn('m_brute', 2, 34, 39);
+  weak.hp = 30;
+  big.hp = 30;
+  for (const u of [weak, fit, big, h]) s.order([u.id], { t: 'move', x: u.x, y: u.y });
+  s.step();
+  s.cast(h, 'net', 34, 40);
+  assert(weak.pl === 0 && fit.pl === 2 && big.pl === 2, 'only small and weakened mutants are tamed');
 }
 { // Mutants: pods sprout on overgrown ground, land makes room, the dead become ore or make the living grow
-  const s = flat([{ faction: 'm', res: [900, 300] }, { faction: 's' }]), P = s.players[0], hq = s.build('m_hq', 0, 15, 15); s.build('m_pit', 0, 20.5, 15.5); run(s, 6); assert(P.land > 200 && s.slots(0) === GROWTH.base + Math.floor(P.land / GROWTH.land));
-  s.setRally(hq.id, 15, 22); let n = 0; while (s.train(hq.id, 'm_claw', true)) n++; assert.equal(n, s.slots(0), 'land limits the pods'); const p = s.pods(0)[0]; assert(Math.hypot(p.x - 15, p.y - 22) < 3 && P.sup === n, 'pods grow at the rally point'); run(s, 16); assert(s.units(0).length === n * 2 && !s.pods(0).length, 'two Runners per pod');
-  for (const u of s.units(0)) s.kill(u, null, true); const r0 = P.res[0]; s.kill(s.spawn('s_gun', 1, 19, 20), 0); run(s, 5); assert(Math.abs(P.res[0] - r0 - 10) < .1, 'overgrowth digests the dead');
-  const r = s.spawn('m_claw', 0, 45, 45); r.hp = 5; for (let i = 0; i < 4; i++) s.kill(s.spawn('s_burn', 1, 45.3, 45 + i * .3), 0); run(s, 12); assert(r.stage === GROWTH.stages && r.hpMax > UNITS.m_claw.hp * 1.3 && r.scale > 1.2, 'whoever eats grows');
-  const B = s.build('s_sup', 1, 15, 24); run(s, 10); assert(B.hp < B.hpMax - 8, 'overgrowth swallows foreign buildings'); s.burn(15, 24, 4, 60); s.step(); run(s, 1); assert(!s.creep[s.ci(15, 26)], 'fire drives it back'); run(s, 5); assert(!s.creep[s.ci(15, 26)]);
-  const u = s.spawn('m_brute', 0, 40, 20), v = s.spawn('s_gun', 1, 41.3, 20); s.order([v.id], { t: 'hold' }); run(s, 1.5); assert(v.dead || v.x > 41.9, 'a Brute throws people around');
+  const s = flat([{ faction: 'm', res: [900, 300] }, { faction: 's' }]), P = s.players[0], hq = s.build('m_hq', 0, 15, 15);
+  s.build('m_pit', 0, 20.5, 15.5);
+  run(s, 6);
+  assert(P.land > 200 && s.slots(0) === GROWTH.base + Math.floor(P.land / GROWTH.land));
+  s.setRally(hq.id, 15, 22);
+  let n = 0;
+  while (s.train(hq.id, 'm_claw', true)) n++;
+  assert.equal(n, s.slots(0), 'land limits the pods');
+  const p = s.pods(0)[0];
+  assert(Math.hypot(p.x - 15, p.y - 22) < 3 && P.sup === n, 'pods grow at the rally point');
+  run(s, 16);
+  assert(s.units(0).length === n * 2 && !s.pods(0).length, 'two Runners per pod');
+  for (const u of s.units(0)) s.kill(u, null, true);
+  const r0 = P.res[0];
+  s.kill(s.spawn('s_gun', 1, 19, 20), 0);
+  run(s, 5);
+  assert(Math.abs(P.res[0] - r0 - 10) < .1, 'overgrowth digests the dead');
+  const r = s.spawn('m_claw', 0, 45, 45);
+  r.hp = 5;
+  for (let i = 0; i < 4; i++) s.kill(s.spawn('s_burn', 1, 45.3, 45 + i * .3), 0);
+  run(s, 12);
+  assert(r.stage === GROWTH.stages && r.hpMax > UNITS.m_claw.hp * 1.3 && r.scale > 1.2, 'whoever eats grows');
+  const B = s.build('s_sup', 1, 15, 24);
+  run(s, 10);
+  assert(B.hp < B.hpMax - 8, 'overgrowth swallows foreign buildings');
+  s.burn(15, 24, 4, 60);
+  s.step();
+  run(s, 1);
+  assert(!s.creep[s.ci(15, 26)], 'fire drives it back');
+  run(s, 5);
+  assert(!s.creep[s.ci(15, 26)]);
+  const u = s.spawn('m_brute', 0, 40, 20), v = s.spawn('s_gun', 1, 41.3, 20);
+  s.order([v.id], { t: 'hold' });
+  run(s, 1.5);
+  assert(v.dead || v.x > 41.9, 'a Brute throws people around');
 }
 { // Robots: everything runs on energy, harvesters eat, lines warm up
-  const s = flat([{ faction: 'r', res: [3000, 50] }, { faction: 's' }]), P = s.players[0]; s.build('r_hq', 0, 15, 15); const L = s.build('r_line', 0, 22, 15); s.build('r_pow', 0, 15, 22); run(s, 2); assert(P.cap === 120 && P.en.make > 2 && P.res[1] > 50, 'no supply buildings, but energy');
-  for (let i = 0; i < 4; i++) s.train(L.id, 'r_auto'); const T0 = s.tick; while (L.q.length) s.step(); assert((s.tick - T0) / 20 < UNITS.r_auto.t * 4 * .9 && L.run.n === 4, 'the line warms up'); s.train(L.id, 'r_auto'); s.step(); assert.equal(L.q[0].T, UNITS.r_auto.t); while (L.q.length) s.step(); s.has = () => true; s.train(L.id, 'r_weld'); s.step(); assert.equal(L.q[0].T, UNITS.r_weld.t + GRID.retool, 'changing over takes time');
-  const t = s.spawn('r_thresh', 0, 40, 40); for (let x = 42; x < 48; x++) s.flora[40 * s.N + x] = 1; const e0 = P.stats.fed; run(s, 9); assert(P.stats.fed - e0 === 6 * GRID.plant && s.ash[40 * s.N + 45] > s.tick && t.x > 44, 'a Thresher eats its way through the bushes'); s.kill(s.spawn('s_burn', 1, 50, 42), 0); run(s, 6); assert(P.stats.fed > e0 + 6 * GRID.plant + 10, 'and the dead');
-  s.list.filter(b => b.def.make).forEach(b => s.kill(b, null, true)); for (let i = 0; i < 20; i++) s.spawn('r_tri', 0, 30 + i % 5 * 2, 25 + (i / 5 | 0) * 2); P.res[1] = 0; run(s, 5); assert(P.en.volt < .6 && s.speed(t) < t.def.sp * .8, 'without power everything is slow');
+  const s = flat([{ faction: 'r', res: [3000, 50] }, { faction: 's' }]), P = s.players[0];
+  s.build('r_hq', 0, 15, 15);
+  const L = s.build('r_line', 0, 22, 15);
+  s.build('r_pow', 0, 15, 22);
+  run(s, 2);
+  assert(P.cap === 120 && P.en.make > 2 && P.res[1] > 50, 'no supply buildings, but energy');
+  for (let i = 0; i < 4; i++) s.train(L.id, 'r_auto');
+  const T0 = s.tick;
+  while (L.q.length) s.step();
+  assert((s.tick - T0) / 20 < UNITS.r_auto.t * 4 * .9 && L.run.n === 4, 'the line warms up');
+  s.train(L.id, 'r_auto');
+  s.step();
+  assert.equal(L.q[0].T, UNITS.r_auto.t);
+  while (L.q.length) s.step();
+  s.has = () => true;
+  s.train(L.id, 'r_weld');
+  s.step();
+  assert.equal(L.q[0].T, UNITS.r_weld.t + GRID.retool, 'changing over takes time');
+  const t = s.spawn('r_thresh', 0, 40, 40);
+  for (let x = 42; x < 48; x++) s.flora[40 * s.N + x] = 1;
+  const e0 = P.stats.fed;
+  run(s, 9);
+  assert(P.stats.fed - e0 === 6 * GRID.plant && s.ash[40 * s.N + 45] > s.tick && t.x > 44, 'a Thresher eats its way through the bushes');
+  s.kill(s.spawn('s_burn', 1, 50, 42), 0);
+  run(s, 6);
+  assert(P.stats.fed > e0 + 6 * GRID.plant + 10, 'and the dead');
+  s.list.filter(b => b.def.make).forEach(b => s.kill(b, null, true));
+  for (let i = 0; i < 20; i++) s.spawn('r_tri', 0, 30 + i % 5 * 2, 25 + (i / 5 | 0) * 2);
+  P.res[1] = 0;
+  run(s, 5);
+  assert(P.en.volt < .6 && s.speed(t) < t.def.sp * .8, 'without power everything is slow');
 }
 { // the mind of the Robots: directives reach everybody, and without a core the swarm staggers
-  const s = flat([{ faction: 'r', res: [900, 200] }, { faction: 's' }]), hq = s.build('r_hq', 0, 15, 15), m = s.spawn('r_mite', 0, 30, 30); run(s, 2); const v = s.speed(m); assert(s.ability([hq.id], 'hunt') && s.speed(m) > v * 1.15, 'a directive reaches every machine'); assert(!s.ability([hq.id], 'burn'), 'the mind needs a moment');
-  s.kill(hq, 1); run(s, 4); assert(s.players[0].en.volt < .7 && s.speed(m) < v, 'headless machines are slow');
+  const s = flat([{ faction: 'r', res: [900, 200] }, { faction: 's' }]), hq = s.build('r_hq', 0, 15, 15), m = s.spawn('r_mite', 0, 30, 30);
+  run(s, 2);
+  const v = s.speed(m);
+  assert(s.ability([hq.id], 'hunt') && s.speed(m) > v * 1.15, 'a directive reaches every machine');
+  assert(!s.ability([hq.id], 'burn'), 'the mind needs a moment');
+  s.kill(hq, 1);
+  run(s, 4);
+  assert(s.players[0].en.volt < .7 && s.speed(m) < v, 'headless machines are slow');
 }
 { // Elites: troops fall from the sky where the player can see, wounded ones go up, heal and land again
-  const s = flat([{ faction: 'e', res: [900, 300] }, { faction: 'r' }]), hq = s.build('e_hq', 0, 15, 15), B = s.build('e_bar', 0, 21.5, 15.5); s.build('e_sup', 0, 15, 22); const scout = s.spawn('e_worker', 0, 40, 40); s.count(); run(s, 1);
-  s.setRally(B.id, 41, 42); const foe = s.spawn('r_auto', 1, 41, 42.5); foe.stun = 1e9; s.train(B.id, 'e_guard'); while (!s.drops.length) s.step(); assert(s.players[0].sup === 3, 'falling troops use supply'); run(s, 2.2); const g = s.units(0, u => u.def.id === 'e_guard')[0]; assert(g && Math.hypot(g.x - 41, g.y - 42) < 2 && foe.hp < foe.hpMax, 'drop pods land at the rally point, on somebody');
-  g.hp = 30; s.setRally(hq.id, 15, 20); s.ability([g.id], 'recall'); run(s, 3); assert(!s.units(0, u => u.def.id === 'e_guard').length && s.orbit.length === 1 && s.players[0].sup === 3, 'recalled'); run(s, 22); const h = s.units(0, u => u.def.id === 'e_guard')[0]; assert(h?.hp === h?.hpMax && Math.hypot(h.x - 15, h.y - 20) < 3, 'healed and back');
-  const a = s.spawn('e_aegis', 0, 30, 20), p = s.spawn('e_guard', 0, 31, 20); run(s, 1); const h0 = p.hp; s.damage(p, 20, 0, 1); assert(Math.abs(h0 - p.hp - 13) < .1, 'the dome takes a third'); const f = s.spawn('e_frig', 0, 30, 30), t = s.spawn('r_tri', 1, 33, 30); s.cast(f, 'ion', 33, 30); s.step(); s.step(); s.cast(f, 'ion', 33, 30); assert(t.stun > s.tick, 'the ion pulse switches machines off');
+  const s = flat([{ faction: 'e', res: [900, 300] }, { faction: 'r' }]), hq = s.build('e_hq', 0, 15, 15),
+    B = s.build('e_bar', 0, 21.5, 15.5);
+  s.build('e_sup', 0, 15, 22);
+  const scout = s.spawn('e_worker', 0, 40, 40);
+  s.count();
+  run(s, 1);
+  s.setRally(B.id, 41, 42);
+  const foe = s.spawn('r_auto', 1, 41, 42.5);
+  foe.stun = 1e9;
+  s.train(B.id, 'e_guard');
+  while (!s.drops.length) s.step();
+  assert(s.players[0].sup === 3, 'falling troops use supply');
+  run(s, 2.2);
+  const g = s.units(0, u => u.def.id === 'e_guard')[0];
+  assert(g && Math.hypot(g.x - 41, g.y - 42) < 2 && foe.hp < foe.hpMax, 'drop pods land at the rally point, on somebody');
+  g.hp = 30;
+  s.setRally(hq.id, 15, 20);
+  s.ability([g.id], 'recall');
+  run(s, 3);
+  assert(!s.units(0, u => u.def.id === 'e_guard').length && s.orbit.length === 1 && s.players[0].sup === 3, 'recalled');
+  run(s, 22);
+  const h = s.units(0, u => u.def.id === 'e_guard')[0];
+  assert(h?.hp === h?.hpMax && Math.hypot(h.x - 15, h.y - 20) < 3, 'healed and back');
+  const a = s.spawn('e_aegis', 0, 30, 20), p = s.spawn('e_guard', 0, 31, 20);
+  run(s, 1);
+  const h0 = p.hp;
+  s.damage(p, 20, 0, 1);
+  assert(Math.abs(h0 - p.hp - 13) < .1, 'the dome takes a third');
+  const f = s.spawn('e_frig', 0, 30, 30), t = s.spawn('r_tri', 1, 33, 30);
+  s.cast(f, 'ion', 33, 30);
+  s.step();
+  s.step();
+  s.cast(f, 'ion', 33, 30);
+  assert(t.stun > s.tick, 'the ion pulse switches machines off');
 }
 { // a mixed army arrives close together, and nobody stands inside anybody else
-  const s = flat([{ faction: 's', free: 1 }, { faction: 'm' }]), us = []; for (const [id, n] of [['s_gun', 16], ['s_tank', 3], ['s_walk', 2], ['s_fort', 1]]) for (let i = 0; i < n; i++) us.push(s.spawn(id, 0, 14 + i % 6 * 2, 16 + us.length % 7 * 2));
-  s.order(us.map(u => u.id), { t: 'move', x: 40, y: 40 }); run(s, 24); const gap = us.map(u => Math.min(...us.filter(v => v !== u).map(v => Math.hypot(u.x - v.x, u.y - v.y) / (u.r + v.r))));
-  assert(Math.min(...gap) > .85, 'nobody overlaps: ' + Math.min(...gap)); assert(gap.reduce((a, b) => a + b) / gap.length < 1.5, 'nobody is lost'); assert(us.every(u => Math.hypot(u.x - 40, u.y - 40) < 9), 'all arrived');
+  const s = flat([{ faction: 's', free: 1 }, { faction: 'm' }]), us = [];
+  for (const [id, n] of [['s_gun', 16], ['s_tank', 3], ['s_walk', 2], ['s_fort', 1]]) for (let i = 0; i < n; i++) us.push(s.spawn(id, 0, 14 + i % 6 * 2, 16 + us.length % 7 * 2));
+  s.order(us.map(u => u.id), { t: 'move', x: 40, y: 40 });
+  run(s, 24);
+  const gap = us.map(u => Math.min(...us.filter(v => v !== u).map(v => Math.hypot(u.x - v.x, u.y - v.y) / (u.r + v.r))));
+  assert(Math.min(...gap) > .85, 'nobody overlaps: ' + Math.min(...gap));
+  assert(gap.reduce((a, b) => a + b) / gap.length < 1.5, 'nobody is lost');
+  assert(us.every(u => Math.hypot(u.x - 40, u.y - 40) < 9), 'all arrived');
 }
 { // the computer opponent: an order that is refused must not pile up in the list, and a home with no level ground gets its second base next to it
-  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 'm' }], 7); s.base(0, m.bases[0]); s.base(1, m.bases[1]); s.vision(); const a = new AI(s, 0, 'normal', { passive: true });
-  while (s.tick < 7 * 1200) { a.update(); s.step(); s.events.length = 0; } assert(s.builds(0, b => b.def.hq).length > 1, 'second base'); assert(s.units(0).every(u => u.q.length < 12), 'short lists');
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 'm' }], 7);
+  s.base(0, m.bases[0]);
+  s.base(1, m.bases[1]);
+  s.vision();
+  const a = new AI(s, 0, 'normal', { passive: true });
+  while (s.tick < 7 * 1200) {
+    a.update();
+    s.step();
+    s.events.length = 0;
+  }
+  assert(s.builds(0, b => b.def.hq).length > 1, 'second base');
+  assert(s.units(0).every(u => u.q.length < 12), 'short lists');
 }
 { // super units: one at a time, guns that aim on their own, and a mind that takes over others
   for (const f in FACTIONS) assert.equal(Object.values(UNITS).filter(u => u.f === f && u.only).length, 1, f + ' has one super unit');
-  const s = flat([{ faction: 's', res: [9999, 9999] }, { faction: 'm' }]), F = s.build('s_fac', 0, 20.5, 20.5); for (const [b, x, y] of [['s_hq', 12, 12], ['s_air', 12, 28], ['s_tech', 28.5, 12.5], ['s_sup', 34, 12], ['s_bar', 36.5, 20.5]]) s.build(b, 0, x, y); s.count(); assert(s.train(F.id, 's_fort') && !s.train(F.id, 's_fort'), 'only one at a time');
-  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_shell', 1, 45, 36 + i)); l.forEach(u => s.order([u.id], { t: 'hold' })); s.order([b.id], { t: 'hold' }); run(s, 4); assert(l.filter(u => u.dead || u.hp < u.hpMax).length > 3, 'many guns, many targets');
-  const D = s.spawn('m_deep', 1, 20, 45), g = s.spawn('s_tank', 0, 25, 45); s.build('m_hq', 1, 50, 52); s.count(); s.step(); s.cast(D, 'dominate', 25, 45); assert.equal(g.pl, 1, 'dominated'); const v = s.spawn('s_gun', 0, 23, 46); s.step(); s.cast(D, 'scream', 20, 45); assert(v.stun > s.tick);
+  const s = flat([{ faction: 's', res: [9999, 9999] }, { faction: 'm' }]), F = s.build('s_fac', 0, 20.5, 20.5);
+  for (const [b, x, y] of [['s_hq', 12, 12], ['s_air', 12, 28], ['s_tech', 28.5, 12.5], ['s_sup', 34, 12], ['s_bar', 36.5, 20.5]]) s.build(
+    b, 0, x, y
+  );
+  s.count();
+  assert(s.train(F.id, 's_fort') && !s.train(F.id, 's_fort'), 'only one at a time');
+  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_shell', 1, 45, 36 + i));
+  l.forEach(u => s.order([u.id], { t: 'hold' }));
+  s.order([b.id], { t: 'hold' });
+  run(s, 4);
+  assert(l.filter(u => u.dead || u.hp < u.hpMax).length > 3, 'many guns, many targets');
+  const D = s.spawn('m_deep', 1, 20, 45), g = s.spawn('s_tank', 0, 25, 45);
+  s.build('m_hq', 1, 50, 52);
+  s.count();
+  s.step();
+  s.cast(D, 'dominate', 25, 45);
+  assert.equal(g.pl, 1, 'dominated');
+  const v = s.spawn('s_gun', 0, 23, 46);
+  s.step();
+  s.cast(D, 'scream', 20, 45);
+  assert(v.stun > s.tick);
 }
 { // the codex has a text for everything it shows
   const src = (await import('fs')).readFileSync(new URL('../src/codex.js', import.meta.url), 'utf8');
-  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS).filter(b => !b.special)]) assert(src.includes(`  ${d.id}: '`), 'codex text for ' + d.id);
+  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS).filter(b => !b.special)]) assert(
+    src.includes(`  ${d.id}: '`), 'codex text for ' + d.id
+  );
 }
 { // traps: Survivors put them anywhere, nobody sees them, each kind does its work
-  const s = flat([{ faction: 's', res: [900, 200] }, { faction: 'r' }]); for (const p of s.players) p.seen.fill(1); for (const id of ['s_bar', 's_tech']) s.build(id, 0, 10.5, id === 's_bar' ? 10.5 : 16.5);
-  const w = s.spawn('s_worker', 0, 20, 30); assert(s.orderBuild(w.id, 's_jaw', 23.5, 30.5)); run(s, 9); const jaw = s.list.find(e => e.def?.id === 's_jaw'); assert(jaw?.prog === 1, 'a Scavenger sets the trap'); assert(!s.blocked(23.5, 30.5), 'and it can be walked over'); assert(s.canPlace(0, 's_mine', 24, 30.5), 'not two traps in one place');
-  s.order([w.id], { t: 'move', x: 12, y: 30 }); const a = s.spawn('r_auto', 1, 30, 30.5); s.order([a.id], { t: 'move', x: 24.8, y: 30.5 }); run(s, 1); assert(!s.sees(1, jaw), 'hidden from afar'); assert.equal(s.acquire(a), null, 'nobody shoots at it'); run(s, 3); const hp = a.hp; s.order([a.id], { t: 'move', x: 15, y: 30.5 }); run(s, 1.5); assert(a.hp < hp && a.held > s.tick, 'caught'); const x = a.x; run(s, 1); assert(Math.abs(a.x - x) < .1, 'and held'); assert(s.get(jaw.id), 'the jaw stays'); s.kill(a, null, true);
-  s.build('s_mine', 0, 35.5, 30.5); s.build('s_jar', 0, 40.5, 40.5); const m = [0, 1, 2].map(i => s.spawn('r_auto', 1, 36.8 + i * .7, 30.5)), j = s.spawn('r_mite', 1, 42.2, 40.5); s.order(m.map(u => u.id), { t: 'move', x: 33, y: 30.5 }); s.order([j.id], { t: 'move', x: 39, y: 40.5 }); run(s, 3); assert(m.filter(u => u.dead || u.hp < u.hpMax).length >= 2, 'a mine hits several'); assert(j.dead || j.hp < j.hpMax, 'the jar burns'); assert(!s.list.some(e => ['s_mine', 's_jar'].includes(e.def?.id)), 'both work once'); assert(s.builds(0).every(b => !b.def.trap), 'traps do not count as houses');
+  const s = flat([{ faction: 's', res: [900, 200] }, { faction: 'r' }]);
+  for (const p of s.players) p.seen.fill(1);
+  for (const id of ['s_bar', 's_tech']) s.build(id, 0, 10.5, id === 's_bar' ? 10.5 : 16.5);
+  const w = s.spawn('s_worker', 0, 20, 30);
+  assert(s.orderBuild(w.id, 's_jaw', 23.5, 30.5));
+  run(s, 9);
+  const jaw = s.list.find(e => e.def?.id === 's_jaw');
+  assert(jaw?.prog === 1, 'a Scavenger sets the trap');
+  assert(!s.blocked(23.5, 30.5), 'and it can be walked over');
+  assert(s.canPlace(0, 's_mine', 24, 30.5), 'not two traps in one place');
+  s.order([w.id], { t: 'move', x: 12, y: 30 });
+  const a = s.spawn('r_auto', 1, 30, 30.5);
+  s.order([a.id], { t: 'move', x: 24.8, y: 30.5 });
+  run(s, 1);
+  assert(!s.sees(1, jaw), 'hidden from afar');
+  assert.equal(s.acquire(a), null, 'nobody shoots at it');
+  run(s, 3);
+  const hp = a.hp;
+  s.order([a.id], { t: 'move', x: 15, y: 30.5 });
+  run(s, 1.5);
+  assert(a.hp < hp && a.held > s.tick, 'caught');
+  const x = a.x;
+  run(s, 1);
+  assert(Math.abs(a.x - x) < .1, 'and held');
+  assert(s.get(jaw.id), 'the jaw stays');
+  s.kill(a, null, true);
+  s.build('s_mine', 0, 35.5, 30.5);
+  s.build('s_jar', 0, 40.5, 40.5);
+  const m = [0, 1, 2].map(i => s.spawn('r_auto', 1, 36.8 + i * .7, 30.5)), j = s.spawn('r_mite', 1, 42.2, 40.5);
+  s.order(m.map(u => u.id), { t: 'move', x: 33, y: 30.5 });
+  s.order([j.id], { t: 'move', x: 39, y: 40.5 });
+  run(s, 3);
+  assert(m.filter(u => u.dead || u.hp < u.hpMax).length >= 2, 'a mine hits several');
+  assert(j.dead || j.hp < j.hpMax, 'the jar burns');
+  assert(!s.list.some(e => ['s_mine', 's_jar'].includes(e.def?.id)), 'both work once');
+  assert(s.builds(0).every(b => !b.def.trap), 'traps do not count as houses');
 }
 { // towers: Survivors anywhere, also on slopes; Robots and Elites only next to their own houses
-  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 'r' }, { faction: 'e' }]); m.bases.slice(0, 3).forEach((b, i) => s.base(i, b)); for (const p of s.players) p.seen.fill(1); s.step(); const n = [0, 0, 0], ids = ['s_tur', 'r_tur', 'e_tur']; for (let y = 4; y < s.N - 4; y += 2) for (let x = 4; x < s.N - 4; x += 2) ids.forEach((id, i) => { if (!s.canPlace(i, id, x, y)) n[i]++; });
-  assert(n[0] > n[1] * 5 && n[0] > n[2] * 5, `towers fit: ${n}`); assert(n[1] > 5 && n[2] > 5, 'but there is room at home');
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 'r' }, { faction: 'e' }]);
+  m.bases.slice(0, 3).forEach((b, i) => s.base(i, b));
+  for (const p of s.players) p.seen.fill(1);
+  s.step();
+  const n = [0, 0, 0], ids = ['s_tur', 'r_tur', 'e_tur'];
+  for (let y = 4; y < s.N - 4; y += 2) for (let x = 4; x < s.N - 4; x += 2) ids.forEach((id, i) => { if (!s.canPlace(i, id, x, y)) n[i]++; });
+  assert(n[0] > n[1] * 5 && n[0] > n[2] * 5, `towers fit: ${n}`);
+  assert(n[1] > 5 && n[2] > 5, 'but there is room at home');
 }
 { // the Spectre: vanishes, is noticed up close, one shot gives her away, and the fleet listens to her
-  const s = flat([{ faction: 'e', res: [0, 900] }, { faction: 's' }]), u = s.spawn('e_rail', 0, 20, 30), g = s.spawn('s_gun', 1, 27, 30); s.order([g.id], { t: 'hold' }); s.order([u.id], { t: 'hold' }); u.cd = 99; run(s, .5); assert(s.sees(1, u)); s.ability([u.id], 'cloak'); run(s, .5); assert(!s.sees(1, u), 'gone'); const g2 = s.spawn('s_gun', 1, 21.5, 30); run(s, .5); assert(s.sees(1, u), 'noticed from close by'); s.kill(g2, null, true); run(s, .5); assert(!s.sees(1, u));
-  s.ability([u.id], 'snipe', 27, 30); run(s, .3); assert(g.dead, 'one perfect shot'); assert(!s.hidden(u), 'which everybody can see'); const l = [0, 1, 2].map(i => s.spawn('s_catch', 1, 28 + i, 34)); s.order(l.map(b => b.id), { t: 'hold' }); u.hp = u.hpMax = 999; s.ability([u.id], 'strike', 29, 34); run(s, 2); assert(l.every(b => b.hp === b.hpMax), 'three seconds of warning'); run(s, 1.5); assert(l.every(b => b.dead), 'then the rod');
-  const v = s.spawn('e_rail', 0, 20, 40), t = s.spawn('s_burn', 1, 28, 40); s.order([t.id], { t: 'hold' }); s.ability([v.id], 'strike', 28, 40); run(s, 1); s.kill(v, 1); run(s, 4); assert(!t.dead && t.hp === t.hpMax, 'no Spectre, no strike');
+  const s = flat([{ faction: 'e', res: [0, 900] }, { faction: 's' }]), u = s.spawn('e_rail', 0, 20, 30), g = s.spawn('s_gun', 1, 27, 30);
+  s.order([g.id], { t: 'hold' });
+  s.order([u.id], { t: 'hold' });
+  u.cd = 99;
+  run(s, .5);
+  assert(s.sees(1, u));
+  s.ability([u.id], 'cloak');
+  run(s, .5);
+  assert(!s.sees(1, u), 'gone');
+  const g2 = s.spawn('s_gun', 1, 21.5, 30);
+  run(s, .5);
+  assert(s.sees(1, u), 'noticed from close by');
+  s.kill(g2, null, true);
+  run(s, .5);
+  assert(!s.sees(1, u));
+  s.ability([u.id], 'snipe', 27, 30);
+  run(s, .3);
+  assert(g.dead, 'one perfect shot');
+  assert(!s.hidden(u), 'which everybody can see');
+  const l = [0, 1, 2].map(i => s.spawn('s_catch', 1, 28 + i, 34));
+  s.order(l.map(b => b.id), { t: 'hold' });
+  u.hp = u.hpMax = 999;
+  s.ability([u.id], 'strike', 29, 34);
+  run(s, 2);
+  assert(l.every(b => b.hp === b.hpMax), 'three seconds of warning');
+  run(s, 1.5);
+  assert(l.every(b => b.dead), 'then the rod');
+  const v = s.spawn('e_rail', 0, 20, 40), t = s.spawn('s_burn', 1, 28, 40);
+  s.order([t.id], { t: 'hold' });
+  s.ability([v.id], 'strike', 28, 40);
+  run(s, 1);
+  s.kill(v, 1);
+  run(s, 4);
+  assert(!t.dead && t.hp === t.hpMax, 'no Spectre, no strike');
 }
 { // building kits fall on enemies, modules are set down gently
-  const s = flat([{ faction: 'r' }, { faction: 's' }]), g = s.spawn('s_gun', 1, 23.6, 20); s.order([g.id], { t: 'hold' }); s.build('r_line', 0, 21, 20, false); run(s, 1); assert.equal(g.hp, g.hpMax); run(s, 1); assert(g.hp < g.hpMax, 'the kit hits whoever stands there');
+  const s = flat([{ faction: 'r' }, { faction: 's' }]), g = s.spawn('s_gun', 1, 23.6, 20);
+  s.order([g.id], { t: 'hold' });
+  s.build('r_line', 0, 21, 20, false);
+  run(s, 1);
+  assert.equal(g.hp, g.hpMax);
+  run(s, 1);
+  assert(g.hp < g.hpMax, 'the kit hits whoever stands there');
 }
 { // the atomic bomb: late, one silo, a long warning, no friends
-  const s = flat([{ faction: 'r', res: [5000, 4000] }, { faction: 's' }]), A = ABILITIES.sunfall; for (const p of s.players) p.seen.fill(1); s.build('r_hq', 0, 10, 10); for (let i = 0; i < 6; i++) s.build('r_pow', 0, 8 + i * 3, 16);
-  assert.deepEqual(needs(BUILDINGS.r_silo), ['r_dock', 'r_tech']); const b = s.build('r_silo', 0, 20, 8); assert.equal(s.canPlace(0, 'r_silo', 30, 10), 'You can only have one at a time');
-  const near = s.spawn('s_burn', 1, 45, 40), edge = s.spawn('s_gun', 1, 50.5, 40), far = s.spawn('s_gun', 1, 54, 40), own = s.spawn('r_auto', 0, 44, 41), hut = s.build('s_sup', 1, 42, 38), hq = s.build('s_hq', 1, 40, 44); s.order([near.id, edge.id, far.id, own.id], { t: 'hold' }); for (const u of [near, edge, far, own]) u.cd = 1e9;
-  assert(!s.ability([b.id], 'sunfall', 45, 40), 'the warhead is not ready yet'); run(s, A.first + .2); s.players[0].res = [5000, 4000]; assert(s.ability([b.id], 'sunfall', 45, 40)); assert(s.players[0].res[0] <= 4800 && s.players[0].res[1] <= 3700, 'it costs ore and energy'); assert(s.events.some(e => e.t === 'launch'), 'everybody is told');
-  run(s, A.t - .5); assert(!near.dead && hut.hp === hut.hpMax, 'eleven seconds to get away'); run(s, 1); assert(near.dead && own.dead && hut.dead, 'friend and foe'); assert(hq.hp < hq.hpMax && !hq.dead, 'a main building survives one'); assert(far.hp === far.hpMax);
-  const g = s.spawn('s_burn', 1, 45, 40), m = s.spawn('r_mite', 0, 46, 41); s.order([g.id, m.id], { t: 'hold' }); g.cd = m.cd = 1e9; run(s, 3); assert(g.hp < g.hpMax && m.hp === m.hpMax, 'fallout hurts the living, not machines'); assert(!s.ability([b.id], 'sunfall', 45, 40), 'the next one takes its time');
+  const s = flat([{ faction: 'r', res: [5000, 4000] }, { faction: 's' }]), A = ABILITIES.sunfall;
+  for (const p of s.players) p.seen.fill(1);
+  s.build('r_hq', 0, 10, 10);
+  for (let i = 0; i < 6; i++) s.build('r_pow', 0, 8 + i * 3, 16);
+  assert.deepEqual(needs(BUILDINGS.r_silo), ['r_dock', 'r_tech']);
+  const b = s.build('r_silo', 0, 20, 8);
+  assert.equal(s.canPlace(0, 'r_silo', 30, 10), 'You can only have one at a time');
+  const near = s.spawn('s_burn', 1, 45, 40), edge = s.spawn('s_gun', 1, 50.5, 40),
+    far = s.spawn('s_gun', 1, 54, 40), own = s.spawn('r_auto', 0, 44, 41), hut = s.build('s_sup', 1, 42, 38),
+    hq = s.build('s_hq', 1, 40, 44);
+  s.order([near.id, edge.id, far.id, own.id], { t: 'hold' });
+  for (const u of [near, edge, far, own]) u.cd = 1e9;
+  assert(!s.ability([b.id], 'sunfall', 45, 40), 'the warhead is not ready yet');
+  run(s, A.first + .2);
+  s.players[0].res = [5000, 4000];
+  assert(s.ability([b.id], 'sunfall', 45, 40));
+  assert(s.players[0].res[0] <= 4800 && s.players[0].res[1] <= 3700, 'it costs ore and energy');
+  assert(s.events.some(e => e.t === 'launch'), 'everybody is told');
+  run(s, A.t - .5);
+  assert(!near.dead && hut.hp === hut.hpMax, 'eleven seconds to get away');
+  run(s, 1);
+  assert(near.dead && own.dead && hut.dead, 'friend and foe');
+  assert(hq.hp < hq.hpMax && !hq.dead, 'a main building survives one');
+  assert(far.hp === far.hpMax);
+  const g = s.spawn('s_burn', 1, 45, 40), m = s.spawn('r_mite', 0, 46, 41);
+  s.order([g.id, m.id], { t: 'hold' });
+  g.cd = m.cd = 1e9;
+  run(s, 3);
+  assert(g.hp < g.hpMax && m.hp === m.hpMax, 'fallout hurts the living, not machines');
+  assert(!s.ability([b.id], 'sunfall', 45, 40), 'the next one takes its time');
 }
 console.log('sim ok');

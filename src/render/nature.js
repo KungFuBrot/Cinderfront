@@ -74,9 +74,9 @@ vW=(instanceMatrix*vec4(transformed,1.)).xyz;`);
         + s.fragmentShader.replace(
             '#include <color_fragment>',
             sway
-              ? '#include <color_fragment>\ndiffuseColor.rgb*=1.25;'
+              ? '#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.72)*2.1+.022;'
               : `#include <color_fragment>
-vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:vL.xy)*.55);diffuseColor.rgb*=.8+w.y*.75+w.w*.5;`
+vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:vL.xy)*.55);diffuseColor.rgb=diffuseColor.rgb*(.85+w.y*.8+w.w*.5)+.012;`
           )
           .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vGlow;')
           .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + FOW);

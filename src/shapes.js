@@ -32,7 +32,7 @@ export const MAT = {
   rock: [0x6b5f55, 0, .95], straw: [0x8f7440, 0, .95], cactus: [0x4f7048, 0, .8], bloom: [0xe0482c, 0, .6, .35], fern: [0x3b521c, 0, .9],
   petal: [0xb794ee, 0, .5, .55], frost: [0x54709f, 0, .5, .03], frond: [0x34548a, 0, .7], bark: [0x43362c, 0, .95], birch: [0xa9a08e, 0, .9],
   plume: [0x2a2a30, 0, .8], beak: [0xc98a2c, 0, .5], wool2: [0xb8a688, -.12, .98], chitin: [0x3a4a6a, .1, .35], capr: [0x7c422a, 0, .5, .02], capv: [0x4b3373, 0, .45, .1], redrock: [0x5b4033, 0, .95],
-  mossrock: [0x4c5040, 0, .95], granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
+  mossrock: [0x6b6d58, 0, .95], granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
   team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7],
   glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
 };

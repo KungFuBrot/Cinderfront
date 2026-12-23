@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MODELS } from './models.js';
+import { need, level } from './meshes.js';
 import { FACTIONS, DT, DEF } from './data.js';
 import { BONES } from './flesh.js';
 import { heightAt, rng, LV } from './map.js';
@@ -30,9 +31,10 @@ const FOW = 'if(uFow>.5){gl_FragColor.rgb*=texture2D(tFow,vW.xz/uN).r;}';
 const M4 = THREE.Matrix4, V3 = THREE.Vector3;
 const col = new THREE.Color(), tm = new M4(), tm2 = new M4(), tq = new THREE.Quaternion(), tq2 = new THREE.Quaternion(), te = new THREE.Euler(), tp = new V3(), ts = new V3();
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
-// Some units come in more than one shape: every second hound is a machine
+// Some units come in more than one shape: people differ, and every second hound is a machine
 const size = M => M.sc || 1.15;
-export const skin = (id, n) => (id === 's_hound' && n & 1 ? 's_hound_r' : id);
+const LOOKS = { s_hound: ['s_hound', 's_hound_r'], s_gun: ['s_gun', 's_gun_b', 's_gun_c'], s_worker: ['s_worker', 's_worker_b'] };
+export const skin = (id, n) => (LOOKS[id] ? LOOKS[id][n % LOOKS[id].length] : id);
 const KICK = { rivet: .5, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, plasma: 1.2, rail: 2.6, ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, melee: -1, smash: -2.8, lash: -1.2 };
 // Seconds that a giant staggers before it goes down
 const AGONY = { s_tank: .55, s_ship: 1.5, m_col: .75, m_vat: .75, m_brute: .4, m_shell: .4, s_beast: .5, r_thresh: .35, r_tri: .4, r_bomb: .9, r_moloch: 1.6, e_tank: .4, e_frig: 1.1, e_dread: 2.4, s_fort: 1.7, r_titan: 2, m_deep: 1.8 };
@@ -66,21 +68,21 @@ export class View {
       s.vertexShader = (b ? BONES : '') + 'attribute vec4 aMat;attribute vec3 iTeam;attribute vec4 iFx;varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;\n' + s.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat;vTeam=iTeam;vFx=iFx;vL=position;' + (b ? 'transformed=(SK*vec4(position+normal*quiver(position,iFx.w),1.)).xyz;vW=transformed;' : 'vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;'));
       if (b) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'mat4 SK=skin();vec3 objectNormal=normalize(mat3(SK)*normal);');
-      s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;uniform sampler2D tFow;uniform float uN,uT,uFow;\n' + NOISE + s.fragmentShader
+      s.fragmentShader = 'varying vec4 vMat;varying vec3 vTeam;varying vec4 vFx;varying vec3 vW;varying vec3 vL;uniform sampler2D tFow;uniform float uN,uT,uFow;\n' + NOISE + (b ? 'float fn(vec3 x){return clamp((vn(x)+vn(x.yzx*1.07+3.7)-1.)*.72+.5,0.,1.);}\n' : '') + s.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           float edge=vFx.x-vW.y; if(edge<0.)discard; if(vFx.z>1.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard;
-          float gr=vn(vL*8.)*.6+vn(vL.yzx*21.)*.4; if(vMat.z<1.)diffuseColor.rgb*=.62+gr*.7; diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'vMat.w'});` + (b ? `
-          float wet=vn(vL.zxy*5.)*.6+vn(vL*13.)*.4, vein=smoothstep(.035,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.)); if(vMat.z<1.){diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.25,.35),vein*.6); diffuseColor.rgb*=mix(vec3(.82,.72,.7),vec3(1.2,1.1,1.02),wet);}` : `
+          float gr=${b ? 'fn(vL*8.)*.6+fn(vL*21.)*.4' : 'vn(vL*8.)*.6+vn(vL.yzx*21.)*.4'}, kind=-vMat.x, clean=smoothstep(.2,.4,kind), worn=smoothstep(.65,.9,kind); if(vMat.z<1.)diffuseColor.rgb*=mix(.62+gr*.7,mix(.9+gr*.2,.76+gr*.48,worn),clean); diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'vMat.w'});` + (b ? `
+          float wet=fn(vL.zxy*5.)*.6+fn(vL*13.)*.4, vein=smoothstep(.05,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.))*(1.-clean)*step(vMat.x,.3); wet=mix(wet,.55,clean); if(vMat.z<1.&&vMat.x<.3){diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.25,.35),vein*.6); diffuseColor.rgb*=mix(vec3(.82,.72,.7),vec3(1.2,1.1,1.02),mix(wet,.6,clean));}` : '') + `
           vec3 cq=vL*vec3(5.2,6.4,5.2)+.31,cf=abs(fract(cq)-.5); vec3 ci=floor(cq); float pw=fwidth(cq.x)+fwidth(cq.y)+fwidth(cq.z), pnl=(smoothstep(.47-pw*.3,.5,cf.x)*step(.45,fract(sin(dot(ci.yz,vec2(12.9,78.2)))*437.5))+smoothstep(.47-pw*.3,.5,cf.y)*step(.5,fract(sin(dot(ci.xz,vec2(39.3,11.1)))*437.5)))*smoothstep(.5,.12,pw)*step(.3,vMat.x)*step(vMat.z,.9); pnl=min(pnl,1.); // seams between plates, scratches along them
-          float scr=smoothstep(.66,.8,vn(vec3(vL.x*4.,vL.y*46.,vL.z*46.)))*step(.3,vMat.x); if(vMat.z<1.)diffuseColor.rgb=diffuseColor.rgb*(1.-pnl*.55)+scr*vec3(.045,.045,.05);`))
+          float scr=smoothstep(.66,.8,vn(vec3(vL.x*4.,vL.y*46.,vL.z*46.)))*step(.3,vMat.x); if(vMat.z<1.)diffuseColor.rgb=diffuseColor.rgb*(1.-pnl*.55)+scr*vec3(.045,.045,.05);`)
         .replace('#include <normal_fragment_maps>', `{ // small dents, seams and pores: the surface is bent by the slope of a noise, so it costs no geometry
-          float hgt=${b ? 'gr*.6+vn(vL*34.)*.5+smoothstep(.8,.94,vMat.y)*vn(vec3(vL.x*16.+vn(vL*6.)*9.,vL.y*38.+vn(vL.yzx*5.)*12.,vL.z*38.))*.75-vein*.5' : 'gr*.12+vn(vL.zxy*13.)*.3-pnl*.8'}; vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1); vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2); if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd*${b ? '.014' : '.011'}); }`)
-        .replace('#include <roughnessmap_fragment>', b ? 'float roughnessFactor=clamp(vMat.y+(wet-.55)*.7,.16,1.);' : 'float roughnessFactor=clamp(vMat.y+(gr-.5)*.35,.08,1.);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.x*smoothstep(.1,.45,gr);')
+          float hgt=${b ? 'vMat.x>.3?gr*.12+vn(vL.zxy*13.)*.3-pnl*.8:mix(gr*.7+fn(vL*34.)*.5+smoothstep(.8,.94,vMat.y)*fn(vec3(vL.x*17.+gr*7.,vL.y*30.-vL.x*9.,vL.z*44.+wet*5.))*.8-vein*.3,mix(vn(vL*47.)*.16+smoothstep(.03,.0,abs(kind-.44))*vn(vec3(vL.x*9.+vL.y*5.,0.,vL.z*150.+vn(vL*9.)*7.))*.9,gr*.35+vn(vL.zxy*vec3(61.,83.,61.))*.3,worn),clean)' : 'gr*.12+vn(vL.zxy*13.)*.3-pnl*.8'}; vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1); vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2); gd*=${b ? '.014' : '.011'}; float gl=length(gd),gm=abs(dt)*.75; if(gl>gm)gd*=gm/gl; if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd); }`)
+        .replace('#include <roughnessmap_fragment>', b ? 'float roughnessFactor=clamp(vMat.y+(vMat.x>.3?(gr-.5)*.35:(wet-.55)*.6+(gr-.5)*.2*clean),.27,1.);' : 'float roughnessFactor=clamp(vMat.y+(gr-.5)*.35,.08,1.);')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=max(0.,vMat.x)*smoothstep(.1,.45,gr);')
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*(.85+.15*sin(uT*3.+vFx.w*6.));
           totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y; if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
           if(vFx.z>.5&&vFx.z<1.5){totalEmissiveRadiance*=0.;diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.4)*vec3(.17,.14,.12);} if(vFx.z>1.5)totalEmissiveRadiance+=vFx.z<2.5?vec3(.05,.6,.15):vec3(.8,.06,.02);`)
-        .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=(diffuseColor.rgb*1.1+vec3(.02,.022,.03))*rim*step(vMat.z,1.)${b ? '; outgoingLight+=diffuseColor.rgb*vec3(1.,.3,.2)*pow(rim,.5)*.35' : ''}; // light along the silhouette, and through living skin
+        .replace('#include <opaque_fragment>', `float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=(diffuseColor.rgb*1.1+vec3(.02,.022,.03))*rim*step(vMat.z,1.)${b ? '; outgoingLight+=diffuseColor.rgb*vec3(1.,.3,.2)*pow(rim,.5)*.35*(1.-worn)*step(vMat.x,.3)' : ''}; // light along the silhouette, and through living skin
 #include <opaque_fragment>\n` + FOW);
     };
     if (b) { m.customProgramCacheKey = () => 'flesh'; b.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); b.depth.onBeforeCompile = s => { Object.assign(s.uniforms, { uT: this.uni.uT }, own); s.vertexShader = BONES + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=(skin()*vec4(position,1.)).xyz;'); }; b.depth.customProgramCacheKey = () => 'fleshDepth'; }
@@ -206,15 +208,15 @@ export class View {
       const m = new THREE.InstancedMesh(gs[i], b.mat || this.mat, cap); m.userData.keep = 1; if (b.mat) { m.customDepthMaterial = b.depth; for (let k = 0; k < cap; k++) m.setMatrixAt(k, tm.identity()); } m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); this.scene.remove(old[i]); old[i].dispose(); } this.scene.add(m); return m;
     });
   }
-  lodGeo(b, l) { return (b.lods[l] ||= b.M.geo(l).map(G => { const g = new THREE.BufferGeometry(); g.setIndex(G.index); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setAttribute('iTeam', b.team); g.setAttribute('iFx', b.fx); return g; })); }
-  useLod(b, l) { const gs = this.lodGeo(b, l); b.meshes.forEach((m, i) => (m.geometry = gs[i])); }
+  lodGeo(b, l) { l = level(b.M, l); return (b.lods[l] ||= b.M.geo(l).map(G => { const g = new THREE.BufferGeometry(); g.setIndex(G.index); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setAttribute('iTeam', b.team); g.setAttribute('iFx', b.fx); return g; })); }
+  useLod(b, l) { const gs = (b.shown = this.lodGeo(b, l)); b.meshes.forEach((m, i) => (m.geometry = gs[i])); }
   // Finer models when the camera is close, coarser ones when a big battle would exceed the vertex budget
   pickLods() {
     const px = this.scale * this.r.getPixelRatio(), top = { low: 0, mid: 2, high: 2 }[this.quality], want = Math.min(top, px > (this.quality === 'high' ? 40 : 62) ? 2 : px > 17 || this.quality === 'high' ? 1 : 0), L = [];
     for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
     const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0); let sum = L.reduce((n, b) => n + cost(b), 0); const max = this.quality === 'high' ? 2e6 : 5.5e5;
     while (sum > max) { const b = L.filter(b => b.want > 0).sort((a, c) => cost(c) - cost(a))[0]; if (!b) break; sum -= cost(b); b.want--; sum += cost(b); }
-    for (const b of L) if (b.lod !== b.want) { b.lod = b.want; this.useLod(b, b.lod); }
+    for (const b of L) if (b.lod !== b.want || b.shown !== this.lodGeo(b, b.want)) { b.lod = b.want; this.useLod(b, b.lod); }
   }
   // Pose the skeleton into world matrices
   solve(b, x, y, z, yaw, s, u, tilt = 0, lx = 0, lz = 0) { // lx, lz: lean of the whole body in world space
@@ -583,9 +585,9 @@ export class View {
     const beat = (q.t + 3) % 8, flourish = !o && idle && q.mv < .1 && d?.kind === 'u' && (d.f === 'm' || d.tags.includes('bio')) && !d.w?.[0].suicide && beat < .8, u = { t: q.t, w: q.w, mv: q.mv, a: hit ? q.at : !e || idle ? (flourish ? beat : 9) : (s.tick + this.alpha - e.shotAt) * DT, wk: q.wk, sg: q.sg, tw: 0, aim: -.6, shots: e?.shots || q.shots || 0, belt: q.t * .2, brace: e?.brace > s.tick, eat: o?.mode === 'work', fire: q.fire || 0, hp: e ? e.hp / e.hpMax : 1, talk: q.talk };
     if (d?.w?.[0].fx === 'flame') q.fire = Math.max(0, Math.min(1, (q.fire || 0) + (u.a < d.w[0].cd * 1.35 && !flourish ? dt * 9 : -dt * 5)));
     const was = [this.scene, this.batch, this.mat, this.uni.uFow.value], cam = this.pCam, r = this.r, pr = r.getPixelRatio(); this.scene = this.pS; this.batch = this.pB; this.mat = this.pMat; this.uni.uFow.value = 0;
-    const b = this.model(id), lod = o && this.quality !== 'low' ? 2 : this.quality === 'low' || (M.flesh && this.quality !== 'high') ? 1 : 2; if (b.lod !== lod) { b.lod = lod; this.useLod(b, lod); }
+    const b = this.model(id), lod = this.quality === 'low' && !o ? 1 : 2; if (b.lod !== lod || b.shown !== this.lodGeo(b, lod)) { b.lod = lod; this.useLod(b, lod); }
     let F = this.pF[id]; if (!F) { // frame the resting pose once
-      const mats = this.solve(b, 0, 0, 0, -.65, 1, { ...u, t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, talk: 0 }), box = this.bounds(b, mats, b.lods[lod]); F = this.pF[id] = { c: box.getCenter(new V3()), z: box.getSize(new V3()).length(), y: box.min.y, w: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
+      const mats = this.solve(b, 0, 0, 0, -.65, 1, { ...u, t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, talk: 0 }), box = this.bounds(b, mats, b.shown); F = this.pF[id] = { c: box.getCenter(new V3()), z: box.getSize(new V3()).length(), y: box.min.y, w: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
     }
     for (const o of this.pB.values()) for (const m of o.meshes) { m.count = o === b ? 1 : 0; m.castShadow = false; } b.n = 0; const c = e && e.kind !== 'n' ? this.teamCol(e.pl) : (col.set(FACTIONS[id[0]]?.color ?? 0x8090a0), [col.r, col.g, col.b]), mats = this.solve(b, 0, 0, 0, -.65, 1, u);
     this.put(b, mats, c, 999, e ? Math.max(0, 1 - (s.tick + this.alpha - (e.hurtAt ?? -99)) * .16) * .22 : 0, 0, .3); for (const m of b.meshes) m.instanceMatrix.needsUpdate = true; b.team.needsUpdate = b.fx.needsUpdate = true;
@@ -602,7 +604,7 @@ export class View {
     const out = {}, S = new THREE.Scene(), c2 = document.createElement('canvas'), W = c2.width = c2.height = 192, g2 = c2.getContext('2d'); S.add(new THREE.HemisphereLight(0xb0b8d0, 0x402818, 1.8)); const k = new THREE.DirectionalLight(0xffc890, 4); k.position.set(4, 6, 5); S.add(k); const k2 = new THREE.DirectionalLight(0x6aa0ff, 2.4); k2.position.set(-5, 3, -4); S.add(k2);
     const cam = new THREE.PerspectiveCamera(30, 1, .1, 50), was = [this.scene, this.batch, this.uni.uFow.value]; this.uni.uFow.value = 0; this.r.setPixelRatio(1); this.r.setSize(W, W, false); S.background = null; this.r.setClearColor(0x15110e, 1);
     for (const id of ids) {
-      this.scene = S; this.batch = new Map(); const b = this.model(id), M = b.M; const top = M.flesh ? 1 : 2; this.useLod(b, top); const gs2 = b.lods[top]; const mats = this.solve(b, 0, 0, 0, -.65, 1, { t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, aim: -.6, shots: 0 }), f = FACTIONS[id[0]]; col.set(f ? f.color : 0xb090ff); this.put(b, mats, [col.r, col.g, col.b]);
+      this.scene = S; this.batch = new Map(); const b = this.model(id), M = b.M; const top = M.flesh ? 1 : 2; this.useLod(b, top); const gs2 = b.shown; const mats = this.solve(b, 0, 0, 0, -.65, 1, { t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, aim: -.6, shots: 0 }), f = FACTIONS[id[0]]; col.set(f ? f.color : 0xb090ff); this.put(b, mats, [col.r, col.g, col.b]);
       const box = this.bounds(b, mats, gs2); const ctr = box.getCenter(new V3()), sz = box.getSize(new V3()).length();
       cam.position.set(ctr.x + sz * .5, ctr.y + sz * .75, ctr.z + sz * 1.35); cam.lookAt(ctr); for (const m of b.meshes) { m.count = 1; m.castShadow = false; m.instanceMatrix.needsUpdate = true; } this.r.render(S, cam); g2.drawImage(this.canvas, 0, 0); out[id] = c2.toDataURL('image/jpeg', .85); for (const m of b.meshes) { S.remove(m); m.dispose(); }
     }

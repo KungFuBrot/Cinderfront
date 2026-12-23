@@ -1,9 +1,9 @@
-// Plays every campaign mission headless with a bot in the player's seat. Usage: node test/missions.mjs [id ...]
+// Plays every campaign mission headless with a bot in the player's seat. Usage: node test/missions.mjs [id ...] (run=<id> seed=<n> plays a single one)
 import { spawn } from 'child_process'; import os from 'os'; import { fileURLToPath } from 'url';
 import { Sim } from '../src/sim.js'; import { AI } from '../src/ai.js'; import { makeMap } from '../src/map.js'; import { MISSIONS, Session } from '../src/missions.js';
 const arg = process.argv.slice(2), one = arg.find(a => a.startsWith('run='));
 if (one) {
-  const id = one.slice(4), M = MISSIONS[id], g = new Session(M, makeMap(M.map), Sim, 7), s = g.sim, bot = s.builds(0).length && M.map.bases[0].ore !== 0 ? new AI(s, 0, 'normal', { workers: 40, first: M.map.N && /2$/.test(id) && id !== 'm2' ? 9999 : 200, wave: 34, income: 1 }) : null;
+  const id = one.slice(4), M = MISSIONS[id], g = new Session(M, makeMap(M.map), Sim, +arg.find(a => a.startsWith('seed='))?.slice(5) || 7), s = g.sim, bot = s.builds(0).length && M.map.bases[0].ore !== 0 ? new AI(s, 0, 'normal', { workers: 40, first: M.map.N && /2$/.test(id) && id !== 'm2' ? 9999 : 200, wave: 34, income: 1 }) : null;
   const max = 25 * 1200, hands = new AI(s, 0, 'normal'), log = []; let due = 1200; // m2: when the next spire should be started
   while (!g.result && s.tick < max) {
     if (s.tick % 2400 === 0) log.push(`${s.tick / 1200}m sup ${s.players[0].sup} vs ${s.players[1].sup}${id === 'm2' ? ' spires ' + s.builds(0, b => b.def.id === 'm_sup').length + ' veins ' + g.m.pts.filter(p => p.ok).length : ''}`);

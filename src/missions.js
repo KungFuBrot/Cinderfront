@@ -77,11 +77,11 @@ export const MISSIONS = {
     brief: ['Shaft Zero runs deeper than any map. At its bottom stands the machine that was built to look after mankind.', 'Two Central Cores keep it awake. The punch cards say what happens if both of them go dark.', 'Vahl says it can be repaired. Marta has brought explosives.'],
     after: ['The hum stops. Nobody had noticed it for years, and now everyone hears that it is gone.', 'In the silence a last card drops out of the printer. It says: THANK YOU. I WAS NOT ABLE TO DO THAT MYSELF.', '"Shift\'s over," says Marta, and walks home.'],
     map: { N: 100, seed: 31, theme: 'aether', scatter: 9, plateaus: [[18, 80, 15, 2], [80, 20, 16, 2], [50, 50, 8, 2]], ramps: [[29, 70, 35, 64, 6], [68, 31, 62, 37, 7], [44, 55, 39, 60, 6]], chasms: [[24, 24, 9], [74, 76, 8]], bases: [{ x: 17, y: 82, a: PI * .75 }, { x: 81, y: 18, a: -PI / 4 }, { x: 42, y: 84, a: PI / 2, ore: 7, gas: 1 }, { x: 84, y: 50, a: 0, ore: 7, gas: 1 }] },
-    players: [{ faction: 's', res: [500, 200] }, { faction: 'r', res: [600, 300] }],
+    players: [{ faction: 's', res: [700, 300] }, { faction: 'r', res: [400, 200] }],
     setup(g) {
       const s = g.sim, [b, e, , e2] = s.map.bases; s.base(0, b, 10); put(g, 0, 's_sup', b.x + 7, b.y - 5); put(g, 0, 's_bar', b.x + 5, b.y + 6); put(g, 0, 's_tur', b.x + 9, b.y - 10); put(g, 0, 's_tur', b.x + 12, b.y - 7); squad(g, 0, [['s_gun', 9], ['s_burn', 2], ['s_walk', 2]], b.x + 8, b.y - 8);
       s.base(1, e, 12); put(g, 1, 'r_hq', e2.x, e2.y); put(g, 1, 'r_pow', e.x - 7, e.y + 5); put(g, 1, 'r_pow', e2.x + 5, e2.y - 5); put(g, 1, 'r_line', e.x + 5, e.y + 8); put(g, 1, 'r_tur', e.x - 9, e.y + 9); put(g, 1, 'r_tur', e.x - 6, e.y + 11); put(g, 1, 'r_tur', e2.x - 6, e2.y); squad(g, 1, [['r_auto', 7], ['r_tri', 2], ['r_weld', 1]], e2.x - 6, e2.y + 4, { guard: 1 }); squad(g, 1, [['r_auto', 5], ['r_tri', 2]], e.x - 7, e.y + 8, { guard: 1 });
-      g.ais.push(new AI(s, 1, 'normal', { first: 450, wave: 11, grow: 4, workers: 16, bases: 2, income: .5 })); g.objective('hq', 'Destroy both Central Cores');
+      g.ais.push(new AI(s, 1, 'normal', { first: 480, wave: 9, grow: 3, workers: 16, bases: 2, income: .4 })); g.objective('hq', 'Destroy both Central Cores');
       g.say(...VAHL, 'You do not understand what you are breaking. It only ever did what we asked of it.'); g.say(...MARTA, 'I know. That is the problem.');
     },
     tick(g) {
@@ -135,11 +135,11 @@ export const MISSIONS = {
     brief: ['The people of Varn have done the unthinkable. They have asked the machine for help.', 'So they stand side by side at the edge of the last forest, those who poisoned it and the thing they built to clean up after them.', 'Jonas can see the fence of the place where he was born. He takes a deep breath.'],
     after: ['The fence falls, and behind it stand people with their hands up. They smell of soup and fear.', 'The Overgrown look at Jonas. All of them, with all their eyes. He shakes his head.', 'They leave the houses standing. By spring there are leaves on every roof.'],
     map: { N: 112, seed: 64, theme: 'rot', scatter: 10, flora: 1.6, plateaus: [[56, 94, 15, 2], [20, 20, 15, 2], [92, 20, 15, 2], [56, 48, 8, 2]], ramps: [[56, 82, 56, 72, 7], [29, 31, 34, 37, 6], [84, 30, 77, 38, 6]], chasms: [[56, 24, 7], [18, 66, 6], [94, 66, 6]], bases: [{ x: 56, y: 96, a: PI / 2 }, { x: 19, y: 18, a: -PI * .75 }, { x: 93, y: 18, a: -PI / 4 }, { x: 26, y: 92, a: PI * .75, ore: 8, gas: 1 }, { x: 86, y: 92, a: PI / 4, ore: 8, gas: 1 }] },
-    players: [{ faction: 'm', res: [600, 250] }, { faction: 's', ally: 9, res: [400, 100] }, { faction: 'r', ally: 9, res: [400, 100] }],
+    players: [{ faction: 'm', res: [800, 350] }, { faction: 's', ally: 9, res: [400, 100] }, { faction: 'r', ally: 9, res: [400, 100] }],
     setup(g) {
       const s = g.sim, [b, k, o] = s.map.bases; s.base(0, b, 12); put(g, 0, 'm_sup', b.x + 7, b.y - 4); put(g, 0, 'm_pit', b.x - 7, b.y - 5); squad(g, 0, [['m_claw', 12], ['m_acid', 5], ['m_brute', 1]], b.x, b.y - 9);
       s.base(1, k, 9); put(g, 1, 's_sup', k.x + 7, k.y - 2); put(g, 1, 's_tur', 27, 28); s.base(2, o, 9); put(g, 2, 'r_pow', o.x - 7, o.y + 1); put(g, 2, 'r_tur', o.x - 7, o.y + 4);
-      g.ais.push(new AI(s, 1, 'normal', { first: 390, wave: 16, grow: 7, workers: 22, bases: 1 }), new AI(s, 2, 'normal', { first: 500, wave: 16, grow: 7, workers: 22, bases: 1 }));
+      g.ais.push(new AI(s, 1, 'normal', { first: 420, wave: 12, grow: 5, workers: 18, bases: 1, income: .7 }), new AI(s, 2, 'normal', { first: 560, wave: 12, grow: 5, workers: 18, bases: 1, income: .7 }));
       g.objective('k', 'Destroy the Last Bastion of the Survivors'); g.objective('o', 'Destroy the Central Core of the Robots'); g.say(...CUST, 'Attention. Unregistered organisms in the park area. Please leave the lawn.'); g.say(...VOICE, 'It was never your lawn.');
     },
     tick(g) {
@@ -190,10 +190,10 @@ export const MISSIONS = {
     brief: ['There is a main switch. It stands in the middle of Varn, in a circle that nobody has entered for eleven years.', 'Osric Vahl has fortified himself nearby. He does not want the machine switched off. He wants it to obey again.', 'CUSTODIAN has checked the second page four thousand times. It sends Unit Seven to the switch.'],
     after: ['Unit Seven stands at the switch and asks for a confirmation. It takes eleven seconds, which is very long.', '"They have fences," says CUSTODIAN. "They have dogs. They have mended my machines better than I have. They can do it themselves."', 'All over Varn the lamps go out, one hall after the other. In the morning the people come out and start to clear up. Somebody puts a ticket into Unit Seven\'s hand.'],
     map: { N: 104, seed: 97, theme: 'aether', scatter: 9, plateaus: [[18, 52, 15, 2], [86, 52, 15, 2], [52, 52, 9, 3]], ramps: [[30, 58, 37, 62, 6], [74, 46, 67, 42, 6], [47, 48, 39, 42, 6], [57, 56, 65, 62, 6]], chasms: [[52, 24, 7], [52, 80, 7]], bases: [{ x: 17, y: 52, a: PI }, { x: 87, y: 52, a: 0 }, { x: 24, y: 84, a: PI * .75, ore: 7, gas: 1 }, { x: 80, y: 20, a: -PI / 4, ore: 7, gas: 1 }], keep: [[52, 52, 8]] },
-    players: [{ faction: 'r', res: [600, 250] }, { faction: 's', res: [500, 200] }, { faction: 'm' }],
+    players: [{ faction: 'r', res: [800, 300] }, { faction: 's', res: [400, 150] }, { faction: 'm' }],
     setup(g) {
       const s = g.sim, [b, e] = s.map.bases; s.base(0, b, 11); put(g, 0, 'r_pow', b.x + 7, b.y + 3); put(g, 0, 'r_line', b.x + 5, b.y - 8); squad(g, 0, [['r_auto', 9], ['r_tri', 3], ['r_weld', 1]], b.x + 9, b.y);
-      s.base(1, e, 12); put(g, 1, 's_sup', e.x - 7, e.y + 3); put(g, 1, 's_bar', e.x - 5, e.y - 7); put(g, 1, 's_tur', 74, 48); put(g, 1, 's_tur', 76, 44); g.ais.push(new AI(s, 1, 'normal', { first: 390, wave: 18, grow: 7, workers: 20, bases: 2 }));
+      s.base(1, e, 12); put(g, 1, 's_sup', e.x - 7, e.y + 3); put(g, 1, 's_bar', e.x - 5, e.y - 7); put(g, 1, 's_tur', 74, 48); put(g, 1, 's_tur', 76, 44); g.ais.push(new AI(s, 1, 'normal', { first: 430, wave: 13, grow: 5, workers: 18, bases: 2, income: .75 }));
       g.objective('hq', 'Destroy Vahl\'s bastion in the east'); g.say(...VAHL, 'Machine! I am your owner. I order you to stand still!'); g.say(...CUST, 'That order is on page one, Mr. Vahl. We are on page two.');
     },
     tick(g) {

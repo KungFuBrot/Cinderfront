@@ -49,7 +49,7 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   const s = flat([{ faction: 's', res: [200, 200] }, { faction: 'r' }, { faction: 'm' }]), P = s.players[0]; s.build('s_hq', 0, 12, 12); s.count(); const w = s.spawn('s_worker', 0, 30, 30);
   s.kill(s.spawn('r_auto', 1, 32, 30), 0); s.kill(s.spawn('r_tri', 1, 36, 30), 0); const [a, t] = s.remains; assert(a.mech && t.mech && a.v > 20, 'machines leave wrecks');
   s.order([w.id], { t: 'salvage', id: a.id, how: 'fix' }); run(s, 6); assert(P.res[0] > 225 && !s.remains.includes(a), 'small wrecks are stripped');
-  const r0 = P.res[0]; s.order([w.id], { t: 'salvage', id: t.id, how: 'fix' }); run(s, 18); const T = s.units(0, u => u.def.id === 'r_tri')[0]; assert(T && T.hp < T.hpMax && P.res[0] === r0 - 60 && P.sup === 4, 'a restored Tripod belongs to the Survivors');
+  const r0 = P.res[0]; s.order([w.id], { t: 'salvage', id: t.id, how: 'fix' }); run(s, 18); const T = s.units(0, u => u.def.id === 'r_tri')[0]; assert(T && T.hp < T.hpMax && P.res[0] === r0 - s.fixCost(UNITS.r_tri)[0] && P.sup === 4, 'a restored Tripod belongs to the Survivors');
   const h = s.spawn('s_catch', 0, 30, 40), weak = s.spawn('m_acid', 2, 34, 40), fit = s.spawn('m_acid', 2, 34.5, 41), big = s.spawn('m_brute', 2, 34, 39); weak.hp = 30; big.hp = 30; for (const u of [weak, fit, big, h]) s.order([u.id], { t: 'move', x: u.x, y: u.y }); s.step(); s.cast(h, 'net', 34, 40); assert(weak.pl === 0 && fit.pl === 2 && big.pl === 2, 'only small and weakened mutants are tamed');
 }
 { // Mutants: pods sprout on overgrown ground, land makes room, the dead become ore or make the living grow

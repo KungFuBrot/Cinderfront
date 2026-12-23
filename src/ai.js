@@ -27,6 +27,8 @@ export class AI {
   constructor(sim, pl, level = 'normal', opt = {}) {
     this.s = sim; this.pl = pl; this.L = { ...LEVELS[level], ...opt }; this.f = sim.players[pl].f; this.F = FACTIONS[this.f];
     sim.players[pl].income = this.L.income; sim.players[pl].seen.fill(1); // knows the terrain
+    this.mix = { ...MIX[this.f] }; const foes = sim.players.filter(p => !p.wild && sim.hostile(pl, p.id)).map(p => p.f); // Survivors arm themselves for the enemy they face
+    if (this.f === 's') Object.assign(this.mix, foes.includes('r') && !foes.includes('m') ? { s_burn: 1, s_walk: 5, s_catch: .5 } : foes.includes('m') && !foes.includes('r') ? { s_burn: 4, s_walk: 2 } : {});
     this.wave = this.L.wave; this.mode = 'gather'; this.lastPlace = -999; this.off = pl * 3;
     const hq = sim.builds(pl, b => b.def.hq)[0]; this.home = hq ? { x: hq.x, y: hq.y } : { x: sim.N / 2, y: sim.N / 2 };
   }
@@ -126,12 +128,12 @@ export class AI {
     for (const b of bs) if (b.def.up && b.prog >= 1 && !b.q.length) for (const up of ['atk', 'arm']) if (p.up[up] < 3 && !p.busy[up] && p.res[0] > upCost(p.up[up])[0] + 100 && p.res[1] > upCost(p.up[up])[1] + 25) { s.research(b.id, up); break; }
     // Train toward the wanted mix
     const cnt = {}; for (const u of s.units(pl)) cnt[u.def.id] = (cnt[u.def.id] || 0) + (u.def.pair ? .5 : 1); for (const b of bs) { for (const j of b.q) if (j.u) cnt[j.u] = (cnt[j.u] || 0) + 1; if (b.uid) cnt[b.uid] = (cnt[b.uid] || 0) + 1; }
-    const ratio = u => (cnt[u.id] || 0) / MIX[this.f][u.id];
+    const ratio = u => (cnt[u.id] || 0) / this.mix[u.id];
     for (const b of bs) {
       if (b.prog < 1) continue;
       for (let k = 0; k < 6; k++) {
         if (this.f === 'm' ? s.pods(pl).length >= s.slots(pl) : b.q.length > (p.res[0] > 600 ? 1 : 0)) break;
-        const opt = trains(b.def.id).filter(u => MIX[this.f][u.id] && s.has(pl, u.req) && p.sup + s.supOf(u) <= p.cap).sort((a, c) => ratio(a) - ratio(c)), pays = u => p.res[0] - u.cost[0] >= hold[0] && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * .5);
+        const opt = trains(b.def.id).filter(u => this.mix[u.id] && s.has(pl, u.req) && p.sup + s.supOf(u) <= p.cap).sort((a, c) => ratio(a) - ratio(c)), pays = u => p.res[0] - u.cost[0] >= hold[0] && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * .5);
         let u = opt.find(pays); const run = b.run && opt.find(u => u.id === b.run.u); if (run && pays(run) && ratio(run) < ratio(opt[0]) * 1.6 + .25) u = run; // changing an assembly line over takes time
         if (!u || !s.train(b.id, u.id)) break; cnt[u.id] = (cnt[u.id] || 0) + 1;
       }

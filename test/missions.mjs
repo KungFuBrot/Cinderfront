@@ -13,7 +13,7 @@ if (one) {
     const G = M.goal(g), own = s.units(0, u => !u.def.worker && !(bot && u.def.id === 'r_thresh'));
     if (!bot && s.tick % 7 === 0) hands.micro();
     if (!bot && s.tick % 40 === 0 && G) { // no base: fight forward together, rest until healed, then step onto the goal
-      const foes = own.some(u => s.near(u.x, u.y, 11, e => e.pl === 1 && !e.def.inert).length), rest = own.filter(u => u.hp < u.hpMax * .75).length > own.length * .3; if (!foes && rest) { s.order(own.map(u => u.id), { t: 'stop' }); continue; }
+      const foes = own.some(u => s.near(u.x, u.y, 11, e => e.pl === 1 && !e.def.inert).length), rest = own.filter(u => u.hp < u.hpMax * .75).length > own.length * .3; if (!foes && rest) { s.order(own.map(u => u.id), { t: 'stop' }); for (const u of own) if (u.hp < u.hpMax * .75 && u.def.ab?.includes('recall') && !u.lift) s.ability([u.id], 'recall'); continue; } // Elites only heal in orbit
       s.order(own.map(u => u.id), { t: 'amove', x: G.x, y: G.y });
     } else if (bot && id === 'm2' && s.tick > due && s.tick % 20 === 0 && G) { // spread the overgrowth along the walking path
       const P = s.players[0]; P.seen.fill(1); const F = s.field(G.x, G.y), w = bot.freeWorker(G); let best = null, bd = 1e9; if (!w || P.res[0] < 100 || s.units(0, u => u.q.some(o => o.def === 'm_sup')).length) continue;

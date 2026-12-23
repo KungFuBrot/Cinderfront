@@ -42,11 +42,22 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Super units** have `only: 1`: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The Deep One changes the owner of a unit for good (`dominate`).
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
+## Computer opponent
+
+- It remembers which enemies it saw (`scout`), compares strength (`might`, `odds`, `guess`), attacks only with an advantage, turns round before a hopeless fight, and strikes back after a repelled attack. Easy (`wise: 0`) does none of this.
+- A few raiders are met by a few defenders, an army by everybody. Units step out of announced area fire (`evade`).
+- Build orders (`PLAN`) and army mixes per enemy (`MIX`, `VERSUS`) come from measurements: growth without an enemy, and equal-cost fights. After balance changes, measure again.
+- To judge a change, let the new version play the old one in mirror matches with many seeds. A dozen matches say nothing.
+
+## Moving in groups
+
+`formation` keeps the shape of a group and packs it by body size, `around` leads past friends who stand still, `separate` pushes bodies apart. The collision radius `r` in `src/data.js` has to fit the size of the model (`SIZE` in `src/models.js`), or units look stacked.
+
 ## Looks
 
 - **Robots** are black, angular and lit in red. Their parts are functions in `src/models.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
 - **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
-- **Elites** are people: tall bred soldiers with bare skin, implants and worn armour (`eFace`, `muscle`, `eVest`). Their vehicles hover and carry visible crews.
+- **Elites** are people: tall bred soldiers with bare skin, implants and worn armour (`eFace`, `muscle`, `eVest`). Their vehicles hover.
 - **Details** that only matter up close are added with `more` in the section "Fine details"; far away `SKIP` leaves them out. Seams, scratches, fur and pores come from the unit shader and cost no geometry.
 - **Survivors** are people first: a face (`hFace`), a coat (`parka`), work boots. What they found is tied on top with `plank`, `strap`, `skull` or robot parts and `place`. `man` puts a person into a hatch or a gun nest. Every second hound is a machine (`skin` in `src/render.js`), with the same rules.
 

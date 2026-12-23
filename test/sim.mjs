@@ -1,5 +1,5 @@
 // Fast checks: maps are connected, every definition is consistent, core rules work.
-import assert from 'assert'; import { Sim } from '../src/sim.js'; import { makeMap, MAPS } from '../src/map.js'; import { UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, trains, needs, buildable } from '../src/data.js'; import { MISSIONS, Session } from '../src/missions.js';
+import assert from 'assert'; import { AI } from '../src/ai.js'; import { Sim } from '../src/sim.js'; import { makeMap, MAPS } from '../src/map.js'; import { UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, trains, needs, buildable } from '../src/data.js'; import { MISSIONS, Session } from '../src/missions.js';
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) s.step(); };
 // data
 for (const d of Object.values(UNITS)) { if (d.from) assert(BUILDINGS[d.from], d.id); for (const r of needs(d)) assert(BUILDINGS[r], d.id); for (const a of d.ab || []) assert(ABILITIES[a], a); }
@@ -75,6 +75,15 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   s.setRally(B.id, 41, 42); const foe = s.spawn('r_auto', 1, 41, 42.5); foe.stun = 1e9; s.train(B.id, 'e_guard'); while (!s.drops.length) s.step(); assert(s.players[0].sup === 3, 'falling troops use supply'); run(s, 2.2); const g = s.units(0, u => u.def.id === 'e_guard')[0]; assert(g && Math.hypot(g.x - 41, g.y - 42) < 2 && foe.hp < foe.hpMax, 'drop pods land at the rally point, on somebody');
   g.hp = 30; s.setRally(hq.id, 15, 20); s.ability([g.id], 'recall'); run(s, 3); assert(!s.units(0, u => u.def.id === 'e_guard').length && s.orbit.length === 1 && s.players[0].sup === 3, 'recalled'); run(s, 22); const h = s.units(0, u => u.def.id === 'e_guard')[0]; assert(h?.hp === h?.hpMax && Math.hypot(h.x - 15, h.y - 20) < 3, 'healed and back');
   const a = s.spawn('e_aegis', 0, 30, 20), p = s.spawn('e_guard', 0, 31, 20); run(s, 1); const h0 = p.hp; s.damage(p, 20, 0, 1); assert(Math.abs(h0 - p.hp - 13) < .1, 'the dome takes a third'); const f = s.spawn('e_frig', 0, 30, 30), t = s.spawn('r_tri', 1, 33, 30); s.cast(f, 'ion', 33, 30); s.step(); s.step(); s.cast(f, 'ion', 33, 30); assert(t.stun > s.tick, 'the ion pulse switches machines off');
+}
+{ // a mixed army arrives close together, and nobody stands inside anybody else
+  const s = flat([{ faction: 's', free: 1 }, { faction: 'm' }]), us = []; for (const [id, n] of [['s_gun', 16], ['s_tank', 3], ['s_walk', 2], ['s_fort', 1]]) for (let i = 0; i < n; i++) us.push(s.spawn(id, 0, 14 + i % 6 * 2, 16 + us.length % 7 * 2));
+  s.order(us.map(u => u.id), { t: 'move', x: 40, y: 40 }); run(s, 24); const gap = us.map(u => Math.min(...us.filter(v => v !== u).map(v => Math.hypot(u.x - v.x, u.y - v.y) / (u.r + v.r))));
+  assert(Math.min(...gap) > .85, 'nobody overlaps: ' + Math.min(...gap)); assert(gap.reduce((a, b) => a + b) / gap.length < 1.5, 'nobody is lost'); assert(us.every(u => Math.hypot(u.x - 40, u.y - 40) < 9), 'all arrived');
+}
+{ // the computer opponent: an order that is refused must not pile up in the list, and a home with no level ground gets its second base next to it
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 's' }, { faction: 'm' }], 7); s.base(0, m.bases[0]); s.base(1, m.bases[1]); s.vision(); const a = new AI(s, 0, 'normal', { passive: true });
+  while (s.tick < 7 * 1200) { a.update(); s.step(); s.events.length = 0; } assert(s.builds(0, b => b.def.hq).length > 1, 'second base'); assert(s.units(0).every(u => u.q.length < 12), 'short lists');
 }
 { // super units: one at a time, guns that aim on their own, and a mind that takes over others
   for (const f in FACTIONS) assert.equal(Object.values(UNITS).filter(u => u.f === f && u.only).length, 1, f + ' has one super unit');

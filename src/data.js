@@ -37,8 +37,8 @@ export const FACTIONS = {
   e: {
     id: 'e', name: 'The Elites', short: 'Elites', color: 0x5fb4f0, glow: 0x9fdcff,
     motto: 'We left nothing behind. Only people.',
-    style: 'They paid for the machine, lost control of it and left in their own ships. Now they are back in orbit, still without a home. Few soldiers, the best weapons from before the war, and a fleet overhead.',
-    traits: ['Drop pods: new troops land wherever you can see', 'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space', 'Star ships: the largest is worth an army, and costs one'],
+    style: 'They paid for the machine, lost control of it and left in their own ships. Now they are back in orbit, still without a home. Few soldiers, but bred for war, with the best weapons from before it, and a fleet overhead.',
+    traits: ['Genetically optimised soldiers land in drop pods wherever you can see', 'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space', 'Star ships: the largest is worth an army, and costs one'],
     worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', gas: 'e_gas', tech: 'e_tech', turret: 'e_tur', second: 'aether',
   },
 };
@@ -77,10 +77,10 @@ export const UNITS = {
   r_moloch: { n: 'Moloch', hp: 950, ar: 4, sp: 1.8, r: 1.7, si: 10, cost: [400, 380], sup: 8, t: 72, tags: ['armored', 'mech', 'massive'], from: 'r_heavy', req: 'r_tech', eat: 1, boom: 1, w: [{ dmg: 11, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }], ab: ['barrage', 'assemble'], d: 'War machine. A factory on tracks with two missile batteries, builds Mites and Automatons on the battlefield. Needs a large store of energy.' },
   r_bomb: { n: 'Pallbearer', hp: 230, ar: 2, sp: 3.7, r: 1.05, si: 10, cost: [175, 170], sup: 3, t: 38, tags: ['armored', 'mech'], from: 'r_dock', air: 1, w: [{ dmg: 17, n: 2, rg: 4.5, cd: 2, vs: 'g', spl: 1.2, bonus: { building: 10 }, fx: 'rocket', v: 15 }], ab: ['barrage'], d: 'Gunship full of missiles. Defenceless against aircraft, merciless to everything below.' },
   // ---- Elites ----
-  e_worker: { n: 'Service Drone', hp: 50, sp: 3.2, r: .4, si: 8, cost: [50, 0], sup: 1, t: 12, tags: ['light', 'mech'], from: 'e_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Mines, and marks the place where a module is to land.' },
-  e_guard: { n: 'Vanguard', hp: 120, ar: 1, sp: 3.1, r: .5, si: 10, cost: [100, 0], sup: 2, t: 18, tags: ['light', 'bio'], from: 'e_bar', w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, fx: 'plasma', v: 26 }], ab: ['recall'], d: 'Soldier in powered armour with a plasma rifle. Lands in a drop pod.' },
-  e_rail: { n: 'Spectre', hp: 85, sp: 3.2, r: .45, si: 12, cost: [100, 75], sup: 2, t: 26, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech', w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, fx: 'rail' }], ab: ['recall'], d: 'Sniper with a railgun. One shot, one machine less.' },
-  e_aegis: { n: 'Aegis', hp: 170, ar: 1, sp: 3.1, r: .6, si: 9, cost: [75, 100], sup: 2, t: 28, tags: ['light', 'mech'], from: 'e_bar', req: 'e_tech', aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: .9, vs: 'ga', fx: 'plasma', v: 26 }], ab: ['recall'], d: 'Projects a dome. Friends inside take a third less damage.' },
+  e_worker: { n: 'Engineer', hp: 50, sp: 3.2, r: .4, si: 8, cost: [50, 0], sup: 1, t: 12, tags: ['light', 'bio'], from: 'e_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Mines, and marks the place where a module is to land.' },
+  e_guard: { n: 'Vanguard', hp: 120, ar: 1, sp: 3.1, r: .5, si: 10, cost: [100, 0], sup: 2, t: 18, tags: ['light', 'bio'], from: 'e_bar', w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, fx: 'plasma', v: 26 }], ab: ['recall'], d: 'Bred for war: faster, stronger, and all with the same face. Plasma rifle against ground and air.' },
+  e_rail: { n: 'Spectre', hp: 85, sp: 3.2, r: .45, si: 12, cost: [100, 75], sup: 2, t: 26, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech', w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, fx: 'rail' }], ab: ['recall'], d: 'Sniper with perfect eyes and a railgun. One shot, one machine less.' },
+  e_aegis: { n: 'Aegis', hp: 170, ar: 1, sp: 3.1, r: .6, si: 9, cost: [75, 100], sup: 2, t: 28, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech', aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: .9, vs: 'ga', fx: 'plasma', v: 26 }], ab: ['recall'], d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage.' },
   e_tank: { n: 'Lancer', hp: 290, ar: 2, sp: 3.5, r: .9, si: 10, cost: [175, 100], sup: 4, t: 34, tags: ['armored', 'mech'], from: 'e_fac', w: [{ dmg: 32, rg: 7, cd: 1.7, vs: 'g', spl: 1.5, bonus: { armored: 6, light: 14 }, fx: 'plasma', v: 20 }], ab: ['recall'], d: 'Hover tank with a plasma cannon. Glides, and never leaves a track.' },
   e_wing: { n: 'Interceptor', hp: 135, sp: 5.6, r: .7, si: 11, cost: [125, 75], sup: 2, t: 26, tags: ['light', 'mech'], from: 'e_port', air: 1, w: [{ dmg: 9, rg: 4.5, cd: .55, vs: 'ga', bonus: { massive: 4 }, fx: 'plasma', v: 30 }], ab: ['recall'], d: 'Fast fighter against everything that flies or runs away.' },
   e_frig: { n: 'Frigate', hp: 420, ar: 2, sp: 2.9, r: 1.3, si: 11, cost: [225, 150], sup: 5, t: 48, tags: ['armored', 'mech'], from: 'e_port', req: 'e_tech', air: 1, w: [{ dmg: 22, rg: 6.5, cd: 1, vs: 'ga', fx: 'ebeam' }], ab: ['ion', 'recall'], d: 'Star ship with beam cannons. Its ion pulse switches machines off.' },
@@ -117,7 +117,7 @@ export const BUILDINGS = {
   r_dock: { n: 'Sky Dock', hp: 1100, ar: 1, size: 3, cost: [150, 125], t: 46, si: 9, req: 'r_heavy', line: 1, d: 'Launches Pallbearers.' },
   r_tur: { n: 'Missile Battery', hp: 330, ar: 1, size: 2, cost: [125, 0], t: 24, si: 10, req: 'r_line', w: [{ dmg: 11, n: 2, rg: 7.5, cd: 1.3, vs: 'ga', fx: 'rocket', v: 18 }], d: 'Defence against ground and air. Slows down without power.' },
 
-  e_hq: { n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, sup: 15, si: 12, hq: 1, d: 'Main building. Calls down Service Drones. Recalled units land at its rally point.' },
+  e_hq: { n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, sup: 15, si: 12, hq: 1, d: 'Main building. Calls down Engineers. Recalled units land at its rally point.' },
   e_sup: { n: 'Habitat Module', hp: 420, ar: 1, size: 2, cost: [90, 0], t: 18, sup: 8, si: 9, d: '+8 supply. Fresh air, white sheets, a view.' },
   e_gas: { n: 'Aether Siphon', hp: 500, ar: 1, size: 3, cost: [75, 0], t: 20, si: 7, gas: 1, d: 'Extracts aether from a well.' },
   e_bar: { n: 'Drop Bay', hp: 950, ar: 1, size: 3, cost: [135, 0], t: 40, si: 9, req: 'e_sup', d: 'Calls Vanguards, Spectres and Aegis from orbit. They land at the rally point if you can see it.' },

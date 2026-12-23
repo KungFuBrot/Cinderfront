@@ -67,7 +67,11 @@ export class View {
         .replace('#include <color_fragment>', `#include <color_fragment>
           float edge=vFx.x-vW.y; if(edge<0.)discard; if(vFx.z>1.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard;
           float gr=vn(vL*8.)*.6+vn(vL.yzx*21.)*.4; if(vMat.z<1.)diffuseColor.rgb*=.62+gr*.7; diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'vMat.w'});` + (b ? `
-          float wet=vn(vL.zxy*5.)*.6+vn(vL*13.)*.4, vein=smoothstep(.035,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.)); if(vMat.z<1.){diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.25,.35),vein*.6); diffuseColor.rgb*=mix(vec3(.82,.72,.7),vec3(1.2,1.1,1.02),wet);}` : ''))
+          float wet=vn(vL.zxy*5.)*.6+vn(vL*13.)*.4, vein=smoothstep(.035,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.)); if(vMat.z<1.){diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.25,.35),vein*.6); diffuseColor.rgb*=mix(vec3(.82,.72,.7),vec3(1.2,1.1,1.02),wet);}` : `
+          vec3 cq=vL*vec3(5.2,6.4,5.2)+.31,cf=abs(fract(cq)-.5); vec3 ci=floor(cq); float pw=fwidth(cq.x)+fwidth(cq.y)+fwidth(cq.z), pnl=(smoothstep(.47-pw*.3,.5,cf.x)*step(.45,fract(sin(dot(ci.yz,vec2(12.9,78.2)))*437.5))+smoothstep(.47-pw*.3,.5,cf.y)*step(.5,fract(sin(dot(ci.xz,vec2(39.3,11.1)))*437.5)))*smoothstep(.5,.12,pw)*step(.3,vMat.x)*step(vMat.z,.9); pnl=min(pnl,1.); // seams between plates, scratches along them
+          float scr=smoothstep(.66,.8,vn(vec3(vL.x*4.,vL.y*46.,vL.z*46.)))*step(.3,vMat.x); if(vMat.z<1.)diffuseColor.rgb=diffuseColor.rgb*(1.-pnl*.55)+scr*vec3(.09,.09,.1);`))
+        .replace('#include <normal_fragment_maps>', `{ // small dents, seams and pores: the surface is bent by the slope of a noise, so it costs no geometry
+          float hgt=${b ? 'gr*.6+vn(vL*34.)*.5+smoothstep(.8,.94,vMat.y)*vn(vec3(vL.x*16.+vn(vL*6.)*9.,vL.y*38.+vn(vL.yzx*5.)*12.,vL.z*38.))*.75-vein*.5' : 'gr*.4+vn(vL.zxy*27.)*.35-pnl*.9'}; vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1); vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2); if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd*${b ? '.014' : '.011'}); }`)
         .replace('#include <roughnessmap_fragment>', b ? 'float roughnessFactor=clamp(vMat.y+(wet-.55)*.7,.16,1.);' : 'float roughnessFactor=clamp(vMat.y+(gr-.5)*.35,.08,1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.x*smoothstep(.1,.45,gr);')
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*(.85+.15*sin(uT*3.+vFx.w*6.));
@@ -203,9 +207,9 @@ export class View {
   useLod(b, l) { const gs = this.lodGeo(b, l); b.meshes.forEach((m, i) => (m.geometry = gs[i])); }
   // Finer models when the camera is close, coarser ones when a big battle would exceed the vertex budget
   pickLods() {
-    const px = this.scale * this.r.getPixelRatio(), top = { low: 0, mid: 1, high: 2 }[this.quality], want = Math.min(top, px > 95 ? 2 : px > 33 || this.quality === 'high' ? 1 : 0), L = [];
+    const px = this.scale * this.r.getPixelRatio(), top = { low: 0, mid: 2, high: 2 }[this.quality], want = Math.min(top, px > (this.quality === 'high' ? 40 : 62) ? 2 : px > 17 || this.quality === 'high' ? 1 : 0), L = [];
     for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
-    const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0); let sum = L.reduce((n, b) => n + cost(b), 0); const max = this.quality === 'high' ? 9e5 : 2.6e5;
+    const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0); let sum = L.reduce((n, b) => n + cost(b), 0); const max = this.quality === 'high' ? 1.4e6 : 3.6e5;
     while (sum > max) { const b = L.filter(b => b.want > 0).sort((a, c) => cost(c) - cost(a))[0]; if (!b) break; sum -= cost(b); b.want--; sum += cost(b); }
     for (const b of L) if (b.lod !== b.want) { b.lod = b.want; this.useLod(b, b.lod); }
   }

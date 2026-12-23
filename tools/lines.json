@@ -1,9 +1,9 @@
 {
   "s_worker": {"s": ["Shift's not over.", "Need a hammer?", "What broke?", "Nothing is thrown away."], "o": ["On it.", "Right away, boss."], "a": ["With a shovel?"]},
   "s_gun": {"s": ["Riveter here.", "Loaded.", "Orders?"], "o": ["Moving out.", "Copy that."], "a": ["Pin them down.", "Open fire."]},
-  "s_burn": {"s": ["Pressure's good.", "Boiler is hot."], "o": ["Heavy steps.", "Walking."], "a": ["Burn it out.", "Feel the steam."]},
+  "s_burn": {"s": ["Bottles are full.", "Stand back a bit."], "o": ["Heavy steps.", "Walking."], "a": ["Burn it out.", "Nice and warm."]},
   "s_walk": {"s": ["Harpoons ready.", "I see far."], "o": ["Striding.", "Long legs, short trip."], "a": ["Hook them.", "Reel them in."], "r": ["Stilt Hunter, standing by."]},
-  "s_catch": {"s": ["Easy, girl. Easy.", "Who needs a collar?"], "o": ["Come. Heel."], "a": ["Get them!", "Nets up."]},
+  "s_catch": {"s": ["Easy, girl. Easy.", "Good dogs. Both kinds."], "o": ["Come. Heel."], "a": ["Get them!", "Nets up."]},
   "s_beast": {"s": ["He's in a mood.", "Fed and loaded."], "o": ["Heel, big one."], "a": ["Let him off the leash.", "Missiles, and teeth."], "r": ["Warbeast. Hungry."]},
   "s_tank": {"s": ["Thunder Roller here.", "Engine's warm.", "Point me at something."], "o": ["Rolling.", "Treads turning."], "a": ["Target marked.", "Bring the thunder."], "x": ["Digging in.", "Great gun, out."], "y": ["Supports up. Rolling."], "r": ["Thunder Roller, ready to roll."]},
   "s_ship": {"s": ["Iron Cloud, listening.", "The sky is ours."], "o": ["Ease her over.", "New heading."], "a": ["Broadsides, fire.", "Open the bomb doors."], "r": ["Iron Cloud, cleared for launch."]},
@@ -33,5 +33,8 @@
   "e_tank": {"s": ["Lancer, hovering.", "Coils are charged."], "o": ["Gliding."], "a": ["Plasma away.", "Melt that."], "r": ["Lancer, released from the hold."]},
   "e_wing": {"s": ["Interceptor here.", "Lovely view."], "o": ["Banking."], "a": ["On his tail.", "Engaging."]},
   "e_frig": {"s": ["Frigate on station.", "All decks ready."], "o": ["Changing course."], "a": ["Beams, fire.", "Hold her steady."], "r": ["Frigate, leaving orbit."]},
-  "e_dread": {"s": ["This is the Dreadnought.", "The fleet is watching."], "o": ["Take us forward."], "a": ["Main battery, fire.", "End this."], "r": ["Dreadnought, entering the atmosphere."]}
+  "e_dread": {"s": ["This is the flagship.", "The fleet is watching."], "o": ["Take us forward."], "a": ["Main battery, fire.", "End this."], "r": ["Battle Cruiser, entering the atmosphere."]},
+  "s_fort": {"s": ["Old Bertha here. All of us.", "Kettle's on."], "o": ["Everybody hold on.", "Mind the laundry."], "a": ["Everything we have.", "All guns. Yes, all of them."], "r": ["Old Bertha is leaving the yard."]},
+  "m_deep": {"s": ["We hear you think.", "We know your name."], "o": ["The deep is moving."], "a": ["Open your mind.", "Be quiet now."], "r": ["It was listening all the time."]},
+  "r_titan": {"s": ["This body will do.", "I am no longer many."], "o": ["Walking."], "a": ["All weapons.", "Kneel."], "r": ["I have made myself a body."]}
 }

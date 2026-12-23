@@ -36,7 +36,7 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
 }
 { // every weapon and every sound the game asks for exists and is audible
   const { NAMES, ALIAS, make, loudness } = await import('../src/foley.js'), src = (await import('fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) for (const w of [...(d.w || []), d.siege].filter(Boolean)) assert(NAMES.includes(ALIAS[w.fx] || w.fx), 'sound for ' + w.fx);
+  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) for (const w of [...(d.w || []), ...(d.guns || []), d.siege].filter(Boolean)) assert(NAMES.includes(ALIAS[w.fx] || w.fx), 'sound for ' + w.fx);
   for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{(.*?)\};/g)) for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(NAMES.includes(n), 'sound ' + n);
   for (const n of NAMES) { const b = make(n); assert(b.every(Number.isFinite) && loudness(b) > .02 && b.every(x => Math.abs(x) <= 1.51), n + ' is audible and clean'); }
 }
@@ -75,6 +75,12 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   s.setRally(B.id, 41, 42); const foe = s.spawn('r_auto', 1, 41, 42.5); foe.stun = 1e9; s.train(B.id, 'e_guard'); while (!s.drops.length) s.step(); assert(s.players[0].sup === 3, 'falling troops use supply'); run(s, 2.2); const g = s.units(0, u => u.def.id === 'e_guard')[0]; assert(g && Math.hypot(g.x - 41, g.y - 42) < 2 && foe.hp < foe.hpMax, 'drop pods land at the rally point, on somebody');
   g.hp = 30; s.setRally(hq.id, 15, 20); s.ability([g.id], 'recall'); run(s, 3); assert(!s.units(0, u => u.def.id === 'e_guard').length && s.orbit.length === 1 && s.players[0].sup === 3, 'recalled'); run(s, 22); const h = s.units(0, u => u.def.id === 'e_guard')[0]; assert(h?.hp === h?.hpMax && Math.hypot(h.x - 15, h.y - 20) < 3, 'healed and back');
   const a = s.spawn('e_aegis', 0, 30, 20), p = s.spawn('e_guard', 0, 31, 20); run(s, 1); const h0 = p.hp; s.damage(p, 20, 0, 1); assert(Math.abs(h0 - p.hp - 13) < .1, 'the dome takes a third'); const f = s.spawn('e_frig', 0, 30, 30), t = s.spawn('r_tri', 1, 33, 30); s.cast(f, 'ion', 33, 30); s.step(); s.step(); s.cast(f, 'ion', 33, 30); assert(t.stun > s.tick, 'the ion pulse switches machines off');
+}
+{ // super units: one at a time, guns that aim on their own, and a mind that takes over others
+  for (const f in FACTIONS) assert.equal(Object.values(UNITS).filter(u => u.f === f && u.only).length, 1, f + ' has one super unit');
+  const s = flat([{ faction: 's', res: [9999, 9999] }, { faction: 'm' }]), F = s.build('s_fac', 0, 20.5, 20.5); for (const [b, x, y] of [['s_hq', 12, 12], ['s_air', 12, 28], ['s_tech', 28.5, 12.5], ['s_sup', 34, 12], ['s_bar', 36.5, 20.5]]) s.build(b, 0, x, y); s.count(); assert(s.train(F.id, 's_fort') && !s.train(F.id, 's_fort'), 'only one at a time');
+  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_shell', 1, 45, 36 + i)); l.forEach(u => s.order([u.id], { t: 'hold' })); s.order([b.id], { t: 'hold' }); run(s, 4); assert(l.filter(u => u.dead || u.hp < u.hpMax).length > 3, 'many guns, many targets');
+  const D = s.spawn('m_deep', 1, 20, 45), g = s.spawn('s_tank', 0, 25, 45); s.build('m_hq', 1, 50, 52); s.count(); s.step(); s.cast(D, 'dominate', 25, 45); assert.equal(g.pl, 1, 'dominated'); const v = s.spawn('s_gun', 0, 23, 46); s.step(); s.cast(D, 'scream', 20, 45); assert(v.stun > s.tick);
 }
 { // the codex has a text for everything it shows
   const src = (await import('fs')).readFileSync(new URL('../src/codex.js', import.meta.url), 'utf8');

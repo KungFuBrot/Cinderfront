@@ -1,6 +1,6 @@
 // All balance data. Pure data, no rendering and no DOM, so Node tests can import it.
 // w = weapon {dmg, rg range, cd seconds, vs 'g'|'a'|'ga', spl splash radius, bonus {tag: extra}, fx look, v projectile speed (0 = instant),
-//             n missiles per salvo (each deals dmg), push cells a victim is thrown back, blind seconds, heat extra damage per hit in a row on the same target}
+//             n missiles per salvo (each deals dmg), at muzzle [x, y, z] on the model, push cells a victim is thrown back, blind seconds, heat extra damage per hit in a row on the same target}
 // cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist.
 
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 120;
@@ -16,29 +16,29 @@ export const FACTIONS = {
   s: {
     id: 's', name: 'The Survivors', short: 'Survivors', color: 0xe8862e, glow: 0xff8a2a,
     motto: 'Nothing is thrown away.',
-    style: 'What is left of mankind. Nothing they use was built for them: robot legs, mutant bones, a skull for a helmet. What still walks gets a leash, what still drives gets a driver.',
-    traits: ['Salvage: strip wrecks for ore, or get them running again', 'Handlers tame weakened mutants for good', 'Siege mode: the longest range in the game', 'Workers repair machines and buildings'],
+    style: 'What is left of mankind. People in coats and work boots who use whatever they find: robot parts, mutant bones, planks, a garden gate. What still walks gets a leash, what still drives gets a driver.',
+    traits: ['Salvage: strip wrecks for ore, or get them running again', 'Handlers tame weakened mutants for good', 'Siege mode: the longest range in the game', 'Workers repair machines and buildings', 'Super unit: Old Bertha, a tank with everybody\'s guns on it'],
     worker: 's_worker', hq: 's_hq', supply: 's_sup', gas: 's_gas', tech: 's_tech', turret: 's_tur', second: 'aether',
   },
   m: {
     id: 'm', name: 'The Mutants', short: 'Mutants', color: 0x9fd63a, glow: 0xa8ff3a,
     motto: 'What you took, we take back.',
     style: 'Rats, toads, stags, a man who used to be a miner: everything that drank the poison and did not die of it. They sprout wherever the ground is overgrown. More land means more of them.',
-    traits: ['Eleven creatures, each with its own way to kill', 'Pods sprout anywhere on overgrown ground', 'Whoever eats the dead grows larger and stronger', 'Overgrowth: run faster, heal, and swallow foreign buildings'],
+    traits: ['Twelve creatures, each with its own way to kill', 'Pods sprout anywhere on overgrown ground', 'Whoever eats the dead grows larger and stronger', 'Overgrowth: run faster, heal, and swallow foreign buildings', 'Super unit: The Deep One, which takes over other minds'],
     worker: 'm_worker', hq: 'm_hq', supply: 'm_sup', gas: 'm_gas', tech: 'm_den', turret: 'm_tur', second: 'aether',
   },
   r: {
     id: 'r', name: 'The Robots', short: 'Robots', color: 0xd42a1c, glow: 0xff4a36,
     motto: 'Input required.',
     style: 'One mind, ten thousand bodies. CUSTODIAN thinks, the machines are its hands. It begins with a swarm of cheap ones, and once the current flows it builds the few that nobody can stop.',
-    traits: ['One mind: the core gives directives to every machine at once. Without a core they stagger', 'Swarm first: Mites by the dozen, and linked machines fire faster', 'War machines need a full store of energy', 'Threshers devour plants and the dead, and leave burnt ground'],
+    traits: ['One mind: the core gives directives to every machine at once. Without a core they stagger', 'Swarm first: Mites by the dozen, and linked machines fire faster', 'War machines need a full store of energy', 'Threshers devour plants and the dead, and leave burnt ground', 'Super unit: the Titan, a walking arsenal'],
     worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', gas: 'r_gas', tech: 'r_tech', turret: 'r_tur', second: 'energy',
   },
   e: {
     id: 'e', name: 'The Elites', short: 'Elites', color: 0x5fb4f0, glow: 0x9fdcff,
     motto: 'We left nothing behind. Only people.',
     style: 'They paid for the machine, lost control of it and left in their own ships. Now they are back in orbit, still without a home. Few soldiers, but bred for war, with the best weapons from before it, and a fleet overhead.',
-    traits: ['Genetically optimised soldiers land in drop pods wherever you can see', 'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space', 'Star ships: the largest is worth an army, and costs one'],
+    traits: ['Genetically optimised soldiers land in drop pods wherever you can see', 'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space', 'Super unit: the Battle Cruiser, flagship of the fleet'],
     worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', gas: 'e_gas', tech: 'e_tech', turret: 'e_tur', second: 'aether',
   },
 };
@@ -46,14 +46,15 @@ export const FACTIONS = {
 export const UNITS = {
   // ---- Survivors ----
   s_worker: { n: 'Scavenger', hp: 50, sp: 3, r: .4, si: 8, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'bio'], from: 's_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Builds, mines and repairs. Strips wrecks for ore, or gets them running again.' },
-  s_gun: { n: 'Riveter', hp: 70, sp: 3, r: .4, si: 9, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'bio'], from: 's_bar', w: [{ dmg: 6, rg: 5, cd: .7, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet' }], ab: ['stim'], d: 'Wears the head of an Automaton and fires its gun, rebuilt for rivets. Hits ground and air.' },
-  s_burn: { n: 'Boilerbreaker', hp: 145, ar: 2, sp: 2.8, r: .6, si: 8, cost: [100, 25], sup: 2, t: 16, tags: ['armored', 'bio'], from: 's_bar', w: [{ dmg: 6, rg: 2.6, cd: .6, vs: 'g', spl: 1.1, bonus: { light: 5 }, fx: 'flame' }], ab: ['vent'], d: 'A suit of Moloch plates and Tripod legs with a flamethrower. Burns swarms, and the overgrowth under them.' },
+  s_gun: { n: 'Riveter', hp: 70, sp: 3, r: .4, si: 9, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'bio'], from: 's_bar', w: [{ dmg: 6, rg: 5, cd: .7, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet' }], ab: ['stim'], d: 'A man in a coat with a plate tied on. His home-made rifle hits ground and air.' },
+  s_burn: { n: 'Boilerbreaker', hp: 145, ar: 2, sp: 2.8, r: .6, si: 8, cost: [100, 25], sup: 2, t: 16, tags: ['armored', 'bio'], from: 's_bar', w: [{ dmg: 6, rg: 2.6, cd: .6, vs: 'g', spl: 1.1, bonus: { light: 5 }, fx: 'flame' }], ab: ['vent'], d: 'Two gas bottles, a welding apron and robot braces for the weight. Burns swarms, and the overgrowth under them.' },
   s_catch: { n: 'Handler', hp: 85, sp: 3.2, r: .45, si: 10, cost: [75, 50], sup: 2, t: 19, tags: ['light', 'bio'], from: 's_bar', req: 's_tech', w: [{ dmg: 10, rg: 5.5, cd: 1.1, vs: 'ga', fx: 'rivet' }], ab: ['net'], with: ['s_hound', 2], d: 'Comes with two hounds. The net tames weakened mutants.' },
-  s_hound: { n: 'Hound', hp: 48, sp: 4.5, r: .38, si: 8, cost: [0, 0], sup: .5, t: 1, tags: ['light', 'bio'], w: [{ dmg: 6, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], d: 'A tamed dog with a steel leg and a steel jaw.' },
-  s_walk: { n: 'Stilt Hunter', hp: 165, ar: 1, sp: 3.4, r: .75, si: 10, cost: [125, 50], sup: 3, t: 20, tags: ['armored', 'mech'], from: 's_fac', w: [{ dmg: 15, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 16 }, fx: 'harpoon', v: 20 }], ab: ['snare'], d: 'The sawn-off head of a Tripod on two of its legs, with a harpoon made of tusk. Against armour and aircraft.' },
+  s_hound: { n: 'Hound', hp: 48, sp: 4.5, r: .38, si: 8, cost: [0, 0], sup: .5, t: 1, tags: ['light', 'bio'], w: [{ dmg: 6, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], d: 'Some are dogs, some are machines that were taught to sit. They bite the same.' },
+  s_walk: { n: 'Stilt Hunter', hp: 165, ar: 1, sp: 3.4, r: .75, si: 10, cost: [125, 50], sup: 3, t: 20, tags: ['armored', 'mech'], from: 's_fac', w: [{ dmg: 15, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 16 }, fx: 'harpoon', v: 20 }], ab: ['snare'], d: 'A rider in a saddle on two Tripod legs, with a harpoon made of tusk. Against armour and aircraft.' },
   s_beast: { n: 'Warbeast', hp: 270, ar: 1, sp: 2.9, r: .9, si: 9, cost: [175, 75], sup: 4, t: 28, tags: ['armored', 'bio'], from: 's_fac', req: 's_tech', w: [{ dmg: 12, n: 3, rg: 7, cd: 2.1, vs: 'ga', spl: 1, fx: 'rocket', v: 15 }], ab: ['hurl'], d: 'A tamed bear with a robot arm and a missile battery on its back.' },
   s_tank: { n: 'Thunder Roller', hp: 200, ar: 2, sp: 2.6, r: .9, si: 10, cost: [150, 125], sup: 3, t: 26, tags: ['armored', 'mech'], from: 's_fac', w: [{ dmg: 16, rg: 6.5, cd: 1.1, vs: 'g', bonus: { armored: 9 }, fx: 'cannon', v: 24 }], siege: { dmg: 50, rg: 12, min: 2, cd: 2.9, vs: 'g', spl: 1.8, bonus: { armored: 25 }, fx: 'shell', v: 17 }, ab: ['siege'], d: 'Siege tank: hull of a Thresher, plates of a Moloch. Twin guns on the move; in siege mode one huge gun with a range of 12.' },
   s_ship: { n: 'Iron Cloud', hp: 500, ar: 3, sp: 2.1, r: 1.5, si: 11, cost: [275, 200], sup: 6, t: 48, tags: ['armored', 'mech', 'massive'], from: 's_air', air: 1, w: [{ dmg: 9, rg: 6, cd: .28, vs: 'ga', bonus: { mech: 2 }, fx: 'broadside' }], ab: ['bombs'], d: 'A balloon of bat leather over the hull of a Pallbearer, with broadsides and bombs.' },
+  s_fort: { n: 'Old Bertha', hp: 1250, ar: 3, sp: 1.6, r: 2.3, si: 12, cost: [800, 600], sup: 12, t: 110, only: 1, tags: ['armored', 'mech', 'massive'], from: 's_fac', req: ['s_air', 's_tech'], w: [{ dmg: 45, rg: 10, cd: 2.8, vs: 'g', spl: 2, bonus: { armored: 25 }, fx: 'shell', v: 18 }], guns: [{ dmg: 11, rg: 7.5, cd: 1, vs: 'g', bonus: { armored: 8 }, fx: 'cannon', v: 24, at: [2.1, 1.66, -.92] }, { dmg: 11, rg: 7.5, cd: 1.1, vs: 'g', bonus: { armored: 8 }, fx: 'cannon', v: 24, at: [2, 1.68, .92] }, { dmg: 5, rg: 6.5, cd: .35, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet', at: [1, 2.43, .62] }, { dmg: 5, rg: 6.5, cd: .4, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet', at: [-.54, 2.43, -.4] }, { dmg: 18, rg: 8, cd: 1.9, vs: 'ga', bonus: { armored: 14 }, fx: 'harpoon', v: 20, at: [1.65, 2.47, -.52] }, { dmg: 9, n: 3, rg: 8.5, cd: 2.6, vs: 'ga', spl: 1, fx: 'rocket', v: 15, at: [-1.2, 2.5, .2] }], ab: ['allguns'], d: 'Super unit, only one at a time. A tank as large as a house, with every gun anybody could spare.' },
   // ---- Mutants: body is the page in the growth menu, gene what makes the creature special. Each one used to be a different animal, or a human ----
   m_worker: { n: 'Digger Mole', hp: 40, sp: 3, r: .4, si: 8, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'bio'], from: 'm_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Digs for ore, and turns itself into buildings.' },
   m_claw: { n: 'Gnaw Rat', body: 'Small', gene: 'Teeth', hp: 36, sp: 4.5, r: .36, si: 8, cost: [50, 0], sup: .5, pair: 2, t: 15, tags: ['light', 'bio'], from: 'm_hq', req: 'm_pit', w: [{ dmg: 5, rg: .3, cd: .52, vs: 'g', fx: 'claw' }], ab: ['leap'], d: 'Two rats from one pod. Fast, cheap, hungry.' },
@@ -66,6 +67,7 @@ export const UNITS = {
   m_veil: { n: 'Veil Moth', body: 'Flying', gene: 'Dust', hp: 130, sp: 3.8, r: .65, si: 11, cost: [100, 100], sup: 2, t: 28, tags: ['light', 'bio'], from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 4, rg: 5.5, cd: 1.6, vs: 'g', spl: 1.8, blind: 3, fx: 'spore', v: 14 }], d: 'Its dust eats the light. Whoever stands in it shoots only half as far.' },
   m_col: { n: 'Plough Mammoth', body: 'Giant', gene: 'Tusks', hp: 520, ar: 4, sp: 3, r: 1.25, si: 9, cost: [275, 175], sup: 6, t: 50, tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: 'm_bone', w: [{ dmg: 34, rg: .7, cd: .95, vs: 'g', spl: 1.4, push: 1.4, fx: 'smash' }], ab: ['stampede'], d: 'A mammoth grown around a wrecked locomotive. A living battering ram.' },
   m_vat: { n: 'Vat Tortoise', body: 'Giant', gene: 'Boiling acid', hp: 400, ar: 2, sp: 2.4, r: 1.25, si: 10, cost: [225, 200], sup: 6, t: 52, tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_aci'], w: [{ dmg: 34, rg: 9, cd: 2.4, vs: 'g', spl: 1.7, bonus: { armored: 14, building: 25 }, fx: 'glob', v: 13 }], ab: ['pool'], d: 'Carries a pool of acid on its back and throws it over the front line.' },
+  m_deep: { n: 'The Deep One', body: 'Giant', gene: 'Telepathy', hp: 1900, ar: 3, sp: 2.3, r: 2.3, si: 13, cost: [800, 650], sup: 12, t: 110, only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_nest', 'm_aci'], w: [{ dmg: 34, rg: 2.8, cd: 1.1, vs: 'ga', spl: 1.7, push: 2, fx: 'smash' }], guns: [{ dmg: 17, rg: 3.4, cd: 1.2, vs: 'ga', push: 1.6, fx: 'lash', at: [1.8, 1.7, 1] }, { dmg: 17, rg: 3.4, cd: 1.3, vs: 'ga', push: 1.6, fx: 'lash', at: [1.8, 1.7, -1] }, { dmg: 14, rg: 8, cd: 1.6, vs: 'ga', fx: 'mind', at: [.85, 3, .3] }, { dmg: 14, rg: 8, cd: 1.9, vs: 'ga', fx: 'mind', at: [.85, 3, -.3] }], ab: ['dominate', 'scream'], d: 'Super unit, only one at a time. It came up through the deepest shaft. Tentacles for the body, whispers for the mind.' },
   m_brood: { n: 'Leech', hp: 28, sp: 4.4, r: .3, si: 6, cost: [0, 0], sup: 0, t: 1, tags: ['light', 'bio'], w: [{ dmg: 5, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], life: 16, d: 'Lives only briefly.' },
   // ---- Robots ----
   r_worker: { n: 'Drudge', hp: 45, ar: 1, sp: 3, r: .4, si: 8, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'mech'], from: 'r_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Black claws on tracks. Hauls ore and sets down building kits that unfold by themselves.' },
@@ -76,6 +78,7 @@ export const UNITS = {
   r_tri: { n: 'Tripod', hp: 185, ar: 1, sp: 3, r: .8, si: 10, cost: [150, 110], sup: 3, t: 30, tags: ['armored', 'mech'], from: 'r_heavy', w: [{ dmg: 9, rg: 6.8, cd: .5, vs: 'ga', bonus: { armored: 3 }, heat: .22, fx: 'beam' }], ab: ['sear'], d: 'Walks on three legs. Its beam burns hotter the longer it stays on one target.' },
   r_moloch: { n: 'Moloch', hp: 950, ar: 4, sp: 1.8, r: 1.7, si: 10, cost: [400, 380], sup: 8, t: 72, tags: ['armored', 'mech', 'massive'], from: 'r_heavy', req: 'r_tech', eat: 1, boom: 1, w: [{ dmg: 11, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }], ab: ['barrage', 'assemble'], d: 'War machine. A factory on tracks with two missile batteries, builds Mites and Automatons on the battlefield. Needs a large store of energy.' },
   r_bomb: { n: 'Pallbearer', hp: 230, ar: 2, sp: 3.7, r: 1.05, si: 10, cost: [175, 170], sup: 3, t: 38, tags: ['armored', 'mech'], from: 'r_dock', air: 1, w: [{ dmg: 17, n: 2, rg: 4.5, cd: 2, vs: 'g', spl: 1.2, bonus: { building: 10 }, fx: 'rocket', v: 15 }], ab: ['barrage'], d: 'Gunship full of missiles. Defenceless against aircraft, merciless to everything below.' },
+  r_titan: { n: 'Titan', hp: 1500, ar: 4, sp: 1.9, r: 2, si: 13, cost: [850, 600], sup: 12, t: 110, only: 1, tags: ['armored', 'mech', 'massive'], from: 'r_heavy', req: ['r_dock', 'r_tech'], boom: 1, w: [{ dmg: 24, rg: 8.5, cd: 1.1, vs: 'ga', heat: .12, fx: 'beam' }], guns: [{ dmg: 7, rg: 7, cd: .22, vs: 'ga', fx: 'laser', at: [1.76, 2.54, -1.42] }, { dmg: 9, n: 4, rg: 9.5, cd: 2.4, vs: 'ga', spl: 1.1, fx: 'rocket', v: 16, at: [.3, 4.1, 1.02] }, { dmg: 9, n: 4, rg: 9.5, cd: 2.7, vs: 'ga', spl: 1.1, fx: 'rocket', v: 16, at: [.3, 4.1, -1.02] }, { dmg: 17, rg: 7.5, cd: .9, vs: 'g', spl: 1, fx: 'laser', at: [1.65, 2.54, 1.42] }], ab: ['barrage', 'sear'], d: 'Super unit, only one at a time. A walking arsenal, and the only body the mind has ever wanted for itself.' },
   // ---- Elites ----
   e_worker: { n: 'Engineer', hp: 50, sp: 3.2, r: .4, si: 8, cost: [50, 0], sup: 1, t: 12, tags: ['light', 'bio'], from: 'e_hq', worker: 1, w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Mines, and marks the place where a module is to land.' },
   e_guard: { n: 'Vanguard', hp: 120, ar: 1, sp: 3.1, r: .5, si: 10, cost: [100, 0], sup: 2, t: 18, tags: ['light', 'bio'], from: 'e_bar', w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, fx: 'plasma', v: 26 }], ab: ['recall'], d: 'Bred for war: faster, stronger, and all with the same face. Plasma rifle against ground and air.' },
@@ -84,7 +87,7 @@ export const UNITS = {
   e_tank: { n: 'Lancer', hp: 290, ar: 2, sp: 3.5, r: .9, si: 10, cost: [175, 100], sup: 4, t: 34, tags: ['armored', 'mech'], from: 'e_fac', w: [{ dmg: 32, rg: 7, cd: 1.7, vs: 'g', spl: 1.5, bonus: { armored: 6, light: 14 }, fx: 'plasma', v: 20 }], ab: ['recall'], d: 'Hover tank with a plasma cannon. Glides, and never leaves a track.' },
   e_wing: { n: 'Interceptor', hp: 135, sp: 5.6, r: .7, si: 11, cost: [125, 75], sup: 2, t: 26, tags: ['light', 'mech'], from: 'e_port', air: 1, w: [{ dmg: 9, rg: 4.5, cd: .55, vs: 'ga', bonus: { massive: 4 }, fx: 'plasma', v: 30 }], ab: ['recall'], d: 'Fast fighter against everything that flies or runs away.' },
   e_frig: { n: 'Frigate', hp: 420, ar: 2, sp: 2.9, r: 1.3, si: 11, cost: [225, 150], sup: 5, t: 48, tags: ['armored', 'mech'], from: 'e_port', req: 'e_tech', air: 1, w: [{ dmg: 22, rg: 6.5, cd: 1, vs: 'ga', fx: 'ebeam' }], ab: ['ion', 'recall'], d: 'Star ship with beam cannons. Its ion pulse switches machines off.' },
-  e_dread: { n: 'Dreadnought', hp: 1150, ar: 4, sp: 1.7, r: 2.1, si: 13, cost: [475, 350], sup: 10, t: 90, tags: ['armored', 'mech', 'massive'], from: 'e_port', req: ['e_tech', 'e_fac'], air: 1, w: [{ dmg: 70, rg: 9, cd: 2.2, vs: 'ga', spl: 1.8, bonus: { building: 30 }, fx: 'nova' }], ab: ['bombs', 'recall'], d: 'Galactic warship. Where its shadow falls, the battle is over.' },
+  e_dread: { n: 'Battle Cruiser', hp: 1300, ar: 4, sp: 1.7, r: 2.7, si: 14, cost: [800, 650], sup: 12, t: 110, only: 1, tags: ['armored', 'mech', 'massive'], from: 'e_port', req: ['e_tech', 'e_fac'], air: 1, w: [{ dmg: 50, rg: 10, cd: 2.4, vs: 'ga', spl: 1.8, bonus: { building: 30 }, fx: 'nova' }], guns: [{ dmg: 11, rg: 7, cd: .6, vs: 'ga', fx: 'plasma', v: 28, at: [.81, 1.85, .43] }, { dmg: 11, rg: 7, cd: .65, vs: 'ga', fx: 'plasma', v: 28, at: [.81, 1.85, -.43] }, { dmg: 13, rg: 7.5, cd: 1.1, vs: 'ga', fx: 'ebeam', at: [-.4, 1.43, 1.38] }, { dmg: 13, rg: 7.5, cd: 1.2, vs: 'ga', fx: 'ebeam', at: [-.4, 1.43, -1.38] }], ab: ['bombs', 'ion', 'recall'], d: 'Super unit, only one at a time. Flagship of the fleet. Where its shadow falls, the battle is over.' },
 };
 
 export const BUILDINGS = {
@@ -167,6 +170,9 @@ export const ABILITIES = {
   spores: { n: 'Spore Cloud', type: 'point', rg: 8, r: 2.6, cd: 18, d: '11 damage/s and slow for 6 s.' },
   brood: { n: 'Drop Leeches', type: 'self', cd: 20, d: 'Drops 4 leeches that live for 16 s.' },
   stampede: { n: 'Stampede', type: 'self', cd: 18, d: 'Double speed for 3 s, trampling every ground enemy in the way.' },
+  allguns: { n: 'Everything We Have', type: 'self', cd: 38, d: 'All guns fire three times as fast for 5 s.' },
+  dominate: { n: 'Dominate', type: 'point', rg: 9, r: 1.4, cd: 40, d: 'Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units.' },
+  scream: { n: 'Silent Scream', type: 'self', r: 6.5, cd: 32, d: 'A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed.' },
   swarm: { n: 'Swarm Rush', type: 'self', cd: 15, d: 'Double speed for 2.5 s.' },
   hunt: { n: 'Directive: Hunt', type: 'self', cd: 12, set: 1, d: 'Every machine moves 20% faster until the mind decides otherwise.' },
   burn: { n: 'Directive: Burn', type: 'self', cd: 12, set: 1, d: 'Every machine fires 18% faster until the mind decides otherwise.' },

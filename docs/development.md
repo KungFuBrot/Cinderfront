@@ -39,6 +39,7 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Robots** (`power`, `munch`, `graze`): energy is the second resource. When it runs out, `en.volt` drops and slows down movement, fire and production. Assembly lines remember what they built last in `b.run`.
 - **The mind** (`mode`, `head`): the Central Core has three directives that reach every machine (`MIND`). Without any core the swarm works at a bit more than half its pace. Machines near each other are linked and fire faster (`rank`). On screen all of them share one clock.
 - **Elites** (`drop`, `fleet`): new troops are entries in `sim.drops` until their pod lands, recalled ones wait in `sim.orbit` and come back healed. Both count as supply. Buildings can have abilities too, they act at any distance on visible ground (`lance`).
+- **Super units** have `only: 1`: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The Deep One changes the owner of a unit for good (`dominate`).
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
 ## Looks
@@ -47,7 +48,7 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
 - **Elites** are people: tall bred soldiers with bare skin, implants and worn armour (`eFace`, `muscle`, `eVest`). Their vehicles hover and carry visible crews.
 - **Details** that only matter up close are added with `more` in the section "Fine details"; far away `SKIP` leaves them out. Seams, scratches, fur and pores come from the unit shader and cost no geometry.
-- **Survivors** reuse robot parts with `place`, together with `skull`, hides and rope. A new unit should show where its parts come from.
+- **Survivors** are people first: a face (`hFace`), a coat (`parka`), work boots. What they found is tied on top with `plank`, `strap`, `skull` or robot parts and `place`. `man` puts a person into a hatch or a gun nest. Every second hound is a machine (`skin` in `src/render.js`), with the same rules.
 
 ## Rules worth keeping
 

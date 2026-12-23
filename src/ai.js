@@ -13,10 +13,10 @@ const PLAN = {
 const SWARMED = [['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['e_fac', 1], ['e_tur', 2], ['e_gas', 2], ['e_bar', 3], ['HQ', 2], ['e_tech', 1], ['e_fac', 2], ['e_tur', 4], ['e_port', 1], ['e_gas', 4], ['HQ', 3], ['e_bar', 4], ['e_fac', 3]]; // Elites against Mutants: splash first
 // Wanted army mix (weights)
 const MIX = {
-  s: { s_gun: 8, s_burn: 3, s_catch: 1.5, s_walk: 3, s_beast: 2, s_tank: 6, s_ship: 1.5 },
-  m: { m_claw: 9, m_acid: 7, m_burst: 2, m_brute: 3, m_shell: 1.5, m_spore: 1, m_moth: 2.5, m_veil: 1, m_col: 1.3, m_vat: 1.2 },
-  r: { r_mite: 14, r_auto: 10, r_tri: 4, r_weld: 1.2, r_moloch: 1, r_bomb: 1.6 },
-  e: { e_guard: 7, e_rail: 2.5, e_aegis: 1.2, e_tank: 3, e_wing: 1.6, e_frig: 1.6, e_dread: .7 },
+  s: { s_gun: 8, s_burn: 3, s_catch: 1.5, s_walk: 3, s_beast: 2, s_tank: 6, s_ship: 1.5, s_fort: .4 },
+  m: { m_claw: 9, m_acid: 7, m_burst: 2, m_brute: 3, m_shell: 1.5, m_spore: 1, m_moth: 2.5, m_veil: 1, m_col: 1.3, m_vat: 1.2, m_deep: .4 },
+  r: { r_mite: 14, r_auto: 10, r_tri: 4, r_weld: 1.2, r_moloch: 1, r_bomb: 1.6, r_titan: .4 },
+  e: { e_guard: 7, e_rail: 2.5, e_aegis: 1.2, e_tank: 3, e_wing: 1.6, e_frig: 1.6, e_dread: .4 },
 };
 const fights = u => !u.def.worker && u.def.id !== 'r_thresh';
 export const LEVELS = {
@@ -125,19 +125,20 @@ export class AI {
       const id = g === 'HQ' ? F.hq : g; if (g === 'HQ' && n > this.L.bases) continue; if (coming(id) >= n) continue;
       const d = BUILDINGS[id], miss = needs(d).find(i => !s.has(pl, i)); if (miss) { if (coming(miss)) continue; else { if (p.res[0] - pending >= BUILDINGS[miss].cost[0]) this.place(miss); break; } }
       if (d.gas && !s.list.some(e => e.kind === 'n' && e.t === 'gas' && !e.cover && bs.some(h => h.def.hq && hyp(e.x - h.x, e.y - h.y) < 11))) continue;
-      if (p.res[0] - pending >= d.cost[0] && p.res[1] >= d.cost[1]) { if (this.place(id)) break; } else if (p.res[0] < d.cost[0] + 300) hold = d.cost;
+      if (p.res[0] - pending >= d.cost[0] && p.res[1] >= d.cost[1]) { if (this.place(id)) break; continue; } if (p.res[0] < d.cost[0] + 300) hold = d.cost; // no room for it: go on with the next step
       if (p.res[0] > d.cost[0] + 300) continue; // stuck on aether or space: do not hoard, look at the next step
       break;
     }
     for (const b of bs) if (b.def.up && b.prog >= 1 && !b.q.length) for (const up of ['atk', 'arm']) if (p.up[up] < 3 && !p.busy[up] && p.res[0] > upCost(p.up[up])[0] + 100 && p.res[1] > upCost(p.up[up])[1] + 25) { s.research(b.id, up); break; }
     // Train toward the wanted mix
     const cnt = {}; for (const u of s.units(pl)) cnt[u.def.id] = (cnt[u.def.id] || 0) + (u.def.pair ? .5 : 1); for (const b of bs) { for (const j of b.q) if (j.u) cnt[j.u] = (cnt[j.u] || 0) + 1; if (b.uid) cnt[b.uid] = (cnt[b.uid] || 0) + 1; }
+    const great = Object.values(UNITS).find(u => u.only && u.f === this.f), save = great && s.tick > 8 * 1200 && p.sup > 45 && s.has(pl, great.req) && !s.taken(pl, great.id) && p.sup + great.sup <= p.cap; if (save) hold = great.cost; // put something aside for the one great unit
     const ratio = u => (cnt[u.id] || 0) / this.mix[u.id];
     for (const b of bs) {
       if (b.prog < 1) continue;
       for (let k = 0; k < 6; k++) {
         if (this.f === 'm' ? s.pods(pl).length >= s.slots(pl) : b.q.length > (p.res[0] > 600 ? 1 : 0)) break;
-        const opt = trains(b.def.id).filter(u => this.mix[u.id] && s.has(pl, u.req) && p.sup + s.supOf(u) <= p.cap).sort((a, c) => ratio(a) - ratio(c)), pays = u => p.res[0] - u.cost[0] >= hold[0] && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * .5);
+        const opt = trains(b.def.id).filter(u => this.mix[u.id] && s.has(pl, u.req) && !(u.only && s.taken(pl, u.id)) && p.sup + s.supOf(u) <= p.cap).sort((a, c) => ratio(a) - ratio(c)), pays = u => u.only ? p.res[0] >= u.cost[0] && p.res[1] >= u.cost[1] : p.res[0] - u.cost[0] >= hold[0] && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * (save ? 1 : .5));
         let u = opt.find(pays); const run = b.run && opt.find(u => u.id === b.run.u); if (run && pays(run) && ratio(run) < ratio(opt[0]) * 1.6 + .25) u = run; // changing an assembly line over takes time
         if (!u || !s.train(b.id, u.id)) break; cnt[u.id] = (cnt[u.id] || 0) + 1;
       }
@@ -196,6 +197,9 @@ export class AI {
       else if (ab === 'scorch') { if (T % 5) continue; let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const c = s.ci(u.x + i, u.y + j); n += s.flora[c] + (s.creep[c] && s.creep[c] - 1 !== pl ? .5 : 0) || 0; } if (n > 7) s.ability(id, ab); }
       else if (ab === 'brace') { if (T - u.hurtAt < 8 && u.hp < u.hpMax * .6 && T - u.shotAt < 25) s.ability(id, ab); }
       else if (ab === 'recall') { if (u.hp < u.hpMax * (this.mode === 'attack' ? .34 : .2) && T - u.hurtAt < 30) s.ability(id, ab); }
+      else if (ab === 'allguns') { if (foes(u, 8).length > 3) s.ability(id, ab); }
+      else if (ab === 'scream') { if (foes(u, 6, e => e.kind === 'u').length > 4) s.ability(id, ab); }
+      else if (ab === 'dominate') { const e = foes(u, 10, e => e.kind === 'u' && !e.def.only && e.def.sup > 2).sort((a, b) => b.def.sup - a.def.sup)[0]; if (e) { const q = u.q; s.ability(id, ab, e.x, e.y); u.q.push(...q.filter(o => o.t === 'amove')); } }
       else if (ab === 'swarm') { if (foes(u, 6, e => !e.def.air).length > 1) s.ability(id, ab); }
       else if (ab === 'ion') { const c = foes(u, 9, e => e.kind === 'b' && e.def.w || has(e.def, 'mech') && e.def.sup > 1); if (c.length > 1) { const q = u.q; s.ability(id, ab, c[0].x, c[0].y); u.q.push(...q.filter(o => o.t === 'amove')); } }
       else if (ab === 'assemble') { if (s.players[pl].res[1] > 70 && foes(u, 12).length > 1) s.ability(id, ab); }

@@ -3,16 +3,19 @@ import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, trains, needs } from './dat
 import { glyph, cost, fxName } from './ui.js';
 import { voice } from './voice.js';
 
+// Names for the extra guns of the super units
+const GUN = { cannon: 'Side gun', rivet: 'Riveter nest', harpoon: 'Harpoon', rocket: 'Rocket rack', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret' };
 const LORE = {
-  s_worker: 'One arm is his own. The other one used to belong to a Drudge, and so did the rucksack. He says it is the first colleague who never complains.',
-  s_gun: 'They cut the head off an Automaton, scrape it out and put it on. It keeps out rain and lasers, and the next Automaton hesitates for half a second.',
-  s_burn: 'Two Tripod legs, a Moloch plate, a harvester saw and a boiler. On top of it sits the skull of a stag, because the welder had run out of helmets.',
-  s_catch: 'Talks more to the dogs than to people. The tube once fired missiles. Now it fires nets, which says she is the harder thing to do.',
-  s_hound: 'Lost a leg to a Thresher. Got one back from the same Thresher.',
-  s_walk: 'Somebody climbed up a Tripod one night with a saw. In the morning it had two legs, a driver and the tusk of a mammoth.',
+  s_worker: 'Was a plumber. The claw on his arm used to belong to a Drudge, and he says it is the first tool that never got lost.',
+  s_gun: 'A coat, a scarf, a plate from a garden gate. The rifle has four fathers, and none of them would recognise it.',
+  s_burn: 'Biggest man in the camp, so he got the bottles. The braces on his legs once walked an Automaton. The mask was a mixing bowl.',
+  s_catch: 'Talks more to the dogs than to people. Half of them are dogs. The other half she found switched off in a ditch, and they were grateful too.',
+  s_hound: 'Some were born in the camp, some were built in a factory. They share one bowl, although only half of them eat.',
+  s_walk: 'Sawed the top off a Tripod, tied a saddle on what was left, and has refused to walk ever since.',
   s_beast: 'Raised on soup from the day they found it. The arm comes from a Welder, the battery from a Moloch, the bad temper it had before.',
   s_tank: 'The hull harvested people, the plates come from a Moloch, the barrel from a mine. Harmless on the road, terrible once the supports are down. Right next to the tracks the great gun is blind.',
-  s_ship: 'Forty-one bats, one mammoth and a Pallbearer. It should not fly. Nobody has told it.',
+  s_ship: 'Forty-one bats, one mammoth and a Pallbearer. It should not fly. Nobody has told the crew.',
+  s_fort: 'It began as a tank. Then everybody brought something along: a gun, a door, a stove, an aunt. There is only one Bertha, because there is nothing left to build a second one from.',
   s_hq: 'A fence, a stove and a light that never goes out. As long as it burns, somebody will find the way home.',
   s_sup: 'Eight bunks, sixteen sleepers, two shifts. The soup is better than it looks.',
   s_gas: 'Drives a pipe into the glowing wound of the planet and drinks. Everybody knows how that ended last time.',
@@ -32,6 +35,7 @@ const LORE = {
   m_veil: 'The dust on its wings swallows light. Under it a gunner sees his own hands and nothing else. The answer to every siege tank.',
   m_col: 'It lay down next to a locomotive in the first winter. In spring it got up, and took the locomotive along.',
   m_vat: 'Two hundred years old. It drank slowly, so it had time to make something of the poison.',
+  m_deep: 'The miners broke into its cave on a Tuesday. It had been listening to them for eleven years, and it knew all their names.',
   m_brood: 'Falls out of the fur of a stag. It has sixteen seconds and spends them all biting.',
   m_pod: 'Warm to the touch. Do not touch.',
   m_hq: 'The first heart, sunk deep into the rock. It decides what the ground will bring forth next.',
@@ -50,6 +54,7 @@ const LORE = {
   r_tri: 'The first second only warms. By the third, steel drips. It has never needed a fifth.',
   r_bomb: 'The manual says: for the dignified transport of the deceased. It has found a way to keep itself busy.',
   r_moloch: 'A factory that no longer waits for material to be delivered. In front go woods, wrecks and houses, at the back come Automatons, and on top there is always room for more missiles.',
+  r_titan: 'For a long time CUSTODIAN had a billion hands and no body. Then it read what people used to write about gods, and took measurements.',
   r_hq: 'In the middle of it sits CUSTODIAN, who was built to look after mankind. The eye does not blink. It was asked to, once.',
   r_pow: 'Turns ore into motion and motion into current. Stand well back when it stops.',
   r_gas: 'Ten years ago there was a sign here: temporary installation.',
@@ -66,7 +71,7 @@ const LORE = {
   e_tank: 'Leaves no tracks, so that afterwards nobody can say it was there.',
   e_wing: 'Used to escort yachts. The pilots still say "madam" when they return fire.',
   e_frig: 'Its ion pulse was made to switch off a single machine. It was used too late.',
-  e_dread: 'Nine worlds have seen it from below. None of them had anybody to look up.',
+  e_dread: 'She carried the last nine hundred away from here. Every one of them has slept under that hull, and nobody is allowed to scratch it.',
   e_hq: 'It was only supposed to stop here for fuel. That was also the plan the other nine times.',
   e_sup: 'Four trees, one lawn, one hundred and twenty beds. The waiting list has eleven years.',
   e_gas: 'The old kind of greed, with a better filter.',
@@ -108,7 +113,7 @@ export class Codex {
     for (const b of this.root.querySelectorAll('.cxList [data-cx]')) { b.classList.toggle('on', b.dataset.cx === id); b.setAttribute('aria-pressed', b.dataset.cx === id); }
     const made = u ? [] : trains(id), opens = this.all.filter(x => needs(x).includes(id)), gun = (g, n) => (g ? row(n, `${fxName(g)}${g.spl ? ' · splash' : ''}${g.suicide ? ' · dies with it' : ` · every ${g.cd} s`}`) : '');
     this.root.querySelector('#cxInfo').innerHTML = `<h3>${d.n}</h3><p class="tags">${d.tags.filter(t => u || t !== 'building').map(t => TAG[t]).join(' · ')}${d.air ? ' · Flying' : ''}</p><p class="what">${d.d}</p><p class="lore">${LORE[id] || ''}</p>
-      <dl>${d.cost[0] || d.cost[1] ? row('Cost', `<span class="cost">${cost(d.cost, d.f)}${u && d.sup ? `<i class="sup">${d.sup * (d.pair || 1)}</i>` : ''}<i class="clock">${d.t} s</i></span>`) : ''}${row('Health', d.hp)}${row('Armour', d.ar)}${row('Speed', d.sp)}${row('Sight', d.si)}${gun(w, d.siege ? 'Twin guns' : 'Weapon')}${gun(d.siege, 'Siege gun')}${d.heal ? row('Repairs', `${d.heal.rate} health per second · range ${d.heal.rg}`) : ''}${d.life ? row('Lifetime', d.life + ' s') : ''}${d.gene ? row('Mutation', d.gene) : ''}${d.with ? row('Comes with', names([DEF[d.with[0]]]) + ' ×' + d.with[1]) : ''}
+      <dl>${d.cost[0] || d.cost[1] ? row('Cost', `<span class="cost">${cost(d.cost, d.f)}${u && d.sup ? `<i class="sup">${d.sup * (d.pair || 1)}</i>` : ''}<i class="clock">${d.t} s</i></span>`) : ''}${row('Health', d.hp)}${row('Armour', d.ar)}${row('Speed', d.sp)}${row('Sight', d.si)}${gun(w, d.siege ? 'Twin guns' : 'Weapon')}${gun(d.siege, 'Siege gun')}${(d.guns || []).filter((g, i) => d.guns.findIndex(h => h.fx === g.fx && h.dmg === g.dmg) === i).map(g => gun(g, `${d.guns.filter(h => h.fx === g.fx && h.dmg === g.dmg).length} × ${GUN[g.fx]}`)).join('')}${d.heal ? row('Repairs', `${d.heal.rate} health per second · range ${d.heal.rg}`) : ''}${d.life ? row('Lifetime', d.life + ' s') : ''}${d.gene ? row('Mutation', d.gene) : ''}${d.with ? row('Comes with', names([DEF[d.with[0]]]) + ' ×' + d.with[1]) : ''}
       ${u && d.from ? row('Comes from', names([DEF[d.from]])) : ''}${d.req ? row('Requires', names(needs(d).map(i => DEF[i]))) : ''}${made.length ? row(d.f === 'm' ? 'Grows' : d.f === 'r' ? 'Builds' : 'Trains', names(made)) : ''}${opens.length ? row('Unlocks', names(opens)) : ''}</dl>
       ${(d.ab || []).map(a => { const A = ABILITIES[a]; return `<div class="ab">${glyph(a)}<p><b>${A.n}</b> ${A.d}${A.cd > 3 ? ` <small>Ready every ${A.cd} s.</small>` : ''}</p></div>`; }).join('')}`;
     this.root.querySelector('#cxInfo').onclick = e => { const b = e.target.closest('[data-cx]'); if (b) this.pick(b.dataset.cx); };

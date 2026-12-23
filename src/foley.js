@@ -121,7 +121,7 @@ const S = {
   eat: [.5, 4, .06, b => { rubble(b, 14, 0, .3, .5, 1500); hiss(b, { v: .6, a: .02, d: .12, type: 'bp', f0: 900, f1: 500, fd: .15, q: 1.5, am: .8, amf: 45 }); }],
 };
 // Weapons that share a sound with another one
-export const ALIAS = { plasma: 'bolt', rail: 'ray', ebeam: 'beam', nova: 'ray' };
+export const ALIAS = { plasma: 'bolt', rail: 'ray', ebeam: 'beam', nova: 'ray', lash: 'claw', mind: 'spore' };
 export const NAMES = Object.keys(S), variants = n => S[n][1];
 // How loud a listener finds it: the strongest 60 ms, without the lowest bass
 export function loudness(b) { let y = 0, x0 = 0, e = 0, m = 0; const w = Math.round(RATE * .06), q = new Float32Array(b.length); for (let i = 0; i < b.length; i++) { y = .983 * (y + b[i] - x0); x0 = b[i]; q[i] = y * y; e += q[i] - (i >= w ? q[i - w] : 0); if (e > m) m = e; } return Math.sqrt(m / w); }

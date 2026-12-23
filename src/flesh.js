@@ -46,13 +46,14 @@ const HARD = new Set(['bone', 'coal', 'aether', 'gun', 'plate', 'blade', 'char',
 const FINE = [2.5, 1.5, 1]; // cell size per level of detail, relative to the finest
 
 // parts: skeleton with shapes ({g: recipe, m: material, d: description}); bake: turns leftover hard shapes into one geometry
-export function skinned(parts, level, MAT, bake) {
+// fine: smaller cells for very large bodies
+export function skinned(parts, level, MAT, bake, fine = 1) {
   const rest = []; parts.forEach((p, i) => { const q = p.parent < 0 ? [0, 0, 0] : rest[p.parent]; rest[i] = p.p.map((v, j) => v + q[j]); });
   const all = parts.flatMap((p, bone) => p.shapes.flat(9).map(s => { const M = new THREE.Matrix4(); for (const o of s.g.ops) M.premultiply(o); M.premultiply(new THREE.Matrix4().makeTranslation(...rest[bone])); return { s, bone, M, m: SKIN[s.m] || s.m, d: s.d }; }));
   const ext = (o, r) => { const e = o.M.elements; return [[e[12] - r, e[13] - r, e[14] - r], [e[12] + r, e[13] + r, e[14] + r]]; };
   const rad = o => { const e = o.M.elements, s = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); return o.d.y === 'ball' ? o.d.r * s : o.d.y === 'limb' ? o.d.l / 2 + Math.max(o.d.r0, o.d.r1) : o.d.r + o.d.w; };
   const size = b => Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]), box = l => l.reduce((b, o) => { const e = ext(o, rad(o)); return [b[0].map((v, i) => Math.min(v, e[0][i])), b[1].map((v, i) => Math.max(v, e[1][i]))]; }, [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]);
-  const diag = size(box(all.filter(o => o.d && o.m !== 'bone'))), cell = diag * .017 * FINE[level], k = diag * .017, soft = [], hard = [];
+  const diag = size(box(all.filter(o => o.d && o.m !== 'bone'))), cell = diag * .017 * FINE[level] * fine, k = diag * .017 * fine, soft = [], hard = [];
   for (const o of all) {
     const e = o.M.elements, s = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])], d = o.d, thin = !d ? 0 : d.y === 'ball' ? d.r * Math.min(...s) : d.y === 'limb' ? Math.min(d.r0, d.r1) : d.w;
     if (!d || HARD.has(o.m) || (MAT[o.m][2] && o.m.startsWith('glow') && thin < diag * .034) || thin < cell * .62) { hard.push(o); if (o.m === 'bone' && d?.y === 'limb' && d.r0 > cell * .5) soft.push({ ...o, m: 'flesh', M: o.M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -d.l / 2, 0)), d: { y: 'ball', r: d.r0 * 1.15 }, s: null, sc: [1, 1, 1] }); } // skin swells where a spike breaks through

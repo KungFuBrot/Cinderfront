@@ -18,7 +18,7 @@ const LEVEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 class Game {
   constructor() { this.view = new View($('view')); this.icons = {}; this.paused = false; this.edge = localStorage.cfEdge !== '0'; this.level = localStorage.cfLevel || 'normal'; this.speed = 1; this.acc = 0; this.last = 0; this.talk = []; }
   async boot() {
-    const all = [...Object.keys(UNITS), ...Object.keys(BUILDINGS)]; $('fade').classList.add('on'); await wait(30); await prepare(1); prepare(0); this.icons = this.view.icons(all); this.demo(); this.home(); requestAnimationFrame(t => this.loop(t)); $('fade').classList.remove('on');
+    const all = [...Object.keys(UNITS), ...Object.keys(BUILDINGS)]; $('fade').classList.add('on'); $('fade').innerHTML = '<b>Cinderfront</b><i><u></u></i><span>Waking everybody up</span>'; await wait(30); await prepare(1, k => ($('fade').querySelector('u').style.width = k * 100 + '%')); prepare(0); this.icons = this.view.icons(all); this.demo(); this.home(); requestAnimationFrame(t => this.loop(t)); $('fade').classList.remove('on'); setTimeout(() => ($('fade').innerHTML = ''), 600);
     addEventListener('pointerdown', () => { if (!this.sounded) { this.sounded = 1; audio.start(); audio.playMusic(this.ses?.demo ? 's' : this.fac); } }); $('menuBtn').onclick = () => this.pause(true); $('talk').onclick = () => this.nextTalk();
     menu.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.disabled) { audio.play('click'); const [f, ...a] = b.dataset.go.split(':'); this[f](...a); } });
     addEventListener('keydown', e => { if (!this.cx) return; if (this.cx.key(e)) e.preventDefault(); else if (e.code === 'Escape' && !this.ui) this.home(); });

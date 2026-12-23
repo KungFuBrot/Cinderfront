@@ -15,7 +15,7 @@ export function need(id, level, soon) {
   const j = { id, level }; j.p = new Promise(ok => (j.ok = ok)); asked.set(k, j); if (!pool.length && !asked.off) { try { start(); } catch { asked.off = 1; } } if (asked.off || !pool.length) { finish(j); return j.p; }
   soon ? queue.unshift(j) : queue.push(j); feed(); return j.p;
 }
-export const prepare = level => Promise.all(Object.keys(MODELS).filter(id => MODELS[id].slow).map(id => need(id, level)));
+export function prepare(level, step) { const l = Object.keys(MODELS).filter(id => MODELS[id].slow); let n = 0; return Promise.all(l.map(id => need(id, level).then(() => step?.(++n / l.length)))); }
 // The best level that is there right now. The coarsest is always computed at once
 export function level(M, l) {
   if (!M.slow || M.cache[l]) return l; const near = [l - 1, l + 1, l - 2, l + 2].find(i => M.cache[i]); if (near === undefined) return 0; need(M.id, l, true); return near;

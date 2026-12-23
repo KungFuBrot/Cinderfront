@@ -5,10 +5,9 @@ import { voice } from './voice.js';
 import { skin } from './render/looks.js';
 import { LV } from './map.js';
 import { card } from './ui/card.js';
-import { KEYS, CAP, $, hyp } from './ui/shared.js';
+import { KEYS, $, hyp } from './ui/shared.js';
 
 export const ZOOM = [12, 58, 36]; // closest, farthest, start
-navigator.keyboard?.getLayoutMap?.().then(m => KEYS.forEach((k, i) => (CAP[i] = (m.get(k) || CAP[i]).toUpperCase()))).catch(() => {});
 
 export class UI {
   constructor(game, view, ses, pl) {

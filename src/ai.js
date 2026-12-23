@@ -626,8 +626,7 @@ export class AI {
       foes = s.list.filter(e =>
         e.kind !== 'n' && s.hostile(pl, e.pl) && !s.players[e.pl].wild && !e.def.trap && !e.def.inert
           && (V[s.ci(e.x, e.y)] || e.kind === 'b' && e.spot?.[pl])),
-      worth = e => (e.kind === 'b' ? (e.def.cost[0] + e.def.cost[1]) * (e.def.hq ? .6 : 1) : price(e.def) * .4);
-    /* troops can walk away */
+      worth = e => (e.kind === 'b' ? (e.def.cost[0] + e.def.cost[1]) * (e.def.hq ? .6 : 1) : price(e.def) * .4); // troops can walk away
     let best = null, bn = 450;
     for (const e of foes) if (e.kind === 'b' || e.def.sup > 2) {
       const n = foes.reduce((k, o) => k + (hyp(o.x - e.x, o.y - e.y) < A.r * .75 ? worth(o) : 0), 0)

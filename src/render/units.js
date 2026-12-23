@@ -38,8 +38,8 @@ export const units = {
     this.sway(e, st, d, air, dt);
     st.fl = Math.max(0, (st.fl || 0) - dt * 3.2);
     const V = e.pl >= 0 ? s.players[e.pl].en.volt : 1;
+    // the swarm shares one clock: every head turns at the same moment
     st.t = e.def.f === 'r' && e.kind === 'u' && V > .7 ? T : (st.t || st.seed * 20) + dt * V;
-    /* the swarm shares one clock: every head turns at the same moment */
     const since = (s.tick + alpha - e.shotAt) * DT, busy = e.kind === 'b' ? (e.q.length ? 1 : 0) : s.tick - (e.work || -99) < 4 ? 1 : 0;
     st.wk += (busy - st.wk) * Math.min(1, dt * 6);
     const jet = jetTime(e);
@@ -65,8 +65,8 @@ export const units = {
       G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null,
     });
     const b = this.model(skin(e.def.id, e.id)), age = T - st.born, C = FXCOL[e.def.f], org = e.def.f === 'm';
-    let sc = e.scale, cut = 999;
-    let hang = 0, asleep = 0; // robots and elites get their buildings from above
+    let sc = e.scale, cut = 999, hang = 0, asleep = 0;
+    // robots and elites get their buildings from above
     if (e.kind === 'b' && e.prog < 1 && !org && (e.def.f === 'r' || e.def.f === 'e')) {
       const A = (s.tick + alpha - e.born) * DT, n = e.def.size;
       if (e.def.f === 'r') {
@@ -94,7 +94,7 @@ export const units = {
       }
     } else if (e.kind === 'u' && org && age < .4 && e.born > s.tick - 40) sc *= .3 + .7 * age / .4;
     const bk = e.kind === 'b' ? 0 : 1, jx = st.jx || 0, jz = st.jz || 0, ln = bk ? 1.15 : .22;
-    // a thought runs out from the core through all bodies
+    // mind: a thought runs out from the core through all bodies
     const mats = this.solve(
         b, x + jx * bk, st.y + hang + (st.hy || 0) + (e.leap ? Math.sin(Math.min(1, e.leap.t) * Math.PI) * 1.5 : 0), z + jz * bk, st.yaw,
         e.kind === 'u' ? sc * size(b.M) : sc, u, st.bank, jx * ln, jz * ln

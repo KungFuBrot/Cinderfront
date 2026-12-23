@@ -113,4 +113,12 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
 { // building kits fall on enemies, modules are set down gently
   const s = flat([{ faction: 'r' }, { faction: 's' }]), g = s.spawn('s_gun', 1, 23.6, 20); s.order([g.id], { t: 'hold' }); s.build('r_line', 0, 21, 20, false); run(s, 1); assert.equal(g.hp, g.hpMax); run(s, 1); assert(g.hp < g.hpMax, 'the kit hits whoever stands there');
 }
+{ // the atomic bomb: late, one silo, a long warning, no friends
+  const s = flat([{ faction: 'r', res: [5000, 4000] }, { faction: 's' }]), A = ABILITIES.sunfall; for (const p of s.players) p.seen.fill(1); s.build('r_hq', 0, 10, 10); for (let i = 0; i < 6; i++) s.build('r_pow', 0, 8 + i * 3, 16);
+  assert.deepEqual(needs(BUILDINGS.r_silo), ['r_dock', 'r_tech']); const b = s.build('r_silo', 0, 20, 8); assert.equal(s.canPlace(0, 'r_silo', 30, 10), 'You can only have one at a time');
+  const near = s.spawn('s_burn', 1, 45, 40), edge = s.spawn('s_gun', 1, 50.5, 40), far = s.spawn('s_gun', 1, 54, 40), own = s.spawn('r_auto', 0, 44, 41), hut = s.build('s_sup', 1, 42, 38), hq = s.build('s_hq', 1, 40, 44); s.order([near.id, edge.id, far.id, own.id], { t: 'hold' }); for (const u of [near, edge, far, own]) u.cd = 1e9;
+  assert(!s.ability([b.id], 'sunfall', 45, 40), 'the warhead is not ready yet'); run(s, A.first + .2); s.players[0].res = [5000, 4000]; assert(s.ability([b.id], 'sunfall', 45, 40)); assert(s.players[0].res[0] <= 4800 && s.players[0].res[1] <= 3700, 'it costs ore and energy'); assert(s.events.some(e => e.t === 'launch'), 'everybody is told');
+  run(s, A.t - .5); assert(!near.dead && hut.hp === hut.hpMax, 'eleven seconds to get away'); run(s, 1); assert(near.dead && own.dead && hut.dead, 'friend and foe'); assert(hq.hp < hq.hpMax && !hq.dead, 'a main building survives one'); assert(far.hp === far.hpMax);
+  const g = s.spawn('s_burn', 1, 45, 40), m = s.spawn('r_mite', 0, 46, 41); s.order([g.id, m.id], { t: 'hold' }); g.cd = m.cd = 1e9; run(s, 3); assert(g.hp < g.hpMax && m.hp === m.hpMax, 'fallout hurts the living, not machines'); assert(!s.ability([b.id], 'sunfall', 45, 40), 'the next one takes its time');
+}
 console.log('sim ok');

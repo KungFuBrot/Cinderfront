@@ -10,13 +10,13 @@ export const has = (d, tag) => d.tags.includes(tag);
 const U = undefined, blank = () => ({
   id: 0, kind: U, def: U, dead: U, pl: -1, x: 0, y: 0, px: 0, py: 0, r: 0, ang: 0, scale: 1, hp: U, hpMax: U, q: U, cd: 0, ab: U, born: 0, shotAt: -99, hurtAt: -999, hurtBy: 0, move: 0, prog: U, rally: U, cr: 0, sel: U, spot: U, busy: 0, tgt: 0, aim: U, work: U, // everybody
   t: U, amt: U, max: U, cover: U, node: U, uid: U, T: U, home: U, crew: U, run: U, loop: U, rot: U, // resources, buildings, pods
-  gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U, snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U, open: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, // units
+  gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U, snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U, open: U, arm: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, // units
   fed: U, stage: U, might: U, line: U, hot: U, hotId: U, fab: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
 });
 
 export class Sim {
   constructor(map, players, seed = 1) {
-    Object.assign(this, { map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], zones: [], remains: [], drops: [], orbit: [], events: [], over: null });
+    Object.assign(this, { map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], zones: [], remains: [], drops: [], orbit: [], nukes: [], events: [], over: null });
     const n2 = this.N * this.N;
     this.occ = new Int32Array(n2); this.fields = new Map(); this.ver = 0;
     // The ground: creep = overgrown by player n - 1, flora = plants, ash = burnt until this tick
@@ -88,7 +88,7 @@ export class Sim {
     if (done) { this.finish(b, true); if (def.creep) b.cr = def.creep * .8; }
     return b;
   }
-  finish(b, quiet) { b.prog = 1; this.count(); if (!quiet) this.ev('built', { id: b.id, pl: b.pl, def: b.def.id }); }
+  finish(b, quiet) { b.prog = 1; for (const a of b.def.ab || []) if (ABILITIES[a].first) { b.arm = this.tick; b.ab[a] = this.tick + ABILITIES[a].first * TICK; } this.count(); if (!quiet) this.ev('built', { id: b.id, pl: b.pl, def: b.def.id }); }
   freeSpot(x, y, taken) {
     for (let r = 0; r < 24; r += .5) for (let i = 0, n = Math.max(1, Math.floor(r * 6)); i < n; i++) {
       const a = i / n * 6.283, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r;
@@ -358,6 +358,7 @@ export class Sim {
   canPlace(pl, id, x, y, ignoreFog) {
     const d = BUILDINGS[id], s = d.size, x0 = Math.round(x - s / 2), y0 = Math.round(y - s / 2), p = this.players[pl], N = this.N, W = N + 1;
     if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return 'Outside the map';
+    if (d.only && this.list.some(e => e.def === d && e.pl === pl && !e.dead)) return 'You can only have one at a time';
     if (d.gas) {
       const g = this.list.find(e => e.kind === 'n' && e.t === 'gas' && !e.dead && hyp(e.x - x, e.y - y) < .6);
       return !g ? 'Must be on an aether well' : g.cover ? 'Well is taken' : null;
@@ -416,16 +417,16 @@ export class Sim {
   // Fire an ability. Self abilities hit the whole selection, point abilities use the closest ready unit.
   ability(ids, ab, x, y, queue) {
     const A = ABILITIES[ab], ready = ids.map(i => this.get(i)).filter(u => u && u.def.ab?.includes(ab) && (u.ab[ab] || 0) <= this.tick);
-    if (!ready.length) return false; const p = this.players[ready[0].pl]; if (A.en && p.res[1] < A.en) return this.err(p.id, `Not enough ${FACTIONS[p.f].second}`);
+    if (!ready.length) return false; const p = this.players[ready[0].pl]; if (A.en && p.res[1] < A.en) return this.err(p.id, `Not enough ${FACTIONS[p.f].second}`); if (A.ore && p.res[0] < A.ore) return this.err(p.id, 'Not enough ore');
     if (A.set) { this.cast(ready[0], ab, ready[0].x, ready[0].y); return true; }
     if (A.type === 'self') { ready.forEach(u => this.cast(u, ab, u.x, u.y)); return true; }
-    if (ready[0].kind === 'b') { const b = ready[0]; if (!this.players[b.pl].vis[this.ci(x, y)]) return this.err(b.pl, 'You have to see the target'); this.cast(b, ab, x, y); return true; } // buildings act at any distance
+    if (ready[0].kind === 'b') { const b = ready[0]; if (ab === 'sunfall') { if (!p.seen[this.ci(x, y)]) return this.err(b.pl, 'Explore the target first'); } else if (!p.vis[this.ci(x, y)]) return this.err(b.pl, 'You have to see the target'); this.cast(b, ab, x, y); return true; } // buildings act at any distance
     const go = u => { if (!queue) { this.release(u); u.q = []; } u.q.push({ t: 'cast', ab, x, y }); };
     if (A.each) ready.forEach(go); else go(ready.sort((a, b) => hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y))[0]);
     return true;
   }
   cast(u, ab, x, y) {
-    const A = ABILITIES[ab], T = this.tick, p = this.players[u.pl]; if (A.en) { if (p.res[1] < A.en) return; p.res[1] -= A.en; } u.ab[ab] = T + A.cd * TICK;
+    const A = ABILITIES[ab], T = this.tick, p = this.players[u.pl]; if (A.en) { if (p.res[1] < A.en) return; p.res[1] -= A.en; } if (A.ore) p.res[0] -= A.ore; u.ab[ab] = T + A.cd * TICK;
     if (ab === 'sear') { const a = Math.atan2(y - u.y, x - u.x); x = u.x + Math.cos(a) * A.rg; y = u.y + Math.sin(a) * A.rg; }
     this.ev('cast', { ab, id: u.id, x, y, x0: u.x, y0: u.y, pl: u.pl, r: A.r });
     if (ab === 'stim') { if (u.hp > 12) { u.hp -= 10; u.stim = T + 6 * TICK; } }
@@ -451,6 +452,7 @@ export class Sim {
     else if (ab === 'snipe') { const e = this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl) && !e.def.inert && this.sees(u.pl, e)).sort((a, b) => b.def.cost[0] + b.def.cost[1] - a.def.cost[0] - a.def.cost[1] || b.hp - a.hp)[0]; if (!e) { u.ab[ab] = T + 10; p.res[1] += A.en; } else { u.shotAt = T; u.shots++; u.cd = u.def.w[0].cd; this.ev('shot', { id: u.id, to: e.id, fx: 'rail', x: u.x, y: u.y, tx: e.x, ty: e.y, air: false, tair: !!e.def.air, v: 0, big: 1 }); this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'rail' }); this.damage(e, A.dmg, u.id, u.pl); } }
     else if (ab === 'strike') { u.mark = { x, y, at: T + A.t * TICK, z: { k: ab, x, y, r: A.r, from: T + A.t * TICK, end: T + A.t * TICK, dps: 1, pl: u.pl, ground: 1 } }; this.zones.push(u.mark.z); u.aim = Math.atan2(y - u.y, x - u.x); for (const q of this.players) if (this.hostile(u.pl, q.id)) this.ev('marked', { pl: q.id, x, y }); }
     else if (ab === 'ion') for (const e of this.near(x, y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.inert)) { if (e.kind === 'b' || has(e.def, 'mech')) e.stun = T + (has(e.def, 'massive') ? 45 : 80); else e.slow = T + 80; }
+    else if (ab === 'sunfall') { const at = T + A.t * TICK; u.arm = T; this.nukes.push({ x0: u.x, y0: u.y, x, y, t0: T, at, pl: u.pl, r: A.r }); this.zones.push({ k: ab, x, y, r: A.r, from: at, end: at, dps: 1, pl: u.pl }); this.ev('launch', { x0: u.x, y0: u.y, x, y, pl: u.pl }); }
     else if (ab === 'lance') this.zones.push({ k: ab, x, y, r: A.r, from: T + 30, end: T + 92, dps: 70, pl: u.pl, ground: 1 });
     else if (ab === 'sear') { const dx = (x - u.x) / A.rg, dy = (y - u.y) / A.rg; for (let i = 1; i <= A.rg; i++) this.burn(u.x + dx * i, u.y + dy * i, .8, 20); for (const e of this.near(u.x + dx * 4, u.y + dy * 4, 6, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) { const X = e.x - u.x, Y = e.y - u.y, k = X * dx + Y * dy; if (k < -e.r || k > A.rg + e.r || Math.abs(X * dy - Y * dx) > A.r + e.r) continue; this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 45, fx: 'sweep' }); this.damage(e, 45, u.id, u.pl); } }
     else if (ab === 'assemble') u.fab = { n: 6, at: T + 14 };
@@ -561,8 +563,9 @@ export class Sim {
     }
     if (this.proj.length) this.proj = this.proj.filter(p => !p.done);
     if (this.drops.length || this.orbit.length) this.fleet();
-    if (T % 5 === 0) for (const z of this.zones) if (z.dps && !(z.from > T)) for (const e of this.near(z.x, z.y, z.r, e => this.hostile(z.pl, e.pl) && !(z.ground && e.def.air))) {
-      if (!e.def.inert) this.damage(e, z.dps / 4 * (e.kind === 'b' && !z.ground ? .3 : 1), 0, z.pl); if (z.slow) e.slow = T + 10;
+    if (this.nukes.length) { for (const n of this.nukes) if (T >= n.at) this.sunfall(n); this.nukes = this.nukes.filter(n => T < n.at); }
+    if (T % 5 === 0) for (const z of this.zones) if (z.dps && !(z.from > T)) for (const e of this.near(z.x, z.y, z.r, e => (z.all ? has(e.def, 'bio') : this.hostile(z.pl, e.pl)) && !(z.ground && e.def.air))) {
+      if (!e.def.inert) this.damage(e, z.dps / 4 * (e.kind === 'b' && !z.ground ? .3 : 1), 0, this.hostile(z.pl, e.pl) ? z.pl : null); if (z.slow) e.slow = T + 10;
     }
     if (this.zones.length) this.zones = this.zones.filter(z => z.end > T);
     if (T % 20 === 0) this.count();
@@ -600,6 +603,15 @@ export class Sim {
   impact(b) {
     this.ev('impact', { id: b.id, x: b.x, y: b.y, size: b.def.size, pl: b.pl });
     for (const e of this.near(b.x, b.y, b.r + LANDING.r, e => e.kind === 'u' && this.hostile(b.pl, e.pl) && !e.def.air && !e.def.inert)) { this.ev('hurt', { id: e.id, by: b.id, x: b.x, y: b.y, d: LANDING.hit, fx: 'smash' }); this.knock(e, b.x, b.y, 2); this.damage(e, LANDING.hit, 0, b.pl); }
+  }
+  // The warhead lands. It does not ask whose side anybody is on
+  sunfall(n) {
+    const A = ABILITIES.sunfall, T = this.tick; this.ev('sunfall', { x: n.x, y: n.y, r: n.r, pl: n.pl });
+    for (const e of this.near(n.x, n.y, n.r, e => e.kind !== 'n' && !e.def.inert)) {
+      const k = Math.max(0, hyp(e.x - n.x, e.y - n.y) - e.r) / n.r, d = A.dmg * (k < .3 ? 1 : 1 - (k - .3) * 1.05) * (e.kind === 'b' && !e.uid ? A.wreck : 1);
+      this.ev('hurt', { id: e.id, by: 0, x: n.x, y: n.y, d, fx: 'shell' }); this.knock(e, n.x, n.y, 5); this.damage(e, d, 0, this.hostile(n.pl, e.pl) ? n.pl : null);
+    }
+    this.burn(n.x, n.y, n.r * .9, A.ash); this.zones.push({ k: 'fallout', x: n.x, y: n.y, r: n.r * .85, end: T + A.fallout.t * TICK, dps: A.fallout.dps, pl: n.pl, all: 1 });
   }
   // A Spectre held the laser long enough
   rod(u) {

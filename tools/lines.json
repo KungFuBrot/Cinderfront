@@ -26,6 +26,7 @@
   "r_bomb": {"s": ["Missiles armed.", "My condolences."], "o": ["On approach."], "a": ["Rest in peace.", "Delivery."], "r": ["Pallbearer. Airborne."]},
   "r_moloch": {"s": ["Material required.", "The furnace is open."], "o": ["Crushing forward."], "a": ["All batteries, fire.", "Everything is material."], "r": ["Moloch. Feed me."]},
   "r_mite": {"s": ["We are many.", "One mind.", "Linked."], "o": ["All of us.", "Swarming."], "a": ["Cover them.", "Cut."]},
+  "r_silo": {"k": ["Sunfall authorised.", "There will be light."]},
   "e_worker": {"s": ["Engineer here.", "Tolerances are perfect."], "o": ["Of course.", "On my way down."], "a": ["Really? Me?"]},
   "e_guard": {"s": ["Vanguard on the ground.", "Pulse thirty-one.", "Standing by, Commander."], "o": ["Moving up.", "Understood."], "a": ["Weapons free.", "We were made for this."]},
   "e_rail": {"s": ["Spectre in position.", "I have the wind."], "o": ["Relocating."], "a": ["One shot.", "Target acquired."], "c": ["Gone.", "You never saw me."], "n": ["Breathe out.", "Goodnight."], "k": ["Target marked. Keep your distance.", "Fleet, look where I am looking."]},

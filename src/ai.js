@@ -1,13 +1,13 @@
 // Computer opponent. Uses the same commands as a human player and only attacks what it can see
 // (it does know where the enemy started, like anyone who has played the map before).
-import { DEF, UNITS, BUILDINGS, FACTIONS, WRECK, TICK, trains, needs, drivable, upCost, MAX_SUPPLY } from './data.js';
+import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, trains, needs, drivable, upCost, MAX_SUPPLY } from './data.js';
 
 const hyp = Math.hypot, has = (d, t) => d.tags.includes(t);
 // Building goals in order: [building, count]
 const PLAN = {
   s: [['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['s_bar', 2], ['s_tur', 1], ['s_fac', 1], ['HQ', 2], ['s_tech', 1], ['s_tur', 2], ['s_bar', 3], ['s_spit', 1], ['s_fac', 2], ['s_gas', 2], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_spit', 2], ['s_gas', 4], ['s_fac', 3], ['s_air', 2]],
   m: [['m_sup', 1], ['m_pit', 1], ['m_gas', 1], ['m_aci', 1], ['HQ', 2], ['m_den', 1], ['m_nest', 1], ['m_gas', 2], ['m_sup', 4], ['m_tur', 2], ['m_sup', 8], ['m_bone', 1], ['m_gas', 4], ['HQ', 3], ['m_sup', 11]],
-  r: [['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['HQ', 2], ['r_gas', 2], ['r_pow', 3], ['r_tech', 1], ['r_heavy', 1], ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6]],
+  r: [['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['HQ', 2], ['r_gas', 2], ['r_pow', 3], ['r_tech', 1], ['r_heavy', 1], ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6], ['r_silo', 1]],
   e: [['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['e_bar', 3], ['e_tur', 1], ['e_bar', 4], ['e_tech', 1], ['HQ', 2], ['e_bar', 5], ['e_fac', 1], ['e_gas', 2], ['e_port', 1], ['e_tur', 3], ['e_fac', 2], ['e_gas', 4], ['e_port', 2], ['HQ', 3]],
 };
 const SWARMED = [['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['e_bar', 3], ['e_fac', 1], ['e_tur', 2], ['e_bar', 4], ['e_gas', 2], ['HQ', 2], ['e_tech', 1], ['e_fac', 2], ['e_tur', 4], ['e_port', 1], ['e_gas', 4], ['HQ', 3], ['e_bar', 5], ['e_fac', 3]]; // Elites against Mutants: splash first
@@ -45,8 +45,9 @@ export class AI {
   }
   update() {
     const T = this.s.tick + this.off;
-    if (T % this.L.every === 0) { this.economy(); this.produce(); }
-    if (T % 10 === 0) { if (this.L.wise) this.scout(); this.army(); }
+    const run = this.L.micro && this.L.wise && this.doomed(); // a warhead is on its way: nobody gets new orders until it has landed
+    if (T % this.L.every === 0) { if (!run) this.economy(); this.produce(); }
+    if (T % 10 === 0) { if (this.L.wise) this.scout(); if (!run) this.army(); }
     if (this.L.wise && T % 200 === 0) this.counter(); if (this.L.wise && this.f === 's' && T % 460 === 0) this.snare();
     if (this.L.micro && T % 7 === 0) this.micro();
   }
@@ -249,17 +250,25 @@ export class AI {
   // The minds behind the lines: directives of the core, the lance of the fleet
   command() {
     const s = this.s, pl = this.pl, T = s.tick, p = s.players[pl]; if ((T + this.off) % 21) return;
-    if (this.f === 'r') { const h = s.builds(pl, b => b.def.hq && b.prog >= 1)[0], us = s.units(pl, fights), hot = us.filter(u => T - u.shotAt < 40).length, hurt = us.filter(u => T - u.hurtAt < 40).length, want = hot > 5 ? (hurt > hot * 1.2 ? 'endure' : 'burn') : 'hunt'; if (h && p.mode !== want) s.ability([h.id], want); }
+    if (this.f === 'r') { const h = s.builds(pl, b => b.def.hq && b.prog >= 1)[0], us = s.units(pl, fights), hot = us.filter(u => T - u.shotAt < 40).length, hurt = us.filter(u => T - u.hurtAt < 40).length, want = hot > 5 ? (hurt > hot * 1.2 ? 'endure' : 'burn') : 'hunt'; if (h && p.mode !== want) s.ability([h.id], want); if (this.L.wise) this.bomb(); }
     if (this.f === 'e' && p.res[1] > 140) { const b = s.builds(pl, b => b.def.ab && b.prog >= 1 && (b.ab.lance || 0) <= T)[0]; if (!b) return; let best = null, bn = 5; const c = s.list.filter(e => s.hostile(pl, e.pl) && !s.players[e.pl].wild && !e.def.air && !e.def.inert && s.players[pl].vis[s.ci(e.x, e.y)]); for (const e of c) { const n = c.reduce((k, o) => k + (hyp(o.x - e.x, o.y - e.y) < 2.2 ? (o.kind === 'b' ? 2.5 : Math.max(.5, o.def.sup)) : 0), 0); if (n > bn) { bn = n; best = e; } } if (best) s.ability([b.id], 'lance', best.x, best.y); }
   }
+  // The warhead goes where it hurts most: houses and troops it knows about, and none of its own
+  bomb() {
+    const s = this.s, pl = this.pl, p = s.players[pl], A = ABILITIES.sunfall, b = s.builds(pl, b => b.def.id === 'r_silo' && b.prog >= 1 && (b.ab.sunfall || 0) <= s.tick)[0]; if (!b || p.res[1] < A.en + 40 || p.res[0] < A.ore) return;
+    const V = p.vis, foes = s.list.filter(e => e.kind !== 'n' && s.hostile(pl, e.pl) && !s.players[e.pl].wild && !e.def.trap && !e.def.inert && (V[s.ci(e.x, e.y)] || e.kind === 'b' && e.spot?.[pl])), worth = e => (e.kind === 'b' ? (e.def.cost[0] + e.def.cost[1]) * (e.def.hq ? .6 : 1) : price(e.def) * .4); /* troops can walk away */ let best = null, bn = 700;
+    for (const e of foes) if (e.kind === 'b' || e.def.sup > 2) { const n = foes.reduce((k, o) => k + (hyp(o.x - e.x, o.y - e.y) < A.r * .75 ? worth(o) : 0), 0) - s.near(e.x, e.y, A.r + 1, o => o.pl === pl).reduce((k, o) => k + worth(o) * 1.5, 0); if (n > bn) { bn = n; best = e; } } if (best) s.ability([b.id], 'sunfall', best.x, best.y);
+  }
+  doomed() { const s = this.s; return s.nukes.some(n => s.tick - n.t0 > 12 && s.near(n.x, n.y, n.r + 3, e => e.kind === 'u' && e.pl === this.pl).length); }
   // Step out of fire that stays on the ground; half a second to notice it, like a person
   evade() {
     const s = this.s, T = s.tick; for (const z of s.zones) {
-      if (!z.dps || !s.hostile(z.pl, this.pl) || z.end - T < 12) continue; this.saw ||= new WeakMap(); if (!this.saw.has(z)) this.saw.set(z, T); if (T - this.saw.get(z) < 9) continue;
-      for (const u of s.near(z.x, z.y, z.r + .3, e => e.kind === 'u' && e.pl === this.pl && !e.sieged && !(z.ground && e.def.air) && !(e.away > T))) {
-        const dx = u.x - z.x, dy = u.y - z.y, d = hyp(dx, dy), a = d > .2 ? Math.atan2(dy, dx) : u.id * 2.4, R = z.r + u.r + .8, q = u.q.filter(o => o.t !== 'move' || o.away); let at = null;
+      const big = z.k === 'sunfall'; if (!z.dps || !(big || s.hostile(z.pl, this.pl)) || z.end - T < 12) continue; this.saw ||= new WeakMap(); if (!this.saw.has(z)) this.saw.set(z, T); if (T - this.saw.get(z) < 9) continue;
+      for (const u of s.near(z.x, z.y, z.r + (big ? 1.5 : .3), e => e.kind === 'u' && e.pl === this.pl && !e.sieged && !(z.ground && e.def.air) && !(e.away > T))) {
+        const dx = u.x - z.x, dy = u.y - z.y, d = hyp(dx, dy), a = d > .2 ? Math.atan2(dy, dx) : u.id * 2.4, R = z.r + u.r + (big ? 2.2 + (u.id % 5) * .5 : .8), q = u.q.filter(o => o.t !== 'move' || o.away); let at = null;
         for (const t of [0, .7, -.7, 1.4, -1.4, 2.4, -2.4]) { const x = z.x + Math.cos(a + t) * R, y = z.y + Math.sin(a + t) * R; if (u.def.air || !s.blocked(x, y) && s.clear(u.x, u.y, x, y, .2)) { at = { x, y }; break; } }
-        if (at) { u.away = T + 24; s.order([u.id], { t: 'move', ...at }); u.q.push(...q); }
+        if (!at && z.r > 4) { const [x, y] = s.freeSpot(z.x + Math.cos(a) * R, z.y + Math.sin(a) * R); at = { x, y }; } // a long way out: find a path
+        if (at) { u.away = T + 24; s.order([u.id], { t: 'move', ...at }); if (!big) u.q.push(...q); }
       }
     }
   }

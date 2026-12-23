@@ -2,6 +2,7 @@
 import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, trains, needs } from './data.js';
 import { glyph, cost, fxName } from './ui.js';
 import { voice } from './voice.js';
+import { looks } from './render.js';
 
 // Names for the extra guns of the super units
 const GUN = { cannon: 'Side gun', rivet: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon', rocket: 'Rocket rack', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret' };
@@ -76,6 +77,7 @@ const LORE = {
   e_wing: 'Used to escort yachts. The pilots still say "madam" when they return fire.',
   e_frig: 'Its ion pulse was made to switch off a single machine. It was used too late.',
   e_dread: 'She carried the last nine hundred away from here. Every one of them has slept under that hull, and nobody is allowed to scratch it.',
+  r_silo: 'It found the plans in a drawer marked NEVER. It asked what the word meant, and nobody was left to answer. The calculation took nine seconds, and eight of them were spent on the weather.',
   e_hq: 'It was only supposed to stop here for fuel. That was also the plan the other nine times.',
   e_sup: 'Four trees, one lawn, one hundred and twenty beds. The waiting list has eleven years.',
   e_gas: 'The old kind of greed, with a better filter.',
@@ -102,7 +104,7 @@ export class Codex {
   open(root) {
     this.root = root; this.cv = root.querySelector('#cxPic');
     root.querySelector('.cxList').onclick = e => { const b = e.target.closest('[data-cx]'); if (b) this.pick(b.dataset.cx); };
-    root.querySelector('#cxModes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; if (b.dataset.m === 'speak') voice.say(this.id, 's', 1); else { this.mode = b.dataset.m; this.modes(); } };
+    root.querySelector('#cxModes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; if (b.dataset.m === 'speak') voice.say(looks(this.id)[this.look], 's', 1); else if (b.dataset.m === 'look') { this.look = (this.look + 1) % looks(this.id).length; this.modes(); } else { this.mode = b.dataset.m; this.modes(); } };
     const cv = this.cv; cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); this.drag = [e.clientX, e.clientY]; this.spin = 0; };
     cv.onpointermove = e => { if (!this.drag) return; this.yaw += (e.clientX - this.drag[0]) * .01; this.pitch = Math.max(-.05, Math.min(1.35, this.pitch + (e.clientY - this.drag[1]) * .008)); this.drag = [e.clientX, e.clientY]; };
     cv.onpointerup = cv.onpointercancel = () => (this.drag = null); cv.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.max(.45, Math.min(1.4, this.zoom * 1.1 ** Math.sign(e.deltaY))); }, { passive: false });
@@ -113,7 +115,7 @@ export class Codex {
     const i = this.all.findIndex(d => d.id === this.id); this.pick(this.all[(i + n + this.all.length) % this.all.length].id); this.root.querySelector(`[data-cx="${this.id}"]`).focus(); return true;
   }
   pick(id) {
-    this.id = id; this.mode = 'idle'; this.zoom = 1; const d = DEF[id], u = d.kind === 'u', w = d.w?.[0], names = l => l.map(x => `<button class="ln" data-cx="${x.id}">${x.n}</button>`).join(', '), row = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
+    this.id = id; this.mode = 'idle'; this.zoom = 1; this.look = 0; const d = DEF[id], u = d.kind === 'u', w = d.w?.[0], names = l => l.map(x => `<button class="ln" data-cx="${x.id}">${x.n}</button>`).join(', '), row = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
     for (const b of this.root.querySelectorAll('.cxList [data-cx]')) { b.classList.toggle('on', b.dataset.cx === id); b.setAttribute('aria-pressed', b.dataset.cx === id); }
     const made = u ? [] : trains(id), opens = this.all.filter(x => needs(x).includes(id)), gun = (g, n) => (g ? row(n, `${fxName(g)}${g.spl ? ' · splash' : ''}${g.suicide ? ' · dies with it' : ` · every ${g.cd} s`}`) : '');
     this.root.querySelector('#cxInfo').innerHTML = `<h3>${d.n}</h3><p class="tags">${d.tags.filter(t => u || t !== 'building').map(t => TAG[t]).join(' · ')}${d.air ? ' · Flying' : ''}</p><p class="what">${d.d}</p><p class="lore">${LORE[id] || ''}</p>
@@ -124,8 +126,8 @@ export class Codex {
     this.modes();
   }
   modes() {
-    const d = DEF[this.id], u = d.kind === 'u', l = [['idle', u ? 'Stand' : 'Rest']]; if (u) l.push(['walk', d.air ? 'Fly' : 'Move']); if (d.w) l.push(['attack', 'Attack']); if (d.eat) l.push(['work', 'Devour']); if (d.siege) l.push(['siege', 'Siege mode']); if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
-    this.root.querySelector('#cxModes').innerHTML = l.map(([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '');
+    const d = DEF[this.id], u = d.kind === 'u', l = [['idle', u ? 'Stand' : 'Rest']]; if (u) l.push(['walk', d.air ? 'Fly' : 'Move']); if (d.w) l.push(['attack', 'Attack']); if (d.ab?.includes('sunfall')) l.push(['work', 'Load']); if (d.eat) l.push(['work', 'Devour']); if (d.siege) l.push(['siege', 'Siege mode']); if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
+    this.root.querySelector('#cxModes').innerHTML = l.map(([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '') + (looks(this.id).length > 1 ? `<button data-m="look" title="The same unit, somebody else">${this.id === 's_hound' ? 'Another hound' : 'Another person'} <small>${this.look + 1}/${looks(this.id).length}</small></button>` : '');
   }
   frame(dt) { this.yaw += this.spin * dt; this.game.view.portrait(this.cv, this.id, dt, null, voice.talking(this.id), this); }
 }

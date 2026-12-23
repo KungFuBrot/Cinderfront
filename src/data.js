@@ -34,7 +34,7 @@ export const FACTIONS = {
     id: 'r', name: 'The Robots', short: 'Robots', color: 0xd42a1c, glow: 0xff4a36,
     motto: 'Input required.',
     style: 'One mind, ten thousand bodies. CUSTODIAN thinks, the machines are its hands. It begins with a swarm of cheap ones, and once the current flows it builds the few that nobody can stop.',
-    traits: ['Buildings are fired down from orbit and hurt whoever stands there', 'One mind: the core gives directives to every machine at once. Without a core they stagger', 'Swarm first: Mites by the dozen, and linked machines fire faster', 'War machines need a full store of energy', 'Threshers devour plants and the dead, and leave burnt ground', 'Super unit: the Titan, a walking arsenal'],
+    traits: ['Buildings are fired down from orbit and hurt whoever stands there', 'One mind: the core gives directives to every machine at once. Without a core they stagger', 'Swarm first: Mites by the dozen, and linked machines fire faster', 'War machines need a full store of energy', 'Threshers devour plants and the dead, and leave burnt ground', 'Late and expensive: the Sunfall Silo fires an atomic bomb anywhere on the map', 'Super unit: the Titan, a walking arsenal'],
     worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', gas: 'r_gas', tech: 'r_tech', turret: 'r_tur', second: 'energy',
   },
   e: {
@@ -133,6 +133,7 @@ export const BUILDINGS = {
   r_heavy: { n: 'Heavy Works', hp: 1400, ar: 1, size: 4, cost: [225, 150], t: 48, si: 9, req: 'r_line', line: 1, d: 'War machines: Tripods and Molochs. They swallow whole stores of energy.' },
   r_dock: { n: 'Sky Dock', hp: 1100, ar: 1, size: 3, cost: [150, 125], t: 46, si: 9, req: 'r_heavy', line: 1, d: 'Launches Pallbearers.' },
   r_tur: { n: 'Missile Battery', hp: 330, ar: 1, size: 2, tie: 11, cost: [125, 0], t: 24, si: 10, req: 'r_line', w: [{ dmg: 11, n: 2, rg: 7.5, cd: 1.3, vs: 'ga', fx: 'rocket', v: 18 }], d: 'Defence against ground and air. Has to stand near the other halls, and slows down without power.' },
+  r_silo: { n: 'Sunfall Silo', hp: 1100, ar: 1, size: 4, cost: [600, 450], t: 90, si: 9, only: 1, req: ['r_dock', 'r_tech'], boom: 1, ab: ['sunfall'], d: 'One atomic missile, and a hatch. The first warhead is ready 90 s after the silo stands. Only one silo at a time, and it explodes when destroyed.' },
 
   e_hq: { n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, sup: 15, si: 12, hq: 1, d: 'Main building. Calls down Engineers. Recalled units land at its rally point.' },
   e_sup: { n: 'Habitat Module', hp: 420, ar: 1, size: 2, cost: [90, 0], t: 18, sup: 8, si: 9, d: '+8 supply. Fresh air, white sheets, a view.' },
@@ -168,7 +169,7 @@ export const UPGRADES = {
 export const upCost = (lvl) => [75 + 75 * lvl, 75 + 50 * lvl];
 export const upTime = (lvl) => 45 + 20 * lvl;
 
-// type: self (no target), point (ground target). each: every selected unit casts, otherwise only the closest one. en: aether or energy per use.
+// type: self (no target), point (ground target). each: every selected unit casts, otherwise only the closest one. en: aether or energy per use, ore: ore per use. first: seconds until it is ready for the first time.
 export const ABILITIES = {
   stim: { n: 'Overpressure', type: 'self', cd: 14, d: '+50% speed and fire rate for 6 s. Costs 10 health.' },
   vent: { n: 'Steam Vent', type: 'self', r: 2.8, cd: 16, d: '22 damage to all ground enemies around the suit and slows them for 3 s.' },
@@ -196,6 +197,7 @@ export const ABILITIES = {
   cloak: { n: 'Vanish', type: 'self', cd: 26, en: 15, t: 14, d: 'The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers from five. A shot gives it away for a moment. Costs 15 aether.' },
   snipe: { n: 'Dead Eye', type: 'point', rg: 11, r: .9, cd: 20, en: 25, dmg: 90, d: 'One perfect shot at the strongest enemy under the mark: 90 damage, and armour does not count. Costs 25 aether.' },
   strike: { n: 'Mark for the Fleet', type: 'point', rg: 10, r: 3.2, cd: 90, en: 90, t: 3, dmg: 150, d: 'Holds a laser on the ground for 3 s. If the Spectre lives that long, the fleet drops a rod of tungsten there: 150 damage to every enemy below, half of that to friends. Costs 90 aether.' },
+  sunfall: { n: 'Atomic Strike', type: 'point', r: 7, cd: 150, first: 90, en: 300, ore: 200, t: 11, dmg: 460, wreck: 1.7, ash: 80, fallout: { t: 18, dps: 12 }, d: 'Fires the warhead at any place you have explored. It falls for 11 s, and everybody sees where. Up to 460 damage, far more to buildings, friend or foe. The fallout hurts everything that lives there for 18 s; machines do not mind. Costs 200 ore and 300 energy.' },
   lance: { n: 'Orbital Lance', type: 'point', rg: 999, r: 2.2, cd: 50, en: 75, d: 'The fleet burns a visible place for 3 s: 70 damage/s, buildings included. Costs 75 aether.' },
   scorch: { n: 'Scorch', type: 'self', r: 3.6, cd: 20, d: 'Burns everything that grows around it, overgrowth included, and turns the plants into energy. Nothing grows there for a minute.' },
   brace: { n: 'Lock Joints', type: 'self', cd: 16, d: 'Takes half damage for 5 s, but cannot take a step.' },

@@ -8,16 +8,16 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | --- | --- |
 | `src/data.js` | Factions, units, buildings, upgrades, abilities. Balance changes go here. |
 | `src/map.js` | Seeded map generator (terrain, resources, plants, wrecks, wild nests) and the three skirmish maps |
-| `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. |
+| `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions` |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
 | `src/missions.js` | Twelve campaign missions and the session around a match |
 | `src/shapes.js` | Materials and the basic shapes, hard and soft |
-| `src/models.js` | Unit and building models with their animation functions |
+| `src/models.js` | Loads all models and gives them their size. The models with their animations are in `src/models/`, one file per faction plus `buildings`, `details` and `world`; what they share is in `kit` |
 | `src/people.js` | Human heads, hands, clothes and limbs |
 | `src/flesh.js` | Living skin and clothes: melts the soft shapes of a model into one mesh that bends with the skeleton |
 | `src/meshes.js`, `src/meshes.worker.js` | Computes sculpted bodies in the background, one level of detail at a time |
-| `src/render.js` | Drawing: instancing, terrain, fog of war, effects, picking |
-| `src/ui.js` | HUD, selection, input, command grid, minimap |
+| `src/render.js` | Drawing: setup, instancing, fog of war, the frame loop, picking. The rest is in `src/render/`: `ground` (terrain, plants, weather), `units`, `field` (shots, the fallen, landings), `events` (what each event of the simulation looks like), `effects`, `portrait` |
+| `src/ui.js` | HUD, selection, input, minimap. The command grid is in `src/ui/card.js` |
 | `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
 | `src/foley.js` | Synthesised sound effects: used where there is no recording, and for all if the recordings cannot be loaded |
 | `src/foley.worker.js` | Computes them in the background after the page has loaded |
@@ -29,11 +29,13 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/main.js` | Menus, start and end of a match, main loop |
 | `gallery.html` | All models of a faction: `?f=s|m|r|e&anim=walk|attack|work|siege` |
 
+`Sim`, `View` and `UI` are one class each, spread over several files: a part file exports an object with methods, and the main file adds it to the class at the end.
+
 Faction prefixes: `s` Survivors, `m` Mutants, `r` Robots, `e` Elites, `x` neutral. A unit keeps its prefix when it changes sides, so rules about the owner ask for `player.f`, rules about the body for `def.f`.
 
 ## Faction rules
 
-The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the rules in `src/sim.js`.
+The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the rules in `src/sim/factions.js`.
 
 - **The ground** (`grow`, `burn`): `creep` holds which player has overgrown a cell, `flora` the plants, `ash` until when a cell stays burnt. Overgrowth grows new plants, fire and harvesters remove both.
 - **The fallen** (`fall`): `sim.remains` holds flesh and, with `mech` set, wrecks. On overgrown ground both turn into ore for its owner.
@@ -42,7 +44,7 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Mutants** (`sprout`, `hatch`, `digest`, `bulk`): a pod is a building without a footprint that turns into a unit. The number of pods depends on the overgrown land. Units that eat while unhurt grow twice at most.
 - **Robots** (`power`, `munch`, `graze`): energy is the second resource. When it runs out, `en.volt` drops and slows down movement, fire and production. Assembly lines remember what they built last in `b.run`.
 - **The mind** (`mode`, `head`): the Central Core has three directives that reach every machine (`MIND`). Without any core the swarm works at a bit more than half its pace. Machines near each other are linked and fire faster (`rank`). On screen all of them share one clock. New buildings are fired from orbit (`impact`, `LANDING`). The Sunfall Silo (`only: 1`) loads a warhead (`arm`, `first`). A launched one is an entry in `sim.nukes` until it lands (`sunfall`), hits friend and foe, and leaves fallout for everything that lives. The computer opponent stops giving orders while one is falling on its troops (`doomed`).
-- **Elites** (`drop`, `fleet`): new troops are entries in `sim.drops` until their pod lands, recalled ones wait in `sim.orbit` and come back healed. Both count as supply. Buildings can have abilities too, they act at any distance on visible ground (`lance`). The Spectre holds a laser for three seconds (`mark`), then the fleet fires (`rod`). Cruisers that bring buildings exist only on screen (`haul` in `src/render.js`).
+- **Elites** (`drop`, `fleet`): new troops are entries in `sim.drops` until their pod lands, recalled ones wait in `sim.orbit` and come back healed. Both count as supply. Buildings can have abilities too, they act at any distance on visible ground (`lance`). The Spectre holds a laser for three seconds (`mark`), then the fleet fires (`rod`). Cruisers that bring buildings exist only on screen (`haul` in `src/render/field.js`).
 - **Super units** have `only: 1`: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The Deep One changes the owner of a unit for good (`dominate`).
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
@@ -59,13 +61,13 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 
 ## Looks
 
-- **Robots** are black, angular and lit in red. Their parts are functions in `src/models.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
+- **Robots** are black, angular and lit in red. Their parts are functions in `src/models/robots.js` and `src/models/kit.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
 - **Bodies** are drawn, not assembled. `loft` takes an outline (upper edge, lower edge, width at a few stations), `M` lays a muscle over it, `cut` takes something away (eye sockets, mouths, folds) and `paint` only colours. Shapes melt within a layer: skin into skin, cloth into cloth. Heads get a finer mesh of their own (`zone`), necks belong to both (`both`).
 - **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
-- **People** come from `src/people.js`: `head` takes hair, beard, jaw, nose and age, `jacket`, `sleeve`, `arm`, `thigh` and `shin` do the rest. About half of them are women. Units with several looks are listed in `LOOKS` in `src/render.js` (the codex has a button for them), each look has its own voice (`OTHERS` in `tools/voices.py`), all share the same rules. Tanks differ in what is bolted to the front (`FRONT` in `src/models.js`), only one in four carries a skull.
+- **People** come from `src/people.js`: `head` takes hair, beard, jaw, nose and age, `jacket`, `sleeve`, `arm`, `thigh` and `shin` do the rest. About half of them are women. Units with several looks are listed in `LOOKS` in `src/render/looks.js` (the codex has a button for them), each look has its own voice (`OTHERS` in `tools/voices.py`), all share the same rules. Tanks differ in what is bolted to the front (`FRONT` in `src/models/survivors.js`), only one in four carries a skull.
 - **Survivors** wear coats and work boots. What they found is tied on top with `plank`, `strap`, `skull` or robot parts and `place`.
 - **Elites** are tall bred soldiers with bare skin, implants and worn armour (`eHead`, `muscle`, `eVest`). Their vehicles hover.
-- **Details** that only matter up close are added with `more` in the section "Fine details"; far away `SKIP` leaves them out. Seams, scratches, fur, cloth and pores come from the unit shader and cost no geometry.
+- **Details** that only matter up close are added with `more` in `src/models/details.js`; far away `SKIP` leaves them out. Seams, scratches, fur, cloth and pores come from the unit shader and cost no geometry.
 
 ## Rules worth keeping
 
@@ -73,6 +75,7 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - The simulation never reads anything from the renderer, and it only uses its own seeded random numbers.
 - Units may have abilities, there are no heroes. Named characters only speak.
 - All game text is English.
+- One statement per line, lines up to about 140 characters.
 
 ## Tests
 
@@ -88,7 +91,7 @@ The bots show that a mission can be won and that no faction is hopeless. They do
 
 Low, Medium and High are chosen by graphics chip and can be changed in the settings. Resolution is a separate setting: Automatic follows the screen and drops when frames take too long, the other values are fixed multiples of the screen resolution.
 
-Every model exists in three levels of detail, built from the same shapes in `src/models.js`. The renderer picks one by zoom and by how much is on screen. Shadows always use the coarsest level.
+Every model exists in three levels of detail, built from the same shapes. The renderer picks one by zoom and by how much is on screen. Shadows always use the coarsest level.
 
 ## Voices
 

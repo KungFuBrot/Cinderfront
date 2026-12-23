@@ -1,0 +1,46 @@
+// Command glyphs and short texts, also used by the codex
+const P = {
+  // command glyphs, drawn on a 24 grid
+  attack: 'M4 20 16 8M13 5h6v6M6 14l4 4M4 20l2-2', stop: 'M6 6h12v12H6z', hold: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  patrol: 'M4 9h14l-4-4M20 15H6l4 4', build: 'M5 19 14 10M12 6l6 6 2-2-6-6zM4 20l2-2',
+  repair: 'M14 6a4 4 0 0 0-5 5L4 16l4 4 5-5a4 4 0 0 0 5-5l-3 3-3-3z', back: 'M10 6 4 12l6 6M4 12h16', cancel: 'M6 6l12 12M18 6 6 18',
+  stim: 'M12 3c4 5 6 7 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3 1-2 0-4 0-7z',
+  siege: 'M3 20h4M17 20h4M5 20l3-5M19 20l-3-5M7 15h10v-3H7zM11 12l8-9',
+  unsiege: 'M4 13h16l-2 5H6zM8 13V9h6v4M14 11h7M8 18v0M12 18v0M16 18v0',
+  barrage: 'M4 20 9 15M9 21l5-5M14 21l4-4M8 12l7-7 3-1-1 3-7 7zM13 15l5-5 3-1-1 3-5 5z', bombs: 'M12 9a6 6 0 1 0 .1 0M15 8l3-4M18 4l2 1',
+  spores: 'M7 14a3 3 0 1 0 .1 0M15 11a4 4 0 1 0 .1 0M9 5a2 2 0 1 0 .1 0',
+  brood: 'M12 8a5 4 0 1 0 .1 0M7 11 3 8M7 14H3M17 11l4-3M17 14h4M9 8 7 4M15 8l2-4',
+  net: 'M4 6c5 3 11 3 16 0M4 6v12c5 3 11 3 16 0V6M4 12c5 3 11 3 16 0M9 8v12M15 8v12',
+  hurl: 'M12 14v7M5 21h14M12 3v6M9 7l3 3 3-3M4 14l4-2M20 14l-4-2',
+  scorch: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9zM3 21h18',
+  brace: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 12h8', sear: 'M4 4l9 9M13 13l7 2M13 13l2 7M13 13l5 5M3 8l2-1M8 3 7 5',
+  assemble: 'M4 20h16M6 20v-6h5v6M13 20v-9h5v9M8 10V6h7v2',
+  allguns: 'M3 8h9M3 12h12M3 16h9M12 8l3-2M15 12h6M12 16l3 2M18 6l3-2M18 18l3 2',
+  dominate: 'M12 5a5 5 0 1 0 .1 0M9 14v3h6v-3M12 1v2M4 4l2 2M20 4l-2 2M5 21c4-3 10-3 14 0',
+  scream: 'M12 9a3 3 0 1 0 .1 0M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12M3 3a13 13 0 0 0 0 18M21 3a13 13 0 0 1 0 18',
+  swarm: 'M3 7h5M3 12h8M3 17h5M12 5l5 4-5 4M14 12l6 4-6 4', hunt: 'M12 4a8 8 0 1 0 .1 0M12 1v6M12 17v6M1 12h6M17 12h6M12 11v2',
+  burn: 'M12 2c2 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 0-6 1-10z',
+  endure: 'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5zM8 8h8v7H8z', recall: 'M12 21V8M6 13l6-6 6 6M5 3h14',
+  ion: 'M12 12a2 2 0 1 0 .1 0M4 12c0-5 16-5 16 0s-16 5-16 0M12 4c5 0 5 16 0 16s-5-16 0-16',
+  lance: 'M12 1v13M9 1v9M15 1v9M5 21h14M8 17l4 4 4-4M4 15l3 3M20 15l-3 3',
+  strip: 'M4 20l7-7M13 5l6 6M10 8l6 6 4-4-6-6zM4 15h4M5 11h3',
+  restore: 'M5 12a7 7 0 0 1 12-5l2 2M19 4v5h-5M19 12a7 7 0 0 1-12 5l-2-2M5 20v-5h5',
+  loop: 'M6 8h10l-3-3M18 16H8l3 3M4 12v-1a3 3 0 0 1 3-3M20 12v1a3 3 0 0 1-3 3',
+  vent: 'M12 20v-6M7 18c-3-3-3-6 0-9M17 18c3-3 3-6 0-9M9 8c0-2 3-2 3-5M14 9c0-2 3-2 3-5', snare: 'M4 4l16 16M20 4 4 20M12 2v20M2 12h20',
+  leap: 'M3 19c2-12 12-14 17-7M20 5v7h-7', pool: 'M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9zM3 20h18',
+  detonate: 'M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4', stampede: 'M3 7h8M3 12h6M3 17h8M12 5l9 7-9 7z',
+  cloak: 'M3 12c5-7 13-7 18 0-5 7-13 7-18 0M12 9a3 3 0 1 0 .1 0M4 20 20 4', snipe: 'M12 5a7 7 0 1 0 .1 0M12 2v6M12 16v6M2 12h6M16 12h6',
+  strike: 'M12 1v11M9 9l3 3 3-3M12 15a3 2 0 1 0 .1 0M5 13c-4 4 0 8 7 8s11-4 7-8',
+  sunfall: 'M12 10a2 2 0 1 0 .1 0M10 9 6.5 3a10.5 10.5 0 0 1 11 0L14 9M15 12h7a10.5 10.5 0 0 1-5.5 9L13 15M9 12H2a10.5 10.5 0 0 0 5.5 9L11 15',
+  atk: 'M4 20 18 6M14 4h6v6M5 13l6 6', arm: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 7v10',
+};
+export const glyph = k => `<svg viewBox="0 0 24 24"><path d="${P[k]}"/></svg>`;
+export const cost = (c, f) => `<i class="ore">${c[0]}</i>${c[1] ? `<i class="${f === 'r' ? 'pow' : 'gas'}">${c[1]}</i>` : ''}`;
+export const fxName = w =>
+  `${w.n ? w.n + ' × ' : ''}${w.dmg} damage`
+    + (w.bonus
+      ? Object.entries(w.bonus).map(
+        ([t, v]) => ` (+${v} vs ${{ light: 'light', armored: 'armoured', building: 'buildings', massive: 'massive', mech: 'machines' }[t]})`
+      ).join('')
+      : '') + ` · range ${w.rg < 1 ? 'melee' : w.rg} · ` + (w.vs === 'ga' ? 'ground & air' : w.vs === 'g' ? 'ground only' : 'air only')
+    + `${w.push ? ' · throws back' : ''}${w.blind ? ` · blinds for ${w.blind} s` : ''}${w.heat ? ' · heats up' : ''}`;

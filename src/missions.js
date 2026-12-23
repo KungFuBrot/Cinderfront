@@ -122,7 +122,8 @@ export const MISSIONS = {
     ],
     after: [
       'The train rolls. Marta opens the third wagon to look for the wounded.',
-      'She finds crates full of punch cards, addressed to Shaft Zero, signed by Osric Vahl. The man who switched the machine on has known all along where the switch is.',
+      'She finds crates full of punch cards, addressed to Shaft Zero, signed by Osric Vahl. The man who switched the machine '
+        + 'on has known all along where the switch is.',
     ],
     map: {
       N: 88, seed: 17, theme: 'ash', scatter: 8, plateaus: [[44, 44, 17, 2]],
@@ -419,7 +420,8 @@ export const MISSIONS = {
     f: 'r', n: 1, title: 'Boot Sequence', place: 'Archive ruins of Althora',
     brief: [
       'CUSTODIAN was switched on eleven years ago with a single order: look after them.',
-      'Since then it has been looking. But its memory was stored in Althora, and Althora is overgrown. Three banks are missing, and with them the reason.',
+      'Since then it has been looking. But its memory was stored in Althora, and Althora is overgrown. Three banks are '
+        + 'missing, and with them the reason.',
       'Unit Seven is sent out to fetch them. Unit Seven used to check tickets.',
     ],
     after: [
@@ -453,7 +455,8 @@ export const MISSIONS = {
       g.objective('rel', 'Recover the memory banks (0/3)');
       g.say(
         ...CUST,
-        'Unit Seven. Three banks. Clear the circles and bring them home. Keep your group together: neighbours count for each other, and count faster.'
+        'Unit Seven. Three banks. Clear the circles and bring them home. Keep your group together: neighbours count for each '
+          + 'other, and count faster.'
       );
       g.say(...SEVEN, 'Understood. Tickets, please.');
     },
@@ -553,7 +556,8 @@ export const MISSIONS = {
     after: [
       'Unit Seven stands at the switch and asks for a confirmation. It takes eleven seconds, which is very long.',
       '"They have fences," says CUSTODIAN. "They have dogs. They have mended my machines better than I have. They can do it themselves."',
-      'All over Varn the lamps go out, one hall after the other. In the morning the people come out and start to clear up. Somebody puts a ticket into Unit Seven\'s hand.',
+      'All over Varn the lamps go out, one hall after the other. In the morning the people come out and start to clear up. '
+        + 'Somebody puts a ticket into Unit Seven\'s hand.',
     ],
     map: {
       N: 104, seed: 97, theme: 'aether', scatter: 9, plateaus: [[18, 52, 15, 2], [86, 52, 15, 2], [52, 52, 9, 3]],
@@ -613,13 +617,16 @@ export const MISSIONS = {
   e1: {
     f: 'e', n: 1, title: 'The Return', place: 'Landing field Althora',
     brief: [
-      'Eleven years ago forty ships left Varn, with everybody on board who could afford it. They had built a machine that was to give them everything, and it had begun to say no.',
+      'Eleven years ago forty ships left Varn, with everybody on board who could afford it. They had built a machine that '
+        + 'was to give them everything, and it had begun to say no.',
       'They have seen nine worlds since. None of them had air. The tanks are empty.',
-      'Admiral Celeste Vahl gives an order she has practised in front of a mirror for years: "We are going home. Do not call it that on the radio."',
+      'Admiral Celeste Vahl gives an order she has practised in front of a mirror for years: "We are going home. Do not call '
+        + 'it that on the radio."',
     ],
     after: [
       'Three beacons, three green lights. The fleet can land.',
-      'Behind the field stands a fence, with names scratched into it. They are the names of those who were promised a second ship. Celeste Vahl has the lights turned off.',
+      'Behind the field stands a fence, with names scratched into it. They are the names of those who were promised a second '
+        + 'ship. Celeste Vahl has the lights turned off.',
     ],
     map: {
       N: 84, seed: 121, theme: 'ash', scatter: 12, wrecks: 4, plateaus: [[14, 14, 9, 1], [44, 26, 9, 2], [66, 66, 10, 2]],
@@ -649,26 +656,25 @@ export const MISSIONS = {
       g.say(...CELESTE, 'Forty ships are waiting for three lamps. Clear the circles and switch them on.');
       g.say(
         ...ORO,
-        'Whoever gets hurt: recall. You are up here in two seconds and down again as good as new, Commander. We do not leave anybody behind. Not again.'
+        'Whoever gets hurt: recall. You are up here in two seconds and down again as good as new, Commander. We do not leave '
+          + 'anybody behind. Not again.'
       );
     },
     tick(g) {
       const s = g.sim;
-      takePoints(
-        g, 3,
-        (p, n) => {
-          const add = [[['e_guard', 3], ['e_rail', 1]], [['e_guard', 3], ['e_tank', 1], ['e_frig', 1]]][n - 1];
-          if (add) for (const [id, k] of add) for (let i = 0; i < k; i++) s.drop(id, 0, p.x + Math.cos(i * 2 + n) * 2.5, p.y + Math.sin(i * 2 + n) * 2.5);
-          g.say(
-            ...(n === 2 ? CUST : ORO),
-            [
-              'First light is on. Second wave is coming down, watch your heads.',
-              'Celeste Vahl. Your parking permit expired four thousand and eighteen days ago.',
-              'All three are on. It is ... rather beautiful from up here.',
-            ][n - 1]
-          );
-        }
-      );
+      takePoints(g, 3, (p, n) => {
+        const add = [[['e_guard', 3], ['e_rail', 1]], [['e_guard', 3], ['e_tank', 1], ['e_frig', 1]]][n - 1];
+        if (add)
+          for (const [id, k] of add) for (let i = 0; i < k; i++) s.drop(id, 0, p.x + Math.cos(i * 2 + n) * 2.5, p.y + Math.sin(i * 2 + n) * 2.5);
+        g.say(
+          ...(n === 2 ? CUST : ORO),
+          [
+            'First light is on. Second wave is coming down, watch your heads.',
+            'Celeste Vahl. Your parking permit expired four thousand and eighteen days ago.',
+            'All three are on. It is ... rather beautiful from up here.',
+          ][n - 1]
+        );
+      });
       g.objective('pts', `Switch on the landing beacons (${g.m.n || 0}/3)`);
       if (g.m.n === 3) { g.done('pts'); g.win(); }
       if (!troops(g) && !s.drops.length && !s.orbit.length) g.lose('The landing party does not answer.');
@@ -679,7 +685,8 @@ export const MISSIONS = {
     f: 'e', n: 2, title: 'Nine Thousand Sleepers', place: 'Landing field Althora, two days later',
     brief: [
       'The colony ship "New Dawn" has landed. Nine thousand people sleep on board. It takes ten minutes to wake them.',
-      'The noise of the landing could be heard for forty miles. Those who were left behind have heard it. So has everything that grew here since.',
+      'The noise of the landing could be heard for forty miles. Those who were left behind have heard it. So has everything '
+        + 'that grew here since.',
       '"Explain it to them," says Lieutenant Oro. "Explain what?" asks Celeste Vahl.',
     ],
     after: [
@@ -753,7 +760,8 @@ export const MISSIONS = {
     after: [
       'The last eye goes out. In the quiet, Celeste Vahl reads page three aloud. Nobody answers. She reads it again.',
       '"It would have obeyed," says Oro. "Yes," she says. "That is what frightens me."',
-      'She burns the page. In the evening forty ships switch off their engines, for good. There is soup at the fence. It is not good, but there is enough.',
+      'She burns the page. In the evening forty ships switch off their engines, for good. There is soup at the fence. It is '
+        + 'not good, but there is enough.',
     ],
     map: {
       N: 104, seed: 141, theme: 'aether', scatter: 9, plateaus: [[18, 52, 15, 2], [86, 52, 15, 2], [52, 52, 9, 3]],

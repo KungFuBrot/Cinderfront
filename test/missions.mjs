@@ -19,10 +19,10 @@ if (one) {
   const max = 25 * 1200, hands = new AI(s, 0, 'normal'), log = [];
   let due = 1200;
   while (!g.result && s.tick < max) {
-    if (s.tick % 2400 === 0)
-      log.push(
-        `${s.tick / 1200}m sup ${s.players[0].sup} vs ${s.players[1].sup}${id === 'm2' ? ' spires ' + s.builds(0, b => b.def.id === 'm_sup').length + ' veins ' + g.m.pts.filter(p => p.ok).length : ''}`
-      );
+    if (s.tick % 2400 === 0) log.push(
+      `${s.tick / 1200}m sup ${s.players[0].sup} vs ${s.players[1].sup}`
+        + (id === 'm2' ? ' spires ' + s.builds(0, b => b.def.id === 'm_sup').length + ' veins ' + g.m.pts.filter(p => p.ok).length : '')
+    );
     const save = id === 'm2' && s.tick > due && M.goal(g) && s.players[0].res[0] < 100; // hold the money for the spire
     if (!save) bot?.update();
     g.step();
@@ -60,7 +60,9 @@ if (one) {
     } else if (bot && g.m.ring && s.tick % 200 === 0) s.order(own.map(u => u.id), { t: 'amove', ...g.m.ring });
   }
   console.log(
-    `${id} ${g.result ? (g.result.win ? 'WIN ' : 'LOSE ' + g.result.why) : 'TIMEOUT'} at ${(g.time / 60).toFixed(1)} min | army left ${s.units(0, u => !u.def.worker && !(bot && u.def.id === 'r_thresh')).length} | ${[...g.objs.values()].map(o => (o.done ? '[x] ' : '[ ] ') + o.text).join('; ')}`,
+    `${id} ` + (g.result ? (g.result.win ? 'WIN ' : 'LOSE ' + g.result.why) : 'TIMEOUT')
+      + ` at ${(g.time / 60).toFixed(1)} min | army left ` + s.units(0, u => !u.def.worker && !(bot && u.def.id === 'r_thresh')).length
+      + ' | ' + [...g.objs.values()].map(o => (o.done ? '[x] ' : '[ ] ') + o.text).join('; '),
     arg.includes('-v') ? log.join(', ') : ''
   );
 } else {

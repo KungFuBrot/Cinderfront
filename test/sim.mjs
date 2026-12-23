@@ -108,10 +108,12 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
 { // every weapon and every sound the game asks for exists and is audible
   const { NAMES, ALIAS, make, loudness } = await import('../src/foley.js'),
     src = (await import('fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) for (const w of [...(d.w || []), ...(d.guns || []), d.siege].filter(
-      Boolean
-    )) assert(NAMES.includes(ALIAS[w.fx] || w.fx), 'sound for ' + w.fx);
-  for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{(.*?)\};/g)) for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(NAMES.includes(n), 'sound ' + n);
+  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)])
+    for (const w of [...(d.w || []), ...(d.guns || []), d.siege].filter( Boolean )) assert(
+      NAMES.includes(ALIAS[w.fx] || w.fx), 'sound for ' + w.fx
+    );
+  for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{(.*?)\};/g))
+    for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(NAMES.includes(n), 'sound ' + n);
   for (const n of NAMES) {
     const b = make(n);
     assert(b.every(Number.isFinite) && loudness(b) > .02 && b.every(x => Math.abs(x) <= 1.51), n + ' is audible and clean');
@@ -274,7 +276,8 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
 }
 { // a mixed army arrives close together, and nobody stands inside anybody else
   const s = flat([{ faction: 's', free: 1 }, { faction: 'm' }]), us = [];
-  for (const [id, n] of [['s_gun', 16], ['s_tank', 3], ['s_walk', 2], ['s_fort', 1]]) for (let i = 0; i < n; i++) us.push(s.spawn(id, 0, 14 + i % 6 * 2, 16 + us.length % 7 * 2));
+  for (const [id, n] of [['s_gun', 16], ['s_tank', 3], ['s_walk', 2], ['s_fort', 1]])
+    for (let i = 0; i < n; i++) us.push(s.spawn(id, 0, 14 + i % 6 * 2, 16 + us.length % 7 * 2));
   s.order(us.map(u => u.id), { t: 'move', x: 40, y: 40 });
   run(s, 24);
   const gap = us.map(u => Math.min(...us.filter(v => v !== u).map(v => Math.hypot(u.x - v.x, u.y - v.y) / (u.r + v.r))));

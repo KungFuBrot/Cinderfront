@@ -1,8 +1,8 @@
 // The codex: every unit and building of a faction with a moving model, a short text and its numbers.
 import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, trains, needs } from './data.js';
-import { glyph, cost, fxName } from './ui.js';
+import { glyph, cost, fxName } from './ui/glyphs.js';
 import { voice } from './voice.js';
-import { looks } from './render.js';
+import { looks } from './render/looks.js';
 
 // Names for the extra guns of the super units
 const GUN = {
@@ -13,13 +13,16 @@ const LORE = {
   s_worker: 'Was a plumber. The claw on his arm used to belong to a Drudge, and he says it is the first tool that never got lost.',
   s_gun: 'A coat, a scarf, a plate from a garden gate. The rifle has four fathers, and none of them would recognise it.',
   s_burn: 'Biggest man in the camp, so he got the bottles. The braces on his legs once walked an Automaton. The mask was a mixing bowl.',
-  s_catch: 'Talks more to the dogs than to people. Half of them are dogs. The other half she found switched off in a ditch, and they were grateful too.',
+  s_catch: 'Talks more to the dogs than to people. Half of them are dogs. The other half she found switched off in a ditch, and '
+    + 'they were grateful too.',
   s_hound: 'Some were born in the camp, some were built in a factory. They share one bowl, although only half of them eat.',
   s_walk: 'Sawed the top off a Tripod, tied a saddle on what was left, and has refused to walk ever since.',
   s_beast: 'Raised on soup from the day they found it. The arm comes from a Welder, the battery from a Moloch, the bad temper it had before.',
-  s_tank: 'The hull harvested people, the plates come from a Moloch, the barrel from a mine. Harmless on the road, terrible once the supports are down. Right next to the tracks the great gun is blind.',
+  s_tank: 'The hull harvested people, the plates come from a Moloch, the barrel from a mine. Harmless on the road, terrible once '
+    + 'the supports are down. Right next to the tracks the great gun is blind.',
   s_ship: 'Forty-one bats, one mammoth and a Pallbearer. It should not fly. Nobody has told the crew.',
-  s_fort: 'It began as a tank. Then everybody brought something along: a gun, a door, a stove, two toads, an aunt. There is only one Bertha, because there is nothing left to build a second one from.',
+  s_fort: 'It began as a tank. Then everybody brought something along: a gun, a door, a stove, two toads, an aunt. There is only '
+    + 'one Bertha, because there is nothing left to build a second one from.',
   s_hq: 'A fence, a stove and a light that never goes out. As long as it burns, somebody will find the way home.',
   s_sup: 'Eight bunks, sixteen sleepers, two shifts. The soup is better than it looks.',
   s_gas: 'Drives a pipe into the glowing wound of the planet and drinks. Everybody knows how that ended last time.',
@@ -60,9 +63,12 @@ const LORE = {
   r_auto: 'Once it stood in doorways and asked for tickets. Everything that made it look friendly was removed as unnecessary weight.',
   r_weld: 'Four blades, two pincers, one cutting laser. It repairs machines. With people it starts in the same way.',
   r_tri: 'The first second only warms. By the third, steel drips. It has never needed a fifth.',
-  r_bomb: 'No seat, no window, no front: just eyes, fans and missiles. The manual says: for the dignified transport of the deceased. It has found a way to keep itself busy.',
-  r_moloch: 'A factory that no longer waits for material to be delivered. In front go woods, wrecks and houses, at the back come Automatons, and on top there is always room for more missiles.',
-  r_titan: 'For a long time CUSTODIAN had a billion hands and no body. Then it read what people used to write about gods, and took measurements.',
+  r_bomb: 'No seat, no window, no front: just eyes, fans and missiles. The manual says: for the dignified transport of the '
+    + 'deceased. It has found a way to keep itself busy.',
+  r_moloch: 'A factory that no longer waits for material to be delivered. In front go woods, wrecks and houses, at the back come '
+    + 'Automatons, and on top there is always room for more missiles.',
+  r_titan: 'For a long time CUSTODIAN had a billion hands and no body. Then it read what people used to write about gods, and '
+    + 'took measurements.',
   r_hq: 'In the middle of it sits CUSTODIAN, who was built to look after mankind. The eye does not blink. It was asked to, once.',
   r_pow: 'Turns ore into motion and motion into current. Stand well back when it stops.',
   r_gas: 'Ten years ago there was a sign here: temporary installation.',
@@ -74,13 +80,15 @@ const LORE = {
   r_mite: 'Costs less than the bullet that stops it. That was the whole idea.',
   e_worker: 'Four degrees, no doubts, and hands that have never slipped. Both were ordered from a catalogue.',
   e_guard: 'Volunteered as an embryo. Six foot five, resting pulse thirty-one, and the same smile as the other nine hundred.',
-  e_rail: 'She was in the room when you decided to look for her. The suit bends light, the mask hides the only face among them that was never copied, and one word from her brings the sky down.',
+  e_rail: 'She was in the room when you decided to look for her. The suit bends light, the mask hides the only face among them '
+    + 'that was never copied, and one word from her brings the sky down.',
   e_aegis: 'The first series could lift a car. This one can hold a dome over his friends for as long as he has any.',
   e_tank: 'Leaves no tracks, so that afterwards nobody can say it was there.',
   e_wing: 'Used to escort yachts. The pilots still say "madam" when they return fire.',
   e_frig: 'Its ion pulse was made to switch off a single machine. It was used too late.',
   e_dread: 'She carried the last nine hundred away from here. Every one of them has slept under that hull, and nobody is allowed to scratch it.',
-  r_silo: 'It found the plans in a drawer marked NEVER. It asked what the word meant, and nobody was left to answer. The calculation took nine seconds, and eight of them were spent on the weather.',
+  r_silo: 'It found the plans in a drawer marked NEVER. It asked what the word meant, and nobody was left to answer. The '
+    + 'calculation took nine seconds, and eight of them were spent on the weather.',
   e_hq: 'It was only supposed to stop here for fuel. That was also the plan the other nine times.',
   e_sup: 'Four trees, one lawn, one hundred and twenty beds. The waiting list has eleven years.',
   e_gas: 'The old kind of greed, with a better filter.',
@@ -99,9 +107,17 @@ export class Codex {
     Object.assign(this, { game, f, us, bs, all: [...us, ...bs], yaw: 1.1, pitch: .36, zoom: 1, spin: .25, mode: 'idle' });
     voice.load(f);
     const tile = d => `<button data-cx="${d.id}"><img src="${game.icons[d.id]}" alt=""><span>${d.n}</span></button>`;
-    this.html = `<div class="cxHead"><h2>Codex</h2><div class="cxTabs">${Object.values(FACTIONS).map(F => `<button data-go="codex:${F.id}" class="${F.id === f ? 'on' : ''}" style="--c:#${F.color.toString(16).padStart(6, '0')}">${F.name}</button>`).join('')}</div></div>
-      <div class="cx"><div class="cxList"><h4>Units</h4><div>${us.map(tile).join('')}</div><h4>Buildings</h4><div>${bs.map(tile).join('')}</div></div>
-      <div class="cxStage"><canvas id="cxPic" width="520" height="520" title="Drag to turn, wheel to zoom"></canvas><div id="cxModes"></div></div><div id="cxInfo" aria-live="polite"></div></div>
+    const tab = F =>
+      `<button data-go="codex:${F.id}" class="${F.id === f ? 'on' : ''}" style="--c:#${F.color.toString(16).padStart(6, '0')}">`
+        + `${F.name}</button>`;
+    this.html = `<div class="cxHead"><h2>Codex</h2><div class="cxTabs">${Object.values(FACTIONS).map(tab).join('')}</div></div>
+      <div class="cx">
+        <div class="cxList"><h4>Units</h4><div>${us.map(tile).join('')}</div><h4>Buildings</h4><div>${bs.map(tile).join('')}</div></div>
+        <div class="cxStage">
+          <canvas id="cxPic" width="520" height="520" title="Drag to turn, wheel to zoom"></canvas><div id="cxModes"></div>
+        </div>
+        <div id="cxInfo" aria-live="polite"></div>
+      </div>
       <div class="btns row"><button class="btn main" data-go="${game.ui ? 'pause:1' : 'home'}">Back</button></div>`;
     this.id = DEF[id]?.f === f ? id : us[0].id;
   }
@@ -170,10 +186,30 @@ export class Codex {
     const made = u ? [] : trains(id),
       opens = this.all.filter(x => needs(x).includes(id)),
       gun = (g, n) => (g ? row(n, `${fxName(g)}${g.spl ? ' · splash' : ''}${g.suicide ? ' · dies with it' : ` · every ${g.cd} s`}`) : '');
-    this.root.querySelector('#cxInfo').innerHTML = `<h3>${d.n}</h3><p class="tags">${d.tags.filter(t => u || t !== 'building').map(t => TAG[t]).join(' · ')}${d.air ? ' · Flying' : ''}</p><p class="what">${d.d}</p><p class="lore">${LORE[id] || ''}</p>
-      <dl>${d.cost[0] || d.cost[1] ? row('Cost', `<span class="cost">${cost(d.cost, d.f)}${u && d.sup ? `<i class="sup">${d.sup * (d.pair || 1)}</i>` : ''}<i class="clock">${d.t} s</i></span>`) : ''}${row('Health', d.hp)}${row('Armour', d.ar)}${row('Speed', d.sp)}${row('Sight', d.si)}${gun(w, d.siege ? 'Twin guns' : 'Weapon')}${gun(d.siege, 'Siege gun')}${(d.guns || []).filter((g, i) => d.guns.findIndex(h => h.fx === g.fx && h.dmg === g.dmg) === i).map(g => gun(g, `${d.guns.filter(h => h.fx === g.fx && h.dmg === g.dmg).length} × ${GUN[g.fx]}`)).join('')}${d.heal ? row('Repairs', `${d.heal.rate} health per second · range ${d.heal.rg}`) : ''}${d.life ? row('Lifetime', d.life + ' s') : ''}${d.gene ? row('Mutation', d.gene) : ''}${d.with ? row('Comes with', names([DEF[d.with[0]]]) + ' ×' + d.with[1]) : ''}
-      ${u && d.from ? row('Comes from', names([DEF[d.from]])) : ''}${d.req ? row('Requires', names(needs(d).map(i => DEF[i]))) : ''}${made.length ? row(d.f === 'm' ? 'Grows' : d.f === 'r' ? 'Builds' : 'Trains', names(made)) : ''}${opens.length ? row('Unlocks', names(opens)) : ''}</dl>
-      ${(d.ab || []).map(a => { const A = ABILITIES[a]; return `<div class="ab">${glyph(a)}<p><b>${A.n}</b> ${A.d}${A.cd > 3 ? ` <small>Ready every ${A.cd} s.</small>` : ''}</p></div>`; }).join('')}`;
+    // guns of the same kind share a row
+    const guns = (d.guns || []).map(g => [g, d.guns.filter(h => h.fx === g.fx && h.dmg === g.dmg)]).filter(([g, same]) => same[0] === g);
+    const table = [
+      (d.cost[0] || d.cost[1])
+        && row(
+          'Cost',
+          `<span class="cost">${cost(d.cost, d.f)}${u && d.sup ? `<i class="sup">${d.sup * (d.pair || 1)}</i>` : ''}<i class="clock">${d.t} s</i></span>`
+        ),
+      row('Health', d.hp), row('Armour', d.ar), row('Speed', d.sp), row('Sight', d.si), gun(w, d.siege ? 'Twin guns' : 'Weapon'),
+      gun(d.siege, 'Siege gun'), ...guns.map(([g, same]) => gun(g, `${same.length} × ${GUN[g.fx]}`)),
+      d.heal && row('Repairs', `${d.heal.rate} health per second · range ${d.heal.rg}`), d.life && row('Lifetime', d.life + ' s'),
+      d.gene && row('Mutation', d.gene), d.with && row('Comes with', names([DEF[d.with[0]]]) + ' ×' + d.with[1]),
+      u && d.from && row('Comes from', names([DEF[d.from]])), d.req && row('Requires', names(needs(d).map(i => DEF[i]))),
+      made.length && row({ m: 'Grows', r: 'Builds' }[d.f] || 'Trains', names(made)), opens.length && row('Unlocks', names(opens)),
+    ];
+    const ability = a => {
+      const A = ABILITIES[a];
+      return `<div class="ab">${glyph(a)}<p><b>${A.n}</b> ${A.d}${A.cd > 3 ? ` <small>Ready every ${A.cd} s.</small>` : ''}</p></div>`;
+    };
+    const tags = d.tags.filter(t => u || t !== 'building').map(t => TAG[t]).join(' · ') + (d.air ? ' · Flying' : '');
+    this.root.querySelector('#cxInfo').innerHTML = `<h3>${d.n}</h3><p class="tags">${tags}</p><p class="what">${d.d}</p>
+      <p class="lore">${LORE[id] || ''}</p>
+      <dl>${table.filter(Boolean).join('')}</dl>
+      ${(d.ab || []).map(ability).join('')}`;
     this.root.querySelector('#cxInfo').onclick = e => {
       const b = e.target.closest('[data-cx]');
       if (b) this.pick(b.dataset.cx);
@@ -193,7 +229,9 @@ export class Codex {
       ([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`
     ).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '')
       + (looks(this.id).length > 1
-        ? `<button data-m="look" title="The same unit, somebody else">${{ s_hound: 'Another hound', s_tank: 'Another tank' }[this.id] || 'Another person'} <small>${this.look + 1}/${looks(this.id).length}</small></button>`
+        ? '<button data-m="look" title="The same unit, somebody else">'
+          + ({ s_hound: 'Another hound', s_tank: 'Another tank' }[this.id] || 'Another person')
+          + ` <small>${this.look + 1}/${looks(this.id).length}</small></button>`
         : '');
   }
 

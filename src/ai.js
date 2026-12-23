@@ -1,7 +1,7 @@
 // Computer opponent. Uses the same commands as a human player and only attacks what it can see
 // (it does know where the enemy started, like anyone who has played the map before).
 import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, trains, needs, drivable, upCost, MAX_SUPPLY } from './data.js';
-import { has } from './sim.js';
+import { has } from './sim/shared.js';
 
 const hyp = Math.hypot;
 // Building goals in order: [building, count]
@@ -146,17 +146,19 @@ export class AI {
     if (this.f === 's') this.scavenge(ws, hqs);
     if (this.f === 'r') this.feed(hqs);
     // Finish abandoned construction and repair (Survivors)
-    if (this.f === 's') for (const b of bs) if ((b.prog < 1 || b.hp < b.hpMax * .6) && !ws.some(w => w.q[0]?.t === 'repair' && w.q[0].id === b.id)) {
-      const w = this.freeWorker(b);
-      if (w) s.order([w.id], { t: 'repair', id: b.id });
-    }
+    if (this.f === 's')
+      for (const b of bs) if ((b.prog < 1 || b.hp < b.hpMax * .6) && !ws.some(w => w.q[0]?.t === 'repair' && w.q[0].id === b.id)) {
+        const w = this.freeWorker(b);
+        if (w) s.order([w.id], { t: 'repair', id: b.id });
+      }
     // Workers
     const queued = hqs.reduce((n, h) => n + h.q.filter(j => j.u === F.worker).length, 0)
         + s.pods(pl).filter(p => p.uid === F.worker).length,
       want = Math.min(
         this.L.workers, load.reduce((n, l) => n + l.ore.length * 2, 0) + bs.filter(b => b.def.gas && !b.def.auto).length * 3 + 2
       );
-    if (ws.length + queued < want && queued < done.length + (this.f === 'm')) for (const h of done) if (h.q.length < 1 && p.res[0] >= 50 && p.sup < p.cap) { s.train(h.id, F.worker); break; }
+    if (ws.length + queued < want && queued < done.length + (this.f === 'm'))
+      for (const h of done) if (h.q.length < 1 && p.res[0] >= 50 && p.sup < p.cap) { s.train(h.id, F.worker); break; }
   }
 
   // Survivors: send a few workers to wrecks that nobody guards
@@ -346,11 +348,12 @@ export class AI {
         break;
       }
     }
-    for (const b of bs) if (b.def.up && b.prog >= 1 && !b.q.length) for (const up of ['atk', 'arm']) if (p.up[up] < 3 && !p.busy[up] && p.res[0] > upCost(p.up[up])[0] + 100
-        && p.res[1] > upCost(p.up[up])[1] + 25) {
-      s.research(b.id, up);
-      break;
-    }
+    for (const b of bs) if (b.def.up && b.prog >= 1 && !b.q.length)
+      for (const up of ['atk', 'arm']) if (p.up[up] < 3 && !p.busy[up] && p.res[0] > upCost(p.up[up])[0] + 100
+          && p.res[1] > upCost(p.up[up])[1] + 25) {
+        s.research(b.id, up);
+        break;
+      }
     // Train toward the wanted mix
     const cnt = {};
     for (const u of s.units(pl)) cnt[u.def.id] = (cnt[u.def.id] || 0) + (u.def.pair ? .5 : 1);

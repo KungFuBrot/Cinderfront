@@ -187,41 +187,44 @@ function surface(f, lo, hi, c) {
       some = f.pick(X, Y, Z, c * 2.7), d = some ? f.at(X, Y, Z) : 1e3, full = Math.abs(d) < reach,
       I = Math.min(nx, i + K), J = Math.min(ny, j + K), M = Math.min(nz, l + K);
     if (full) live.push([i, j, l]);
-    for (let n = l; n < M; n++) for (let m = j; m < J; m++) for (let q = i; q < I; q++) V[at(q, m, n)] = full ? f.at(lo[0] + q * c, lo[1] + m * c, lo[2] + n * c) : d;
+    for (let n = l; n < M; n++)
+      for (let m = j; m < J; m++) for (let q = i; q < I; q++) V[at(q, m, n)] = full ? f.at(lo[0] + q * c, lo[1] + m * c, lo[2] + n * c) : d;
   }
-  for (const [i0, j0, l0] of live) for (let l = l0; l < Math.min(nz - 1, l0 + K); l++) for (let j = j0; j < Math.min(ny - 1, j0 + K); j++) for (let i = i0; i < Math.min(nx - 1, i0 + K); i++) {
-    let mask = 0;
-    for (let q = 0; q < 8; q++) if (V[at(i + (q & 1), j + (q >> 1 & 1), l + (q >> 2))] < 0) mask |= 1 << q;
-    if (!mask || mask === 255) continue;
-    let x = 0, y = 0, z = 0, n = 0;
-    for (let q = 0; q < 8; q++) for (const b of [1, 2, 4]) {
-      if (q & b) continue;
-      const r = q | b;
-      if ((mask >> q & 1) === (mask >> r & 1)) continue;
-      const va = V[at(i + (q & 1), j + (q >> 1 & 1), l + (q >> 2))],
-        vb = V[at(i + (r & 1), j + (r >> 1 & 1), l + (r >> 2))], t = va / (va - vb);
-      x += (q & 1) + (b === 1 ? t : 0);
-      y += (q >> 1 & 1) + (b === 2 ? t : 0);
-      z += (q >> 2) + (b === 4 ? t : 0);
-      n++;
+  for (const [i0, j0, l0] of live) for (let l = l0; l < Math.min(nz - 1, l0 + K); l++)
+    for (let j = j0; j < Math.min(ny - 1, j0 + K); j++) for (let i = i0; i < Math.min(nx - 1, i0 + K); i++) {
+      let mask = 0;
+      for (let q = 0; q < 8; q++) if (V[at(i + (q & 1), j + (q >> 1 & 1), l + (q >> 2))] < 0) mask |= 1 << q;
+      if (!mask || mask === 255) continue;
+      let x = 0, y = 0, z = 0, n = 0;
+      for (let q = 0; q < 8; q++) for (const b of [1, 2, 4]) {
+        if (q & b) continue;
+        const r = q | b;
+        if ((mask >> q & 1) === (mask >> r & 1)) continue;
+        const va = V[at(i + (q & 1), j + (q >> 1 & 1), l + (q >> 2))],
+          vb = V[at(i + (r & 1), j + (r >> 1 & 1), l + (r >> 2))], t = va / (va - vb);
+        x += (q & 1) + (b === 1 ? t : 0);
+        y += (q >> 1 & 1) + (b === 2 ? t : 0);
+        z += (q >> 2) + (b === 4 ? t : 0);
+        n++;
+      }
+      if (!block.length || block.at(-1)[3] !== i0 + j0 * 1e3 + l0 * 1e6) block.push([
+        lo[0] + (i0 + 2) * c, lo[1] + (j0 + 2) * c, lo[2] + (l0 + 2) * c, i0 + j0 * 1e3 + l0 * 1e6, pos.length / 3,
+      ]);
+      id[at(i, j, l)] = pos.length / 3;
+      pos.push(lo[0] + (i + x / n) * c, lo[1] + (j + y / n) * c, lo[2] + (l + z / n) * c);
     }
-    if (!block.length || block.at(-1)[3] !== i0 + j0 * 1e3 + l0 * 1e6) block.push([
-      lo[0] + (i0 + 2) * c, lo[1] + (j0 + 2) * c, lo[2] + (l0 + 2) * c, i0 + j0 * 1e3 + l0 * 1e6, pos.length / 3,
-    ]);
-    id[at(i, j, l)] = pos.length / 3;
-    pos.push(lo[0] + (i + x / n) * c, lo[1] + (j + y / n) * c, lo[2] + (l + z / n) * c);
-  }
   f.pick();
   const quad = (a, b, d, e, flip) => {
     if (a < 0 || b < 0 || d < 0 || e < 0) return;
     flip ? tri.push(a, d, b, a, e, d) : tri.push(a, b, d, a, d, e);
   };
-  for (const [i0, j0, l0] of live) for (let l = Math.max(1, l0); l < Math.min(nz - 1, l0 + K); l++) for (let j = Math.max(1, j0); j < Math.min(ny - 1, j0 + K); j++) for (let i = Math.max(1, i0); i < Math.min(nx - 1, i0 + K); i++) {
-    const s = V[at(i, j, l)] < 0;
-    if (s !== V[at(i + 1, j, l)] < 0) quad(id[at(i, j - 1, l - 1)], id[at(i, j, l - 1)], id[at(i, j, l)], id[at(i, j - 1, l)], !s);
-    if (s !== V[at(i, j + 1, l)] < 0) quad(id[at(i - 1, j, l - 1)], id[at(i - 1, j, l)], id[at(i, j, l)], id[at(i, j, l - 1)], !s);
-    if (s !== V[at(i, j, l + 1)] < 0) quad(id[at(i - 1, j - 1, l)], id[at(i, j - 1, l)], id[at(i, j, l)], id[at(i - 1, j, l)], !s);
-  }
+  for (const [i0, j0, l0] of live) for (let l = Math.max(1, l0); l < Math.min(nz - 1, l0 + K); l++)
+    for (let j = Math.max(1, j0); j < Math.min(ny - 1, j0 + K); j++) for (let i = Math.max(1, i0); i < Math.min(nx - 1, i0 + K); i++) {
+      const s = V[at(i, j, l)] < 0;
+      if (s !== V[at(i + 1, j, l)] < 0) quad(id[at(i, j - 1, l - 1)], id[at(i, j, l - 1)], id[at(i, j, l)], id[at(i, j - 1, l)], !s);
+      if (s !== V[at(i, j + 1, l)] < 0) quad(id[at(i - 1, j, l - 1)], id[at(i - 1, j, l)], id[at(i, j, l)], id[at(i, j, l - 1)], !s);
+      if (s !== V[at(i, j, l + 1)] < 0) quad(id[at(i - 1, j - 1, l)], id[at(i, j - 1, l)], id[at(i, j, l)], id[at(i - 1, j, l)], !s);
+    }
   return { pos, tri, block, span: c * 3.5 };
 }
 
@@ -421,22 +424,23 @@ export function skinned(parts, level, MAT, bake, o = {}) {
     n += m;
     f.pick();
   }
-  if (!people) for (const q of hard) if (q.d?.y === 'ball' && !q.s.hard && (q.m === 'coal' || q.m.startsWith('glow'))) { // blisters and mouths sit on the skin, not under it
-    const f = zones[q.zone]?.f || zones['']?.f;
-    if (!f) continue;
-    const m = q.M.elements, r = rad(q), e = q.cell * .5;
-    let x = 0, y = 0, z = 0;
-    for (let i = 0; i < 4; i++) {
-      const X = m[12] + x, Y = m[13] + y, Z = m[14] + z, d = f.at(X, Y, Z) - r * (q.m === 'coal' ? -.35 : -.1);
-      if (d >= 0) break;
-      const a = f.at(X + e, Y, Z) - f.at(X - e, Y, Z), b = f.at(X, Y + e, Z) - f.at(X, Y - e, Z),
-        c = f.at(X, Y, Z + e) - f.at(X, Y, Z - e), l = Math.hypot(a, b, c) || 1;
-      x -= a / l * d;
-      y -= b / l * d;
-      z -= c / l * d;
+  if (!people) for (const q of hard)
+    if (q.d?.y === 'ball' && !q.s.hard && (q.m === 'coal' || q.m.startsWith('glow'))) { // blisters and mouths sit on the skin, not under it
+      const f = zones[q.zone]?.f || zones['']?.f;
+      if (!f) continue;
+      const m = q.M.elements, r = rad(q), e = q.cell * .5;
+      let x = 0, y = 0, z = 0;
+      for (let i = 0; i < 4; i++) {
+        const X = m[12] + x, Y = m[13] + y, Z = m[14] + z, d = f.at(X, Y, Z) - r * (q.m === 'coal' ? -.35 : -.1);
+        if (d >= 0) break;
+        const a = f.at(X + e, Y, Z) - f.at(X - e, Y, Z), b = f.at(X, Y + e, Z) - f.at(X, Y - e, Z),
+          c = f.at(X, Y, Z + e) - f.at(X, Y, Z - e), l = Math.hypot(a, b, c) || 1;
+        x -= a / l * d;
+        y -= b / l * d;
+        z -= c / l * d;
+      }
+      q.up = [x, y, z];
     }
-    q.up = [x, y, z];
-  }
   // hard shapes of one bone are baked together, so that tiny ones can be left out far away
   const by = new Map();
   for (const q of hard) (by.get(q.bone) || by.set(q.bone, []).get(q.bone)).push({
@@ -478,6 +482,18 @@ export function skinned(parts, level, MAT, bake, o = {}) {
 
 // Vertex shader: blend the bones of this instance. Three texels hold one bone (the rows of a 3x4 matrix).
 export const BONES = `attribute vec4 aBone;attribute vec4 aWt;uniform highp sampler2D tBone;uniform float uT,uWob;
-mat4 boneAt(float i){int x=int(i)*3;vec4 a=texelFetch(tBone,ivec2(x,gl_InstanceID),0),b=texelFetch(tBone,ivec2(x+1,gl_InstanceID),0),c=texelFetch(tBone,ivec2(x+2,gl_InstanceID),0);return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
-mat4 skin(){mat4 m=boneAt(aBone.x)*aWt.x;if(aWt.y>0.)m+=boneAt(aBone.y)*aWt.y;if(aWt.z>0.)m+=boneAt(aBone.z)*aWt.z;if(aWt.w>0.)m+=boneAt(aBone.w)*aWt.w;return m;}
-float quiver(vec3 p,float s){return (sin(uT*2.1+s*40.+p.x*3.1/uWob*.03)+.6*sin(uT*3.7+p.y*4.3/uWob*.03+s*17.)+.4*sin(uT*5.3+p.z*5.1/uWob*.03))*uWob*.5;}\n`;
+mat4 boneAt(float i){
+  int x=int(i)*3;
+  vec4 a=texelFetch(tBone,ivec2(x,gl_InstanceID),0),b=texelFetch(tBone,ivec2(x+1,gl_InstanceID),0),c=texelFetch(tBone,ivec2(x+2,gl_InstanceID),0);
+  return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);
+}
+mat4 skin(){
+  mat4 m=boneAt(aBone.x)*aWt.x;
+  if(aWt.y>0.)m+=boneAt(aBone.y)*aWt.y;
+  if(aWt.z>0.)m+=boneAt(aBone.z)*aWt.z;
+  if(aWt.w>0.)m+=boneAt(aBone.w)*aWt.w;
+  return m;
+}
+float quiver(vec3 p,float s){
+  return (sin(uT*2.1+s*40.+p.x*3.1/uWob*.03)+.6*sin(uT*3.7+p.y*4.3/uWob*.03+s*17.)+.4*sin(uT*5.3+p.z*5.1/uWob*.03))*uWob*.5;
+}\n`;

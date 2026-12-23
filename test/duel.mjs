@@ -24,15 +24,18 @@ export function duel(a, b, mapId, seed, max = 25) {
     peak = Math.max(peak, performance.now() - t);
     for (const e of s.events) if (e.t === 'spawn') used[e.def] = (used[e.def] || 0) + 1;
     s.events.length = 0;
-    if (verbose && s.tick % 1200 === 0)
-      console.log(
-        s.tick / 1200,
-        s.players.slice(0, 2)
-          .map(
-            (p, i) => `${p.f} ${p.res.map(Math.round)}${p.f === 'r' ? ` en +${p.en.make.toFixed(1)} +${p.en.eat.toFixed(1)} -${p.en.need.toFixed(1)}` : p.f === 'm' ? ` pods ${s.pods(i).length}/${s.slots(i)}` : ''} sup ${p.sup}/${p.cap} w${s.units(i, u => u.def.worker).length} b${s.builds(i).length} ${ais[i].mode} k${p.stats.kills}`
-          )
-          .join(' | ')
-      );
+    if (verbose && s.tick % 1200 === 0) console.log(
+      s.tick / 1200,
+      s.players.slice(0, 2)
+        .map((p, i) =>
+          `${p.f} ${p.res.map(Math.round)}`
+            + (p.f === 'r'
+              ? ` en +${p.en.make.toFixed(1)} +${p.en.eat.toFixed(1)} -${p.en.need.toFixed(1)}`
+              : p.f === 'm' ? ` pods ${s.pods(i).length}/${s.slots(i)}`
+              : '') + ` sup ${p.sup}/${p.cap} w${s.units(i, u => u.def.worker).length} b${s.builds(i).length} ${ais[i].mode} `
+            + `k${p.stats.kills}`)
+        .join(' | ')
+    );
     const alive = [0, 1].map(i => s.builds(i).length > 0);
     if (!alive[0] || !alive[1]) return { w: alive[0] ? 0 : 1, min: s.tick / 1200, peak, ms: (Date.now() - t0) / s.tick, used };
   }

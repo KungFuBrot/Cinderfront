@@ -22,13 +22,14 @@ export function makeMap(o) {
   const sym = (list, f) => list.flatMap(e => (o.sym ? [e, f(e)] : [e]));
   const flip = e => [N - e[0], N - e[1], ...e.slice(2)];
   const disc = (x, y, r, h, wob = .1) => {
-    for (let j = Math.max(0, Math.floor(y - r * 1.4)); j <= Math.min(N, y + r * 1.4); j++) for (let i = Math.max(0, Math.floor(x - r * 1.4)); i <= Math.min(N, x + r * 1.4); i++) {
-      const dx = i - x, dy = j - y;
-      // point-symmetric wobble keeps mirrored maps fair
-      const a = Math.atan2(dy, dx),
-        w = 1 + wob * (Math.sin(a * 2 + phase[0]) * .5 + Math.sin(a * 4 + phase[1]) * .4 + Math.sin(a * 6 + phase[2]) * .3);
-      if (Math.hypot(dx, dy) < r * w) H[j * W + i] = h;
-    }
+    for (let j = Math.max(0, Math.floor(y - r * 1.4)); j <= Math.min(N, y + r * 1.4); j++)
+      for (let i = Math.max(0, Math.floor(x - r * 1.4)); i <= Math.min(N, x + r * 1.4); i++) {
+        const dx = i - x, dy = j - y;
+        // point-symmetric wobble keeps mirrored maps fair
+        const a = Math.atan2(dy, dx),
+          w = 1 + wob * (Math.sin(a * 2 + phase[0]) * .5 + Math.sin(a * 4 + phase[1]) * .4 + Math.sin(a * 6 + phase[2]) * .3);
+        if (Math.hypot(dx, dy) < r * w) H[j * W + i] = h;
+      }
   };
   const bases = sym(o.bases || [], b => ({ ...b, x: N - b.x, y: N - b.y, a: b.a + Math.PI }));
   sym(o.plateaus || [], flip).forEach(([x, y, r, l]) => disc(x, y, r, l * LV));

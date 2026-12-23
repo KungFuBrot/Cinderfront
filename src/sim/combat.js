@@ -1,0 +1,168 @@
+// Sim, part: targets, shots and damage
+import { GROWTH, MIND, DT, TICK, ORBIT } from '../data.js';
+import { has, hyp } from './shared.js';
+
+export const combat = {
+  weapon(u, e) {
+    if (u.kind === 'b' && u.prog < 1) return null;
+    const w = u.sieged ? u.def.siege : u.def.w?.[0];
+    if (!w) return null;
+    return w.vs.includes(e.def?.air ? 'a' : 'g') ? w : null;
+  },
+  reach(u, w) { return u.blind > this.tick ? Math.max(.5, w.rg * GROWTH.dim) : w.rg; },
+  // spores in the eyes
+  valid(u, e) {
+    return e && !e.dead && e.kind !== 'n' && this.hostile(u.pl, e.pl) && !e.def.inert && this.sees(u.pl, e) && this.weapon(u, e);
+  },
+  acquire(u, extra = 0) {
+    const w = u.sieged ? u.def.siege : u.def.w?.[0];
+    if (!w) return null;
+    const R = Math.max(this.reach(u, w), u.kind === 'b' ? 0 : u.sieged ? 0 : this.players[u.pl].wild ? 4 : 7) + extra + u.r;
+    let best = null, bs = 1e9;
+    for (const e of this.near(u.x, u.y, R, e => !e.def.trap && this.valid(u, e))) {
+      let s = this.gap(u, e);
+      if (w.min && s < w.min) continue;
+      if (e.kind === 'b' && !e.def.w) s += e.uid ? 2 : w.suicide ? 3 : 14; else if (e.def.worker) s += 3;
+      if (w.bonus) for (const t in w.bonus) if (has(e.def, t)) s -= 2;
+      s += e.hp / 400;
+      if (s < bs) { bs = s; best = e; }
+    }
+    return best;
+  },
+  // Attack e, walking closer if allowed. False when the target is gone.
+  engage(u, e, chase = true) {
+    const w = this.weapon(u, e);
+    if (!w || !this.valid(u, e)) return false;
+    const g = this.gap(u, e);
+    if (g > this.reach(u, w) || (w.min && g < w.min)) {
+      if (!chase || u.sieged || u.kind === 'b' || (w.min && g < w.min)) return false;
+      this.go(u, e.x, e.y, .1);
+      return true;
+    }
+    const a = Math.atan2(e.y - u.y, e.x - u.x);
+    u.aim = a;
+    const ok = u.kind === 'b' || u.sieged || this.face(u, a, 14); // a dug-in tank only turns its turret
+    if (u.cd <= 0 && ok) this.fire(u, e, w);
+    return true;
+  },
+  fire(u, e, w) {
+    let k = (1 + .1 * this.players[u.pl].up.atk) * (u.might || 1), pace = u.stim > this.tick ? .66 : 1;
+    const V = this.players[u.pl].en.volt;
+    if (V < 1) pace /= V;
+    if (this.players[u.pl].mode === 'burn') pace /= MIND.fire;
+    // linked machines fire as one
+    if (u.def.rank) {
+      u.line = Math.min(MIND.link, this.near(u.x, u.y, 3, o => o.def.f === 'r' && o.pl === u.pl && o !== u && o.kind === 'u').length);
+      pace /= 1 + MIND.pulse * u.line;
+    }
+    if (w.heat) {
+      u.hot = u.hotId === e.id && this.tick - u.shotAt < 40 ? Math.min(7, u.hot + 1) : 0;
+      u.hotId = e.id;
+      k *= 1 + w.heat * u.hot;
+    }
+    u.cd = w.cd * pace * (.95 + this.rand() * .1);
+    u.shotAt = this.tick;
+    u.shots = (u.shots || 0) + 1;
+    this.launch(u, e, w, k);
+    if (w.suicide) this.kill(u, null);
+  },
+  launch(u, e, w, k) {
+    this.ev('shot', {
+      hot: u.hot || 0, mz: w.at, id: u.id, to: e.id, fx: w.fx, x: u.x, y: u.y, tx: e.x, ty: e.y, air: !!u.def.air, tair: !!e.def.air,
+      v: w.v || 0,
+    });
+    const hit = { w, src: u.id, pl: u.pl, mul: k };
+    if (w.v) for (let i = 0, n = w.n || 1; i < n; i++) this.proj.push({
+      ...hit, id: this.nextId++, x: u.x, y: u.y, x0: u.x, y0: u.y, to: e.id, tx: e.x, ty: e.y, air: !!e.def.air, a0: !!u.def.air, big: u.r,
+      wait: i * 3, side: i - (n - 1) / 2,
+    });
+    else this.land(hit, e, e.x, e.y);
+  },
+  // The other guns of a super unit look for targets of their own
+  battery(u) {
+    const T = this.tick, G = u.def.guns, c = (u.guns ||= G.map((_, i) => i * .2)), P = this.players[u.pl];
+    G.forEach((w, i) => {
+      if (c[i] > 0) { c[i] -= DT * (u.rage > T ? 3 : 1) * P.en.volt; return; }
+      if ((T + i * 2) % 5) return;
+      const L = this.near(u.x, u.y, w.rg + u.r, e =>
+        e.kind !== 'n' && !e.def.inert && !e.def.trap && this.hostile(u.pl, e.pl) && w.vs.includes(e.def.air ? 'a' : 'g')
+          && this.sees(u.pl, e) && this.gap(u, e) <= w.rg && !(e.kind === 'b' && !e.def.w && !e.uid));
+      const E = L.length
+        ? L
+        : this.near(u.x, u.y, w.rg + u.r, e =>
+          e.kind === 'b' && !e.def.inert && !e.def.trap && this.hostile(u.pl, e.pl) && w.vs.includes('g') && this.sees(u.pl, e)
+            && this.gap(u, e) <= w.rg);
+      if (!E.length) return;
+      const e = E[Math.floor(this.rand() * E.length)];
+      c[i] = w.cd * (.9 + this.rand() * .2);
+      u.shotAt2 = T;
+      this.launch(u, e, w, 1 + .1 * P.up.atk);
+    });
+  },
+  land(p, e, x, y) {
+    // where it struck
+    const w = p.w;
+    p.hx = x;
+    p.hy = y;
+    if (w.fx === 'flame') this.burn(x, y, .8, 25);
+    if (w.spl) for (const t of this.near(x, y, w.spl, t =>
+        t.kind !== 'n' && this.hostile(p.pl, t.pl) && !!t.def.air === !!(e ? e.def.air : p.air))) {
+      const d = Math.max(0, hyp(t.x - x, t.y - y) - t.r);
+      this.hurt(t, p, t === e ? 1 : d < w.spl * .5 ? .75 : .45);
+    }
+    else if (e && !e.dead) this.hurt(e, p, 1);
+  },
+  hurt(e, p, k) {
+    if (e.dead || e.def.inert) return;
+    let d = p.w.dmg;
+    if (p.w.bonus) for (const t in p.w.bonus) if (has(e.def, t)) d += p.w.bonus[t];
+    d = Math.max(
+      1, d * p.mul * k - (e.def.ar + this.players[e.pl].up.arm + (this.players[e.pl].mode === 'endure' && e.kind === 'u' ? MIND.armour : 0))
+    );
+    this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: p.w.fx });
+    if (p.w.blind) e.blind = this.tick + p.w.blind * TICK;
+    if (p.w.push) {
+      const u = this.byId.get(p.src);
+      if (u) this.knock(e, u.x, u.y, p.w.push * k);
+    }
+    this.damage(e, d, p.src, p.pl);
+  },
+  knock(e, x, y, d) { // thrown away from (x,y)
+    if (e.kind !== 'u' || e.def.air || e.sieged || has(e.def, 'massive')) return;
+    const a = Math.atan2(e.y - y, e.x - x), k = d * (has(e.def, 'armored') ? .5 : 1) / 5;
+    e.fly = { x: Math.cos(a) * k, y: Math.sin(a) * k, n: 5 };
+  },
+  damage(e, d, src, pl) {
+    d *= this.players[e.pl].dmgTaken;
+    e.hurtAt = this.tick;
+    e.hurtBy = src;
+    if (e.brace > this.tick) d *= .5;
+    if (e.ward > this.tick) d *= ORBIT.ward;
+    e.hp -= d;
+    if (e.hp <= 0) this.kill(e, pl);
+  },
+  kill(e, pl, quiet) {
+    if (e.dead) return;
+    e.dead = true;
+    if (e.kind === 'u') this.release(e);
+    if (e.mark) e.mark.z.end = 0;
+    this.byId.delete(e.id);
+    if (e.kind === 'b' && !e.uid && !e.def.trap) {
+      this.stamp(e.x, e.y, e.def.size, 0);
+      if (e.node) {
+        const g = this.byId.get(e.node);
+        if (g) { g.cover = 0; this.stamp(g.x, g.y, 3, g.id); }
+      }
+      for (const j of e.q) if (j.up) this.players[e.pl].busy[j.up] = false;
+    }
+    if (e.pl >= 0 && !quiet) {
+      this.players[e.pl].stats.lost++;
+      if (pl >= 0 && pl !== null) this.players[pl].stats.kills++;
+    }
+    if (e.def) this.ev('die', { id: e.id, def: e.def.id, x: e.x, y: e.y, ang: e.ang, pl: e.pl, scale: e.scale, quiet, by: pl });
+    this.count();
+    if (quiet) return;
+    if (e.def.boom && e.prog !== 0 && !(e.prog < 1)) this.blast(e, pl);
+    if (e.kind === 'u') this.fall(e);
+  },
+};

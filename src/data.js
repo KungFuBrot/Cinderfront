@@ -41,7 +41,8 @@ export const FACTIONS = {
   s: {
     id: 's', name: 'The Survivors', color: 0xe8862e, glow: 0xff8a2a,
     motto: 'Nothing is thrown away.',
-    style: 'What is left of mankind. People in coats and work boots who use whatever they find: robot parts, mutant bones, planks, a garden gate. What still walks gets a leash, what still drives gets a driver.',
+    style: 'What is left of mankind. People in coats and work boots who use whatever they find: robot parts, mutant bones, '
+      + 'planks, a garden gate. What still walks gets a leash, what still drives gets a driver.',
     traits: [
       'Traps and towers anywhere on the map, on slopes and overgrown ground too',
       'Salvage: strip wrecks for ore, or get them running again', 'Handlers tame weakened mutants for good',
@@ -53,7 +54,8 @@ export const FACTIONS = {
   m: {
     id: 'm', name: 'The Mutants', color: 0x9fd63a, glow: 0xa8ff3a,
     motto: 'What you took, we take back.',
-    style: 'Rats, toads, stags, a man who used to be a miner: everything that drank the poison and did not die of it. They sprout wherever the ground is overgrown. More land means more of them.',
+    style: 'Rats, toads, stags, a man who used to be a miner: everything that drank the poison and did not die of it. They sprout '
+      + 'wherever the ground is overgrown. More land means more of them.',
     traits: [
       'Twelve creatures, each with its own way to kill', 'Pods sprout anywhere on overgrown ground',
       'Whoever eats the dead grows larger and stronger', 'Overgrowth: run faster, heal, and swallow foreign buildings',
@@ -64,7 +66,8 @@ export const FACTIONS = {
   r: {
     id: 'r', name: 'The Robots', color: 0xd42a1c, glow: 0xff4a36,
     motto: 'Input required.',
-    style: 'One mind, ten thousand bodies. CUSTODIAN thinks, the machines are its hands. It begins with a swarm of cheap ones, and once the current flows it builds the few that nobody can stop.',
+    style: 'One mind, ten thousand bodies. CUSTODIAN thinks, the machines are its hands. It begins with a swarm of cheap ones, '
+      + 'and once the current flows it builds the few that nobody can stop.',
     traits: [
       'Buildings are fired down from orbit and hurt whoever stands there',
       'One mind: the core gives directives to every machine at once. Without a core they stagger',
@@ -77,7 +80,8 @@ export const FACTIONS = {
   e: {
     id: 'e', name: 'The Elites', color: 0x5fb4f0, glow: 0x9fdcff,
     motto: 'We left nothing behind. Only people.',
-    style: 'They paid for the machine, lost control of it and left in their own ships. Now they are back in orbit, still without a home. Few soldiers, but bred for war, with the best weapons from before it, and a fleet overhead.',
+    style: 'They paid for the machine, lost control of it and left in their own ships. Now they are back in orbit, still without '
+      + 'a home. Few soldiers, but bred for war, with the best weapons from before it, and a fleet overhead.',
     traits: [
       'Cruisers deliver every building in one piece', 'Genetically optimised soldiers land in drop pods wherever you can see',
       'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space',
@@ -163,7 +167,8 @@ export const UNITS = {
       { dmg: 5, rg: 7.5, cd: .7, vs: 'ga', fx: 'beam', at: [-.75, 2.84, .42] },
     ],
     ab: ['allguns'],
-    d: 'Super unit, only one at a time. A tank as large as a house: great gun, side guns, machine guns, rockets, harpoon, flamethrowers, a stolen heat ray, and two toads that spit when somebody turns the wheel.',
+    d: 'Super unit, only one at a time. A tank as large as a house: great gun, side guns, machine guns, rockets, harpoon, '
+      + 'flamethrowers, a stolen heat ray, and two toads that spit when somebody turns the wheel.',
   },
   // ---- Mutants: body is the page in the growth menu, gene what makes the creature special. Each one used to be a different animal, or a
   // human ----
@@ -275,12 +280,14 @@ export const UNITS = {
     n: 'Moloch', hp: 880, ar: 4, sp: 1.8, r: 2, si: 10, cost: [400, 380], sup: 8, t: 72, tags: ['armored', 'mech', 'massive'],
     from: 'r_heavy', req: 'r_tech', eat: 1, boom: 1, w: [{ dmg: 11, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }],
     ab: ['barrage', 'assemble'],
-    d: 'War machine. A factory on tracks with two missile batteries, builds Mites and Automatons on the battlefield. Needs a large store of energy.',
+    d: 'War machine. A factory on tracks with two missile batteries, builds Mites and Automatons on the battlefield. Needs a '
+      + 'large store of energy.',
   },
   r_bomb: {
     n: 'Pallbearer', hp: 200, ar: 2, sp: 3.7, r: 1.3, si: 10, cost: [175, 170], sup: 3, t: 38, tags: ['armored', 'mech'], from: 'r_dock',
     air: 1, w: [{ dmg: 15, n: 2, rg: 4.5, cd: 2, vs: 'g', spl: 1.2, bonus: { building: 10 }, fx: 'rocket', v: 15 }], ab: ['barrage'],
-    d: 'Hunter drone: four fans, a cluster of cameras and a belly full of missiles. Nobody sits in it. Defenceless against aircraft, merciless to everything below.',
+    d: 'Hunter drone: four fans, a cluster of cameras and a belly full of missiles. Nobody sits in it. Defenceless against '
+      + 'aircraft, merciless to everything below.',
   },
   r_titan: {
     n: 'Titan', hp: 1350, ar: 4, sp: 1.9, r: 1.9, si: 13, cost: [850, 600], sup: 12, t: 110, only: 1, tags: ['armored', 'mech', 'massive'],
@@ -374,7 +381,8 @@ export const BUILDINGS = {
   },
   s_jaw: {
     n: 'Jaw Trap', hp: 60, size: 1, cost: [20, 0], t: 4, si: 2, steep: 1, req: 's_bar', trap: { r: .75, dmg: 30, hold: 4, again: 14 },
-    d: 'Snaps shut on the first ground enemy: 30 damage, and it holds the victim for 4 s. Winds itself up again. Enemies do not see traps until they stand next to them.',
+    d: 'Snaps shut on the first ground enemy: 30 damage, and it holds the victim for 4 s. Winds itself up again. Enemies do '
+      + 'not see traps until they stand next to them.',
   },
   s_mine: {
     n: 'Scrap Mine', hp: 60, size: 1, cost: [35, 0], t: 5, si: 2, steep: 1, req: 's_bar', trap: { r: .9, dmg: 65, spl: 2.2 },
@@ -445,7 +453,8 @@ export const BUILDINGS = {
   r_silo: {
     n: 'Sunfall Silo', hp: 1100, ar: 1, size: 4, cost: [600, 450], t: 90, si: 9, only: 1, req: ['r_dock', 'r_tech'], boom: 1,
     ab: ['sunfall'],
-    d: 'One atomic missile, and a hatch. The first warhead is ready 90 s after the silo stands. Only one silo at a time, and it explodes when destroyed.',
+    d: 'One atomic missile, and a hatch. The first warhead is ready 90 s after the silo stands. Only one silo at a time, and '
+      + 'it explodes when destroyed.',
   },
   e_hq: {
     n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, sup: 15, si: 12, hq: 1,
@@ -571,7 +580,8 @@ export const ABILITIES = {
   },
   cloak: {
     n: 'Vanish', type: 'self', cd: 26, en: 15, t: 14,
-    d: 'The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers from five. A shot gives it away for a moment. Costs 15 aether.',
+    d: 'The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers from five. A shot gives it '
+      + 'away for a moment. Costs 15 aether.',
   },
   snipe: {
     n: 'Dead Eye', type: 'point', rg: 11, r: .9, cd: 20, en: 25, dmg: 90,
@@ -579,12 +589,15 @@ export const ABILITIES = {
   },
   strike: {
     n: 'Mark for the Fleet', type: 'point', rg: 10, r: 3.2, cd: 90, en: 90, t: 3, dmg: 150,
-    d: 'Holds a laser on the ground for 3 s. If the Spectre lives that long, the fleet drops a rod of tungsten there: 150 damage to every enemy below, half of that to friends. Costs 90 aether.',
+    d: 'Holds a laser on the ground for 3 s. If the Spectre lives that long, the fleet drops a rod of tungsten there: 150 '
+      + 'damage to every enemy below, half of that to friends. Costs 90 aether.',
   },
   sunfall: {
     n: 'Atomic Strike', type: 'point', r: 7, cd: 150, first: 90, en: 300, ore: 200, t: 11, dmg: 460, wreck: 1.7, ash: 80,
     fallout: { t: 18, dps: 12 },
-    d: 'Fires the warhead at any place you have explored. It falls for 11 s, and everybody sees where. Up to 460 damage, far more to buildings, friend or foe. The fallout hurts everything that lives there for 18 s; machines do not mind. Costs 200 ore and 300 energy.',
+    d: 'Fires the warhead at any place you have explored. It falls for 11 s, and everybody sees where. Up to 460 damage, far '
+      + 'more to buildings, friend or foe. The fallout hurts everything that lives there for 18 s; machines do not mind. Costs '
+      + '200 ore and 300 energy.',
   },
   lance: {
     n: 'Orbital Lance', type: 'point', rg: 999, r: 2.2, cd: 50, en: 75,

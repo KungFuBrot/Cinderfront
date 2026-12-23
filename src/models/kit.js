@@ -1,0 +1,297 @@
+// Procedural models. Every model is a small skeleton: named parts with a parent and a pivot, plus an
+// animation function that poses the parts each frame. Forward is +X, up is +Y.
+// This file holds def() and more() and every building block that several factions share.
+import * as THREE from '../../vendor/three.module.js';
+import { skinned } from '../flesh.js';
+import { setDetail, MAT, bake, ca, S, L, C, sh, sa, T, B, pair, E, M, cut, R, chain, loft, paint, ringOf } from '../shapes.js';
+
+export const MODELS = {};
+// parts: {name: [parent, [pivot], shapes...]}
+export function def(id, parts, anim, opt = {}) {
+  const names = Object.keys(parts),
+    ps = names.map(n => ({ n, parent: parts[n][0] ? names.indexOf(parts[n][0]) : -1, p: parts[n][1], shapes: parts[n].slice(2) }));
+  const pose = ps.map(() => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 })), P = Object.fromEntries(names.map((n, i) => [n, pose[i]]));
+  // slow: computed by the workers in meshes.js
+  const flesh = id.startsWith('m_') || opt.flesh, slow = !!flesh || ps.some(p => p.shapes.flat(9).some(s => s.statue));
+  MODELS[id] = {
+    id, parts: ps, pose, P, anim: anim || (() => {}), h: 1.4, flesh: id.startsWith('m_'), ...opt, org: !!flesh && opt.body !== 'machine',
+    cache: [], slow,
+    geo(level = 1) {
+      setDetail(level);
+      return (this.cache[level] ||= this.flesh ? [skinned(ps, level, MAT, bake, this)] : ps.map(p => bake(p.shapes)));
+    },
+  };
+}
+// Extra shapes for parts that already exist, so the skeletons above stay readable
+export function more(id, parts) {
+  for (const [n, shapes] of Object.entries(parts)) {
+    const p = MODELS[id].parts.find(p => p.n === n);
+    if (!p) throw new Error(id + ' has no part ' + n);
+    p.shapes.push(...shapes);
+  }
+}
+// ---- animation helpers. u: {t time, w walk phase, mv 0..1 moving, a seconds since shot, wk working 0..1, sg siege 0..1, aim, hp 0..1}
+export const sin = Math.sin, abs = Math.abs,
+  kick = (a, len = .25) => (a < len ? 1 - a / len : 0),
+  swing = (a, len) => (a < len ? sin(a / len * Math.PI) : 0);
+
+// Two-legged figures share one skeleton
+export function biped(id, o) {
+  const k = o.k || 1, H = .52 * k, s = (o.wide || .13) * k;
+  def(
+    id,
+    {
+      hip: ['', [0, H, 0], ...(o.hip || [])], torso: ['hip', [0, .06 * k, 0], ...o.torso],
+      head: ['torso', [(o.hx || .02) * k, (o.hy || o.opt?.hy || .42) * k, 0], ...o.head],
+      legL: ['hip', [0, 0, -s], ...o.leg], legR: ['hip', [0, 0, s], ...o.leg], shinL: ['legL', [0, -.25 * k, 0], ...o.shin],
+      shinR: ['legR', [0, -.25 * k, 0], ...o.shin],
+      armL: ['torso', [0, (o.ay || .32) * k, -(o.aw || .24) * k], ...o.armL],
+      armR: ['torso', [0, (o.ay || .32) * k, (o.aw || .24) * k], ...o.armR], ...(o.extra || {}),
+    },
+    (P, u) => {
+      const w = u.w * (o.pace || 5.2) / k, m = u.mv, br = sin(u.t * 2.1) * .02;
+      P.legL.rz = sin(w) * .75 * m;
+      P.legR.rz = -sin(w) * .75 * m;
+      P.shinL.rz = -Math.max(0, ca(w)) * .95 * m;
+      P.shinR.rz = -Math.max(0, -ca(w)) * .95 * m;
+      P.hip.y = (abs(ca(w)) * .06 - .03) * m * k + br * .5;
+      P.torso.rz = -.13 * m + br;
+      P.torso.ry = sin(w) * .12 * m;
+      P.head.ry = (1 - m) * sin(u.t * .7) * .3;
+      P.head.rz = .1 * m;
+      P.armL.rz = -sin(w) * .4 * m;
+      P.armR.rz = sin(w) * .3 * m;
+      o.anim?.(P, u);
+    },
+    { h: 1.25 * k, ...o.opt }
+  );
+}
+
+export const max0 = v => Math.max(0, v);
+export const bolts = (l, r = .014, m = 'silver') => l.map(p => S(m, r, ...p)),
+  row = (n, f) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n - 1) * 2 - 1 : 0)).flat(9);
+
+// Made for killing: black steel, sharp edges and one red light. Their parts are functions, because the Survivors build with them.
+export const spike = (r, a, b, m = 'blade') => L(m, r, r * .08, a, b), hose = (r, a, b) => L('char', r, r, a, b);
+export const missile = (x, y, z, k = 1, rz = 0) => [
+  C('plate', .036 * k, .036 * k, .26 * k, x, y, z, 0, 0, 1.57 + rz),
+  sh(new THREE.ConeGeometry(.036 * k, .1 * k, 6), 'warn', x + .18 * k * ca(rz), y + .18 * k * sa(rz), z, 0, 0, -1.57 + rz),
+];
+export const pod = (x, y, z, ny, nz, k = 1, m = 'gun', rz = 0) => [
+  T(m, [.34 * k, nz * .11 * k + .05], [.3 * k, nz * .11 * k + .03], ny * .11 * k + .06, x, y, z, 0, 0, rz),
+  ...Array.from({ length: ny * nz }, (_, i) => {
+    const a = (Math.floor(i / nz) - (ny - 1) / 2) * .11 * k, b = (i % nz - (nz - 1) / 2) * .11 * k,
+      X = x + .16 * k * ca(rz) - a * sa(rz), Y = y + a * ca(rz) + .16 * k * sa(rz);
+    return [
+      C('char', .045 * k, .045 * k, .06 * k, X, Y, z + b, 0, 0, 1.57 + rz),
+      sh(new THREE.ConeGeometry(.032 * k, .08 * k, 6), 'warn', X + .04 * k * ca(rz), Y + .04 * k * sa(rz), z + b, 0, 0, -1.57 + rz),
+    ];
+  }),
+];
+export const tread = (z, l, h, w = .3) => [
+  B('char', l, h, w, 0, 0, z), ...[-1, 1].map(s => C('char', h / 2, h / 2, w, s * l / 2, 0, z, 1.57, 0, 0, 14)),
+  ...Array.from({ length: Math.round(l / .24) }, (_, i) => (i + .5) / Math.round(l / .24) * l - l / 2).flatMap(
+    x => [B('gun', .1, .045, w + .05, x, h / 2, z), B('gun', .1, .045, w + .05, x, -h / 2, z)]
+  ),
+  ...[-.32, 0, .32].map(k => C('plate', h * .24, h * .24, w + .06, k * l, 0, z, 1.57, 0, 0, 6)),
+];
+export const optic = (r, x, y, z = 0, m = 'glowR') => [
+  C('char', r * 1.5, r * 1.7, .1, x - .02, y, z, 0, 0, 1.57, 8), S(m, r, x + .02, y, z, .6, 1, 1),
+];
+// The line soldier: a skeleton of steel around a laser
+export const autoHead = (e = 'glowR') => [
+  T('gun', [.13, .11], [.21, .17], .15, .01, .08, 0), T('plate', [.18, .185], [.1, .1], .07, -.01, .18, 0),
+  B('char', .05, .035, .15, .1, .085, 0),
+  ...pair(s => [S(e, .021, .125, .088, s * .042, .6, 1, 1), B('char', .05, .1, .02, .06, .0, s * .06)]),
+  T('plate', [.06, .1], [.09, .12], .06, .07, -.01, 0), C('char', .035, .045, .1, -.02, -.03, 0),
+];
+export const autoTorso = [
+  T('gun', [.16, .2], [.28, .4], .34, 0, .22, 0),
+  ...pair(s => [
+    T('plate', [.06, .13], [.1, .18], .2, .12, .27, s * .1, 0, s * .3, -.12), L('char', .02, .02, [.1, .12, s * .03], [.02, .02, s * .1]),
+    L('char', .02, .02, [.11, .17, s * .03], [.02, .08, s * .13]),
+  ]),
+  B('char', .2, .26, .24, -.17, .26, 0), ...pair(s => [C('gun', .04, .05, .3, -.25, .32, s * .08), S('glowR', .02, -.25, .48, s * .08)]),
+];
+export const rLeg = [
+    L('gun', .055, .035, [0, 0, 0], [0, -.25, 0]), T('plate', [.07, .1], [.13, .13], .2, .02, -.1, 0), S('char', .05, 0, -.25, 0),
+  ],
+  rShin = [
+    L('gun', .035, .03, [0, 0, 0], [0, -.21, 0]), T('plate', [.05, .07], [.11, .12], .2, .035, -.1, 0),
+    T('char', [.24, .12], [.1, .09], .07, .04, -.245, 0), spike(.02, [.13, -.25, .035], [.24, -.27, .045]),
+    spike(.02, [.13, -.25, -.035], [.24, -.27, -.045]),
+  ];
+export const threshHull = (e = 'glowR') => [
+  ...tread(-.5, 1.3, .44, .28), ...tread(.5, 1.3, .44, .28), T('gun', [1.35, .74], [.95, .56], .34, -.04, .16, 0),
+  T('plate', [.5, .7], [.2, .4], .3, .34, .42, 0, 0, 0, -.18, -.1),
+  ...pair(s => [
+    B(e, .03, .035, .17, .56, .4, s * .14), T('plate', [.9, .07], [.6, .04], .2, -.08, .32, s * .4, s * .3),
+    spike(.05, [.1, .3, s * .42], [.02, .5, s * .72]), spike(.05, [-.3, .3, s * .42], [-.4, .5, s * .72]),
+  ]),
+];
+export const triHead = (e = 'glowR') => [
+  T('gun', [.62, .4], [.8, .62], .2, .02, -.02, 0), T('plate', [.78, .6], [.3, .26], .24, -.02, .2, 0, 0, 0, 0, -.12),
+  T('plate', [.4, .3], [.12, .1], .3, .46, .02, 0, 0, 0, -1.57),
+  ...pair(s => [
+    T('plate', [.5, .04], [.2, .02], .3, -.2, .2, s * .32, s * .5), L('char', .05, .04, [.1, -.06, s * .3], [.62, -.04, s * .26]),
+    B(e, .03, .03, .13, .42, .1, s * .12), hose(.025, [-.3, .0, s * .18], [-.1, -.16, s * .1]),
+  ]),
+  spike(.05, [-.25, .28, 0], [-.6, .72, 0], 'plate'),
+];
+
+// Living things never move evenly: noise, sudden twitches, weight that swings after every turn, legs that shift while standing
+export const nz = (t, k) => (sin(t * 1.31 + k) + sin(t * 2.13 + k * 1.7) + sin(t * .71 + k * 2.9)) / 3,
+  hash = n => { const v = sin(n * 91.7) * 4375.5; return (v - Math.floor(v)) * 2 - 1; };
+export const twitch = (t, k, len = 1.6) => {
+  const q = t / len + k * 7.3, i = Math.floor(q), f = Math.min(1, (q - i) * 7), e = f * f * (3 - 2 * f);
+  return hash(i + k * 13 - 1) * (1 - e) + hash(i + k * 13) * e;
+};
+export const alive = (P, u, o = {}) => { // call last: adds to whatever the pose already does
+  const sw = u.sway || 0, br = sin(u.t * (o.breath || 1.9)) + .3 * sin(u.t * 4.1), B = P.body, calm = 1 - u.mv;
+  B.rx += nz(u.t * .9, 1) * .05 + sw * .22;
+  B.ry += nz(u.t * .6, 4) * .06 * calm - sw * .18;
+  B.rz += nz(u.t * .8, 7) * .03 + (u.pitch || 0) * .3;
+  B.y += br * .012 * (o.k || 1);
+  B.s *= 1 + br * .012;
+  const H = P.head || P.neck;
+  if (H) {
+    H.ry += twitch(u.t, 1) * .32 * (1 - u.mv * .6) + sw * .55;
+    H.rx += twitch(u.t, 5, 2.3) * .22;
+    H.rz += nz(u.t * 1.4, 2) * .07 - (u.pitch || 0) * .4;
+  }
+  if (P.neck && P.head) { P.neck.rz += nz(u.t * 1.1, 3) * .08; P.neck.rx += nz(u.t * .9, 6) * .08; }
+  if (P.bust) { P.bust.rx += nz(u.t * .8, 5) * .1 + sw * .2; P.bust.ry += nz(u.t * .7, 8) * .15; }
+  if (P.tail) { P.tail.ry += nz(u.t * 1.7, 9) * .25 - sw * 1.1; P.tail.rz += nz(u.t * 1.2, 11) * .15; }
+  if (P.sac && P.sac !== H) P.sac.s *= 1 + .06 * sin(u.t * 3.1) + .04 * sin(u.t * 5.7);
+  if (P.jaw) P.jaw.rz -= Math.max(0, twitch(u.t, 8, 1.1)) * .2;
+};
+// Every one of them used to be an animal, or somebody. Four legs share one way of walking, everything else is their own.
+// Bodies are drawn as outlines (loft); muscles, sockets and folds are laid over them.
+// f, h: where front and hind legs start [x, y, z]; up, lo: length of thigh and shank; kf, kh: how far the joints stick out; pillar: legs of
+// a heavy animal; foot(front, side) adds paws
+export function quad(o) {
+  const out = {};
+  for (const [n, p, k, fr] of [['f', o.f, o.kf ?? -.08, 1], ['h', o.h, o.kh ?? .1, 0]]) for (const s of [-1, 1]) {
+    const N = n + (s < 0 ? 'l' : 'r'), r = o.r * (fr ? 1 : o.rh || 1), w = s * (o.ow || .03),
+      lx = -k * (fr ? .7 : 1.25), ly = -o.lo + r * .5, m = o.m, m2 = o.m2 || m, q = o.pillar,
+      mid = q ? [lx * .5, ly * .55, 0] : fr ? [lx * .5, ly * .62, 0] : [Math.min(lx * 1.7, -o.lo * .28), ly * .5, 0];
+    out[N] = [
+      'body', [p[0], p[1], s * p[2]],
+      E(
+        m, fr ? [k * .1, -o.up * .02, -s * r * .4] : [k * .3, -o.up * .1, -s * r * .4],
+        fr ? [r * 1.7, o.up * .5 + r * .8, r * 1.1] : [r * 2.2, o.up * .55 + r, r * 1.25], [0, 0, fr ? .25 : -.4]
+      ),
+      M(m, r * (fr ? 1.15 : 1.5), r * .28, r * .95, [0, 0, 0], [k, -o.up, w]),
+    ];
+    out[N + 'd'] = [
+      N, [k, -o.up, w], M(m2, r * .98, r * (q ? .06 : .24), r * (q ? .84 : .6), [0, 0, 0], mid),
+      L(m2, r * (q ? .84 : .6), r * (q ? .92 : .6), mid, [lx, ly, 0]),
+      ...(q
+        ? [
+          cut(r * .3, R(m2, r * 1.0, r * .05, mid[0], mid[1], 0, 1.57)),
+          cut(r * .3, R(m2, r * 1.02, r * .05, mid[0] * 1.3, mid[1] * 1.3, 0, 1.57)),
+        ]
+        : [E(m2, mid, [r * .74, r * .8, r * .7])]),
+      ...(o.foot || paw(4))(fr, s, lx, ly, r, m2),
+    ];
+  }
+  return out;
+}
+const GAIT = { trot: [0, 1, 1, 0].map(x => x * Math.PI), gallop: [0, .5, 2.9, 3.4], walk: [0, 3.1, 4.7, 1.6] };
+export const pace = (P, u, g, sp, amp, lift = 1) => ['fl', 'fr', 'hl', 'hr'].forEach((n, i) => {
+  const q = u.w * sp + GAIT[g][i], m = u.mv, c = (u.t * .17 + i * .27) % 1, step = (1 - m) * (c < .05 ? sin(c / .05 * Math.PI) : 0);
+  P[n].rz = sin(q) * amp * m + step * .3;
+  P[n + 'd'].rz = -Math.max(0, ca(q)) * lift * m * (i > 1 ? -.6 : 1) - step * .5;
+});
+// Toes one by one, each with its claw
+export const paw = (n, r = 0, len = 0, mat) => (fr, s, x, y, R, m2) => {
+  const m = mat || m2;
+  return [
+    E(m, [x + R * .3, y - R * .02, 0], [R * 1.1, R * .56, R * .98]),
+    ...Array.from({ length: n }, (_, i) => {
+      const z = (i - (n - 1) / 2) * R * 1.8 / n;
+      return [
+        L(m, R * 1.05 / n ** .5 * .72, R * .9 / n ** .5 * .72, [x + R * .5, y - R * .02, z], [x + R * 1.45, y - R * .24, z * 1.3]),
+        ...(r ? [L('bone', r, r * .12, [x + R * 1.5, y - R * .16, z * 1.3], [x + R * 1.5 + len, y - R * .5, z * 1.5])] : []),
+      ];
+    }),
+  ].flat(9);
+};
+export const both = l => [l].flat(9).map(s => ({ ...s, both: 'head' })); // a neck: part of the body and of the finer mesh of the head
+// Eye deep in its socket, with lids around it. z points away from the head
+export const orb = (sk, x, y, z, r, m = 'glowG') => {
+  const s = Math.sign(z);
+  return [
+    cut(r * .9, E(sk, [x, y, z + s * r * .6], [r * 1.7, r * 1.25, r * 1.2])), { ...S(m, r, x, y, z), hard: 1 },
+    { ...R(sk, r * 1.16, r * .36, x, y, z + s * r * .3, 0, s * .15, 0), soft: 1 },
+    { ...L(sk, r * .5, r * .3, [x + r * 1.5, y + r * .9, z + s * r * .1], [x - r * 1.7, y + r * 1.0, z + s * r * .2]), soft: 1 },
+  ];
+};
+export const ribs = (m, xs, top, side, low, z, r) => pair(s => xs.flatMap(x => chain(
+  m, [[x, top, s * z * .7, r], [x - r * 2, side, s * z, r], [x - r, low, s * z * .72, r * .6]], { soft: 1 }
+)));
+export const bristles = (m, n, f, r = .02) => Array.from({ length: n * 3 }, (_, i) => {
+  const [a, b] = f(i / 3), q = hash(i * 3.7) * r * 1.6, k = .5 + hash(i * 1.3) * .12;
+  return L(m, r * .55, r * .08, [a[0], a[1] - r * .6, a[2] + q], a.map((v, j) => v + (b[j] - v) * k + (j === 2 ? q : 0)));
+});
+export const BEAST = { zone: { head: .6 }, melt: .5 };
+export const bags = (n, f) => Array.from({ length: n }, (_, i) => {
+  const [x, y, z] = f(i);
+  return S('cloth', .1, x, y, z, 1.25, .62, .95);
+});
+export const skull = (eye = 'coal') => [
+  S('bone', .15, 0, .06, 0, 1.1, .95, .9), L('bone', .1, .06, [.06, 0, 0], [.3, -.07, 0]),
+  ...pair(s => [
+    S(eye, .042, .1, .07, s * .085, .8, 1, .7), L('bone', .04, .008, [-.02, .14, s * .1], [-.1, .38, s * .24]),
+    ...[.14, .2, .26].map(x => L('bone', .014, .003, [x, -.05, s * .05], [x + .01, -.14, s * .05])),
+  ]),
+  S('coal', .02, .3, -.05, 0),
+];
+// People first: faces, jackets, work boots (people.js). The parts are tied, strapped and screwed on top, and none of them matches
+export const PERSON = { people: true, flesh: true, body: 'person', fine: .72, melt: .65, zone: { head: .5, hand: .62 }, hy: .47 };
+
+// A Bile Toad in a screw press. Turn the wheel, and it spits. Three pieces: the cage, the toad, and the plate that comes down on it
+export const PRESS = {
+  cage: [
+    B('rust', 1, .07, .94, 0, .03, 0),
+    ...pair(s => pair(q => [
+      L('iron', .035, .032, [q * .42, .04, s * .42], [q * .42, .92, s * .42]), S('gun', .05, q * .42, .92, s * .42),
+    ])),
+    ...pair(s => [L('iron', .022, .022, [-.42, .3, s * .43], [.42, .3, s * .43]), B('wood', .98, .09, .1, 0, .93, s * .42)]),
+    B('wood', .16, .1, .95, 0, .98, 0), C('gun', .1, .12, .12, 0, 1.03, 0, 0, 0, 0, 8),
+    L('iron', .02, .02, [-.42, .3, -.43], [-.42, .3, .43]), T('plate', [.1, .8], [.05, .7], .16, .5, .1, 0, 0, 0, -.3),
+    C('pus', .05, .07, .05, .56, .06, .2),
+  ],
+  toad: [
+    loft('toad', 'x', [
+      [-.42, .04, -.14, .2], [-.3, .17, -.2, .36], [-.05, .2, -.21, .42], [.16, .2, -.17, .4], [.3, .17, -.02, .32], [.4, .1, .02, .22],
+      [.45, .05, .03, .1],
+    ]),
+    loft('toadb', 'x', [[-.1, -.02, -.2, .3], [.14, -.02, -.2, .34], [.3, -.05, -.17, .27], [.41, -.08, -.14, .14]]),
+    paint(.9, .06, E('pink', [.3, -.02, 0], [.2, .05, .28])), { ...S('glowG', .09, .36, -.02, 0, 1, .7, 1.4), hard: 1 },
+    paint(.8, .1, E('toadb', [0, -.18, 0], [.4, .12, .4])),
+    ...pair(s => [
+      E('toad', [.22, .17, s * .22], [.1, .09, .09]), { ...S('eyew', .062, .255, .2, s * .245), hard: 1 },
+      { ...S('coal', .034, .285, .205, s * .285, 1.4, .6, .7), hard: 1 },
+      { ...R('toadb', .066, .018, .255, .2, s * .265, 0, s * .2, 0), soft: 1 }, E('toad', [-.02, .1, s * .33], [.2, .12, .12]),
+      M('toad', .07, .02, .045, [.12, -.08, s * .3], [.34, -.14, s * .42]),
+      ...[-1, 0, 1].map(i => L('toadb', .022, .015, [.35, -.14, s * .42], [.46, -.17, s * .42 + i * .055])),
+      M('toad', .1, .03, .06, [-.26, -.04, s * .28], [-.08, -.14, s * .45]),
+    ]),
+    ...ringOf(9, (a, i) => E(i % 3 ? 'toad' : 'toadb', [-.08 + ca(a) * .22, .185, sa(a) * .24], [.035, .025, .035])),
+  ],
+  plate: [
+    C('plate', .34, .36, .06, 0, 0, 0, 0, 0, 0, 14), C('leather', .33, .33, .04, 0, -.045, 0, 0, 0, 0, 14),
+    L('silver', .035, .035, [0, .03, 0], [0, .62, 0]), ...[.12, .2, .28, .36, .44].map(y => R('gun', .037, .007, 0, y, 0, 1.57)),
+    R('rust', .24, .022, 0, .6, 0, 1.57), ...ringOf(4, a => L('rust', .014, .014, [0, .6, 0], [ca(a) * .24, .6, sa(a) * .24])),
+  ],
+};
+export const wash = (m, x, y, z, w, h) => B(m, w, h, .02, x, y - h / 2, z);
+
+// Everything money could buy before the war: white ceramic, gold trim, blue light, and nothing ever touches the ground if it can hover
+export const trim = (r, x, y, z, w = .02, rx = 1.57, rz = 0) => R('gold', r, w, x, y, z, rx, 0, rz, 26);
+export const engine = (x, y, z, r) => [
+  C('navy', r, r * 1.15, r * 2.2, x, y, z, 0, 0, 1.57, 18), trim(r * 1.1, x - r, y, z, r * .12, 0, 1.57),
+  S('glowB', r * .85, x - r * 1.15, y, z, .4, 1, 1),
+];
+export const ports = (n, x0, dx, y, z) => Array.from({ length: n }, (_, i) => B('glowB', dx * .5, .025, .02, x0 + i * dx, y, z));

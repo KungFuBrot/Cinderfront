@@ -25,7 +25,7 @@ CAST = {
     'e_tank': ('am_eric', 1.1, -1), 'e_wing': ('af_bella', 1.15, 0), 'e_frig': ('bm_george', 1.05, 0), 'e_dread': ('bf_isabella', .92, -1),
     'm_brute': ('am_fenrir', .95, -4), 'm_shell': ('am_onyx', .9, -6), 'm_veil': ('af_nicole', 1.1, 3), 'm_vat': ('bm_george', .8, -6), 'm_deep': ('am_onyx', .82, -7),
 }
-# The same lines from somebody else: people come in more than one shape (LOOKS in src/render.js)
+# The same lines from somebody else: people come in more than one shape (LOOKS in src/render/looks.js)
 OTHERS = {
     's_worker_b': ('af_sarah', 1.12, 0), 's_gun_b': ('af_kore', 1.15, 0), 's_gun_c': ('bm_lewis', 1.05, -2), 's_gun_d': ('af_aoede', 1.15, 0), 's_burn_b': ('af_alloy', 1.05, -2),
     's_catch_b': ('am_puck', 1.05, -1), 's_walk_b': ('bm_fable', 1.1, -1), 'e_worker_b': ('am_eric', 1.12, 0), 'e_guard_b': ('af_bella', 1.1, 0), 'e_aegis_b': ('bf_alice', 1.0, -1),

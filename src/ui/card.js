@@ -1,0 +1,255 @@
+// UI, part: the command card
+import { DEF, buildable, WRECK, ABILITIES, TICK, GRID, trains, UPGRADES, upCost, FACTIONS, UNITS } from '../data.js';
+import { play } from '../audio.js';
+import { voice } from '../voice.js';
+import { fxName, cost, glyph } from './glyphs.js';
+import { $, CAP } from './shared.js';
+
+export const arms = d => fxName(d.w[0]) + (d.guns ? `<br>${d.guns.length} more guns, each finds its own targets` : '');
+
+export const card = {
+  build() {
+    const C = Array(15).fill(null), id = this.active();
+    if (!id) return C;
+    const s = this.sim, d = DEF[id],
+      es = this.ents().filter(e => e.pl === this.pl),
+      same = es.filter(e => e.def === d),
+      us = es.filter(e => e.kind === 'u').map(e => e.id),
+      ic = this.game.icons, p = this.p,
+      gone = b => `Requires: ${s.lacks(this.pl, b)}`,
+      set = (m, tip) => () => { this.mode = { t: m, ...tip }; };
+    if (d.kind === 'u') {
+      if (this.page === 'build') {
+        buildable(p.f).forEach((b, i) => {
+          const ok = s.has(this.pl, b.req);
+          C[i] = {
+            img: ic[b.id], n: b.n, cost: b.cost, d: b.d + (b.w ? '<br>' + fxName(b.w[0]) : ''),
+            off: !ok || (b.only && s.builds(this.pl, x => x.def === b).length > 0), why: ok ? 'You can only have one at a time' : gone(b),
+            act: this.mode?.def === b.id, run: () => { if (this.afford(b.cost)) this.mode = { t: 'build', def: b.id }; },
+          };
+        });
+        C[14] = { g: 'back', n: 'Back', d: '', run: () => { this.page = ''; this.mode = null; } };
+        return C;
+      }
+      C[5] = {
+        g: 'attack', n: 'Attack move', d: 'Move and attack everything on the way. Then click a target.', act: this.mode?.t === 'amove',
+        run: set('amove'),
+      };
+      C[6] = { g: 'stop', n: 'Stop', d: 'Cancel all orders.', run: () => s.order(us, { t: 'stop' }) };
+      C[7] = { g: 'hold', n: 'Hold position', d: 'Do not move, only fight what is in range.', run: () => s.order(us, { t: 'hold' }) };
+      C[8] = { g: 'patrol', n: 'Patrol', d: 'Walk back and forth between two points.', act: this.mode?.t === 'patrol', run: set('patrol') };
+      if (d.worker) {
+        C[0] = { g: 'build', n: 'Build', d: 'Opens the build menu.', run: () => { this.page = 'build'; } };
+        if (d.f === 's') {
+          C[1] = { g: 'repair', n: 'Repair', d: 'Repairs buildings and machines.', act: this.mode?.t === 'repair', run: set('repair') };
+          C[2] = {
+            g: 'restore', n: 'Restore wreck',
+            d: `Gets the wreck of a tank, walker or harvester running again for ${WRECK.fix * 100}% of its price. It then belongs to you.`,
+            act: this.mode?.t === 'fix', run: set('fix'),
+          };
+          C[3] = {
+            g: 'strip', n: 'Strip wreck', d: 'Takes a wreck apart for ore, then the next one nearby.', act: this.mode?.t === 'strip',
+            run: set('strip'),
+          };
+        }
+      }
+      (d.ab || []).forEach((ab, i) => {
+        const A = ABILITIES[ab], left = Math.min(...same.map(u => (u.ab[ab] || 0) - s.tick));
+        const O = ab === 'siege' && same.every(u => u.sieged) ? A.off : A;
+        C[i] = {
+          g: O === A ? ab : 'unsiege', ab, n: O.n, d: O.d + (A.cd > 3 ? `<br><small>Cooldown ${A.cd} s</small>` : ''),
+          cd: Math.max(0, left / (A.cd * TICK)), off: left > 0, why: 'Not ready yet', act: this.mode?.ab === ab,
+          run: () => {
+            if (A.type === 'self') {
+              if (ab === 'siege' && !this.game.talking) voice.say(d.id, same.every(u => u.sieged) ? 'y' : 'x', 1);
+              if (ab === 'cloak' && !this.game.talking) voice.say(d.id, 'c', 1);
+              s.ability((ab === 'siege' && !same.every(u => u.sieged) ? same.filter(u => !u.sieged) : same).map(u => u.id), ab);
+              play('order');
+            } else this.mode = { t: 'ability', ab };
+          },
+        };
+      });
+    } else if (same[0]) {
+      const b = same.sort((a, c) => a.q.length - c.q.length)[0];
+      if (same.every(x => x.prog < 1)) {
+        C[14] = { g: 'cancel', n: 'Cancel construction', d: 'Refunds 75% of the cost.', run: () => s.cancel(same[0].id) };
+        return C;
+      }
+      const pods = p.f === 'm', full = pods && s.pods(this.pl).length >= s.slots(this.pl),
+        card = u => {
+          const ok = s.has(this.pl, u.req), one = u.only && s.taken(this.pl, u.id);
+          return {
+            img: ic[u.id], n: u.n + (u.pair ? ' ×2' : ''), cost: u.cost, sup: s.supOf(u),
+            d: u.d + (u.w ? '<br>' + arms(u) : '') + (u.ab ? `<br>Ability: ${u.ab.map(a => ABILITIES[a].n).join(', ')}` : '')
+              + (d.line
+                ? '<br><small>'
+                  + (b.run?.u === u.id
+                    ? `The line is running: ${Math.round(Math.min(GRID.hot, b.run.n * GRID.warm) * 100)}% faster`
+                    : b.run ? `Changing over takes ${GRID.retool} s`
+                    : 'Gets faster with every one of the same kind') + '</small>'
+                : ''),
+            off: !ok || full || one,
+            why: one ? 'You can only have one at a time' : ok ? 'No room for another pod: spread the overgrowth' : gone(u),
+            run: sh => {
+              for (let k = 0; k < (sh ? 5 : 1); k++) {
+                const t = same.filter(x => x.prog >= 1 && !x.dead).sort((a, c) => a.q.length - c.q.length)[0];
+                if (!t || !s.train(t.id, u.id)) break;
+              }
+            },
+          };
+        };
+      const list = trains(id), bodies = [...new Set(list.map(u => u.body).filter(Boolean))]; // Mutants: first the size, then the creature
+      if (bodies.includes(this.page)) {
+        list.filter(u => u.body === this.page).forEach((u, i) => (C[i] = card(u)));
+        C[14] = { g: 'back', n: 'Back', d: '', run: () => { this.page = ''; } };
+        return C;
+      }
+      list.filter(u => !u.body).forEach((u, i) => (C[i] = card(u)));
+      bodies.forEach((B, i) => {
+        const l = list.filter(u => u.body === B), open = l.filter(u => s.has(this.pl, u.req));
+        C[bodies.length < 5 ? i + 1 : i] = {
+          img: ic[l[0].id], n: `${B} creatures`, d: l.map(u => (open.includes(u) ? u.n : `<s>${u.n}</s>`)).join(', '), off: !open.length,
+          why: gone(l[0]), run: () => { this.page = B; },
+        };
+      });
+      (d.ab || []).forEach((ab, i) => {
+        const A = ABILITIES[ab], left = Math.min(...same.map(x => (x.ab[ab] || 0) - s.tick)), on = p.mode === ab;
+        C[10 + i] = {
+          g: ab, ab, n: A.n, cost: A.ore ? [A.ore, A.en] : null,
+          d: A.d + `<br><small>${left > 0 && A.first ? `Ready in ${Math.ceil(left / TICK)} s` : `Cooldown ${A.cd} s`}</small>`,
+          act: on || this.mode?.ab === ab,
+          cd: Math.max(0, left / (((A.first && same[0].arm !== null && (same[0].ab[ab] - same[0].arm) / TICK) || A.cd) * TICK)),
+          off: left > 0 || on, why: on ? 'This directive is in force' : 'Not ready yet',
+          run: () => {
+            if (A.type === 'self') {
+              s.ability(same.map(x => x.id), ab);
+              play('order');
+            } else if (!A.en || this.afford([A.ore || 0, A.en])) this.mode = { t: 'ability', ab };
+          },
+        };
+      });
+      if (d.line) C[10] = {
+        g: 'loop', n: 'Keep the line running', d: 'Builds the same machine again and again, as long as ore and energy last.', act: !!b.loop,
+        run: () => {
+          const on = !b.loop;
+          for (const x of same) x.loop = on ? x.q[0]?.u || x.run?.u || null : null;
+          if (on && same.every(x => !x.loop)) s.err(this.pl, 'Build one first, then the line repeats it');
+        },
+      };
+      if (d.up) Object.entries(UPGRADES).forEach(([k, U], i) => {
+        const l = p.up[k], mx = l >= U.max;
+        C[i] = {
+          g: k, n: `${U.n[p.f]} ${'I'.repeat(Math.min(3, l + 1))}`, cost: mx ? null : upCost(l), d: U.d, off: mx || p.busy[k],
+          why: mx ? 'Fully upgraded' : 'Already in progress', run: () => s.research(b.id, k),
+        };
+      });
+      if (b.q.length) C[14] = {
+        g: 'cancel', n: 'Cancel last', d: 'Refunds the full cost.',
+        run: () => s.cancel(same.filter(x => x.q.length).sort((a, c) => c.q.length - a.q.length)[0].id),
+      };
+    }
+    return C;
+  },
+  put(id, html) { if (this.html[id] !== html) { this.html[id] = html; $(id).innerHTML = html; } },
+  tip(c) {
+    this.hover = c?.ab;
+    const t = $('tip');
+    if (!c) { t.hidden = true; return; }
+    t.hidden = false;
+    t.innerHTML = `<b>${c.n}</b>`
+      + (c.cost ? `<span class="cost">${cost(c.cost, this.p.f)}${c.sup ? `<i class="sup">${c.sup}</i>` : ''}</span>` : '')
+      + `<p>${c.d || ''}</p>${c.off && c.why ? `<em>${c.why}</em>` : ''}`;
+  },
+  hud() {
+    const s = this.sim, p = this.p;
+    this.cards = this.build();
+    this.put(
+      'res',
+      `<i class="ore">${Math.floor(p.res[0])}</i>`
+        + (p.f === 'r'
+          ? `<i class="pow${p.en.volt < .9 ? ' full' : ''}" title="Energy: stock and change per second">${Math.floor(p.res[1])}<small>`
+            + (b => (b < 0 ? '−' : '+') + Math.abs(b).toFixed(1))(p.en.make + p.en.eat - p.en.need) + '</small></i>'
+          : `<i class="gas">${Math.floor(p.res[1])}</i>`)
+        + (p.f === 'm' ? `<i class="pod" title="Pods growing / room for pods">${s.pods(this.pl).length}/${s.slots(this.pl)}</i>` : '')
+        + `<i class="sup${p.sup >= p.cap ? ' full' : ''}">${Math.ceil(p.sup)}/${p.cap}</i>`
+        + `<i class="clock">${Math.floor(this.ses.time / 60)}:${String(Math.floor(this.ses.time % 60)).padStart(2, '0')}</i>`
+    );
+    this.put('card', this.cards.map((c, i) =>
+      c
+        ? `<button data-i="${i}" class="${c.off ? 'off' : ''} ${c.act ? 'act' : ''}" aria-label="${c.n}">`
+          + `${c.img ? `<img src="${c.img}" alt="">` : glyph(c.g)}<kbd>${CAP[i]}</kbd>`
+          + (c.cd ? `<s style="height:${Math.round(c.cd * 100)}%"></s>` : '') + '</button>'
+        : '<span></span>').join(''));
+    const w = s.units(this.pl, u => u.def.worker && !u.q.length).length;
+    $('idle').hidden = !w;
+    this.put('idle', w ? `<img src="${this.game.icons[FACTIONS[p.f].worker]}" alt=""><b>${w}</b>` : '');
+    this.put('groups', Object.entries(this.groups).map(([n, l]) => [n, l.filter(i => s.get(i))]).filter(([, l]) => l.length).map(
+      ([n, l]) => `<span><kbd>${n}</kbd>${l.length}</span>`
+    ).join(''));
+    this.put('objs', [...this.ses.objs.values()].map(o => `<li class="${o.done ? 'done' : ''}">${o.text}</li>`).join(''));
+    const es = this.ents(), e = es[0], ic = this.game.icons, face = es.length > 1 ? es.find(x => x.def.id === this.active()) || e : e;
+    this.pic = e ? { id: e.kind === 'n' ? e.t : face.def.id, e: face } : null;
+    $('pic').hidden = !e;
+    if (!e) { this.put('about', `<div class="empty">${FACTIONS[p.f].motto}</div>`); return; }
+    if (e.kind === 'n') {
+      this.put(
+        'about',
+        `<div class="one"><div><h3>${e.t === 'ore' ? 'Ore vein' : 'Aether well'}</h3><p>${Math.max(0, Math.round(e.amt))} left</p></div></div>`
+      );
+      return;
+    }
+    if (es.length > 1) {
+      const act = this.active(), t = this.types(), sort = [...es].sort((a, b) => t.indexOf(a.def.id) - t.indexOf(b.def.id));
+      this.put(
+        'about',
+        `<div class="many${es.length > 24 ? ' tiny' : ''}">`
+          + sort.slice(0, 60)
+            .map(x => {
+              const k = x.hp / x.hpMax;
+              return `<button data-u="${x.id}" class="${x.def.id === act ? 'act' : ''}" aria-label="${x.def.n}">`
+                + `<img src="${ic[x.def.id]}" alt="">`
+                + `<u style="width:${Math.ceil(k * 10) * 10}%;background:${k > .6 ? '#6fd04a' : k > .3 ? '#e8b13a' : '#e0442e'}"></u>`
+                + '</button>';
+            })
+            .join('') + '</div>'
+      );
+      return;
+    }
+    const d = e.def, mine = e.pl === this.pl, up = s.players[e.pl]?.up, wq = d.w?.[0] && (e.sieged ? d.siege : d.w[0]);
+    let x = `<div class="one"><div><h3>${d.n}${e.sieged ? ' <small>siege mode</small>' : ''}</h3>`
+      + `<p class="hp">${Math.ceil(e.hp)} / ${e.hpMax}${e.stage ? ` <span>grown ${'I'.repeat(e.stage)}</span>` : ''}</p>`;
+    if (mine && e.kind === 'b' && e.prog < 1)
+      x += '<p>'
+        + (e.uid
+          ? `Growing: ${UNITS[e.uid].n}`
+          : `Under construction${d.f === 's' && !(e.crew > s.tick - 5) ? ' <em>(no Scavenger at work)</em>' : ''}`)
+        + `</p><div class="bar"><u style="width:${Math.round(e.prog * 100)}%"></u></div>`;
+    else if (mine && e.q.length && e.kind === 'b')
+      x += '<div class="queue">'
+        + e.q.slice(0, 8).map((j, i) =>
+          `<button data-q="${i}" title="Click to cancel">${j.u ? `<img src="${ic[j.u]}" alt="">` : glyph(j.up)}`
+            + `<u style="width:${Math.round(j.t / j.T * 100)}%"></u></button>`).join('') + '</div>';
+    else x += `<p class="d">${d.d}</p>`;
+    if (wq)
+      x += `<p class="st">⚔ ${wq.n ? wq.n + '×' : ''}${Math.round(wq.dmg * (1 + .1 * (up?.atk || 0)))} · ◎ `
+        + `${wq.rg < 1 ? 'melee' : wq.rg} · ⛨ ${d.ar + (up?.arm || 0)}</p>`;
+    if (mine && d.id === 'm_hq')
+      x += `<p class="st">Overgrown: ${p.land} fields · room for ${s.slots(this.pl)} pods · ${Math.floor(p.stats.fed)} ore from the dead</p>`;
+    if (mine && d.line && e.run)
+      x += `<p class="st">Line speed +${Math.round(Math.min(GRID.hot, e.run.n * GRID.warm) * 100)}%${e.loop ? ' · running on' : ''}</p>`;
+    if (mine && p.f === 'r' && (d.make || d.hq))
+      x += `<p class="st">Energy +${p.en.make.toFixed(1)} made, +${p.en.eat.toFixed(1)} eaten, −${p.en.need.toFixed(1)} used · `
+        + `room for ${p.en.room}</p>`;
+    if (mine && d.id === 'r_hq') x += `<p class="st">Directive: ${p.mode ? ABILITIES[p.mode].n.split(': ')[1] : 'none'}</p>`;
+    if (mine && d.id === 'e_hq') {
+      const n = s.orbit.filter(o => o.pl === this.pl).length;
+      x += `<p class="st">In orbit: ${n ? n + ' healing' : 'nobody'}</p>`;
+    }
+    if (e.stun > s.tick) x += '<p class="st"><em>Switched off</em></p>';
+    if (mine && p.en.volt < .9)
+      x += `<p class="st"><em>${p.head === false ? 'No core, no mind' : 'Power is short'}: works at ${Math.round(p.en.volt * 100)}%</em></p>`;
+    if (mine && e.rot > s.tick - 20) x += '<p class="st"><em>The overgrowth is eating this building!</em></p>';
+    if (e.blind > s.tick) x += '<p class="st"><em>Blinded: half range</em></p>';
+    this.put('about', x + '</div></div>');
+  },
+};

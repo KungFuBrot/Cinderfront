@@ -91,7 +91,8 @@ class Game {
         skirmish: 1, map: m, players: [{ faction: 's' }, { faction: 'm' }, { faction: 'r' }],
         setup(g) {
           const s = g.sim;
-          for (let x = 54; x < 74; x++) for (let y = 52; y < 72; y++) if (!s.map.cliff[y * s.N + x] && Math.hypot(x - 63, y - 62) < 9 + Math.sin(x) * 2) s.creep[y * s.N + x] = 2;
+          for (let x = 54; x < 74; x++) for (let y = 52; y < 72; y++)
+            if (!s.map.cliff[y * s.N + x] && Math.hypot(x - 63, y - 62) < 9 + Math.sin(x) * 2) s.creep[y * s.N + x] = 2;
           T.forEach((l, p) => l.forEach(([id, n]) => {
             for (let i = 0; i < n; i++) s.spawn(id, p, P[p][0] + Math.random() * 7 - 3.5, P[p][1] + Math.random() * 7 - 3.5);
           }));
@@ -103,7 +104,8 @@ class Game {
           for (const p of [0, 1, 2]) {
             const us = s.units(p, u => !u.sieged), f = s.units((p + 1 + (s.tick / 100 | 0) % 2) % 3)[0];
             if (f && us.length) s.order(us.map(u => u.id), { t: 'amove', x: f.x, y: f.y });
-            if (us.length < 9) for (const [id, n] of T[p]) for (let i = 0; i < Math.ceil(n * .7); i++) s.spawn(id, p, P[p][0] + Math.random() * 5, P[p][1] + Math.random() * 5);
+            if (us.length < 9) for (const [id, n] of T[p])
+              for (let i = 0; i < Math.ceil(n * .7); i++) s.spawn(id, p, P[p][0] + Math.random() * 5, P[p][1] + Math.random() * 5);
           }
         },
       },
@@ -134,7 +136,11 @@ class Game {
   home() {
     this.theme('s');
     this.show(
-      `<h1 class="title">Cinderfront</h1><p class="lead">Varn burns along one long line. On this side the woods eat the cities, on that side the machines eat the woods. In between, people are still alive, and overhead those who left are coming back. Pick a side.</p><div class="btns"><button class="btn main" data-go="campaign">Campaign</button><button class="btn" data-go="skirm">Skirmish</button><button class="btn" data-go="codex">Codex</button><button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button></div>`
+      '<h1 class="title">Cinderfront</h1><p class="lead">Varn burns along one long line. On this side the woods eat the '
+        + 'cities, on that side the machines eat the woods. In between, people are still alive, and overhead those who left are '
+        + 'coming back. Pick a side.</p><div class="btns"><button class="btn main" data-go="campaign">Campaign</button>'
+        + '<button class="btn" data-go="skirm">Skirmish</button><button class="btn" data-go="codex">Codex</button>'
+        + '<button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button></div>'
     );
   }
 
@@ -151,13 +157,17 @@ class Game {
 
   facCard(f, go, on) {
     const F = FACTIONS[f];
-    return `<button class="fac ${on ? 'on' : ''}" style="--c:${css(F.color)}" data-go="${go}:${f}"><span class="pics">${FX[f].map(i => `<img src="${this.icons[i]}" alt="">`).join('')}</span><h3>${F.name}</h3><i>${F.motto}</i><p>${F.style}</p><ul>${F.traits.map(t => `<li>${t}</li>`).join('')}</ul></button>`;
+    return `<button class="fac ${on ? 'on' : ''}" style="--c:${css(F.color)}" data-go="${go}:${f}"><span class="pics">`
+      + FX[f].map(i => `<img src="${this.icons[i]}" alt="">`).join('')
+      + `</span><h3>${F.name}</h3><i>${F.motto}</i><p>${F.style}</p><ul>${F.traits.map(t => `<li>${t}</li>`).join('')}</ul>` + '</button>';
   }
 
   campaign() {
     this.theme('s');
     this.show(
-      `<h2>Campaign</h2><p class="sub">Four stories about the same end of the world. The Survivors are the gentlest start.</p><div class="facs">${['s', 'm', 'r', 'e'].map(f => this.facCard(f, 'missions')).join('')}</div><div class="btns row"><button class="btn" data-go="home">Back</button></div>`
+      '<h2>Campaign</h2>' + '<p class="sub">Four stories about the same end of the world. The Survivors are the gentlest start.</p>'
+        + '<div class="facs">' + ['s', 'm', 'r', 'e'].map(f => this.facCard(f, 'missions')).join('')
+        + '</div><div class="btns row"><button class="btn" data-go="home">Back</button></div>'
     );
   }
 
@@ -165,12 +175,19 @@ class Game {
     this.theme(f);
     const l = Object.entries(MISSIONS).filter(([, m]) => m.f === f);
     this.show(
-      `<h2>${FACTIONS[f].name}</h2><p class="sub">${FACTIONS[f].motto}</p><div class="mis">${l.map(([id, m], i) => { const open = !i || save[l[i - 1][0]]; return `<button data-go="brief:${id}" ${open ? '' : 'disabled'}><b>${m.n}</b><strong>${m.title}</strong><em>${save[id] ? 'Completed' : open ? '' : 'Locked'}</em><small>${m.place}</small></button>`; }).join('')}</div><div class="btns row"><button class="btn" data-go="campaign">Back</button></div>`
+      `<h2>${FACTIONS[f].name}</h2><p class="sub">${FACTIONS[f].motto}</p><div class="mis">`
+        + l.map(([id, m], i) => {
+          const open = !i || save[l[i - 1][0]];
+          return `<button data-go="brief:${id}" ${open ? '' : 'disabled'}><b>${m.n}</b><strong>${m.title}</strong>`
+            + `<em>${save[id] ? 'Completed' : open ? '' : 'Locked'}</em><small>${m.place}</small></button>`;
+        }).join('') + '</div><div class="btns row"><button class="btn" data-go="campaign">Back</button></div>'
     );
   }
 
   levelSelect() {
-    return `<label for="lvl">Difficulty</label><select id="lvl">${Object.entries(LEVEL).map(([k, n]) => `<option value="${k}" ${k === this.level ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    return '<label for="lvl">Difficulty</label><select id="lvl">'
+      + Object.entries(LEVEL).map(([k, n]) => `<option value="${k}" ${k === this.level ? 'selected' : ''}>${n}</option>`).join('')
+      + '</select>';
   }
 
   bindLevel() { $('lvl').onchange = e => { this.level = localStorage.cfLevel = e.target.value; }; }
@@ -178,7 +195,10 @@ class Game {
     const m = MISSIONS[id];
     this.theme(m.f);
     this.show(
-      `<p class="sub">${FACTIONS[m.f].name}, mission ${m.n} of 3 · ${m.place}</p><h2>${m.title}</h2><div class="brief">${m.brief.map(p => `<p>${p}</p>`).join('')}</div><div class="form">${this.levelSelect()}</div><div class="btns row"><button class="btn main" data-go="play:${id}">Begin mission</button><button class="btn" data-go="missions:${m.f}">Back</button></div>`
+      `<p class="sub">${FACTIONS[m.f].name}, mission ${m.n} of 3 · ${m.place}</p><h2>${m.title}</h2>`
+        + `<div class="brief">${m.brief.map(p => `<p>${p}</p>`).join('')}</div><div class="form">${this.levelSelect()}</div>`
+        + `<div class="btns row"><button class="btn main" data-go="play:${id}">Begin mission</button>`
+        + `<button class="btn" data-go="missions:${m.f}">Back</button></div>`
     );
     this.bindLevel();
   }
@@ -190,7 +210,14 @@ class Game {
     this.theme(S.f);
     const opt = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('');
     this.show(
-      `<h2>Skirmish</h2><p class="sub">Build a base, raise an army, tear down everything the enemy owns.</p><div class="facs">${['s', 'm', 'r', 'e'].map(x => this.facCard(x, 'skirm', x === S.f)).join('')}</div><div class="form"><label for="foe">Opponent</label><select id="foe">${opt(Object.fromEntries(Object.entries(FACTIONS).map(([k, F]) => [k, F.name])), S.foe)}</select><label for="map">Map</label><select id="map">${opt(Object.fromEntries(Object.entries(MAPS).map(([k, m]) => [k, m.name])), S.map)}</select>${this.levelSelect()}</div><div class="btns row"><button class="btn main" data-go="playSk">Start battle</button><button class="btn" data-go="home">Back</button></div>`
+      '<h2>Skirmish</h2><p class="sub">Build a base, raise an army, tear down everything the enemy owns.</p>' + '<div class="facs">'
+        + ['s', 'm', 'r', 'e'].map(x => this.facCard(x, 'skirm', x === S.f)).join('')
+        + '</div><div class="form"><label for="foe">Opponent</label><select id="foe">'
+        + opt(Object.fromEntries(Object.entries(FACTIONS).map(([k, F]) => [k, F.name])), S.foe)
+        + '</select><label for="map">Map</label><select id="map">'
+        + opt(Object.fromEntries(Object.entries(MAPS).map(([k, m]) => [k, m.name])), S.map)
+        + `</select>${this.levelSelect()}</div><div class="btns row">`
+        + '<button class="btn main" data-go="playSk">Start battle</button><button class="btn" data-go="home">Back</button></div>'
     );
     $('foe').onchange = e => (S.foe = e.target.value);
     $('map').onchange = e => (S.map = e.target.value);
@@ -200,7 +227,29 @@ class Game {
   help() {
     this.sub = 1;
     this.show(
-      `<h2>How to play</h2><div class="help"><div><h4>Mouse</h4><dl><dt>Left click, drag</dt><dd>Select units</dd><dt>Double click</dt><dd>All units of that type</dd><dt>Right click</dt><dd>Move, attack, gather, repair, salvage, set rally point</dd><dt>Wheel</dt><dd>Zoom</dd><dt>Screen edge, middle drag</dt><dd>Move the camera</dd></dl></div><div><h4>Keyboard</h4><dl><dt>Letter keys</dt><dd>The command grid at the bottom right</dd><dt>Shift</dt><dd>Queue orders, train five</dd><dt>Ctrl or Alt + number</dt><dd>Create a group</dd><dt>Shift + number</dt><dd>Add to a group</dd><dt>Number, twice</dt><dd>Select group, jump to it</dd><dt>F1 / F2</dt><dd>Idle worker / whole army</dd><dt>Tab</dt><dd>Next unit type in the selection</dd><dt>Space, Backspace</dt><dd>Last event, main building</dd><dt>Esc</dt><dd>Cancel, pause</dd></dl></div><div><h4>First minutes</h4><p>Keep training workers and send them to the ore. Build supply before you run out. Put three workers on every aether well (Robots only need a tap). Then add military buildings and scout.</p></div><div><h4>Factions differ</h4><p><b>Survivors</b> stay on the building site. Right-click a wreck with a Scavenger to get it running again, or to strip it for ore. Handlers tame small mutants with a net. Only they can put up towers and hidden traps anywhere on the map. <b>Mutants</b> turn into the building, and need overgrown ground. Choose a creature at the Motherheart: its pod sprouts at the rally point if that is overgrown. More land means more pods at once, and whoever eats the dead grows. <b>Robots</b> need no supply, only energy. Threshers eat plants and corpses by themselves, taps and dynamos do the rest. Assembly lines get faster the longer they build the same. The Central Core gives one directive to all machines; without a core they stagger. Their buildings are fired down from orbit and hurt enemies on the spot. Very late they can build one silo with an atomic bomb: everybody sees the mark and has eleven seconds to leave it. <b>Elites</b> land in drop pods at any rally point they can see. Recalled units heal in orbit and come back, and an Uplink fires the lance of the fleet. The Spectre can vanish, and marks targets for a strike: three seconds that she has to survive.</p><p>Late in a match every faction can build one super unit. It is expensive, needs most of the tech tree, and you can only have one at a time.</p></div></div><div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Back</button></div>`,
+      '<h2>How to play</h2><div class="help"><div><h4>Mouse</h4><dl><dt>Left click, drag</dt><dd>Select units</dd>'
+        + '<dt>Double click</dt><dd>All units of that type</dd><dt>Right click</dt>'
+        + '<dd>Move, attack, gather, repair, salvage, set rally point</dd><dt>Wheel</dt><dd>Zoom</dd>'
+        + '<dt>Screen edge, middle drag</dt><dd>Move the camera</dd></dl></div><div><h4>Keyboard</h4><dl><dt>Letter keys</dt>'
+        + '<dd>The command grid at the bottom right</dd><dt>Shift</dt><dd>Queue orders, train five</dd>'
+        + '<dt>Ctrl or Alt + number</dt><dd>Create a group</dd><dt>Shift + number</dt><dd>Add to a group</dd>'
+        + '<dt>Number, twice</dt><dd>Select group, jump to it</dd><dt>F1 / F2</dt><dd>Idle worker / whole army</dd><dt>Tab</dt>'
+        + '<dd>Next unit type in the selection</dd><dt>Space, Backspace</dt><dd>Last event, main building</dd><dt>Esc</dt>'
+        + '<dd>Cancel, pause</dd></dl></div><div><h4>First minutes</h4><p>Keep training workers and send them to the ore. Build '
+        + 'supply before you run out. Put three workers on every aether well (Robots only need a tap). Then add military '
+        + 'buildings and scout.</p></div><div><h4>Factions differ</h4><p><b>Survivors</b> stay on the building site. Right-click '
+        + 'a wreck with a Scavenger to get it running again, or to strip it for ore. Handlers tame small mutants with a net. '
+        + 'Only they can put up towers and hidden traps anywhere on the map. <b>Mutants</b> turn into the building, and need '
+        + 'overgrown ground. Choose a creature at the Motherheart: its pod sprouts at the rally point if that is overgrown. More '
+        + 'land means more pods at once, and whoever eats the dead grows. <b>Robots</b> need no supply, only energy. Threshers '
+        + 'eat plants and corpses by themselves, taps and dynamos do the rest. Assembly lines get faster the longer they build '
+        + 'the same. The Central Core gives one directive to all machines; without a core they stagger. Their buildings are '
+        + 'fired down from orbit and hurt enemies on the spot. Very late they can build one silo with an atomic bomb: everybody '
+        + 'sees the mark and has eleven seconds to leave it. <b>Elites</b> land in drop pods at any rally point they can see. '
+        + 'Recalled units heal in orbit and come back, and an Uplink fires the lance of the fleet. The Spectre can vanish, and '
+        + 'marks targets for a strike: three seconds that she has to survive.</p><p>Late in a match every faction can build one '
+        + 'super unit. It is expensive, needs most of the tech tree, and you can only have one at a time.</p></div></div>'
+        + `<div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Back</button></div>`,
       this.ui ? 'pause' : 'solid'
     );
   }
@@ -209,7 +258,27 @@ class Game {
     this.sub = 1;
     const v = this.view;
     this.show(
-      `<h2>Settings</h2><div class="form"><label for="q">Graphics</label><select id="q">${Object.entries({ high: 'High', mid: 'Medium', low: 'Low' }).map(([k, n]) => `<option value="${k}" ${k === v.quality ? 'selected' : ''}>${n}</option>`).join('')}</select><label for="rs">Resolution</label><select id="rs">${[['auto', 'Automatic'], ['.75', '75 %, faster'], ['1', '100 %, sharp'], ['1.5', '150 %, very sharp'], ['2', '200 %, strong graphics card']].map(([k, n]) => `<option value="${k}" ${k === v.res ? 'selected' : ''}>${n}</option>`).join('')}</select><span></span><small id="px"></small><label for="vs">Sound effects</label><input type="range" id="vs" min="0" max="1" step=".05" value="${audio.vol.sfx}"><label for="vm">Music</label><input type="range" id="vm" min="0" max="1" step=".05" value="${audio.vol.mus}"><label for="vc">Unit voices</label><select id="vc">${[['normal', 'Now and then'], ['rare', 'Rare'], ['off', 'Off']].map(([k, n]) => `<option value="${k}" ${k === voice.mode ? 'selected' : ''}>${n}</option>`).join('')}</select><label for="sk">Screen shake</label><select id="sk">${[['1', 'Full'], ['0.4', 'Light'], ['0', 'Off']].map(([k, n]) => `<option value="${k}" ${+k === v.shakeK ? 'selected' : ''}>${n}</option>`).join('')}</select><label for="ed">Scroll at screen edge</label><select id="ed"><option value="1">On</option><option value="0" ${this.edge ? '' : 'selected'}>Off</option></select><label for="sp">Game speed</label><select id="sp">${[[.75, 'Slow'], [1, 'Normal'], [1.35, 'Fast']].map(([k, n]) => `<option value="${k}" ${k === this.speed ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Done</button><button class="btn" data-go="full">Toggle fullscreen</button></div>`,
+      '<h2>Settings</h2><div class="form"><label for="q">Graphics</label><select id="q">'
+        + Object.entries({ high: 'High', mid: 'Medium', low: 'Low' }).map(
+          ([k, n]) => `<option value="${k}" ${k === v.quality ? 'selected' : ''}>${n}</option>`
+        ).join('') + '</select><label for="rs">Resolution</label><select id="rs">'
+        + [
+          ['auto', 'Automatic'], ['.75', '75 %, faster'], ['1', '100 %, sharp'], ['1.5', '150 %, very sharp'],
+          ['2', '200 %, strong graphics card'],
+        ].map(([k, n]) => `<option value="${k}" ${k === v.res ? 'selected' : ''}>${n}</option>`).join('')
+        + '</select><span></span><small id="px"></small><label for="vs">Sound effects</label>'
+        + `<input type="range" id="vs" min="0" max="1" step=".05" value="${audio.vol.sfx}"><label for="vm">Music</label>`
+        + `<input type="range" id="vm" min="0" max="1" step=".05" value="${audio.vol.mus}"><label for="vc">Unit voices</label>`
+        + '<select id="vc">'
+        + [['normal', 'Now and then'], ['rare', 'Rare'], ['off', 'Off']].map(
+          ([k, n]) => `<option value="${k}" ${k === voice.mode ? 'selected' : ''}>${n}</option>`
+        ).join('') + '</select><label for="sk">Screen shake</label><select id="sk">'
+        + [['1', 'Full'], ['0.4', 'Light'], ['0', 'Off']].map(([k, n]) => `<option value="${k}" ${+k === v.shakeK ? 'selected' : ''}>${n}</option>`).join('')
+        + '</select><label for="ed">Scroll at screen edge</label><select id="ed"><option value="1">On</option>'
+        + `<option value="0" ${this.edge ? '' : 'selected'}>Off</option></select><label for="sp">Game speed</label>` + '<select id="sp">'
+        + [[.75, 'Slow'], [1, 'Normal'], [1.35, 'Fast']].map(([k, n]) => `<option value="${k}" ${k === this.speed ? 'selected' : ''}>${n}</option>`).join('')
+        + `</select></div><div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Done</button>`
+        + '<button class="btn" data-go="full">Toggle fullscreen</button></div>',
       this.ui ? 'pause' : 'solid'
     );
     const px = () => ($('px').textContent = `Now ${v.canvas.width} × ${v.canvas.height} pixels`);
@@ -249,7 +318,10 @@ class Game {
     }
     this.theme(this.fac);
     this.show(
-      `<h2>Paused</h2><p class="sub">${this.mis.title}, ${this.mis.place}</p><div class="btns"><button class="btn main" data-go="pause:">Resume</button><button class="btn" data-go="codex">Codex</button><button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button><button class="btn" data-go="again">Restart</button><button class="btn" data-go="quit">Leave battle</button></div>`,
+      `<h2>Paused</h2><p class="sub">${this.mis.title}, ${this.mis.place}</p><div class="btns">`
+        + '<button class="btn main" data-go="pause:">Resume</button><button class="btn" data-go="codex">Codex</button>'
+        + '<button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button>'
+        + '<button class="btn" data-go="again">Restart</button><button class="btn" data-go="quit">Leave battle</button></div>',
       'pause'
     );
   }
@@ -344,7 +416,14 @@ class Game {
     const list = Object.entries(MISSIONS).filter(([, m]) => m.f === this.mis.f),
       nx = id && r.win && list[list.findIndex(([k]) => k === id) + 1];
     this.show(
-      `<h2>${r.win ? 'Victory' : 'Defeat'}</h2>${r.win ? '' : `<p class="sub">${r.why || ''}</p>`}${r.win && this.mis.after ? `<div class="brief">${this.mis.after.map(p => `<p>${p}</p>`).join('')}</div>` : ''}<div class="stats"><b>${Math.floor(this.ses.time / 60)}:${String(Math.floor(this.ses.time % 60)).padStart(2, '0')}</b><b>${Math.round(p.stats.mined)}</b><b>${p.stats.kills}</b><b>${p.stats.lost}</b><span>Time</span><span>Gathered</span><span>Destroyed</span><span>Lost</span></div><div class="btns row">${nx ? `<button class="btn main" data-go="brief:${nx[0]}">Next mission</button>` : ''}<button class="btn ${nx ? '' : 'main'}" data-go="again">${r.win ? 'Play again' : 'Try again'}</button><button class="btn" data-go="quit">Main menu</button></div>`
+      `<h2>${r.win ? 'Victory' : 'Defeat'}</h2>${r.win ? '' : `<p class="sub">${r.why || ''}</p>`}`
+        + (r.win && this.mis.after ? `<div class="brief">${this.mis.after.map(p => `<p>${p}</p>`).join('')}</div>` : '')
+        + `<div class="stats"><b>${Math.floor(this.ses.time / 60)}:${String(Math.floor(this.ses.time % 60)).padStart(2, '0')}</b>`
+        + `<b>${Math.round(p.stats.mined)}</b><b>${p.stats.kills}</b><b>${p.stats.lost}</b><span>Time</span><span>Gathered</span>`
+        + '<span>Destroyed</span><span>Lost</span></div><div class="btns row">'
+        + (nx ? `<button class="btn main" data-go="brief:${nx[0]}">Next mission</button>` : '')
+        + `<button class="btn ${nx ? '' : 'main'}" data-go="again">${r.win ? 'Play again' : 'Try again'}</button>`
+        + '<button class="btn" data-go="quit">Main menu</button></div>'
     );
   }
 

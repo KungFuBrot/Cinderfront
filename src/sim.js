@@ -10,7 +10,7 @@ export const has = (d, tag) => d.tags.includes(tag);
 const U = undefined, blank = () => ({
   id: 0, kind: U, def: U, dead: U, pl: -1, x: 0, y: 0, px: 0, py: 0, r: 0, ang: 0, scale: 1, hp: U, hpMax: U, q: U, cd: 0, ab: U, born: 0, shotAt: -99, hurtAt: -999, hurtBy: 0, move: 0, prog: U, rally: U, cr: 0, sel: U, spot: U, busy: 0, tgt: 0, aim: U, work: U, // everybody
   t: U, amt: U, max: U, cover: U, node: U, uid: U, T: U, home: U, crew: U, run: U, loop: U, rot: U, // resources, buildings, pods
-  gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U, snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, // units
+  gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U, snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, // units
   fed: U, stage: U, might: U, line: U, hot: U, hotId: U, fab: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
 });
 
@@ -268,7 +268,7 @@ export class Sim {
     const P = this.players[u.pl], V = P.en.volt; if (P.mode === 'hunt') s *= MIND.speed; return V < 1 ? s * (.35 + .65 * V) : s;
   }
   // Walk toward (tx,ty); true once within `stop`
-  go(u, tx, ty, stop = .25) {
+  go(u, tx, ty, stop = .25, via) {
     const D = hyp(tx - u.x, ty - u.y); if (D <= stop) return true; if (u.sieged || u.brace > this.tick) return false; // braced on its supports
     let wx = tx, wy = ty;
     if (!u.def.air) {
@@ -276,7 +276,7 @@ export class Sim {
         const r = Math.min(.45, u.r * .7);
         if (D < 16 && this.clear(u.x, u.y, tx, ty, r)) u.wp = [tx, ty];
         else {
-          const F = this.field(tx, ty), N = this.N; let k = this.ci(u.x, u.y), best = null;
+          const F = via && hyp(via[0] - u.x, via[1] - u.y) > 5 ? this.field(via[0], via[1]) : this.field(tx, ty), N = this.N; let k = this.ci(u.x, u.y), best = null;
           for (let step = 0; step < 9; step++) {
             let bn = -1, bd = F[k];
             for (const [ox, oy, w] of NB) {
@@ -295,7 +295,9 @@ export class Sim {
       }
       [wx, wy] = u.wp;
     }
-    const dx = wx - u.x, dy = wy - u.y, L = hyp(dx, dy) || 1, s = Math.min(this.speed(u) * DT, L);
+    let dx = wx - u.x, dy = wy - u.y; const L = hyp(dx, dy) || 1, s = Math.min(this.speed(u) * DT, L);
+    if ((this.tick + u.id) % 4 === 0) u.dodge = this.around(u, dx / L, dy / L, L);
+    if (u.dodge) { const c = Math.cos(u.dodge), n = Math.sin(u.dodge), X = dx * c - dy * n, Y = dx * n + dy * c; if (u.def.air || !this.blocked(u.x + X / L * (u.r + .3), u.y + Y / L * (u.r + .3))) { dx = X; dy = Y; } }
     this.face(u, Math.atan2(dy, dx), 9);
     const nx = u.x + dx / L * s, ny = u.y + dy / L * s;
     if (u.def.air || !this.blocked(nx, ny) || this.blocked(u.x, u.y)) { u.x = nx; u.y = ny; }
@@ -303,7 +305,35 @@ export class Sim {
     u.x = Math.max(1.2, Math.min(this.N - 1.2, u.x)); u.y = Math.max(1.2, Math.min(this.N - 1.2, u.y));
     u.move = 2; return false;
   }
+  // Somebody of ours stands in the way: the angle that leads past him
+  around(u, dx, dy, L) {
+    let best = null, bd = 1e9; const ghost = u.def.worker && u.q[0]?.t === 'gather'; if (ghost) return 0;
+    for (const e of this.near(u.x + dx * (u.r + .5), u.y + dy * (u.r + .5), u.r + .5, e => e.kind === 'u' && e !== u && !!e.def.air === !!u.def.air && !this.hostile(u.pl, e.pl) && !(e.def.worker && e.q[0]?.t === 'gather'))) {
+      const ex = e.x - u.x, ey = e.y - u.y, a = ex * dx + ey * dy, l = dx * ey - dy * ex, m = (u.r + e.r) * .95; if (a <= 0 || a > L || Math.abs(l) >= m || a - Math.sqrt(m * m - l * l) > .8 || (e.move && Math.cos(e.ang) * dx + Math.sin(e.ang) * dy > .3 && this.speed(e) >= this.speed(u) * .85)) continue; // walks along with us
+      if (a < bd) { bd = a; best = l; }
+    }
+    if (best === null) return 0; const side = Math.abs(best) < .08 ? (u.dodge ? Math.sign(u.dodge) : u.id % 2 ? 1 : -1) : -Math.sign(best); return side * 1.05;
+  }
   face(u, a, rate = 12) { let d = a - u.ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const m = rate * DT; u.ang += Math.max(-m, Math.min(m, d)); return Math.abs(d) < .7; }
+
+  // A place for everybody around (o.x, o.y): the group keeps its shape, pulls together, and nobody stands inside anybody else
+  formation(us, o) {
+    const n = us.length; if (n < 2) return us.map(u => [u, [o.x, o.y]]);
+    const cx = us.reduce((s, u) => s + u.x, 0) / n, cy = us.reduce((s, u) => s + u.y, 0) / n, pad = .16, P = us.map(u => ({ u, x: u.x - cx, y: u.y - cy, r: u.r + pad, air: !!u.def.air }));
+    const want = Math.sqrt(P.reduce((s, p) => s + p.r * p.r, 0) / .8), now = Math.sqrt(P.reduce((s, p) => s + p.x * p.x + p.y * p.y, 0) / n) * 1.414 || 1, k = Math.min(1, want / now * .9); for (const p of P) { p.x = p.x * k + (p.u.id % 7 - 3) * .02; p.y = p.y * k + (p.u.id % 5 - 2) * .02; }
+    P.sort((a, b) => a.x - b.x); const big = Math.max(...P.map(p => p.r)); // sorted by x, so that only neighbours are compared
+    for (let it = 0; it < 26; it++) {
+      let moved = 0;
+      for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+        const A = P[a], C = P[b], dx = C.x - A.x; if (dx > A.r + big + .6) break; if (A.air !== C.air) continue; const m = A.r + C.r, dy = C.y - A.y; if (Math.abs(dy) >= m || Math.abs(dx) >= m) continue; const d = hyp(dx, dy); if (d >= m) continue;
+        const f = (m - d) / (d || 1), wa = C.r * C.r / (A.r * A.r + C.r * C.r), ex = d ? dx : .1, ey = d ? dy : .1 * (a % 2 ? 1 : -1); A.x -= ex * f * wa; A.y -= ey * f * wa; C.x += ex * f * (1 - wa); C.y += ey * f * (1 - wa); moved++;
+      }
+      if (!moved) break; if (it < 14) for (const p of P) { p.x *= .985; p.y *= .985; }
+    }
+    return P.map(p => { // on cliffs and in houses there is no room: move toward the middle
+      for (const q of [1, .75, .5, .25]) { const x = o.x + p.x * q, y = o.y + p.y * q; if (this.inside(x, y) && (p.air || !this.blocked(x, y) && this.clear(o.x, o.y, x, y, .1))) return [p.u, [x, y]]; } return [p.u, [o.x, o.y]];
+    });
+  }
 
   // ---------- commands (used by player, AI and missions) ----------
   order(ids, o, queue) {
@@ -311,19 +341,10 @@ export class Sim {
     const ground = o.t === 'move' || o.t === 'amove' || o.t === 'patrol';
     let slots = null;
     if (ground) { // spread the group around the target point
-      const R = Math.max(...us.map(u => u.r)) * 2.1, taken = []; slots = [];
-      const cx = us.reduce((s, u) => s + u.x, 0) / us.length, cy = us.reduce((s, u) => s + u.y, 0) / us.length;
-      for (let i = 0, ring = 0, k = 0; i < us.length; i++) {
-        const n = ring ? ring * 6 : 1, a = k / n * 6.283; let x = o.x + Math.cos(a) * ring * R, y = o.y + Math.sin(a) * ring * R;
-        if (this.blocked(x, y) || (ring && !this.clear(o.x, o.y, x, y, .1))) { x = o.x; y = o.y; }
-        taken.push([x, y]); if (++k >= n) { ring++; k = 0; }
-      }
-      // nearest matching keeps the group's shape while it walks
-      const left = [...us].sort((a, b) => hyp(a.x - o.x, a.y - o.y) - hyp(b.x - o.x, b.y - o.y));
-      for (const u of left) { let b = 0, bd = 1e9; taken.forEach((t, i) => { const d = hyp(t[0] - o.x - (u.x - cx) * .4, t[1] - o.y - (u.y - cy) * .4); if (d < bd) { bd = d; b = i; } }); slots.push([u, taken.splice(b, 1)[0]]); }
+      slots = this.formation(us, o);
     }
     for (const [u, s] of slots || us.map(u => [u, null])) {
-      const n = { ...o }; if (s) { n.x = s[0]; n.y = s[1]; n.size = us.length; if (o.t === 'patrol') { n.x0 = u.x; n.y0 = u.y; } }
+      const n = { ...o }; if (s) { n.x = s[0]; n.y = s[1]; n.size = us.length; if (us.length > 1) n.via = [o.x, o.y]; if (o.t === 'patrol') { n.x0 = u.x; n.y0 = u.y; } }
       if (o.t === 'gather' && !u.def.worker) { const e = this.get(o.id); n.t = 'move'; n.x = e.x; n.y = e.y; }
       if ((o.t === 'repair' || o.t === 'salvage') && !(u.def.worker && u.def.f === 's')) continue; if (o.t === 'gather' && this.get(o.id)?.def?.auto) continue;
       if (u.sieged && ['move', 'follow', 'amove', 'patrol'].includes(n.t)) continue; // stays where it is and keeps firing
@@ -598,10 +619,10 @@ export class Sim {
     const o = u.q[0], next = () => { this.release(u); u.q.shift(); u.wp = null; u.tgt = 0; u.best = 0; u.gx = u.x; u.gy = u.y; };
     if (!o) return this.idle(u);
     switch (o.t) {
-      case 'move': if (this.go(u, o.x, o.y) || this.jam(u, o)) next(); break;
+      case 'move': if (this.go(u, o.x, o.y, .25, o.via) || this.jam(u, o)) next(); break;
       case 'patrol': case 'amove': {
         if (this.fight(u)) break;
-        if (this.go(u, o.x, o.y) || this.jam(u, o)) { if (o.t === 'patrol') { [o.x, o.y, o.x0, o.y0] = [o.x0, o.y0, o.x, o.y]; u.best = 0; } else next(); }
+        if (this.go(u, o.x, o.y, .25, o.via) || this.jam(u, o)) { if (o.t === 'patrol') { [o.x, o.y, o.x0, o.y0] = [o.x0, o.y0, o.x, o.y]; u.best = 0; } else next(); }
         break;
       }
       case 'attack': { const e = this.get(o.id); if (!e || !this.engage(u, e)) next(); break; }
@@ -680,17 +701,15 @@ export class Sim {
     if (!gas && n.amt <= 0) { n.dead = true; this.byId.delete(n.id); this.occ[this.ci(n.x, n.y)] = 0; this.ver++; this.fields.clear(); this.ev('mined', { id: n.id }); }
   }
   separate() {
-    const ghost = u => u.def.worker && (u.q[0]?.t === 'gather');
-    for (const u of this.list) {
-      if (u.kind !== 'u' || u.dead || ghost(u)) continue;
-      for (const e of this.near(u.x, u.y, u.r, e => e.kind === 'u' && e.id > u.id && !!e.def.air === !!u.def.air && !ghost(e))) {
-        let dx = e.x - u.x, dy = e.y - u.y, d = hyp(dx, dy); const o = u.r + e.r - d; if (o <= 0) continue;
-        if (d < .01) { dx = this.rand() - .5; dy = this.rand() - .5; d = hyp(dx, dy) || 1; }
-        const heavy = a => (a.sieged || a.brace > this.tick || a.q[0]?.t === 'hold' ? 50 : 1) * a.r * a.r * (a.move ? 1.6 : 1), wu = heavy(u), we = heavy(e), s = Math.min(o, .3) * .55;
-        for (const [a, k, sg] of [[u, we / (wu + we), -1], [e, wu / (wu + we), 1]]) {
-          const x = a.x + dx / d * s * k * sg, y = a.y + dy / d * s * k * sg;
-          if (a.def.air ? this.inside(x, y) : !this.blocked(x, y)) { a.x = x; a.y = y; }
-        }
+    const ghost = u => u.def.worker && u.q[0]?.t === 'gather', P = [], T = this.tick, heavy = a => (a.sieged || a.brace > T || a.q[0]?.t === 'hold' ? 50 : 1) * a.r * a.r * (a.move ? 1 : 1.5);
+    for (const u of this.list) if (u.kind === 'u' && !u.dead && !ghost(u)) for (const e of this.near(u.x, u.y, u.r + .15, e => e.kind === 'u' && e.id > u.id && !!e.def.air === !!u.def.air && !ghost(e))) P.push([u, e, heavy(u), heavy(e)]);
+    for (let it = 0; it < 3; it++) for (const [u, e, wu, we] of P) {
+      let dx = e.x - u.x, dy = e.y - u.y, d = hyp(dx, dy); const o = u.r + e.r - d; if (o <= .01) continue;
+      if (d < .01) { dx = this.rand() - .5; dy = this.rand() - .5; d = hyp(dx, dy) || 1; }
+      const s = Math.min(o, .3) * .4;
+      for (const [a, k, sg] of [[u, we / (wu + we), -1], [e, wu / (wu + we), 1]]) {
+        const x = a.x + dx / d * s * k * sg, y = a.y + dy / d * s * k * sg;
+        if (a.def.air ? this.inside(x, y) : !this.blocked(x, y)) { a.x = x; a.y = y; }
       }
     }
   }

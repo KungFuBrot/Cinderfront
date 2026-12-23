@@ -49,13 +49,11 @@ class Game {
     requestAnimationFrame(t => this.loop(t));
     $('fade').classList.remove('on');
     setTimeout(() => ($('fade').innerHTML = ''), 600);
-    addEventListener('pointerdown', () => {
-      if (!this.sounded) {
-        this.sounded = 1;
-        audio.start();
-        audio.playMusic(this.ses?.demo ? 's' : this.fac);
-      }
-    });
+    const sound = () => {
+      audio.start();
+      audio.playMusic(this.ses?.demo ? 's' : this.fac);
+    };
+    for (const e of ['mousedown', 'pointerup', 'click', 'keydown']) addEventListener(e, sound, { capture: true, passive: true });
     $('menuBtn').onclick = () => this.pause(true);
     $('talk').onclick = () => this.nextTalk();
     menu.addEventListener('click', e => {

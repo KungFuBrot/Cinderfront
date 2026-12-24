@@ -88,15 +88,17 @@ def smoke(col, at, r, h, density=.5, tint=(.10, .09, .085), wind=(.35, 0), speed
     x = math_(t, 'ADD', math_(t, 'SUBTRACT', sep.outputs[0], math_(t, 'MULTIPLY', bend, wind[0])), wob(0))
     y = math_(t, 'SUBTRACT', sep.outputs[1], math_(t, 'MULTIPLY', bend, wind[1]))
     d = math_(t, 'SQRT', math_(t, 'ADD', math_(t, 'MULTIPLY', x, x), math_(t, 'MULTIPLY', y, y)), 0)
-    wide = math_(t, 'MULTIPLY', math_(t, 'ADD', math_(t, 'MULTIPLY', math_(t, 'POWER', zn, .7), spread), 1), r)
+    flame = glow and spread < 1  # a fire gets narrower towards its tip, smoke gets wider
+    wide = math_(t, 'MULTIPLY', math_(t, 'SUBTRACT', 1.35, math_(t, 'MULTIPLY', zn, 1.3)) if flame
+                 else math_(t, 'ADD', math_(t, 'MULTIPLY', math_(t, 'POWER', zn, .7), spread), 1), r)
     edge = math_(t, 'SUBTRACT', 1, math_(t, 'DIVIDE', d, wide))
-    k = ramp(t, math_(t, 'ADD', edge, math_(t, 'MULTIPLY', math_(t, 'SUBTRACT', n1.outputs[0], .5), 2.4)), .12, .6)
+    k = ramp(t, math_(t, 'ADD', edge, math_(t, 'MULTIPLY', math_(t, 'SUBTRACT', n1.outputs[0], .5), 3.4 if flame else 2.4)), .25 if flame else .12, .9 if flame else .6)
     v, o = node(t, 'ShaderNodeVolumePrincipled'), node(t, 'ShaderNodeOutputMaterial')
     v.inputs['Color'].default_value, v.inputs['Anisotropy'].default_value = (*tint, 1), .2
     L(math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', k, ramp(t, zn, 1, .55)), density), v.inputs['Density'])
     if glow:
         v.inputs['Emission Color'].default_value = (*glow[0], 1)
-        L(math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', k, math_(t, 'POWER', ramp(t, zn, .5, 0), 2.5)), glow[1]), v.inputs['Emission Strength'])
+        L(math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', k, math_(t, 'POWER', ramp(t, zn, 1. if flame else .5, 0), 1.2 if flame else 2.5)), glow[1]), v.inputs['Emission Strength'])
     L(v.outputs[0], o.inputs['Volume'])
     lean, w = max(abs(wind[0]), abs(wind[1])) * h, r * (2 + spread * 2)
     bpy.ops.mesh.primitive_cube_add(size=1)
@@ -108,7 +110,7 @@ def smoke(col, at, r, h, density=.5, tint=(.10, .09, .085), wind=(.35, 0), speed
     return b
 
 
-def burst(col, folder, at, start, k=1., glow=9., soot=6., turn=0.):
+def burst(col, folder, at, start, k=1., glow=9., soot=6.):
     """one of the simulated explosions (blast.py ... burst) that begins in frame `start`"""
     v = bpy.data.volumes.new('burst')
     names = sorted(n for n in os.listdir(folder + '/data') if n.endswith('.vdb'))
@@ -116,7 +118,7 @@ def burst(col, folder, at, start, k=1., glow=9., soot=6., turn=0.):
     v.is_sequence, v.frame_duration, v.frame_start, v.frame_offset, v.sequence_mode = True, len(names), start, 0, 'CLIP'
     o = bpy.data.objects.new('burst', v)
     col.objects.link(o)
-    o.location, o.scale, o.rotation_euler = at, (k, k, k), (0, 0, turn)
+    o.location, o.scale = Vector(at) - Vector((4.5, 4.5, .2)) * k, (k, k, k)  # the simulated box is 9 m wide and starts at its corner
     if 'burst' not in bpy.data.materials:
         m = bpy.data.materials.new('burst')
         m.use_nodes = True

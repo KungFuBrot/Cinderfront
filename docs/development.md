@@ -8,7 +8,7 @@ Plain ES modules, no build step. Models and textures are generated in code. The 
 | --- | --- |
 | `src/data.js` | Factions, units, buildings, upgrades, abilities. Balance changes go here. |
 | `src/map.js` | Seeded map generator (terrain, resources, landmarks, plants, wrecks, wild nests) and the three skirmish maps |
-| `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions` |
+| `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions`, `tiers` |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
 | `src/arena.js` | Arena: its maps, picking armies, and the generals (`General`) who lead them without a base |
 | `src/missions.js` | Twelve campaign missions and the session around a match |
@@ -49,8 +49,16 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Robots** (`power`, `munch`, `graze`): energy is the second resource. When it runs out, `en.volt` drops and slows down movement, fire and production. Assembly lines remember what they built last in `b.run`.
 - **The mind** (`mode`, `head`): the Central Core has three directives that reach every machine (`MIND`). Without any core the swarm works at a bit more than half its pace. Machines near each other are linked and fire faster (`rank`). On screen all of them share one clock. New buildings are fired from orbit (`impact`, `LANDING`). The Sunfall Silo (`only: 1`) loads a warhead (`arm`, `first`). A launched one is an entry in `sim.nukes` until it lands (`sunfall`), hits friend and foe, and leaves fallout for everything that lives. The computer opponent stops giving orders while one is falling on its troops (`doomed`).
 - **Elites** (`drop`, `fleet`): new troops are entries in `sim.drops` until their pod lands, recalled ones wait in `sim.orbit` and come back healed. Both count as supply. Buildings can have abilities too, they act at any distance on visible ground (`lance`). The Spectre holds a laser for three seconds (`mark`), then the fleet fires (`rod`). Cruisers that bring buildings exist only on screen (`haul` in `src/render/field.js`).
-- **Super units** have `only: 1`: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The Deep One changes the owner of a unit for good (`dominate`).
+- **Super units** have `only: 1` and works of their own: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The Deep One changes the owner of a unit for good (`dominate`).
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
+
+## Tiers, favours and super units
+
+- `TIER` in `src/data.js` holds price, time and the house that each step of a main building needs, `STEP` lists what opens on tier II and III. `may(pl, def)` is the question to ask before something is built, `lacks` names what is missing. A player keeps the tier of his best main building; `tier` in the players of a mission sets the tier to begin with.
+- Favours are abilities with `f` and `tier`. They belong to the player (`players[i].ready`), not to a building, and are called with `special(pl, id, x, y)`. Each one is a method in `src/sim/tiers.js`, its look is in `favour` and `drawFavour` in `src/render/works.js`. The computer opponent decides in `src/ai.favours.js`.
+- Guests (`guest`) are troops that need no supply and leave after a while. `later` runs something after some seconds, `eyes` are places watched from orbit, `patches` overgrown spots without a building.
+- Super units come out of buildings with `cradle`. `assemble` in `src/render/works.js` draws them while they are being put together: part by part, out of the water, or first as light.
+- What a main building grows with each tier is in `src/models/buildings/tiers.js` (`grows`): parts that appear when `u.tier` reaches their number.
 
 ## Computer opponent
 
@@ -130,14 +138,14 @@ The film shows the real models on small stages. To make it again, for example af
 
 ## CGI film (trial scene)
 
-`tools/cgi/` builds a scene for Blender 5.2 from code: `forge` (armour plates, joints, cables, lights), `sentinel` (the robot and its march), `hall` and `yard` (the sets), `blast` (fire simulation), `shots` (cameras, light, timing). The game never loads any of it.
+`tools/cgi/` builds a scene for Blender 5.2 from code: `forge` (armour plates, joints, cables, lights), `sentinel` (the robot and its march), `hall` and `yard` (the sets), `blast` (fire simulation), `shots` (cameras, light, timing). The rest of the film is in `story` and `story2`, with figures of the game (`export.mjs`, `cast`) on stages made of `stage`. The game never loads any of it.
 
 1. `blender -b --factory-startup -P tools/cgi/blast.py -- <folder>/blast 160 112` simulates the explosion.
 2. `blender -b --factory-startup -P tools/cgi/shots.py -- <folder> a` renders a shot, then `b` and `c`. A stopped run goes on where it was. `<first> <last> <step> <width> <samples>` at the end makes a preview.
 3. `python tools/cgi/sound.py <folder>` makes the sound (same Python as `voices.py`).
 4. `blender -b --factory-startup -P tools/cgi/cut.py -- <folder> <out.mp4>` puts everything together.
 
-`export.mjs` writes models of the game for Blender, `kit.Model` loads them.
+The other chapters: `node tools/cgi/export.mjs <folder>/models <units>`, `blast.py -- <folder>/burst 88 60 burst` for the shell impacts, then `story.py -- <folder> <shot>` for every shot in `SHOTS`.
 
 ## Voices
 

@@ -718,7 +718,7 @@ export const MISSIONS = {
       g.objective('live', 'The colony ship must survive');
       g.say(
         ...CELESTE,
-        'People from the west, animals from the east. An Uplink gives you the lance of the fleet. Use it before they reach the ramps.'
+        'People from the west, animals from the east. The fleet will fire its lance for you. Use it before they reach the ramps.'
       );
       g.say(...MARTA, 'Vahl? Is that you up there? Eleven years, and you land on top of our potatoes?');
     },

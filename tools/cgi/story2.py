@@ -195,7 +195,7 @@ def marsh(s, c, last, seed):
         smoke(c, (r.uniform(-34, 2), r.uniform(-14, 14), 0), 3.2, 3.2, .16, (.20, .26, .10), (.3, .1), .5, None, last, i * 3, 1.5)
     hall.fog(c, (-20, 0, 9), (110, 90, 19), .028)
     volume(s, '8', 80, 70)
-    key(area(c, (-26, 6, 15), (-4, 0, .5), 9, 5200, (.62, .95, .34), 'moon'), [(1, 5200, (.62, .95, .34))])
+    key(area(c, (-26, 6, 15), (-4, 0, .5), 9, 3000, (.62, .95, .34), 'moon'), [(1, 3000, (.62, .95, .34))])
     key(area(c, (7, -7, 5), (-3, 0, 1), 3, 160, (.35, .5, .75), 'fill'), [(1, 160, (.35, .5, .75))])
 
 
@@ -214,7 +214,7 @@ def hand(s, c, last=108):
     ripples(c, (-2.2, .2), 12, last, 3, .6)
     ripples(c, (-2.2, .2), up - 6, last, 8, 1.3)
     g = area(c, (-1.7, .1, .15), (-2.3, .2, 1), .7, 0, (.4, 1, .1), 'river')
-    key(g, [(1, 6, (.4, 1, .1)), (up - 10, 12, (.4, 1, .1)), (up + 8, 60, (.4, 1, .1)), (last, 46, (.4, 1, .1))])
+    key(g, [(1, 6, (.4, 1, .1)), (up - 10, 12, (.4, 1, .1)), (up + 8, 26, (.4, 1, .1)), (last, 18, (.4, 1, .1))])
     look(s, c, last, lambda t: (mix((3.4, -.75, .42), (1.75, -.5, .52), ease(t)), mix((-2.4, .1, .12), (-2.0, .15, .55), ease(t * 1.4 - .3))), 42,
          focus=lambda f: 5.1 - 1.4 * ease(f / last), fstop=2.4)
 
@@ -235,7 +235,7 @@ def pack(s, c, last=130):
     fc = curves_for(e, 'rise')
     for i, v in enumerate(([-33, -33, -30, -29.6], [-1.0] * 4, [-9.5, -9.2, -1.2, -.7])):
         curve(fc, 'location', i, fr, v)
-    key(area(c, (-44, -2, 14), (-28, 0, 7), 10, 9000, (.7, 1, .4), 'moon2'), [(1, 9000, (.7, 1, .4))])
+    key(area(c, (-44, -2, 14), (-28, 0, 7), 10, 4600, (.7, 1, .4), 'moon2'), [(1, 4600, (.7, 1, .4))])
     look(s, c, last, lambda t: (mix((4.4, -1.1, .62), (.9, -.45, 1.0), ease(t)), mix((-12, 0, 1.4), (-14, -.2, 4.0), ease(t * 1.2 - .2))), 32, lambda f: .012 + .02 * max(0, (f - 50) / 80),
          focus=lambda f: 12 + 3 * f / last, fstop=4)
 
@@ -279,7 +279,7 @@ def shed(c, door):
         p.turn('gun', (x + .3, -.4, 4.15), (x + .3, -.4, 3.9), [(0, .05), (.4, .08), (1, .3)], 18)
         p.box('bulb', (x + .3, -.4, 3.9), (.16, .16, .1), .03)
         if i % 2 == 0:
-            key(area(c, (x + .3, -.4, 3.85), (x + .3, -.4, 0), .3, 150, (1, .62, .28), 'lampe', 'DISK'), [(1, 150, (1, .62, .28))])
+            key(area(c, (x + .3, -.4, 3.85), (x + .3, -.4, 0), .3, 85, (1, .62, .28), 'lampe', 'DISK'), [(1, 85, (1, .62, .28))])
     for q in (-1, 1):
         p.box('wall', (6.2, q * 5.0, 3), (.3, 3.2, 6.4), .03)
     p.box('wall', (6.2, 0, 5.6), (.3, 7, 1.8), .03)
@@ -314,14 +314,14 @@ def spanner(s, c, last=108):
     put(c, B.rig('work', 30, last), (-3.4, -2.3, 0), 1.2, 1.25)
     put(c, W.rig('work', 50, last), (-4.9, 1.9, 0), -.8, 1.22)
     put(c, G.rig('idle', 20, last), (-7.2, -1.8, 0), .3, 1.22)
-    weld(c, (.62, -.62, 1.02), 3, last, 190)
-    weld(c, (-3.0, -1.3, 1.5), 8, last, 120)
-    weld(c, (-9, 2, 1.2), 11, last, 160)
-    key(area(c, (3.2, 3.6, 3.4), (-.4, -.4, .9), 1.2, 210, (1, .58, .26), 'warm'), [(1, 210, (1, .58, .26))])
-    key(area(c, (4.4, -4.2, 2.6), (0, -.6, 1), 1.0, 70, (.45, .62, 1), 'cold'), [(1, 70, (.45, .62, 1))])
-    hall.fog(c, (-3, 0, 3.4), (24, 14, 7), .035)
+    weld(c, (.72, -.55, 1.12), 3, last, 420)
+    weld(c, (-3.0, -1.3, 1.5), 8, last, 260)
+    weld(c, (-9, 2, 1.2), 11, last, 420)
+    key(area(c, (3.2, 3.6, 3.4), (-.4, -.4, .9), 1.2, 75, (1, .58, .26), 'warm'), [(1, 75, (1, .58, .26))])
+    key(area(c, (4.4, -4.2, 2.6), (0, -.6, 1), 1.0, 46, (.45, .62, 1), 'cold'), [(1, 46, (.45, .62, 1))])
+    hall.fog(c, (-3, 0, 3.4), (24, 14, 7), .012)
     volume(s, '8', 72, 26)
-    look(s, c, last, lambda t: (mix((4.35, -2.7, 1.05), (3.6, -1.5, 1.22), ease(t)), mix((.6, -.7, 1.05), (-.9, -.2, 1.35), ease(t))), 36, focus=lambda f: 3.9 - .4 * f / last, fstop=2.)
+    look(s, c, last, lambda t: (mix((3.5, -4.3, .95), (2.0, -4.2, 1.2), ease(t)), mix((.5, -.7, 1.15), (.1, -.5, 1.4), ease(t))), 34, focus=lambda f: 4.2, fstop=2.2)
 
 
 def bertha(s, c, last=130):
@@ -336,7 +336,7 @@ def bertha(s, c, last=130):
     key(area(c, (-11, 0, 4.4), (4, 0, 1), 4, 2600, (1, .62, .3), 'inside'), [(1, 2600, (1, .62, .3))])
     for q in (-1, 1):  # its headlights
         l = bpy.data.lights.new('head', 'SPOT')
-        l.energy, l.color, l.spot_size, l.spot_blend, l.shadow_soft_size = 0, (1, .82, .58), .62, .5, .08
+        l.energy, l.color, l.spot_size, l.spot_blend, l.shadow_soft_size, l.volume_factor = 0, (1, .82, .58), .62, .5, .08, .3
         o = bpy.data.objects.new('head', l)
         c.objects.link(o)
         for f in (1, 34, last):
@@ -344,7 +344,7 @@ def bertha(s, c, last=130):
             o.location = (x + 3.55, q * 1.05, 1.5)
             o.keyframe_insert('location', frame=f)
         o.rotation_euler = (Vector((1, q * -.03, -.06))).to_track_quat('-Z', 'Y').to_euler()
-        for f, e in ((1, 0), (28, 0), (29, 2600), (31, 300), (34, 3600), (last, 3600)):
+        for f, e in ((1, 0), (28, 0), (29, 1700), (31, 200), (34, 2300), (last, 1500)):
             l.energy = e
             l.keyframe_insert('energy', frame=f)
     key(area(c, (17, 7, 6), (3, 0, 1.5), 5, 520, (1, .5, .24), 'dusk'), [(1, 520, (1, .5, .24))])
@@ -419,7 +419,7 @@ def war_robots(s, c, last=84):
         beam(c, a, (34, y + r.uniform(-5, 5), r.uniform(.2, 2.4)), f, .022, 'ray', 4)
         muzzle(c, a, f, 60, RED)
     for f, x, y, k in ((14, 1.5, 6.5, 1.0), (38, -3, 9.5, 1.25), (60, 4.5, 1.8, .9)):
-        burst(c, story.WORK + '/burst', (x, y, 0), f, k)
+        burst(c, story.WORK + '/burst2', (x, y, 0), f, k)
     look(s, c, last, lambda t: (mix((8.6, -5.4, 1.0), (7.2, -6.6, 1.25), t), mix((-7, 1.5, 1.5), (-4.4, 1.2, 1.5), t)), 30, lambda f: .03 * max(math.exp(-(f - q) / 6) if f >= q else 0 for q in (14, 38, 60)) + .006)
 
 
@@ -429,10 +429,9 @@ def war_guns(s, c, last=84):
     for i, (x, y) in enumerate(((5, 1.2), (8.5, 6.8), (11, -4.5), (14, 11))):
         put(c, T.rig('siege', i * 23, last), (x, y, 0), math.pi, 1.7)
         for f in range(10 + i * 9, last, 34):
-            a = (x - 3.6, y, 2.3)
-            muzzle(c, a, f, 1900)
-            n = bolt(c, a, (-30, y + r.uniform(-4, 4), .5), f, 110, 'tracer', .07, 2.4)
-            smoke_puff(c, a, f)
+            a = (x - 2.9, y, 4.7)
+            muzzle(c, a, f, 2600)
+            bolt(c, a, (x - 34, y, 34), f, 120, 'tracer', .08, 2.6)
     army(c, G, 'fire', [(r.uniform(2.5, 9), y) for y in (-6.4, -3.4, -1.6, 3.4, 4.6, 8.8, 9.9, 12)], math.pi, last, 1.3, seed=1)
     army(c, B, 'fire', [(3.4, -4.6), (2.6, 6.0)], math.pi, last, 1.3, seed=2)
     put(c, W.rig('walk', 0, last), (15, 1.5, 0), math.pi, 1.7, (9.5, 2.2, 0), (1, last))
@@ -442,12 +441,8 @@ def war_guns(s, c, last=84):
     for i in range(12):
         beam(c, (-34, r.uniform(-6, 12), 1.4), (r.uniform(2, 9), r.uniform(-6, 12), r.uniform(.1, 1.6)), r.randint(4, last), .022, 'ray', 4)
     for f, x, y, k in ((22, -5, 4, .95), (50, -1.5, -4.2, .9), (66, 10, 10, 1.1)):
-        burst(c, story.WORK + '/burst', (x, y, 0), f, k)
+        burst(c, story.WORK + '/burst2', (x, y, 0), f, k)
     look(s, c, last, lambda t: (mix((-2.6, -7.0, .85), (-1.4, -7.4, 1.15), t), mix((6.4, 1.4, 1.5), (6.2, 1.8, 1.5), t)), 28, lambda f: .035 * max(math.exp(-(f - q) / 5) if f >= q else 0 for q in (10, 22, 44, 50, 66, 78)) + .006)
-
-
-def smoke_puff(c, at, f):
-    pass  # the shells of the great guns are bright enough
 
 
 def war_beasts(s, c, last=80):
@@ -461,7 +456,7 @@ def war_beasts(s, c, last=80):
         f, y = r.randint(2, last), r.uniform(-6, 9)
         bolt(c, (16, y, 1.6), (-26, y + r.uniform(-5, 5), r.uniform(.2, 1.4)), f, 95, 'tracer', .022, 1.2)
     for f, x, y, k in ((10, -7, 5.6, 1.0), (30, -2.6, -4.4, .95), (54, .8, 4.4, .9)):
-        burst(c, story.WORK + '/burst', (x, y, 0), f, k)
+        burst(c, story.WORK + '/burst2', (x, y, 0), f, k)
     key(area(c, (-24, 0, 6), (-6, 0, 1), 8, 2600, (.6, 1, .25), 'river'), [(1, 2600, (.6, 1, .25))])
     look(s, c, last, lambda t: (mix((3.4, -1.7, .55), (4.4, -1.2, .7), t), mix((-9, .4, 1.4), (-5, .6, 1.3), t)), 26, lambda f: .02 + .035 * max(math.exp(-(f - q) / 5) if f >= q else 0 for q in (10, 30, 54)))
 
@@ -481,13 +476,13 @@ def war_sky(s, c, last=96):
     pod.turn('jet', (0, 0, -.1), (0, 0, .02), [(0, .4), (1, .4)], 20)
     pm = pod.bake()
     for i, (f, x, y) in enumerate(((22, 3.2, 4.5), (31, -3.4, 7.5), (40, 7.6, 9), (50, -8, 5.2), (60, 1.4, 11), (70, 11, 5.5), (76, -2.5, 3.4))):
-        for o in obj(c, pm, (0, 0, 0)) if isinstance(obj(c, pm, (0, 0, -99)), list) else []:
+        for o in [obj(c, m) for m in pm if m]:
             fc = curves_for(o, 'drop')
             for q, v in enumerate(([x - 13, x, x], [y + 19, y, y], [44, .05, .05])):
                 curve(fc, 'location', q, [f - 15, f, last + 2], v)
             curve(fc, 'rotation_euler', 0, [f - 15, f, f + .1], [-.34, -.34, 0])
             curve(fc, 'rotation_euler', 1, [f - 15, f, f + .1], [.25, .25, 0])
-        burst(c, story.WORK + '/burst', (x, y, 0), f, .62, 7, 5)
+        burst(c, story.WORK + '/burst2', (x, y, 0), f, .62, 7, 5)
         muzzle(c, (x, y, 1.5), f, 1800, (.6, .8, 1))
         if f < 64:
             e = put(c, G.rig('walk', i * 11, last), (x, y, -9), -1.5, 1.32)
@@ -523,18 +518,19 @@ def war_all(s, c, last=120):
     E, W, F = Figure('e_guard', team=(.05, .12, .22)), Figure('e_dread', team=(.05, .12, .22)), Figure('e_tank', team=(.05, .12, .22))
     army(c, E, 'fire', [((i % 10 - 4.5) * 2.2 + r.uniform(-.4, .4), -22 - i // 10 * 2.4) for i in range(30)], math.pi / 2, last, 1.35, 2.5, seed=9)
     army(c, F, 'fire', [(-9, -25), (0, -26), (9, -25)], math.pi / 2, last, 1.8, 2, seed=10)
-    put(c, W.rig('idle', 0, last), (-6, -36, 19), .9, 4.4, (2, -30, 17), (1, last))
+    put(c, W.rig('idle', 0, last), (-20, -22, 19), .5, 4.0, (-10, -17, 17), (1, last))
     side = {'ray': lambda: (-16 + r.uniform(-4, 2), r.uniform(-13, 13), 1.4), 'tracer': lambda: (23, r.uniform(-13, 13), 1.6), 'plasma': lambda: (r.uniform(-11, 11), -20, 1.5)}
-    for i in range(190):
+    key(area(c, (6, -34, 30), (0, 6, 0), 22, 26000, (1, .62, .34), 'fill'), [(1, 26000, (1, .62, .34))])
+    for i in range(330):
         m = r.choice(['ray', 'ray', 'tracer', 'tracer', 'plasma'])
         a, b, f = side[m](), (r.gauss(0, 8), r.gauss(3, 8), r.uniform(.2, 1.8)), r.randint(1, last)
         if m == 'ray':
-            beam(c, a, b, f, .035, m, 4)
+            beam(c, a, b, f, .045, m, 5)
         else:
-            bolt(c, a, b, f, 75, m, .04 if m == 'tracer' else .07, 1.4)
+            bolt(c, a, b, f, 62, m, .055 if m == 'tracer' else .08, 1.8)
     for i in range(13):
         f = 3 + i * 7
-        burst(c, story.WORK + '/burst', (r.gauss(0, 9), r.gauss(2, 8), 0), f, r.uniform(.9, 1.5))
+        burst(c, story.WORK + '/burst2', (r.gauss(0, 9), r.gauss(2, 8), 0), f, r.uniform(1.4, 2.3))
     # and at the end somebody turns the light on for good
     sun = area(c, (-60, 75, 12), (0, 0, 2), 26, 0, (1, .9, .75), 'dawn', 'DISK')
     key(sun, [(1, 0, (1, .9, .75)), (last - 24, 0, (1, .9, .75)), (last - 20, 260000, (1, .95, .85)), (last, 900000, (1, .95, .88))])
@@ -542,7 +538,7 @@ def war_all(s, c, last=120):
     for f, k in ((1, .9), (last - 24, .9), (last - 19, 7), (last, 30)):
         bg.inputs[1].default_value = k
         bg.inputs[1].keyframe_insert('default_value', frame=f)
-    look(s, c, last, lambda t: (mix((30, -36, 17), (15, -44, 23), ease(t)), mix((-1, 0, 1), (-2, 5, 1.5), ease(t))), 25, lambda f: .012 + .1 * max(0, (f - last + 24) / 24))
+    look(s, c, last, lambda t: (mix((27, -32, 14), (13, -39, 19), ease(t)), mix((0, 1, 1), (-1, 6, 1.5), ease(t))), 25, lambda f: .012 + .1 * max(0, (f - last + 24) / 24))
 
 
 def mats_war():

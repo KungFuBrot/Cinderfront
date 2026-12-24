@@ -1,8 +1,6 @@
-"""Building blocks for the CGI film: brings models of the game into Blender (see export.mjs) and gives them real materials."""
-import bpy, json, math, pathlib, random
-from mathutils import Matrix, Vector, Euler
-
-MODELS = None  # folder with the exported json files, set by the caller
+"""Building blocks for the CGI film: materials, lights, cameras, the simulated fire, and what a lens does to a picture."""
+import bpy
+from mathutils import Vector
 
 
 def new_mat(name):
@@ -81,100 +79,14 @@ def metal(name, col, metallic, rough, wear=.5, scale=1., dust=.35, bump=.12, coo
     return m
 
 
-def light(name, col, power, by_object=False):
-    """A glowing surface. by_object: the colour of the object (animated) decides how bright it is"""
+def light(name, col, power):
+    """A glowing surface"""
     m, t, b = new_mat(name)
     b.inputs['Base Color'].default_value = (.01, .01, .01, 1)
     b.inputs['Roughness'].default_value = .25
     b.inputs['Emission Color'].default_value = col
     b.inputs['Emission Strength'].default_value = power
-    if by_object:
-        o = node(t, 'ShaderNodeObjectInfo')
-        t.links.new(o.outputs['Color'], b.inputs['Emission Color'])
-        t.links.new(math_(t, 'MULTIPLY', o.outputs['Alpha'], power), b.inputs['Emission Strength'])
     return m
-
-
-MATS = {}
-LOOK = {  # material of the game: colour, metalness, roughness, wear
-    'gun': ((.022, .024, .028, 1), 1, .34, .6), 'plate': ((.055, .06, .068, 1), 1, .3, .9), 'char': ((.008, .008, .009, 1), .3, .55, .1),
-    'blade': ((.5, .52, .55, 1), 1, .2, .3), 'silver': ((.42, .44, .47, 1), 1, .22, .3), 'team': ((.16, .012, .008, 1), .4, .42, 1.),
-    'warn': ((.3, .02, .01, 1), .2, .45, .8), 'track': ((.012, .012, .013, 1), .6, .6, .5),
-}
-
-
-def game_mat(n, spec):
-    if n not in MATS:
-        if n in LOOK:
-            c, me, r, w = LOOK[n]
-            MATS[n] = metal('g_' + n, c, me, r, w, 1.6)
-        elif len(spec) > 3 and spec[3] > .3:
-            MATS[n] = light('g_' + n, rgb(spec[0]), 9 if n == 'glowR' else 6, n == 'glowR')
-        else:
-            MATS[n] = metal('g_' + n, rgb(spec[0]), max(0, spec[1]), spec[2])
-    return MATS[n]
-
-
-class Model:
-    """Meshes of a model, one or two per part (lights apart, so that they can be switched)"""
-    def __init__(self, id):
-        d = json.loads((pathlib.Path(MODELS) / f'{id}.json').read_text())
-        self.id, self.sc, self.parts = id, d['sc'], []
-        for p in d['parts']:
-            meshes = []
-            for glow in (False, True):
-                by = {m: o for m, o in p['by'].items() if (m == 'glowR') == glow}
-                if by:
-                    meshes.append(self.mesh(f"{id}_{p['n']}{'_glow' if glow else ''}", by, d['mat']))
-            self.parts.append((p['n'], p['parent'], Vector((p['p'][0], -p['p'][2], p['p'][1])), meshes))
-
-    @staticmethod
-    def mesh(name, by, spec):
-        v, n, f, mi = [], [], [], []
-        me = bpy.data.meshes.new(name)
-        for k, (m, o) in enumerate(by.items()):
-            at = len(v)
-            V, N, F = o['v'], o['n'], o['f']
-            v += [(V[i], -V[i + 2], V[i + 1]) for i in range(0, len(V), 3)]
-            n += [(N[i], -N[i + 2], N[i + 1]) for i in range(0, len(N), 3)]
-            tri = [(F[i] + at, F[i + 1] + at, F[i + 2] + at) for i in range(0, len(F), 3)]
-            tri = [t for t in tri if len({v[j] for j in t}) == 3]
-            f += tri
-            mi += [k] * len(tri)
-            me.materials.append(game_mat(m, spec[m]))
-        me.from_pydata(v, [], f)
-        me.polygons.foreach_set('material_index', mi)
-        me.polygons.foreach_set('use_smooth', [True] * len(f))
-        me.normals_split_custom_set_from_vertices(n)
-        me.update()
-        return me
-
-    def spawn(self, name, col, at=(0, 0, 0), ang=0., k=None):
-        root = bpy.data.objects.new(name, None)
-        col.objects.link(root)
-        root.location, root.rotation_euler, root.scale = at, (0, 0, ang), [k or self.sc] * 3
-        obs = {}
-        for i, (n, parent, p, meshes) in enumerate(self.parts):
-            e = bpy.data.objects.new(f'{name}.{n}', meshes[0] if meshes else None)
-            col.objects.link(e)
-            e.parent = root if parent < 0 else obs[self.parts[parent][0]]
-            e.location = p
-            e.rotation_mode = 'XYZ'
-            e['rest'] = tuple(p)
-            obs[n] = e
-            for m in meshes[1:]:
-                g = bpy.data.objects.new(f'{name}.{n}.glow', m)
-                col.objects.link(g)
-                g.parent = e
-                g.color = (1, .02, .004, 1)
-        return root, obs
-
-
-def pose(e, y=0., x=0., z=0., rx=0., ry=0., rz=0.):
-    """Pose of the game (Y up) for one part"""
-    r = e['rest']
-    e.location = (r[0] + x, r[1] - z, r[2] + y)
-    e.rotation_euler = (rx, -rz, ry)  # x stays, the game's z axis is -y here, its y axis is z
 
 
 def area(col, at, to, size, power, color, name='area', shape='RECTANGLE', size_y=None):
@@ -203,7 +115,6 @@ def camera(col, at, to, lens, focus=None, fstop=2.8):
 
 def fresh(w=1536, h=640, samples=24):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    MATS.clear()
     s = bpy.context.scene
     s.render.engine = 'BLENDER_EEVEE'
     s.render.resolution_x, s.render.resolution_y, s.render.fps = w, h, 24

@@ -1,7 +1,8 @@
-"""Sound of the CGI trial scene: python tools/cgi/sound.py <work folder>   (runs in C:/Education/Tools/kokoro/venv) -> scene.wav
+"""Sound of the scene in the hall and at the gate: python tools/cgi/sound.py <work folder>   (runs in C:/Education/Tools/kokoro/venv) -> scene.wav
 
-The times follow the frames in shots.py, 24 per second."""
+The times follow the frames in shots.py, 24 per second. filmsound.py puts the scene into the whole film."""
 import json, pathlib, sys
+from functools import lru_cache
 import numpy as np, soundfile as sf
 from scipy.signal import fftconvolve, resample
 
@@ -11,17 +12,27 @@ import band as Z
 from band import SR, TAU, boom, bowed, bp, brass, choir, cymbal, drum, env, growl, hall, hp, hz, kick, lp, metal, noise, pad, peak, power, rise, slow, snare, spic, \
     sweep, t_, taiko, wind
 
-A, B, C, CUT, END = 0, 138 / 24, 206 / 24, 318 / 24, 17.25
+A, B, C, CUT, END = 0, 138 / 24, 206 / 24, 318 / 24, 17.25  # move() shifts them
 TURN = 98  # the frame in which the mind makes up its own
 at = lambda shot, f: shot + (f - 1) / 24
 KOKORO = pathlib.Path('C:/Education/Tools/kokoro')
 
 
+def move(t):
+    global A, B, C, CUT, END
+    A, B, C, CUT, END = (x + t for x in (A, B, C, CUT, END))
+
+
+@lru_cache(None)
+def narrator():
+    from kokoro_onnx import Kokoro
+    return Kokoro(str(KOKORO / 'kokoro-v1.0.onnx'), str(KOKORO / 'voices-v1.0.bin'))
+
+
 def speak(text, pace=.91, pitch=-1.6):
     f = OUT / ('say_' + ''.join(c for c in text if c.isalnum())[:24] + '.wav')
     if not f.exists():
-        from kokoro_onnx import Kokoro
-        tts, k = Kokoro(str(KOKORO / 'kokoro-v1.0.onnx'), str(KOKORO / 'voices-v1.0.bin')), 2 ** (pitch / 12)
+        tts, k = narrator(), 2 ** (pitch / 12)
         x, r = tts.create(text, voice='bm_george', speed=pace / k, lang='en-gb')
         on = np.flatnonzero(np.abs(x) > .012)
         x = x[max(0, on[0] - 300):on[-1] + 2400]
@@ -86,13 +97,13 @@ def step(v=1., i=0):
     return x * v
 
 
-def music(k):
+def music(k, name=True):
     b = .513 / 2
     # A: something hums, and nobody asks what it thinks about
     for m, g in ((26, .5), (38, .35), (45, .2), (53, .13), (57, .12)):
-        k.add(pad(m, 4.2, .7, .25, 1.6), 0, g, (m - 45) * .02, .5)
+        k.add(pad(m, 4.2, .7, .25, 1.6), A, g, (m - 45) * .02, .5)
     for i, m in enumerate((62, 65, 64, 57)):
-        k.add(bowed(m + 12, 1.5, .3, 4, .4, .6), .3 + i * .85, .12, .3, .7)
+        k.add(bowed(m + 12, 1.5, .3, 4, .4, .6), A + .3 + i * .85, .12, .3, .7)
     k.add(bowed(74, 1.8, .7, 6, 1.4, .05), at(A, TURN) - 1.8, .16, -.3, .5)
     k.add(rise(.95, 1.), at(A, TURN) - .95, .30, 0, .4)
     # the eye opens
@@ -134,7 +145,8 @@ def music(k):
     k.add(rise(1.7, 1.2), at(C, 104) - 1.7, .4, 0, .4)
     k.dry[:, int(CUT * SR):] = 0
     k.wet[:, int(CUT * SR):] = 0
-    # the name
+    if not name:
+        return
     k.add(boom(1), CUT + 1.75, .9, 0, .7)
     for m in (38, 45, 50, 53):
         k.add(choir(m, 2.6, .6, 'oh', 8, .5, 1.6), CUT + 1.75, .2, (m - 46) * .04, .8)
@@ -142,11 +154,12 @@ def music(k):
 
 def noises(k):
     # A: transformers, air, then the power fails
-    hum = tone(50 * (1 + .002 * slow(int(at(A, TURN) * SR), 1)), at(A, TURN), (.7, 1, .3, .6, .2, .3, 0, .2)) * .16
+    d = at(0, TURN)
+    hum = tone(50 * (1 + .002 * slow(int(d * SR), 1)), d, (.7, 1, .3, .6, .2, .3, 0, .2)) * .16
     fall = tone(np.geomspace(100, 22, int(.5 * SR)), .5, (1, .6, .5, .3)) * env(.5, .005, .3) * .22
-    k.add(hum * env(at(A, TURN), .6, .02), 0, .5, 0, .2)
+    k.add(hum * env(d, .6, .02), A, .5, 0, .2)
     k.add(fall, at(A, TURN - 1), .9, 0, .4)
-    k.add(wind(4, .6, 120, 500), 0, .5, .2, .3)
+    k.add(wind(4, .6, 120, 500), A, .5, .2, .3)
     k.add(clunk(1, 1), at(A, TURN - 8), .30, -.1, .8)
     k.add(clunk(1, 2), at(A, TURN), .75, 0, .8)
     hot = tone(55 * (1 + .01 * slow(int(4.4 * SR), 5)), 4.4, (.6, .9, .7, .6, .5, .4, .3))
@@ -221,4 +234,5 @@ def main():
     print('dB  A', q(0, 3.7), 'dark', q(4.06, 4.27), 'eye', q(4.3, 5.7), 'B', q(B, C), 'gate', q(C, C + .5), 'blast', q(C + .55, C + 1.4), 'march', q(C + 1.6, C + 4), 'shot', q(CUT - .37, CUT), 'after', q(CUT + .1, CUT + .7), 'name', q(CUT + 1.7, END))
 
 
-main()
+if __name__ == '__main__':
+    main()

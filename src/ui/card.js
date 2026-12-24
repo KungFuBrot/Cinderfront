@@ -211,7 +211,8 @@ export const card = {
           + `${c.img ? `<img src="${c.img}" alt="">` : glyph(c.g)}<kbd>${CAP[i]}</kbd>`
           + (c.cd ? `<s style="height:${Math.round(c.cd * 100)}%"></s>` : '') + '</button>'
         : '<span></span>').join(''));
-    this.put('favours', p.watch || p.free || M.arena ? '' : specials(p.f).map((A, i) => {
+    const home = !p.watch && !M.arena && s.list.some(e => e.kind === 'b' && e.pl === this.pl && e.def.hq && !e.dead && e.prog >= 1);
+    this.put('favours', !home ? '' : specials(p.f).map((A, i) => {
       const left = Math.max(0, (p.ready[A.id] || 0) - s.tick) / TICK, shut = p.tier < A.tier;
       return `<button data-f="${i}" class="${shut ? 'lock' : left ? 'wait' : 'ready'} ${this.mode?.ab === A.id ? 'act' : ''}" aria-label="${A.n}">${glyph(A.id)}<kbd>${'JKL'[i]}</kbd>`
         + (shut ? `<b>${ROMAN[A.tier]}</b>` : left ? `<s style="height:${Math.round(Math.min(1, left / A.cd) * 100)}%"></s><b>${Math.ceil(left)}</b>` : '') + '</button>';

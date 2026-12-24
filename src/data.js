@@ -64,7 +64,7 @@ export const FACTIONS = {
       'Traps and towers anywhere on the map, on slopes and overgrown ground too',
       'Salvage: strip wrecks for ore, or get them running again', 'Handlers tame weakened mutants for good',
       'Siege mode: the longest range in the game', 'Workers repair machines and buildings',
-      'Super unit: Old Bertha, a tank with everybody\'s guns on it',
+      'Super unit: Old Bertha, a tank with everybody\'s guns on it, put together under two cranes',
     ],
     worker: 's_worker', hq: 's_hq', supply: 's_sup', gas: 's_gas', second: 'aether',
   },
@@ -76,7 +76,7 @@ export const FACTIONS = {
     traits: [
       'Twelve creatures, each with its own way to kill', 'Pods sprout anywhere on overgrown ground',
       'Whoever eats the dead grows larger and stronger', 'Overgrowth: run faster, heal, and swallow foreign buildings',
-      'Super unit: The Deep One, which takes over other minds',
+      'Super unit: The Deep One, which takes over other minds. It grows in a black pool',
     ],
     worker: 'm_worker', hq: 'm_hq', supply: 'm_sup', gas: 'm_gas', second: 'aether',
   },
@@ -90,7 +90,7 @@ export const FACTIONS = {
       'One mind: the core gives directives to every machine at once. Without a core they stagger',
       'Swarm first: Mites by the dozen, and linked machines fire faster', 'War machines need a full store of energy',
       'Threshers devour plants and the dead, and leave burnt ground',
-      'Late and expensive: the Sunfall Silo fires an atomic bomb anywhere on the map', 'Super unit: the Titan, a walking arsenal',
+      'Late and expensive: the Sunfall Silo fires an atomic bomb anywhere on the map', 'Super unit: the Titan, a walking arsenal, assembled part by part',
     ],
     worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', gas: 'r_gas', second: 'energy',
   },
@@ -102,7 +102,7 @@ export const FACTIONS = {
     traits: [
       'Cruisers deliver every building in one piece', 'Genetically optimised soldiers land in drop pods wherever you can see',
       'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space',
-      'Spectres: cloaked agents who mark targets for the fleet', 'Super unit: the Battle Cruiser, flagship of the fleet',
+      'Spectres: cloaked agents who mark targets for the fleet', 'Super unit: the Battle Cruiser, flagship of the fleet, built in mid-air',
     ],
     worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', gas: 'e_gas', second: 'aether',
   },
@@ -504,7 +504,7 @@ export const BUILDINGS = {
   },
   e_tech: {
     n: 'Uplink', hp: 700, ar: 1, size: 3, cost: [125, 75], t: 34, si: 9, req: 'e_bar', up: 1,
-    d: 'Upgrades, and the line to the fleet: fires the orbital lance.',
+    d: 'Upgrades, and the line to the fleet. Has to stand before the Flagship can reach tier III.',
   },
   e_fac: {
     n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', d: 'Lancers, straight from the hold.',

@@ -94,8 +94,12 @@ export class Sim {
   has(pl, id) { return !id || [].concat(id).every(i => this.players[pl].have[i] > 0); }
   lacks(pl, d) { // name of the first building that is missing, or of the tier
     const b = needs(d).find(i => !this.has(pl, i));
-    return b ? BUILDINGS[b].n : this.players[pl].tier < d.tier ? `${BUILDINGS[FACTIONS[this.players[pl].f].hq].n} ${ROMAN[d.tier]}` : undefined;
+    return b
+      ? BUILDINGS[b].n
+      : this.players[pl].tier < d.tier ? `${BUILDINGS[FACTIONS[this.players[pl].f].hq].n} ${ROMAN[d.tier]}`
+      : undefined;
   }
+
   hidden(e) { return e.def?.trap ? e.prog >= 1 && !(e.open > this.tick) : e.veil > this.tick && this.tick - e.shotAt > HIDE.shot; } // traps and cloaked units
   sees(pl, e) {
     return e.pl === pl || (!!this.players[pl].vis[this.ci(e.x, e.y)] && (!this.hidden(e) || !!e.known?.[pl] || !this.hostile(pl, e.pl)));
@@ -197,7 +201,11 @@ export class Sim {
       if (e.dead || e.pl < 0) continue;
       const p = this.players[e.pl];
       if (e.kind === 'b') {
-        if (e.prog >= 1) { p.have[e.def.id] = (p.have[e.def.id] || 0) + 1; p.cap += e.def.sup || 0; p.tier = Math.max(p.tier, e.tier || 0); }
+        if (e.prog >= 1) {
+          p.have[e.def.id] = (p.have[e.def.id] || 0) + 1;
+          p.cap += e.def.sup || 0;
+          p.tier = Math.max(p.tier, e.tier || 0);
+        }
         if (e.uid) p.sup += DEF[e.uid].sup * (DEF[e.uid].pair || 1);
         for (const j of e.q) if (j.u) p.sup += DEF[j.u].sup * (DEF[j.u].pair || 1);
       } else if (!e.guest) p.sup += e.def.sup;

@@ -8,7 +8,8 @@ const hyp = Math.hypot;
 // Building goals in order: [building, count]. T is the tier of the main building, SUPER the works for the one great unit
 const PLAN = {
   s: [
-    ['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['T', 2], ['s_fac', 1], ['s_bar', 2], ['s_tur', 1], ['HQ', 2], ['s_gas', 2], ['s_fac', 2], ['s_tech', 1],
+    ['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['T', 2], ['s_fac', 1], ['s_bar', 2], ['s_tur', 1], ['HQ', 2], ['s_gas', 2], ['s_fac', 2],
+    ['s_tech', 1],
     ['s_bar', 3], ['s_tur', 2], ['T', 3], ['s_spit', 1], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_spit', 2],
     ['SUPER', 1], ['s_gas', 4], ['s_fac', 3], ['s_air', 2],
   ],
@@ -17,18 +18,21 @@ const PLAN = {
     ['T', 3], ['m_tur', 2], ['m_bone', 1], ['m_sup', 8], ['m_gas', 4], ['HQ', 3], ['SUPER', 1], ['m_sup', 11],
   ],
   r: [
-    ['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['T', 2], ['r_heavy', 1], ['HQ', 2], ['r_gas', 2], ['r_pow', 3], ['r_tech', 1],
+    ['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['T', 2], ['r_heavy', 1], ['HQ', 2], ['r_gas', 2], ['r_pow', 3],
+    ['r_tech', 1],
     ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['T', 3], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6], ['SUPER', 1], ['r_silo', 1],
   ],
   e: [
-    ['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['T', 2], ['e_fac', 1], ['e_bar', 3], ['e_tur', 1], ['HQ', 2], ['e_gas', 2], ['e_tech', 1],
+    ['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['T', 2], ['e_fac', 1], ['e_bar', 3], ['e_tur', 1], ['HQ', 2], ['e_gas', 2],
+    ['e_tech', 1],
     ['e_fac', 2], ['e_port', 1], ['e_bar', 4], ['T', 3], ['e_tur', 3], ['e_gas', 4], ['SUPER', 1], ['e_port', 2], ['HQ', 3],
   ],
 };
 // Elites against Mutants: splash first
 const SWARMED = [
   ['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['T', 2], ['e_fac', 1], ['e_bar', 3], ['e_tur', 2], ['e_bar', 4], ['e_gas', 2],
-  ['HQ', 2], ['e_tech', 1], ['e_fac', 2], ['e_tur', 4], ['T', 3], ['e_port', 1], ['e_gas', 4], ['SUPER', 1], ['HQ', 3], ['e_bar', 5], ['e_fac', 3],
+  ['HQ', 2], ['e_tech', 1], ['e_fac', 2], ['e_tur', 4], ['T', 3], ['e_port', 1], ['e_gas', 4], ['SUPER', 1], ['HQ', 3], ['e_bar', 5],
+  ['e_fac', 3],
 ];
 // Wanted army mix (weights), and what changes against a certain enemy. Measured with equal-cost fights: half standard army, half one kind
 // of unit
@@ -334,10 +338,10 @@ export class AI {
             if (p.res[0] - pending >= BUILDINGS[need].cost[0] && p.res[1] >= BUILDINGS[need].cost[1]) this.place(need);
             break;
           }
-          if (b.q.length) b.hush = s.tick + 400; // no more workers until it is empty
+          if (b.q.length) b.hush = s.tick + 400;
+          // no more workers until it is empty
           else if (s.raise(b.id, true)) break;
-          if (p.res[0] < TIER.cost[n][0] + 250) hold = TIER.cost[n];
-          else if (!b.q.length) continue; // it is the aether that is missing
+          if (p.res[0] < TIER.cost[n][0] + 250) hold = TIER.cost[n]; else if (!b.q.length) continue; // it is the aether that is missing
           break;
         }
         const id = g === 'HQ' ? F.hq : g === 'SUPER' ? this.great.from : g;
@@ -382,7 +386,8 @@ export class AI {
       if (b.uid) cnt[b.uid] = (cnt[b.uid] || 0) + 1;
     }
     // put something aside for the one great unit
-    const great = this.great, save = p.sup > 45 && s.has(pl, great.from) && s.may(pl, great) && !s.taken(pl, great.id) && p.sup + great.sup <= p.cap;
+    const great = this.great,
+      save = p.sup > 45 && s.has(pl, great.from) && s.may(pl, great) && !s.taken(pl, great.id) && p.sup + great.sup <= p.cap;
     if (save) hold = great.cost;
     // and for the warhead
     if (this.f === 'r' && this.L.wise && bs.some(b => b.def.id === 'r_silo' && b.prog >= 1 && b.ab.sunfall - s.tick < 500)) hold = [
@@ -394,6 +399,7 @@ export class AI {
       for (let k = 0; k < 6; k++) {
         if (b.hush > s.tick) break;
         if (this.f === 'm' && !b.def.cradle ? s.pods(pl).length >= s.slots(pl) : b.q.length > (p.res[0] > 600 ? 1 : 0)) break;
+        // leave something for what we lack most
         const opt = trains(b.def.id)
             .filter(u => this.mix[u.id] && s.may(pl, u) && !(u.only && s.taken(pl, u.id)) && p.sup + s.supOf(u) <= p.cap)
             .sort((a, c) => ratio(a) - ratio(c)),
@@ -401,7 +407,7 @@ export class AI {
             u.only
               ? p.res[0] >= u.cost[0] && p.res[1] >= u.cost[1]
               : p.res[0] - u.cost[0] >= hold[0] + due && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * (save ? 1 : .5))
-                && (u === opt[0] || !u.cost[1] || p.res[1] - u.cost[1] >= opt[0].cost[1] * .5); // leave something for what we lack most
+                && (u === opt[0] || !u.cost[1] || p.res[1] - u.cost[1] >= opt[0].cost[1] * .5);
         // changing an assembly line over takes time
         let u = opt.find(pays);
         const run = b.run && opt.find(u => u.id === b.run.u);

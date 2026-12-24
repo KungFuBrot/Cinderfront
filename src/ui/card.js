@@ -132,15 +132,19 @@ export const card = {
       });
       const next = Math.min(4, ...same.map(x => s.nextTier(x) || 4)), rises = same.some(x => x.q[0]?.tier);
       if (d.hq && next < 4) {
-        const need = TIER.req[p.f][next], ok = s.has(this.pl, need), A = specials(p.f).find(a => a.tier === next),
+        const need = TIER.req[p.f][next], ok = s.has(this.pl, need),
+          A = specials(p.f).find(a => a.tier === next),
           opens = Object.values(DEF).filter(x => x.f === p.f && x.tier === next && !x.special);
         C[9] = {
           g: 'tier' + next, n: `${d.n} ${ROMAN[next]}`, cost: TIER.cost[next],
-          d: `${TIER.look[p.f][next]}. +${TIER.hp[next] - TIER.hp[next - 1]} health.` + (p.tier < next
-            ? `<br>Opens: ${opens.map(x => x.n).join(', ')}.<br>Favour: <strong>${A.n}</strong>. ${A.d}`
-            : '') + `<br><small>Takes ${TIER.t[next]} s, and nobody is trained here meanwhile.</small>`,
+          d: `${TIER.look[p.f][next]}. +${TIER.hp[next] - TIER.hp[next - 1]} health.`
+            + (p.tier < next ? `<br>Opens: ${opens.map(x => x.n).join(', ')}.<br>Favour: <strong>${A.n}</strong>. ${A.d}` : '')
+            + `<br><small>Takes ${TIER.t[next]} s, and nobody is trained here meanwhile.</small>`,
           off: !ok || rises, why: rises ? 'Already in progress' : `Requires: ${BUILDINGS[need].n}`,
-          run: () => { const x = same.find(x => s.nextTier(x) === next && !x.q.length) || same.find(x => s.nextTier(x) === next); if (x) s.raise(x.id); },
+          run: () => {
+            const x = same.find(x => s.nextTier(x) === next && !x.q.length) || same.find(x => s.nextTier(x) === next);
+            if (x) s.raise(x.id);
+          },
         };
       }
       if (d.line) C[10] = {
@@ -154,8 +158,10 @@ export const card = {
       if (d.up) Object.entries(UPGRADES).forEach(([k, U], i) => {
         const l = p.up[k], mx = l >= U.max;
         C[i] = {
-          g: k, n: `${U.n[p.f]} ${'I'.repeat(Math.min(3, l + 1))}`, cost: mx ? null : upCost(l), d: U.d, off: mx || p.busy[k] || p.tier <= l,
-          why: mx ? 'Fully upgraded' : p.busy[k] ? 'Already in progress' : `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[l + 1]}`, run: () => s.research(b.id, k),
+          g: k, n: `${U.n[p.f]} ${'I'.repeat(Math.min(3, l + 1))}`, cost: mx ? null : upCost(l), d: U.d,
+          off: mx || p.busy[k] || p.tier <= l,
+          why: mx ? 'Fully upgraded' : p.busy[k] ? 'Already in progress' : `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[l + 1]}`,
+          run: () => s.research(b.id, k),
         };
       });
       if (b.q.length) C[14] = {
@@ -168,7 +174,8 @@ export const card = {
   favourTip(A) {
     const s = this.sim, p = this.p, left = Math.ceil(((p.ready[A.id] || 0) - s.tick) / TICK), shut = p.tier < A.tier;
     return {
-      ab: A.id, n: A.n, cost: A.en ? [0, A.en] : null, d: `${A.d}<br><small>Favour of tier ${ROMAN[A.tier]} · ready every ${A.cd} s</small>`, off: shut || left > 0,
+      ab: A.id, n: A.n, cost: A.en ? [0, A.en] : null,
+      d: `${A.d}<br><small>Favour of tier ${ROMAN[A.tier]} · ready every ${A.cd} s</small>`, off: shut || left > 0,
       why: shut ? `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[A.tier]}` : `Ready in ${left} s`,
     };
   },
@@ -212,11 +219,23 @@ export const card = {
           + (c.cd ? `<s style="height:${Math.round(c.cd * 100)}%"></s>` : '') + '</button>'
         : '<span></span>').join(''));
     const home = !p.watch && !M.arena && s.list.some(e => e.kind === 'b' && e.pl === this.pl && e.def.hq && !e.dead && e.prog >= 1);
-    this.put('favours', !home ? '' : specials(p.f).map((A, i) => {
-      const left = Math.max(0, (p.ready[A.id] || 0) - s.tick) / TICK, shut = p.tier < A.tier;
-      return `<button data-f="${i}" class="${shut ? 'lock' : left ? 'wait' : 'ready'} ${this.mode?.ab === A.id ? 'act' : ''}" aria-label="${A.n}">${glyph(A.id)}<kbd>${'JKL'[i]}</kbd>`
-        + (shut ? `<b>${ROMAN[A.tier]}</b>` : left ? `<s style="height:${Math.round(Math.min(1, left / A.cd) * 100)}%"></s><b>${Math.ceil(left)}</b>` : '') + '</button>';
-    }).join(''));
+    this.put(
+      'favours',
+      !home
+        ? ''
+        : specials(p.f)
+          .map(
+            (A, i) => {
+              const left = Math.max(0, (p.ready[A.id] || 0) - s.tick) / TICK, shut = p.tier < A.tier;
+              return `<button data-f="${i}" class="${shut ? 'lock' : left ? 'wait' : 'ready'} ${this.mode?.ab === A.id ? 'act' : ''}" aria-label="${A.n}">${glyph(A.id)}<kbd>${'JKL'[i]}</kbd>`
+                + (shut
+                  ? `<b>${ROMAN[A.tier]}</b>`
+                  : left ? `<s style="height:${Math.round(Math.min(1, left / A.cd) * 100)}%"></s><b>${Math.ceil(left)}</b>`
+                  : '') + '</button>';
+            }
+          )
+          .join('')
+    );
     const w = s.units(this.pl, u => u.def.worker && !u.q.length).length;
     $('idle').hidden = !w;
     this.put('idle', w ? `<img src="${this.game.icons[FACTIONS[p.f].worker]}" alt=""><b>${w}</b>` : '');

@@ -268,7 +268,9 @@ export const field = {
         if (R() < .5) A.add(
           x - X * .4, y, z - Z * .4, (R() - .5) * 1.5, (R() - .5) * 1.5, (R() - .5) * 1.5, .25, .05, .02, .5, .8, 1, 1, 0, .8, STREAK
         );
-        if (b > 1 && R() < .1) this.bolt(x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, [.45, .75, 1], .08, 1, .08);
+        if (b > 1 && R() < .1) this.bolt(
+          x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, [.45, .75, 1], .08, 1, .08
+        );
       } else if (fx === 'rocket') {
         const q = Math.sin(k * Math.PI) * (p.side || 0) * .8, up = Math.sin(k * Math.PI) * (p.a0 ? .3 : 1.6),
           rx = x - Z * q, rz = z + X * q, ry = y + up,

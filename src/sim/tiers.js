@@ -42,7 +42,10 @@ export const tiers = {
     if (!hq || p.tier < A.tier) return this.err(pl, `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[A.tier]}`);
     if ((p.ready[ab] || 0) > T) return this.err(pl, 'Not ready yet');
     if (A.en && p.res[1] < A.en) return this.err(pl, `Not enough ${FACTIONS[p.f].second}`);
-    if (A.type === 'self') { x = hq.x; y = hq.y; } else if (!this.inside(x, y)) return false;
+    if (A.type === 'self') {
+      x = hq.x;
+      y = hq.y;
+    } else if (!this.inside(x, y)) return false;
     else if (!A.blind && !p.vis[this.ci(x, y)]) return this.err(pl, 'You have to see the target');
     if (A.en) p.res[1] -= A.en;
     p.ready[ab] = T + A.cd * TICK;
@@ -55,14 +58,14 @@ export const tiers = {
   // Troops that only help out: they need no supply and leave again
   guests(pl, l, x, y, t) {
     l.forEach((id, i) => {
-      const a = i / l.length * 6.283, [X, Y] = this.freeSpot(x + Math.cos(a) * 1.1, y + Math.sin(a) * 1.1), u = this.spawn(id, pl, X, Y, { ang: a });
+      const a = i / l.length * 6.283, [X, Y] = this.freeSpot(x + Math.cos(a) * 1.1, y + Math.sin(a) * 1.1),
+        u = this.spawn(id, pl, X, Y, { ang: a });
       u.guest = 1;
       u.die = this.tick + t * TICK;
       u.q = [{ t: 'amove', x: X, y: Y }];
     });
     this.count();
   },
-
   // ---------- Survivors ----------
   overtime(p, A) { p.rush = this.tick + A.t * TICK; },
   tunnel(p, A, x, y) { this.later(1.4, () => this.guests(p.id, A.who, x, y, A.t)); },
@@ -76,7 +79,6 @@ export const tiers = {
       });
     }
   },
-
   // ---------- Mutants ----------
   bloom(p, A, x, y) {
     this.patches.push({ id: `p${this.tick}`, x, y, cr: A.r, pl: p.id, end: this.tick + A.t * TICK });
@@ -89,13 +91,14 @@ export const tiers = {
     }
   },
   grasp(p, A, x, y) {
-    this.zones.push({ k: 'grasp', x, y, r: A.r, from: this.tick + 12, end: this.tick + 12 + A.t * TICK, dps: A.dps, pl: p.id, ground: 1, slow: 1 });
+    this.zones.push({
+      k: 'grasp', x, y, r: A.r, from: this.tick + 12, end: this.tick + 12 + A.t * TICK, dps: A.dps, pl: p.id, ground: 1, slow: 1,
+    });
     this.later(.6, () => {
       for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(p.id, e.pl) && !e.def.air && !e.def.inert))
         e.held = this.tick + (has(e.def, 'massive') ? A.t / 2 : A.t) * TICK;
     });
   },
-
   // ---------- Robots ----------
   surge(p, A) { p.res[1] += A.gain; },
   cargo(p, A, x, y) {
@@ -112,10 +115,11 @@ export const tiers = {
   },
   blackout(p, A, x, y) {
     const T = this.tick;
-    for (const e of this.near(x, y, A.r, e => e.kind !== 'n' && this.hostile(p.id, e.pl) && !e.def.inert))
-      if (e.kind === 'b' || has(e.def, 'mech')) e.stun = T + (has(e.def, 'massive') ? A.t / 2 : A.t) * TICK; else e.blind = T + A.t * TICK;
+    for (const e of this.near(x, y, A.r, e => e.kind !== 'n' && this.hostile(p.id, e.pl) && !e.def.inert)) if (e.kind === 'b'
+        || has(e.def, 'mech'))
+      e.stun = T + (has(e.def, 'massive') ? A.t / 2 : A.t) * TICK;
+    else e.blind = T + A.t * TICK;
   },
-
   // ---------- Elites ----------
   survey(p, A, x, y) { this.eyes.push({ pl: p.id, x, y, r: A.r, end: this.tick + A.t * TICK }); },
   lance(p, A, x, y) {
@@ -125,7 +129,6 @@ export const tiers = {
     this.zones.push({ k: 'bulwark', x, y, r: A.r, end: this.tick + A.t * TICK, pl: p.id });
     for (const e of this.near(x, y, A.r, e => e.kind !== 'n' && e.pl === p.id)) e.shield = this.tick + A.t * TICK;
   },
-
   // Everything that is due, once per tick
   favours() {
     const T = this.tick;

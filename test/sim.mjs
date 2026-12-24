@@ -60,7 +60,9 @@ for (const f of ['s', 'm', 'r', 'e']) {
   assert.equal(s.units(0).length, n0 + (f === 'm' ? 0 : 1));
   assert(!s.train(hq.id, trains(f + '_hq').find(u => u.req)?.id || 's_tank'), 'tech is required');
 }
-const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, flora: 0, wrecks: 0, bases: [] }), players.map(p => ({ tier: 3, ...p })), seed);
+const flat = (players, seed) => new Sim(
+  makeMap({ N: 60, seed: 1, scatter: 0, flora: 0, wrecks: 0, bases: [] }), players.map(p => ({ tier: 3, ...p })), seed
+);
 { // combat: the siege gun fires over the heads of the others
   const s = flat([{ faction: 's' }, { faction: 'r' }]), t = s.spawn('s_tank', 0, 20, 30), b = s.spawn('r_auto', 1, 31, 30);
   s.order([b.id], { t: 'hold' });
@@ -486,8 +488,10 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
 const F2 = { s: 's_sup', m: 'm_sup', e: 'e_sup' };
 // tiers of the main building, the favours that come with them, and the works for super units
 for (const f of ['s', 'm', 'r', 'e']) {
-  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: f, res: [3000, 3000] }, { faction: 's' }]), hq = s.base(0, m.bases[0]),
-    p = s.players[0], T = TIER.req[f], [A, B, C] = specials(f), great = Object.values(UNITS).find(u => u.only && u.f === f),
+  const m = makeMap(MAPS.cauldron.opts),
+    s = new Sim(m, [{ faction: f, res: [3000, 3000] }, { faction: 's' }]), hq = s.base(0, m.bases[0]),
+    p = s.players[0], T = TIER.req[f], [A, B, C] = specials(f),
+    great = Object.values(UNITS).find(u => u.only && u.f === f),
     top = Object.values(UNITS).find(u => u.f === f && u.tier === 3 && !u.only);
   run(s, 1);
   for (const w of s.units(0)) s.order([w.id], { t: 'stop' });

@@ -8,7 +8,8 @@ const HIT = {
 const CAST = {
   pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
   detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance',
-  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', overtime: 'steam', tunnel: 'collapse', thunder: 'cannon',
+  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', overtime: 'steam', tunnel: 'collapse',
+  thunder: 'cannon',
   bloom: 'spore', frenzy: 'cast_m', grasp: 'collapse', surge: 'zap', cargo: 'rocket', blackout: 'storm', survey: 'cast_e', bulwark: 'shield',
 };
 const burning = new Map(); // flamethrowers hiss once per burst, not once per flame

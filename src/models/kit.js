@@ -32,7 +32,8 @@ export function more(id, parts, fine = 1) { // fine: only visible close up
     p.shapes.push(...shapes.flat(9).map(s => (fine ? { ...s, fine } : s)));
   }
 }
-// Parts that a main building grows on a higher tier: {name: [tier, parent, [pivot], shapes...]}. u.tier runs from 1 to 3, with everything in
+// Parts that a main building grows on a higher tier: {name: [tier, parent, [pivot], shapes...]}. u.tier runs from 1 to 3, with everything
+// in
 // between while it is being raised
 export function grows(id, parts, anim) {
   const M = MODELS[id], old = M.anim;

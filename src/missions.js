@@ -387,7 +387,10 @@ export const MISSIONS = {
         { x: 26, y: 92, a: PI * .75, ore: 8, gas: 1 }, { x: 86, y: 92, a: PI / 4, ore: 8, gas: 1 },
       ],
     },
-    players: [{ faction: 'm', tier: 2, res: [800, 350] }, { faction: 's', tier: 2, ally: 9, res: [400, 100] }, { faction: 'r', tier: 2, ally: 9, res: [400, 100] }],
+    players: [
+      { faction: 'm', tier: 2, res: [800, 350] }, { faction: 's', tier: 2, ally: 9, res: [400, 100] },
+      { faction: 'r', tier: 2, ally: 9, res: [400, 100] },
+    ],
     setup(g) {
       const s = g.sim, [b, k, o] = s.map.bases;
       s.base(0, b, 12);

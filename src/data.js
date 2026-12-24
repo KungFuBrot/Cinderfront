@@ -38,14 +38,13 @@ export const LANDING = { shot: 1.5, hit: 32, r: 1.2, lower: 4.4 };
 // hidden things (traps, cloaked units): cells from which units and towers notice them, ticks a shot gives them away, most traps per player
 export const HIDE = { near: 2.4, tower: 5, shot: 30, traps: 24 };
 
-// Tiers of a main building: price, seconds, extra health, the house each step needs, and seconds until its favour is ready for the first time.
+// Tiers of a main building: price, seconds, extra health, the house each step needs, and seconds until its favour is ready for the first
+// time.
 // What opens on which tier is listed in STEP, further down.
 export const ROMAN = ['', 'I', 'II', 'III'];
 export const TIER = {
   cost: [null, null, [200, 50], [300, 150]], t: [0, 0, 45, 65], hp: [0, 0, 400, 900], first: 20,
-  req: {
-    s: [0, 0, 's_bar', 's_tech'], m: [0, 0, 'm_pit', 'm_den'], r: [0, 0, 'r_line', 'r_tech'], e: [0, 0, 'e_bar', 'e_tech'],
-  },
+  req: { s: [0, 0, 's_bar', 's_tech'], m: [0, 0, 'm_pit', 'm_den'], r: [0, 0, 'r_line', 'r_tech'], e: [0, 0, 'e_bar', 'e_tech'], },
   look: {
     s: ['', 'A fence, a stove and a flag', 'Second floor, winches, a proper smithy', 'The great gun Old Thunder on the roof'],
     m: ['', 'A heart, and what it feeds on', 'It has grown ribs', 'It has grown a crown, and it is awake'],
@@ -90,7 +89,8 @@ export const FACTIONS = {
       'One mind: the core gives directives to every machine at once. Without a core they stagger',
       'Swarm first: Mites by the dozen, and linked machines fire faster', 'War machines need a full store of energy',
       'Threshers devour plants and the dead, and leave burnt ground',
-      'Late and expensive: the Sunfall Silo fires an atomic bomb anywhere on the map', 'Super unit: the Titan, a walking arsenal, assembled part by part',
+      'Late and expensive: the Sunfall Silo fires an atomic bomb anywhere on the map',
+      'Super unit: the Titan, a walking arsenal, assembled part by part',
     ],
     worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', gas: 'r_gas', second: 'energy',
   },
@@ -338,7 +338,6 @@ export const UNITS = {
   },
   e_aegis: {
     n: 'Aegis', hp: 365, ar: 1, sp: 2.8, r: .6, si: 9, cost: [105, 140], sup: 3, t: 35, tags: ['light', 'bio'], from: 'e_bar',
-   
     aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: .9, vs: 'ga', fx: 'plasma', v: 26 }], ab: ['recall'],
     d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage.',
   },
@@ -382,7 +381,8 @@ export const BUILDINGS = {
     d: 'Trains Riveters, Boilerbreakers and Handlers.',
   },
   s_tech: {
-    n: 'Tinker Shop', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 's_bar', up: 1, d: 'Upgrades. Has to stand before the Bastion can reach tier III.',
+    n: 'Tinker Shop', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 's_bar', up: 1,
+    d: 'Upgrades. Has to stand before the Bastion can reach tier III.',
   },
   s_fac: {
     n: 'Scrapyard', hp: 1100, ar: 1, size: 3, cost: [125, 100], t: 36, si: 9, req: 's_bar',
@@ -661,11 +661,11 @@ export const ABILITIES = {
     n: 'Field Assembly', type: 'self', cd: 26, en: 40,
     d: 'Puts 3 Automatons on the field within 4 s, if there is supply for them. Costs 40 energy.',
   },
-
   // Favours: one per tier, called in by the player. cd counts for the player, not for a building. blind: the place need not be in sight,
   // who: troops that come to help for t seconds, without supply
   overtime: {
-    f: 's', tier: 1, n: 'Overtime', type: 'self', cd: 100, t: 20, d: 'For 20 s everybody works harder: houses train 60% faster, and Scavengers run.',
+    f: 's', tier: 1, n: 'Overtime', type: 'self', cd: 100, t: 20,
+    d: 'For 20 s everybody works harder: houses train 60% faster, and Scavengers run.',
   },
   tunnel: {
     f: 's', tier: 2, n: 'Tunnel Crew', type: 'point', r: 2, cd: 120, t: 45, who: ['s_gun', 's_gun', 's_gun', 's_burn'],
@@ -687,9 +687,12 @@ export const ABILITIES = {
     f: 'm', tier: 3, n: 'The Ground Opens', type: 'point', r: 3.6, cd: 150, t: 5, dps: 28,
     d: 'Roots break out of the ground at a place you can see. They hold every enemy that stands there for 5 s, and squeeze: 28 damage/s.',
   },
-  surge: { f: 'r', tier: 1, n: 'Reserve Cells', type: 'self', cd: 100, gain: 110, d: 'Taps the emergency store of the core: 110 energy at once.' },
+  surge: {
+    f: 'r', tier: 1, n: 'Reserve Cells', type: 'self', cd: 100, gain: 110, d: 'Taps the emergency store of the core: 110 energy at once.',
+  },
   cargo: {
-    f: 'r', tier: 2, n: 'Swarm Slug', type: 'point', r: 2.2, cd: 120, t: 45, dmg: 45, who: ['r_mite', 'r_mite', 'r_mite', 'r_mite', 'r_mite', 'r_mite'],
+    f: 'r', tier: 2, n: 'Swarm Slug', type: 'point', r: 2.2, cd: 120, t: 45, dmg: 45,
+    who: ['r_mite', 'r_mite', 'r_mite', 'r_mite', 'r_mite', 'r_mite'],
     d: 'The foundry in orbit fires a slug at a place you can see: 45 damage where it lands, and six Mites climb out and stay for 45 s.',
   },
   blackout: {

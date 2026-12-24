@@ -52,7 +52,14 @@ export class UI {
     );
     $('card').addEventListener('pointerleave', () => this.tip(null), o);
     const fav = e => { const b = e.target.closest('[data-f]'); return b && specials(this.p.f)[+b.dataset.f]; };
-    $('favours').addEventListener('pointerdown', e => { const A = fav(e); if (A) this.favour(A); }, o);
+    $('favours').addEventListener(
+      'pointerdown',
+      e => {
+        const A = fav(e);
+        if (A) this.favour(A);
+      },
+      o
+    );
     $('favours').addEventListener('pointerover', e => { const A = fav(e); this.tip(A ? this.favourTip(A) : null); }, o);
     $('favours').addEventListener('pointerleave', () => this.tip(null), o);
     $('info').addEventListener(
@@ -442,7 +449,10 @@ export class UI {
     play('click');
     if (this.mode?.ab === A.id) { this.mode = null; return; }
     const wait = (p.ready[A.id] || 0) > s.tick, poor = A.en && p.res[1] < A.en;
-    if (A.type === 'self' || p.tier < A.tier || wait || poor) { if (s.special(this.pl, A.id, 0, 0)) play('order'); return; }
+    if (A.type === 'self' || p.tier < A.tier || wait || poor) {
+      if (s.special(this.pl, A.id, 0, 0)) play('order');
+      return;
+    }
     this.mode = { t: 'favour', ab: A.id };
   }
 
@@ -529,7 +539,8 @@ export class UI {
       const b = this.sim.byId.get(e.id);
       if (e.pl === this.pl) this.toast(`${UNITS[e.def].n} is ready`);
       if (b && e.pl === this.pl) this.lastSpot = { x: b.x, y: b.y };
-    } else if (e.t === 'cast' && ABILITIES[e.ab].tier > 1 && this.sim.hostile(this.pl, e.pl) && this.sim.near(e.x, e.y, 7, o => o.pl === this.pl).length) {
+    } else if (e.t === 'cast' && ABILITIES[e.ab].tier > 1 && this.sim.hostile(this.pl, e.pl)
+        && this.sim.near(e.x, e.y, 7, o => o.pl === this.pl).length) {
       this.toast(`${FACTIONS[this.sim.players[e.pl].f].name}: ${ABILITIES[e.ab].n}!`, 'warn');
       this.lastSpot = { x: e.x, y: e.y };
       this.pings.push({ x: e.x, y: e.y, t: 0, c: '#ff4030' });
@@ -589,7 +600,10 @@ export class UI {
       const G = this.ghostAt(this.mode.def);
       this.ghost = { def: BUILDINGS[this.mode.def], ...G, bad: !!this.unfit(this.mode.def, G) };
     }
-    if (this.mode?.t === 'ability' || this.mode?.t === 'favour') { const g = v.ground(m.x, m.y); this.aim = { ...g, r: ABILITIES[this.mode.ab].r || .8 }; }
+    if (this.mode?.t === 'ability' || this.mode?.t === 'favour') {
+      const g = v.ground(m.x, m.y);
+      this.aim = { ...g, r: ABILITIES[this.mode.ab].r || .8 };
+    }
     if (this.pic && !this.pic.e.dead) v.portrait($('pic'), this.pic.id, dt, this.pic.e, voice.talking(this.pic.id));
     v.canvas.style.cursor = this.mode ? 'crosshair' : 'default';
     this.ht = (this.ht || 0) + dt;

@@ -34,7 +34,7 @@ export const works = {
     if (f === 'e') {
       const h = b.M.h * sc, cut = y - h * .5 + h * 1.45 * k, mats = this.solve(b, x, y, z, yaw, sc, calm);
       this.put(b, mats, team, cut, max(0, 1 - (1 - k) * 40) * .6);
-      if (k < 1) this.put(b, this.solve(b, x, y, z, yaw, sc * (1 + sin(T * 31) * .0015), calm), [.5, .8, 1], 999, 0, 2);
+      if (k < 1) this.put(b, this.solve(b, x, y, z, yaw, sc * (1 + sin(T * 31) * .0015), calm), [.25, .62, 1], 999, 0, 6);
       if (lit) for (let i = 0; i < 4; i++) if (R() < dt * 9) { // the drones weld along the edge of what is already there
         const a = T * (i % 2 ? -.6 : .5) + i * 1.57, r = d.r * (.25 + R() * .7), q = R() * 6.28, X = x + cos(q) * r, Z = z + sin(q) * r * .7;
         this.beam(x + cos(a) * 1.9, y + .8, z - sin(a) * 1.9, X, cut, Z, .03, BLUE, .09, 1.6);
@@ -66,7 +66,7 @@ export const works = {
       }
     }
     this.put(b, mats, team);
-    if (f === 'r') this.put(b, this.solve(b, x, y, z, yaw, sc, calm), [1, .25, .2], 999, 0, 2);
+    if (f === 'r') this.put(b, this.solve(b, x, y, z, yaw, sc, calm), [1, .12, .06], 999, 0, 6);
   },
 
   // It is finished and leaves the works

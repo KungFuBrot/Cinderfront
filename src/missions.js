@@ -135,7 +135,7 @@ export const MISSIONS = {
       ramps: [[34, 34, 26, 26, 7], [54, 54, 62, 62, 7], [56, 36, 65, 29, 6]], chasms: [[18, 66, 7]],
       bases: [{ x: 42, y: 46, a: PI * .75 }, { x: 70, y: 18, a: -PI / 4, ore: 7, gas: 1 }],
     },
-    players: [{ faction: 's', res: [500, 150] }, { faction: 'r', free: 1 }],
+    players: [{ faction: 's', tier: 2, res: [500, 150] }, { faction: 'r', tier: 2, free: 1 }],
     setup(g) {
       const s = g.sim, [b] = s.map.bases;
       s.base(0, b, 10);
@@ -206,7 +206,7 @@ export const MISSIONS = {
         { x: 84, y: 50, a: 0, ore: 7, gas: 1 },
       ],
     },
-    players: [{ faction: 's', res: [700, 300] }, { faction: 'r', res: [400, 200] }],
+    players: [{ faction: 's', tier: 2, res: [700, 300] }, { faction: 'r', tier: 2, res: [400, 200] }],
     setup(g) {
       const s = g.sim, [b, e, , e2] = s.map.bases;
       s.base(0, b, 10);
@@ -320,7 +320,7 @@ export const MISSIONS = {
       ],
       keep: [[50, 50, 5], [80, 48, 5], [22, 52, 5]],
     },
-    players: [{ faction: 'm', res: [350, 50] }, { faction: 'r', res: [400, 100] }],
+    players: [{ faction: 'm', tier: 2, res: [350, 50] }, { faction: 'r', tier: 2, res: [400, 100] }],
     setup(g) {
       // two old roots show the way
       const s = g.sim, [b, e] = s.map.bases;
@@ -387,7 +387,7 @@ export const MISSIONS = {
         { x: 26, y: 92, a: PI * .75, ore: 8, gas: 1 }, { x: 86, y: 92, a: PI / 4, ore: 8, gas: 1 },
       ],
     },
-    players: [{ faction: 'm', res: [800, 350] }, { faction: 's', ally: 9, res: [400, 100] }, { faction: 'r', ally: 9, res: [400, 100] }],
+    players: [{ faction: 'm', tier: 2, res: [800, 350] }, { faction: 's', tier: 2, ally: 9, res: [400, 100] }, { faction: 'r', tier: 2, ally: 9, res: [400, 100] }],
     setup(g) {
       const s = g.sim, [b, k, o] = s.map.bases;
       s.base(0, b, 12);
@@ -504,7 +504,7 @@ export const MISSIONS = {
       ramps: [[33, 46, 25, 46, 7], [59, 46, 67, 46, 7], [46, 33, 46, 25, 7]], chasms: [[18, 18, 6], [74, 74, 7]],
       bases: [{ x: 46, y: 52, a: PI / 2 }, { x: 74, y: 18, a: -PI / 4, ore: 7, gas: 1 }],
     },
-    players: [{ faction: 'r', res: [500, 200] }, { faction: 's', ally: 1 }, { faction: 'm', ally: 2 }],
+    players: [{ faction: 'r', tier: 2, res: [500, 200] }, { faction: 's', tier: 2, ally: 1 }, { faction: 'm', tier: 2, ally: 2 }],
     setup(g) {
       const s = g.sim, [b] = s.map.bases;
       g.m.seal = s.build('x_seal', 0, 46, 42);
@@ -573,7 +573,7 @@ export const MISSIONS = {
       ],
       keep: [[52, 52, 8]],
     },
-    players: [{ faction: 'r', res: [800, 300] }, { faction: 's', res: [400, 150] }, { faction: 'm' }],
+    players: [{ faction: 'r', tier: 2, res: [800, 300] }, { faction: 's', tier: 2, res: [400, 150] }, { faction: 'm', tier: 2 }],
     setup(g) {
       const s = g.sim, [b, e] = s.map.bases;
       s.base(0, b, 11);
@@ -703,7 +703,7 @@ export const MISSIONS = {
       ramps: [[33, 46, 25, 46, 7], [59, 46, 67, 46, 7], [46, 33, 46, 25, 7]], chasms: [[18, 18, 6], [74, 74, 7]],
       bases: [{ x: 46, y: 52, a: PI / 2 }, { x: 74, y: 18, a: -PI / 4, ore: 7, gas: 1 }],
     },
-    players: [{ faction: 'e', res: [500, 200] }, { faction: 's', ally: 1 }, { faction: 'm', ally: 2 }],
+    players: [{ faction: 'e', tier: 2, res: [500, 200] }, { faction: 's', tier: 2, ally: 1 }, { faction: 'm', tier: 2, ally: 2 }],
     setup(g) {
       const s = g.sim, [b] = s.map.bases;
       g.m.ark = s.build('x_ark', 0, 46, 42);
@@ -776,7 +776,7 @@ export const MISSIONS = {
         { x: 80, y: 20, a: -PI / 4, ore: 7, gas: 1 },
       ],
     },
-    players: [{ faction: 'e', res: [800, 350] }, { faction: 'r', res: [400, 200] }],
+    players: [{ faction: 'e', tier: 2, res: [800, 350] }, { faction: 'r', tier: 2, res: [400, 200] }],
     setup(g) {
       const s = g.sim, [b, e, , e2] = s.map.bases;
       s.base(0, b, 11);

@@ -392,6 +392,9 @@ SHOTS = {  # function, frames, samples, materials of its own
 
 
 def make(shot, w=1536, samples=0):
+    if shot not in SHOTS:
+        import story2
+        SHOTS.update(story2.SHOTS)
     fn, last, n, own = SHOTS[shot]
     s = fresh(w, round(w / 2.4 / 2) * 2, samples or n)
     cast.SKINS.clear()
@@ -403,7 +406,7 @@ def make(shot, w=1536, samples=0):
     fn(s, s.collection)
     finish(s, .45)
     for o in bpy.data.objects:
-        if o.type == 'LIGHT' and o.name.startswith(('flame', 'river', 'soft', 'weld')):
+        if o.type == 'LIGHT' and o.name.startswith(('flame', 'river', 'soft', 'weld', 'fill', 'cold')):
             o.data.use_shadow = False
     s.render.use_motion_blur, s.render.motion_blur_shutter, s.eevee.motion_blur_steps = True, .5, 1
     s.frame_start, s.frame_end = 1, last
@@ -411,12 +414,14 @@ def make(shot, w=1536, samples=0):
 
 
 if __name__ == '__main__':
+    import story as me  # story2 uses the module, not this script
     a = sys.argv[sys.argv.index('--') + 1:]
     WORK, shot = a[0].replace('\\', '/'), a[1]
-    first, last, step = [int(x) for x in a[2:5]] if len(a) > 4 else (1, SHOTS[shot][1], 1)
+    me.WORK = WORK
     w, n = (int(a[5]), int(a[6])) if len(a) > 6 else (1536, 0)
     t = time.time()
-    s = make(shot, w, n)
+    s = me.make(shot, w, n)
+    first, last, step = [int(x) for x in a[2:5]] if len(a) > 4 else (1, s.frame_end, 1)
     print('BUILT', shot, round(time.time() - t, 1), flush=True)
     out = f'{WORK}/{shot}{"" if w == 1536 else "_" + str(w)}'
     os.makedirs(out, exist_ok=True)

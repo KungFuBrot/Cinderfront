@@ -137,6 +137,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           // building ghosts and cloaked units are only half there
           float edge=vFx.x-vW.y; if(edge<0.)discard;
           if(vFx.z>1.5&&vFx.z<4.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard;
+          if(vFx.z>5.5&&(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),3.)>.5||fract(vW.y*7.-uT*.7)<.3))discard;
           ldx=dFdx(vL);ldy=dFdy(vL);vec3 la=abs(vLn);
           float trk=0.;
           if(vMat.w<-4.5){ // links of a track: forward on top, back below, down at the front
@@ -207,7 +208,11 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
             diffuseColor.rgb*=.2;
             totalEmissiveRadiance=vec3(.13,.46,.75)*(.45+.55*smoothstep(.45,.6,vn(vec3(vL.xy*6.,uT*1.3+vL.z*6.))));
           }
-          if(vFx.z>4.5){
+          if(vFx.z>5.5){ // only light: a plan of what is going to be there
+            float fr=pow(1.-abs(normalize(vNormal).z),1.6);
+            diffuseColor.rgb*=.02;
+            totalEmissiveRadiance=vTeam*(.12+1.5*fr+1.6*smoothstep(.05,0.,abs(fract(vW.y*.3-uT*.4)-.5)));
+          }else if(vFx.z>4.5){
             totalEmissiveRadiance*=.04;
             diffuseColor.rgb*=.6;
             totalEmissiveRadiance+=vec3(.12,.4,.7)*smoothstep(.06,0.,abs(fract(vL.y*.33-uT*.35)-.5)*2.);

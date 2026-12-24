@@ -137,7 +137,7 @@ export const card = {
         C[9] = {
           g: 'tier' + next, n: `${d.n} ${ROMAN[next]}`, cost: TIER.cost[next],
           d: `${TIER.look[p.f][next]}. +${TIER.hp[next] - TIER.hp[next - 1]} health.` + (p.tier < next
-            ? `<br>Opens: ${opens.map(x => x.n).join(', ')}.<br>Favour: <b>${A.n}</b>. ${A.d}`
+            ? `<br>Opens: ${opens.map(x => x.n).join(', ')}.<br>Favour: <strong>${A.n}</strong>. ${A.d}`
             : '') + `<br><small>Takes ${TIER.t[next]} s, and nobody is trained here meanwhile.</small>`,
           off: !ok || rises, why: rises ? 'Already in progress' : `Requires: ${BUILDINGS[need].n}`,
           run: () => { const x = same.find(x => s.nextTier(x) === next && !x.q.length) || same.find(x => s.nextTier(x) === next); if (x) s.raise(x.id); },

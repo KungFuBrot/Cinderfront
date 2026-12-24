@@ -501,7 +501,8 @@ def war_sky(s, c, last=96):
     """the ones who left are coming back"""
     r = field(s, c, last, 4, (.45, .22, .10))
     D, F, G, W = Figure('e_dread', team=(.05, .12, .22)), Figure('e_frig', team=(.05, .12, .22)), Figure('e_guard', team=(.05, .12, .22)), Figure('e_wing', team=(.05, .12, .22))
-    for i, (S, x, y, z, k) in enumerate(((D, -16, 34, 25, 5.6), (F, 16, 46, 31, 4.6), (F, -40, 52, 36, 4.6), (D, 44, 70, 40, 5.6))):
+    fleet = ((D, -16, 34, 25, 5.6), (F, 16, 46, 31, 4.6), (F, -40, 52, 36, 4.6), (D, 44, 70, 40, 5.6))
+    for i, (S, x, y, z, k) in enumerate(fleet):
         put(c, S.rig('idle', i * 20, last), (x, y, z + 7), -1.35 + i * .1, k, (x + 2.5, y - 9, z - 1.5), (1, last))
     for i in range(5):
         put(c, W.rig('walk', i * 9, last), (-26 + i * 9, 40 + i % 2 * 6, 17 + i % 3 * 3), -1.2, 1.7, (-14 + i * 9, -14, 11 + i % 3 * 2), (1, last))
@@ -527,8 +528,10 @@ def war_sky(s, c, last=96):
             curve(fc, 'location', 1, [f + 7, last + 2], [y - .6, y - .6 - (last - f - 5) * .062])
             curve(fc, 'location', 2, [f + 6, f + 7], [-9, 0])
     for i in range(10):
-        f, x = r.randint(40, last), r.uniform(-9, 11)
-        beam(c, (x, r.uniform(30, 40), 24), (x + r.uniform(-6, 6), r.uniform(1, 16), 0), f, .06, 'plasma', 4)
+        f, x, (_, X, Y, Z, k) = r.randint(40, last), r.uniform(-9, 11), fleet[(0, 1, 0, 1, 2)[i % 5]]
+        q = (f - 1) / (last - 1)  # out of the belly of a ship, wherever that is by now
+        at = (X + 2.5 * q + .18 * k, Y - 9 * q - .8 * k, Z + 7 - 8.5 * q + .45 * k)
+        beam(c, at, (x + r.uniform(-6, 6), r.uniform(1, 16), 0), f, .06, 'plasma', 4)
     look(s, c, last, lambda t: (mix((1.2, -8.6, 1.05), (.6, -7.6, 1.2), t), mix((0, 14, 12.5), (0, 8, 3.4), ease(t * 1.25))), 24, lambda f: .035 * max(math.exp(-(f - q) / 5) if f >= q else 0 for q in (22, 31, 40, 50, 60, 70, 76)) + .006)
 
 

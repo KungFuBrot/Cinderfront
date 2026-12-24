@@ -216,8 +216,8 @@ def fresh(w=1536, h=640, samples=24):
     return s
 
 
-def fire(path, col, at=(0, 0, 0), glow=9., smoke=((1, 7),)):
-    """The simulated explosion (blast.py) as an object. smoke: [(frame, thickness), ...]"""
+def fire(path, col, at=(0, 0, 0), glow=((1, 5.5),), smoke=((1, 7),)):
+    """The simulated explosion (blast.py) as an object. glow, smoke: [(frame, how much), ...]"""
     with bpy.data.libraries.load(path) as (src, dst):
         dst.objects = ['domain']
     o = dst.objects[0]
@@ -235,21 +235,23 @@ def fire(path, col, at=(0, 0, 0), glow=9., smoke=((1, 7),)):
     n1 = node(t, 'ShaderNodeTexNoise', Scale=2.2, Detail=5., Roughness=.7)  # finer rags than the simulation has
     t.links.new(pos, n1.inputs[0])
     rag = ramp(t, n1.outputs[0], .35, .65, .25, 1.6)
-    thick = node(t, 'ShaderNodeValue')
-    for f, k in smoke:  # it thins out faster than the simulation lets it
-        thick.outputs[0].default_value = k
-        thick.outputs[0].keyframe_insert('default_value', frame=f)
-    t.links.new(math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', den.outputs['Fac'], rag), thick.outputs[0]), v.inputs['Density'])
+    def over_time(keys):
+        n = node(t, 'ShaderNodeValue')
+        for f, k in keys:
+            n.outputs[0].default_value = k
+            n.outputs[0].keyframe_insert('default_value', frame=f)
+        return n.outputs[0]
+    t.links.new(math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', den.outputs['Fac'], rag), over_time(smoke)), v.inputs['Density'])  # it thins out faster than the simulation lets it
     f = math_(t, 'MULTIPLY', fl.outputs['Fac'], rag)
     cr = node(t, 'ShaderNodeValToRGB')
     e = cr.color_ramp.elements
     e[0].position, e[0].color = .0, (.35, .012, .001, 1)
-    e[1].position, e[1].color = 1, (1, .62, .22, 1)
-    k = e.new(.45)
-    k.color = (1, .16, .015, 1)
+    e[1].position, e[1].color = 1, (1, .46, .10, 1)
+    k = e.new(.5)
+    k.color = (1, .13, .010, 1)
     t.links.new(f, cr.inputs[0])
     t.links.new(cr.outputs[0], v.inputs['Emission Color'])
-    t.links.new(math_(t, 'MULTIPLY', math_(t, 'POWER', f, 1.7), glow), v.inputs['Emission Strength'])
+    t.links.new(math_(t, 'MULTIPLY', math_(t, 'POWER', f, 1.7), over_time(glow)), v.inputs['Emission Strength'])
     t.links.new(v.outputs[0], out.inputs['Volume'])
     o.data.materials.clear()
     o.data.materials.append(m)

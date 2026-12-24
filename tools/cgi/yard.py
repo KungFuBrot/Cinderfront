@@ -162,19 +162,33 @@ def sparks(col, t0, n=240, seed=4, at=(0, 0, 2.6), spread=(.2, 3.6, 2.2), power=
         p = Vector([a + r.uniform(-1, 1) * s for a, s in zip(at, spread)])
         v = Vector((r.uniform(*power), r.gauss(0, 5), r.uniform(-2, 9)))
         k, life, t = r.uniform(.004, .010), r.uniform(18, 60), t0 + r.uniform(0, 5)
-        for f, s in ((t0 - 1, 0), (t - .01, 0), (t, 1), (t + life * .6, .8), (t + life, 0)):
-            o.scale = (k * 6 * s, k * s, k * s)
-            o.keyframe_insert('scale', frame=f)
+        o.rotation_mode, way, turn = 'QUATERNION', [], None
         for q in range(int(life / 3) + 2):
-            o.location, o.rotation_euler = p, v.to_track_quat('X', 'Z').to_euler()
-            o.keyframe_insert('location', frame=t + q * 3)
-            o.keyframe_insert('rotation_euler', frame=t + q * 3)
+            now = v.to_track_quat('X', 'Z')
+            if turn:
+                now.make_compatible(turn)
+            turn = now
+            way.append((t + q * 3, p.copy(), now))
+            if p.x > 9.5:  # gone before it is a big blot in front of the lens
+                life = q * 3
+                break
             for _ in range(3):
                 v.z -= G / 24
                 v *= .965
                 p = p + v / 24
                 if p.z < .02:
                     p.z, v = .02, Vector((v.x * .6, v.y * .6, abs(v.z) * .4))
+        for f, at_, turn_ in way:
+            o.location, o.rotation_quaternion = at_, turn_
+            o.keyframe_insert('location', frame=f)
+            o.keyframe_insert('rotation_quaternion', frame=f)
+        for f, s in ((t0 - 1, 0), (t - .01, 0), (t, 1), (t + life * .6, .8), (t + life, 0)):
+            o.scale = (k * 8 * s, k * s, k * s)
+            o.keyframe_insert('scale', frame=f)
+        for l in o.animation_data.action.layers:
+            for c in (c for st in l.strips for bag in st.channelbags for c in bag.fcurves):
+                for key in c.keyframe_points:
+                    key.interpolation = 'LINEAR'
 
 
 def build(col):

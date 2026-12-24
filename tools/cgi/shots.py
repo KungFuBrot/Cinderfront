@@ -140,11 +140,16 @@ def shot_c(s, c, work):
     yard.build(c)
     forge_front = [(1, 99)]
     front(forge_front)
-    yard.shards(c, blow)
+    lamp = Vector((14, 9, 6))
+    for o in yard.shards(c, blow):  # a piece that flies past a lamp would darken half the picture for a moment
+        x, y, z = [u for u in curves(o) if u.data_path == 'location']
+        if any((Vector((x.evaluate(f), y.evaluate(f), z.evaluate(f))) - lamp).length < 4 for f in range(1, last + 1)):
+            o.visible_shadow = False
+            print('no shadow', o.name)
     yard.sparks(c, blow)
-    fire(work + '/blast/blast.blend', c, glow=5.5, smoke=((1, 7), (blow + 12, 7), (blow + 24, 3.4), (blow + 42, 1.5), (blow + 62, .5), (last, .25)))
+    fire(work + '/blast/blast.blend', c, glow=((1, 0), (blow + 1, 0), (blow + 2, 4), (blow + 3, 5.5), (blow + 12, 5.5), (blow + 26, 2.2)), smoke=((1, 0), (blow + 1, 0), (blow + 3, 7), (blow + 12, 7), (blow + 24, 3.4), (blow + 42, 1.5), (blow + 62, .5), (last, .25)))
     hall.fog(c, (2, 0, 5), (34, 40, 12), .008)
-    volume(s, '4', 110, 42)
+    volume(s, '8', 110, 42)
     # the army: the front row goes in step, the leader raises his weapon at the end
     speed, step = 1.95 / 24, .8
     A, L = sentinel.Rig('A', ms), sentinel.Rig('L', ms)
@@ -185,7 +190,7 @@ def shot_c(s, c, work):
         l.data.volume_factor = 0
         key(l, [(1, 0, hot), (blow + 6, 0, hot)] + [(f, r.uniform(110, 270), hot) for f in range(blow + 9, last + 2, 2)])
     key(area(c, (15, -9, 11), (2, 0, 1), 7, 3000, (.3, .48, .85), 'sky'), [(1, 2200, (.3, .48, .85)), (blow + 20, 2200, (.3, .48, .85)), (blow + 50, 3000, (.3, .48, .85))])
-    key(area(c, (14, 9, 6), (2, 0, 1), 4, 800, (.4, .58, .9), 'sky2'), [(1, 800, (.4, .58, .9))])
+    key(area(c, lamp, (2, 0, 1), 4, 800, (.4, .58, .9), 'sky2'), [(1, 800, (.4, .58, .9))])
     s.world.node_tree.nodes['Background'].inputs[0].default_value = (.012, .009, .010, 1)
     # the shot into the camera
     shoot = 104
@@ -257,6 +262,8 @@ if __name__ == '__main__':
         if os.path.exists(p) and w == 1536:
             continue
         t = time.time()
+        if shot == 'c' and w == 1536:  # fire wants a finer grid than fog
+            s.eevee.volumetric_tile_size = '4' if 13 < f < 45 else '8'
         s.frame_set(f)
         s.render.filepath = p + '.part.png'
         bpy.ops.render.render(write_still=True)

@@ -55,7 +55,7 @@ for f, a, k in ((NAME, 0, 1), (NAME + 10, 1, 1.006), (END - 14, 1, 1.03), (END, 
     n.keyframe_insert('blend_alpha', frame=f)
     n.transform.keyframe_insert('scale_x', frame=f)
     n.transform.keyframe_insert('scale_y', frame=f)
-q.new_sound('sound', work + '/scene.wav', 3, 1)
+q.new_sound('sound', work + '/scene.wav', 3, 1).volume = .86
 r = s.render
 r.image_settings.media_type = 'VIDEO'
 r.image_settings.file_format = 'FFMPEG'

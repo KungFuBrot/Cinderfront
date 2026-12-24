@@ -402,17 +402,19 @@ def field(s, c, last, seed, warm=(.5, .2, .07), fogd=.010, n=5, wide=60):
     """the plain where they meet: craters, wrecks, smoke on the horizon, fires"""
     r = random.Random(seed)
     sky(s, (.20, .085, .035), (.014, .014, .022), .9, 0, (warm, (-.4, 1, .05), .4))
-    land(a=(.022, .016, .012), b=(.06, .04, .028), size=260, bumps=1.1, scale=12, cuts=240, wet=.35, flat=lambda x, y: .32 if abs(x) < 34 and abs(y) < 16 else 1)
+    ground = land(a=(.022, .016, .012), b=(.06, .04, .028), size=260, bumps=1.1, scale=12, cuts=240, wet=.35, flat=lambda x, y: .32 if abs(x) < 34 and abs(y) < 16 else 1)
     for i in range(n):
         smoke(c, (r.uniform(-wide, wide), r.uniform(24, 60), 0), r.uniform(1.6, 3), r.uniform(26, 44), .3, (.06, .05, .045), (.4, .05), 4, ((1, .25, .04), .8), last, i * 3, 2.8)
     for i in range(12):
         x, y = r.uniform(-28, 28), r.uniform(5, 24)
         smoke(c, (x, y, 0), .7, 4.6, .25, (.08, .05, .04), (.3, .05), 3, ((1, .26, .03), 9), last, i, .7)
         flicker(area(c, (x, y, 1.4), (x, y, 5), .8, 0, (1, .36, .08), 'flame', 'DISK'), last, 160, 420, (1, .36, .08), i, 3)
-    p = Part('junk')
+    p, v = Part('junk'), ground.data.vertices
+    low = lambda x, y: min(v[(j + b) * 241 + i + a].co.z for i, j in [(int((x + 130) / 260 * 240), int((y + 130) / 260 * 240))] for a in (0, 1) for b in (0, 1))
     for i in range(150):
         x, y, k = r.uniform(-34, 34), r.gauss(4, 9), r.random() ** 2.5 * .6 + .05
-        p.hull(r.choice(['wall', 'char', 'beam']), [(x + r.uniform(-k, k), y + r.uniform(-k, k), r.uniform(-.2, .8) * k) for _ in range(9)], .006)
+        z = low(x, y) - .12 * k  # sunk into the ground, wherever that is
+        p.hull(r.choice(['wall', 'char', 'beam']), [(x + r.uniform(-k, k), y + r.uniform(-k, k), z + r.uniform(-.2, .8) * k) for _ in range(9)], .006)
     obj(c, p.bake())
     hall.fog(c, (0, 12, 11), (150, 110, 23), fogd)
     volume(s, '8', 90, 110)
@@ -476,7 +478,7 @@ def war_guns(s, c, last=84):
         bolt(c, (3, y, 1.35), (-30, y + r.uniform(-5, 5), r.uniform(.3, 1.8)), f, 95, 'tracer', .02, 1.1)
     for i in range(12):
         beam(c, (-34, r.uniform(-6, 12), 1.4), (r.uniform(2, 9), r.uniform(-6, 12), r.uniform(.1, 1.6)), r.randint(4, last), .022, 'ray', 4)
-    for f, x, y, k in ((22, -5, 4, .95), (50, -1.5, -4.2, .9), (66, 10, 10, 1.1)):
+    for f, x, y, k in ((22, -5, 4, .95), (50, .6, 3.4, .9), (66, 10, 10, 1.1)):  # not too close: the grid of the smoke would show
         burst(c, story.WORK + '/burst2', (x, y, 0), f, k)
     look(s, c, last, lambda t: (mix((-2.6, -7.0, .85), (-1.4, -7.4, 1.15), t), mix((6.4, 1.4, 1.5), (6.2, 1.8, 1.5), t)), 28, lambda f: .035 * max(math.exp(-(f - q) / 5) if f >= q else 0 for q in (10, 22, 44, 50, 66, 78)) + .006)
 

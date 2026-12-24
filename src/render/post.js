@@ -75,9 +75,10 @@ void main(){
 }`;
 
 export class Post {
-  // samples: 4 = real multisampling, 0 = edges are smoothed afterwards
-  constructor(r, samples, bloom) {
+  // edges: 0 = as they are, 1 = smoothed afterwards, 2 = real multisampling
+  constructor(r, edges, bloom) {
     this.r = r;
+    const samples = edges > 1 ? 4 : 0;
     const opt = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, depthBuffer: false };
     this.main = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true, samples });
     this.mip = Array.from({ length: bloom ? LEVELS : 1 }, () => new THREE.WebGLRenderTarget(4, 4, opt));
@@ -93,7 +94,7 @@ export class Post {
         uN: { value: 0 },
         uW: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
       },
-      { defines: samples ? {} : { SMOOTH: 1 } }
+      { defines: edges === 1 ? { SMOOTH: 1 } : {} }
     );
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));

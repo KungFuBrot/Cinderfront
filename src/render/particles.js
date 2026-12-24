@@ -99,7 +99,8 @@ export class Particles {
   // Life in seconds, size and colour from start to end. Without a kind: light glows, small heavy things are pieces, the rest is smoke.
   // late: seconds until it appears; turn: angle, undefined = any
   add(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, grav = 0, drag = .8, kind, late = 0, turn) {
-    if (this.n >= this.max) return null;
+    // fewer of them on weak machines; what only lights up for a moment always stays
+    if (this.n >= this.max || (this.keep < 1 && life > .15 && Math.random() > this.keep)) return null;
     kind ??= this.add0 ? GLOW : grav > 5 && s0 < .4 ? CHUNK : SMOKE;
     return Object.assign(this.d[this.n++], {
       x, y, z, vx, vy, vz, t: -late, life, s0, s1, r, g, b, a, grav, drag, kind, seed: Math.random(), rot: turn ?? Math.random() * 6.283,

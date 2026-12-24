@@ -12,6 +12,7 @@ import { voice } from './voice.js';
 import { Codex } from './codex.js';
 import { prepare } from './meshes.js';
 import { cost } from './ui/glyphs.js';
+import { OPTIONS, PRESETS, RATES } from './render/options.js';
 
 const $ = id => document.getElementById(id),
   menu = $('menu'),
@@ -32,6 +33,9 @@ class Game {
     this.level = localStorage.cfLevel || 'normal';
     this.speed = 1;
     this.dev = localStorage.cfDev === '1';
+    this.rate = this.view.rate = +localStorage.cfRate || 0; // most pictures per second, 0 = as many as the screen shows
+    this.meter = localStorage.cfMeter === '1';
+    $('fps').hidden = !this.meter;
     this.acc = 0;
     this.last = 0;
     this.talk = [];
@@ -368,38 +372,52 @@ class Game {
 
   settings() {
     this.sub = 1;
-    const v = this.view;
+    const v = this.view,
+      opt = (l, now) => l.map(([k, n]) => `<option value="${k}" ${String(k) === String(now) ? 'selected' : ''}>${n}</option>`).join(''),
+      pick = (id, name, l, now, note = '') =>
+        `<label for="${id}">${name}</label><select id="${id}">${opt(l, now)}</select>`
+          + (note && `<span></span><small id="${id}n">${note}</small>`),
+      range = (id, name, now) => `<label for="${id}">${name}</label><input type="range" id="${id}" min="0" max="1" step=".05" value="${now}">`;
     this.show(
-      '<h2>Settings</h2><div class="form"><label for="q">Graphics</label><select id="q">'
-        + Object.entries({ high: 'High', mid: 'Medium', low: 'Low' }).map(
-          ([k, n]) => `<option value="${k}" ${k === v.quality ? 'selected' : ''}>${n}</option>`
-        ).join('') + '</select><label for="rs">Resolution</label><select id="rs">'
-        + [
-          ['auto', 'Automatic'], ['.75', '75 %, faster'], ['1', '100 %, sharp'], ['1.5', '150 %, very sharp'],
-          ['2', '200 %, strong graphics card'],
-        ].map(([k, n]) => `<option value="${k}" ${k === v.res ? 'selected' : ''}>${n}</option>`).join('')
-        + '</select><span></span><small id="px"></small><label for="vs">Sound effects</label>'
-        + `<input type="range" id="vs" min="0" max="1" step=".05" value="${audio.vol.sfx}"><label for="vm">Music</label>`
-        + `<input type="range" id="vm" min="0" max="1" step=".05" value="${audio.vol.mus}"><label for="vc">Unit voices</label>`
-        + '<select id="vc">'
-        + [['normal', 'Now and then'], ['rare', 'Rare'], ['off', 'Off']].map(
-          ([k, n]) => `<option value="${k}" ${k === voice.mode ? 'selected' : ''}>${n}</option>`
-        ).join('') + '</select><label for="sk">Screen shake</label><select id="sk">'
-        + [['1', 'Full'], ['0.4', 'Light'], ['0', 'Off']].map(([k, n]) => `<option value="${k}" ${+k === v.shakeK ? 'selected' : ''}>${n}</option>`).join('')
-        + '</select><label for="ed">Scroll at screen edge</label><select id="ed"><option value="1">On</option>'
-        + `<option value="0" ${this.edge ? '' : 'selected'}>Off</option></select><label for="sp">Game speed</label>` + '<select id="sp">'
-        + [[.75, 'Slow'], [1, 'Normal'], [1.35, 'Fast']].map(([k, n]) => `<option value="${k}" ${k === this.speed ? 'selected' : ''}>${n}</option>`).join('')
-        + `</select><label for="dv">Developer mode</label><select id="dv"><option value="0">Off</option>`
-        + `<option value="1" ${this.dev ? 'selected' : ''}>On</option></select><span></span>`
-        + '<small>Endless money for you, and everything you order is built at once. For trying things out.</small>'
-        + `</div><div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Done</button>`
+      '<h2>Settings</h2><div class="sets"><div><h4>Graphics</h4><div class="form">'
+        + pick('q', 'Preset', [...Object.entries(PRESETS).map(([k, P]) => [k, P.n]), ['own', 'Custom']], v.gfx.name)
+        + pick(
+          'rs', 'Resolution',
+          [
+            ['auto', 'Automatic'], ['.5', '50 %, fastest'], ['.75', '75 %, faster'], ['1', '100 %, sharp'], ['1.5', '150 %, very sharp'],
+            ['2', '200 %, strong graphics card'],
+          ],
+          v.res, ' '
+        ) + OPTIONS.map(([k, n, l]) => pick('g_' + k, n, l.map((x, i) => [i, x]), v.gfx[k])).join('')
+        + pick('fr', 'Frame rate', RATES, this.rate) + pick('fp', 'Show frame rate', [[0, 'Off'], [1, 'On']], +this.meter)
+        + '</div></div><div><h4>Sound</h4><div class="form">' + range('vs', 'Sound effects', audio.vol.sfx)
+        + range('vm', 'Music', audio.vol.mus)
+        + pick('vc', 'Unit voices', [['normal', 'Now and then'], ['rare', 'Rare'], ['off', 'Off']], voice.mode)
+        + '</div><h4>Game</h4><div class="form">' + pick('sk', 'Screen shake', [[1, 'Full'], [.4, 'Light'], [0, 'Off']], v.shakeK)
+        + pick('ed', 'Scroll at screen edge', [[1, 'On'], [0, 'Off']], +this.edge)
+        + pick('sp', 'Game speed', [[.75, 'Slow'], [1, 'Normal'], [1.35, 'Fast']], this.speed)
+        + pick(
+          'dv', 'Developer mode', [[0, 'Off'], [1, 'On']], +this.dev,
+          'Endless money for you, and everything you order is built at once. For trying things out.'
+        ) + `</div></div></div><div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Done</button>`
         + '<button class="btn" data-go="full">Toggle fullscreen</button></div>',
       this.ui ? 'pause' : 'solid'
     );
-    const px = () => ($('px').textContent = `Now ${v.post.main.width} × ${v.post.main.height} pixels`);
+    const px = () => {
+      $('rsn').textContent = `Now ${v.post.main.width} × ${v.post.main.height} pixels. This and plain surfaces help weak machines the most.`;
+      $('q').value = v.gfx.name;
+      for (const [k] of OPTIONS) $('g_' + k).value = v.gfx[k];
+    };
     px();
-    $('q').onchange = e => { v.setQuality(e.target.value); px(); };
+    $('q').onchange = e => { v.setGfx(e.target.value === 'own' ? {} : e.target.value); px(); };
+    for (const [k] of OPTIONS) $('g_' + k).onchange = e => { v.setGfx({ [k]: +e.target.value }); px(); };
     $('rs').onchange = e => { v.setRes(e.target.value); px(); };
+    $('fr').onchange = e => { this.rate = v.rate = localStorage.cfRate = +e.target.value; };
+    $('fp').onchange = e => {
+      this.meter = e.target.value === '1';
+      localStorage.cfMeter = e.target.value;
+      $('fps').hidden = !this.meter;
+    };
     $('vs').oninput = e => {
       audio.start();
       audio.setVol('sfx', +e.target.value);
@@ -580,6 +598,10 @@ class Game {
 
   loop(t) {
     requestAnimationFrame(t => this.loop(t));
+    if (this.rate) { // the player wants fewer pictures: keep the beat, whatever the screen can do
+      if (t < this.due - 2) return;
+      this.due = Math.max(this.due || 0, t - 1000 / this.rate) + 1000 / this.rate;
+    }
     const dt = Math.min(.1, (t - this.last) / 1000 || 0);
     this.last = t;
     const S = this.ses;
@@ -614,6 +636,17 @@ class Game {
     }
     this.cx?.frame(dt);
     this.view.frame(this.paused ? 0 : dt, this.acc / DT, this.ui);
+    if (this.meter) this.measure(t);
+  }
+
+  // Pictures per second, and how large they are
+  measure(t) {
+    const m = this.count ||= { n: 0, t };
+    m.n++;
+    if (t - m.t < 500) return;
+    const { width, height } = this.view.post.main;
+    $('fps').textContent = `${Math.round(m.n * 1000 / (t - m.t))} fps · ${width} × ${height}`;
+    this.count = null;
   }
 }
 const game = (window.game = new Game());

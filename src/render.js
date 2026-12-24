@@ -14,6 +14,7 @@ import { effects } from './render/effects.js';
 import { portraits } from './render/portrait.js';
 import { units } from './render/units.js';
 import { works } from './render/works.js';
+import { load, save, MODELS_AT, SHADOW, PARTICLES, PRESETS } from './render/options.js';
 import { bake } from './render/textures.js';
 import { Particles } from './render/particles.js';
 import { V3, NOISE, FOW, M4, tm, tq, te, tq2, ts, tp, tm2, col } from './render/shared.js';
@@ -52,7 +53,7 @@ export class View {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'),
       gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
-    this.quality = localStorage.cfQuality || (/Intel|UHD|Iris|Swift|llvmpipe|Mali|Adreno/i.test(gpu) ? 'mid' : 'high');
+    this.gfx = load(gpu);
     // Shadows are drawn from the far models: swap them in while the shadow map renders
     const sm = r.shadowMap, draw = sm.render;
     sm.render = (...a) => {
@@ -63,7 +64,7 @@ export class View {
     };
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.25;
-    r.shadowMap.enabled = true;
+    r.shadowMap.enabled = this.gfx.shadows > 0;
     r.shadowMap.type = THREE.PCFShadowMap;
     this.cam = new THREE.PerspectiveCamera(38, 1, 1, 160);
     this.look = new V3(20, 0, 20);
@@ -107,6 +108,7 @@ export class View {
   unitMaterial(b) {
     const own = { tW: this.wear, ...(b && { tBone: { value: b.bones }, uWob: { value: b.wob } }) };
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMap: this.env, envMapIntensity: .75 });
+    this.lean(m);
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.uni, own);
       s.vertexShader = (b ? BONES : '')
@@ -145,7 +147,11 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
             trk=smoothstep(0.,.1,q)*smoothstep(.62,.52,q);diffuseColor.rgb*=.45+trk*1.5;
           }
           // x scratches, y dirt, z cloth, w pores
+          #ifdef LEAN
+          vec4 w1=vec4(.3,.5,.5,.5),w2=vec4(.3,.5,.5,.5);
+          #else
           vec4 w1=wear(la,.42),w2=wear(la,1.7);
+          #endif
           // nobody at work: the lights go down
           float nap=vFx.z<.5?vFx.z*2.2:0.;if(vMat.z>.9)diffuseColor.rgb*=1.-.8*nap;else diffuseColor.rgb*=1.-.12*nap;
           float gr=w1.y*.6+w2.y*.4,kind=-vMat.x,clean=smoothstep(.2,.4,kind),worn=smoothstep(.65,.9,kind),metal=step(.3,vMat.x);
@@ -156,15 +162,18 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
               + (b
                 ? `
           float wet=mix(gr,.55,clean),vein=0.;
+          #ifndef LEAN
           if(vMat.z<1.&&metal<.5&&clean<1.){
             vein=smoothstep(.05,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.))*(1.-clean);
             diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.12,.16),vein*.85);
             diffuseColor.rgb*=mix(vec3(.62,.5,.48),vec3(1.12,1.,.92),mix(wet,.75,clean));
-          }`
+          }
+          #endif`
                 : '')
               + `
           // seams between plates, scratches down to the bare metal
           float pnl=0.;
+          #ifndef LEAN
           if(metal>.5&&vMat.z<.9){
             vec3 cq=vL*vec3(5.2,6.4,5.2)+.31,cf=abs(fract(cq)-.5),ci=floor(cq);
             float pw=fwidth(cq.x)+fwidth(cq.y)+fwidth(cq.z);
@@ -172,21 +181,31 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
               +smoothstep(.47-pw*.3,.5,cf.y)*step(.5,fract(sin(dot(ci.xz,vec2(39.3,11.1)))*437.5)))*smoothstep(.5,.12,pw);
             pnl=min(pnl,1.);
             diffuseColor.rgb=diffuseColor.rgb*(1.-pnl*.42)+smoothstep(.55,.85,w1.x)*vec3(.045,.045,.05);
-          }`
+          }
+          #endif`
           )
           .replace(
             '#include <normal_fragment_maps>',
-            `{ // small dents, seams and pores: the surface is bent by the slope of the pattern, so it costs no geometry
+            `
+          #ifndef LEAN
+          { // small dents, seams and pores: the surface is bent by the slope of the pattern, so it costs no geometry
           float hgt=trk*1.6+(metal>.5?w1.y*.2+w2.x*.18-w1.x*.15-pnl*.55:mix(w2.w*.5+w1.w*.5${b ? '-vein*.3' : ''},mix(w2.w*.22,w2.z*.7+w1.w*.5,worn),clean));
           vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1);
           vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*.0125; float gl=length(gd),gm=abs(dt)*.75;
-          if(gl>gm)gd*=gm/gl; if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd); }`
+          if(gl>gm)gd*=gm/gl; if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd); }
+          #endif`
           )
           .replace(
             '#include <roughnessmap_fragment>',
             'float roughnessFactor=clamp(vMat.y+mix((.55-w2.w)*.5+(gr-.5)*.2*clean,(w1.y-.5)*.4-smoothstep(.55,.85,w1.x)*.2,metal),.16,1.);'
           )
-          .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);')
+          .replace('#include <metalnessmap_fragment>', `
+#ifdef LEAN
+float metalnessFactor=0.; // nothing is mirrored here, so metal has to live on plain light
+diffuseColor.rgb*=1.+.35*metal;
+#else
+float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
+#endif`)
           .replace('#include <emissivemap_fragment>', `float lit=.85+.15*sin(uT*3.+vFx.w*6.),how=-vMat.w;
           if(how>.5){ // see the lights in shapes.js
             float ph=uT+vFx.w*7.;
@@ -238,17 +257,34 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
     return m;
   }
 
-  setQuality(q) {
-    this.quality = localStorage.cfQuality = q;
-    this.r.shadowMap.enabled = q !== 'low';
+  // Plain surfaces: no scratches, seams, pores and reflections, one look at the ground instead of four
+  lean(m) {
+    m.defines ||= {};
+    if (m.isMeshStandardMaterial) m.envMap = this.gfx.surface ? this.env : null;
+    if (this.gfx.surface) delete m.defines.LEAN; else m.defines.LEAN = 1;
+  }
+
+  // Graphics settings, see render/options.js. set: name of a preset, or the parts that change
+  setGfx(set) {
+    const old = this.gfx, preset = PRESETS[set], g = this.gfx = preset ? { ...preset, name: set } : { ...old, ...set, name: 'own' };
+    save(g);
     this.rs = 1;
+    this.r.shadowMap.enabled = g.shadows > 0;
     if (this.sun) {
-      this.sun.castShadow = q !== 'low';
-      this.sun.shadow.mapSize.setScalar(q === 'high' ? 2048 : 1024);
+      this.sun.castShadow = g.shadows > 0;
+      this.sun.shadow.mapSize.setScalar(SHADOW[g.shadows] || 512);
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
     }
-    if (this.scene) { this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); this.composer(); }
+    for (const S of [this.scene, this.pS]) S?.traverse(o => { if (o.material) { this.lean(o.material); o.material.needsUpdate = true; } });
+    for (const m of [this.mat, this.pMat]) if (m) { this.lean(m); m.needsUpdate = true; }
+    if (this.scene) {
+      this.composer();
+      this.growthAt = '';
+      if (old.nature !== g.nature) this.fauna();
+      for (const p of [this.pAdd, this.pSmoke]) p.keep = PARTICLES[g.effects];
+      this.dustMesh.visible = g.effects > 0;
+    }
     this.resize();
   }
 
@@ -261,7 +297,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
   // Pixels of the scene per CSS pixel: auto follows the screen and adapts, a number is a fixed multiple of the screen's own resolution.
   // The canvas itself always has the resolution of the screen, the last pass scales up or down.
   ratio() {
-    const d = devicePixelRatio || 1, r = this.res === 'auto' ? Math.min(d, this.quality === 'low' ? 1 : 2) * this.rs : d * +this.res;
+    const d = devicePixelRatio || 1, r = this.res === 'auto' ? Math.min(d, this.gfx.cap) * this.rs : d * +this.res;
     return Math.min(r, Math.sqrt(16e6 / (innerWidth * innerHeight || 1)));
   }
 
@@ -270,9 +306,12 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
     this.avg = (this.avg || .02) * .96 + Math.min(.1, dt) * .04;
     this.slow += dt;
     if (this.slow < 1.5 || this.res !== 'auto') return;
-    const old = this.rs, lo = Math.min(1, .8 / (devicePixelRatio || 1)), up = Math.min(1, old + .06);
-    if (this.avg > .038) this.rs = Math.max(lo, old * Math.max(.8, Math.sqrt(.033 / this.avg)));
-    else if (this.avg * (up / old) ** 2 < .029) this.rs = up;
+    const old = this.rs, lo = Math.min(1, .8 / (devicePixelRatio || 1)), up = Math.min(1, old + .06),
+      few = this.rate === 30; // then there is time left that dt does not show
+    if (this.avg > (few ? .041 : .038)) {
+      this.rs = Math.max(lo, old * Math.max(.8, Math.sqrt(.033 / this.avg)));
+      this.rest = this.time + 25; // do not try again at once, or the picture keeps changing
+    } else if (this.time > (this.rest || 0) && (few ? this.avg < .0355 : this.avg * (up / old) ** 2 < .029)) this.rs = up;
     this.slow = 0;
     if (old !== this.rs) { localStorage.cfScale = this.rs.toFixed(2); this.resize(); }
   }
@@ -357,14 +396,12 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
   useLod(b, l) { const gs = (b.shown = this.lodGeo(b, l)); b.meshes.forEach((m, i) => (m.geometry = gs[i])); }
   // Finer models when the camera is close, coarser ones when a big battle would exceed the vertex budget
   pickLods() {
-    const px = this.scale * this.px, top = { low: 0, mid: 2, high: 2 }[this.quality],
-      want = Math.min(top, px > (this.quality === 'high' ? 48 : 78) ? 2 : px > 21 || this.quality === 'high' ? 1 : 0),
+    const px = this.scale * this.px, at = MODELS_AT[this.gfx.models], want = px > at.fine ? 2 : px > at.mid ? 1 : 0,
       L = [];
     for (const b of this.batch.values()) if (b.n) { b.want = want; L.push(b); }
     const cost = b => b.n * this.lodGeo(b, b.want).reduce((n, g) => n + g.attributes.position.count, 0);
     let sum = L.reduce((n, b) => n + cost(b), 0);
-    const max = this.quality === 'high' ? 1.4e6 : 2.2e5;
-    while (sum > max) {
+    while (sum > at.max) {
       const b = L.filter(b => b.want > 0).sort((a, c) => cost(c) - cost(a))[0];
       if (!b) break;
       sum -= cost(b);
@@ -548,6 +585,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
     this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 9);
     this.shake = Math.max(0, this.shake - dt * 1.7);
     this.aimCamera(dt, ui);
+    if (!(this.r.shadowMap.autoUpdate = this.gfx.shadows > 1)) this.r.shadowMap.needsUpdate = !!(this.odd = !this.odd); // every other picture is enough
     const L = this.look;
     for (const b of this.batch.values()) b.n = 0;
     const eye = this.cam.position,

@@ -5,6 +5,7 @@ import { Particles } from './particles.js';
 import { Post } from './post.js';
 import { bake } from './textures.js';
 import { Beams, waves, burns, pools, domes } from './light.js';
+import { SHADOW, PARTICLES } from './options.js';
 import { col, NOISE, FOW } from './shared.js';
 
 // a, b: darkest and brightest ground; c: brightest tone of the second surface; tiles: ground, second surface, cliffs
@@ -34,8 +35,8 @@ export const ground = {
     S.fog = new THREE.Fog(T.fog, 42, 105);
     S.add(new THREE.HemisphereLight(T.sky, T.gnd, 1.5));
     const sun = this.sun = new THREE.DirectionalLight(T.sun, T.sunI);
-    sun.castShadow = this.quality !== 'low';
-    sun.shadow.mapSize.setScalar(this.quality === 'high' ? 2048 : 1024);
+    sun.castShadow = this.gfx.shadows > 0;
+    sun.shadow.mapSize.setScalar(SHADOW[this.gfx.shadows] || 512);
     sun.shadow.bias = -.0006;
     sun.shadow.normalBias = .04;
     Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 5, far: 90 });
@@ -63,6 +64,7 @@ export const ground = {
     this.fauna();
     this.pAdd = new Particles(S, 3500, true, (x, z) => this.groundY(x, z));
     this.pSmoke = new Particles(S, 3000, false, (x, z) => this.groundY(x, z));
+    this.pAdd.keep = this.pSmoke.keep = PARTICLES[this.gfx.effects];
     this.weather();
     this.beams = new Beams(S, this.uni, 500);
     const rg = new THREE.RingGeometry(.86, 1, 36);
@@ -84,7 +86,7 @@ export const ground = {
   },
   // Surfaces are drawn once and kept
   tile(name) { return ((this.tiles ||= {})[name] ||= bake(this.r, name, 1024)); },
-  composer() { this.post?.dispose(); this.post = new Post(this.r, this.quality === 'high' ? 4 : 0, this.quality !== 'low'); },
+  composer() { this.post?.dispose(); this.post = new Post(this.r, this.gfx.edges, !!this.gfx.glow); },
   dispose() {
     if (!this.scene) return;
     this.scene.traverse(o => {
@@ -122,7 +124,9 @@ export const ground = {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.computeVertexNormals();
-    const m = new THREE.MeshLambertMaterial(), v = a => `vec3(${a.map(x => x.toFixed(3)).join()})`;
+    const m = new THREE.MeshLambertMaterial();
+    this.lean(m);
+    const v = a => `vec3(${a.map(x => x.toFixed(3)).join()})`;
     m.onBeforeCompile = s => {
       Object.assign(
         s.uniforms, this.uni, Object.fromEntries(['tA', 'tB', 'tC'].map((k, i) => [k, { value: this.tile(th.tiles[i]) }])),
@@ -135,17 +139,27 @@ ${NOISE}
 vec3 bumpy;float gloss=0.;
 `
         + s.fragmentShader.replace('#include <color_fragment>', `vec4 fw=texture2D(tFow,vW.xz/uN);vec3 N0=normalize(vN);
+          #ifdef LEAN
+          float n0=.5,n1=texture2D(tA,vW.xz*.017).b*.8+.1,n2=texture2D(tA,vW.zx*.071).a*.8+.1,st=smoothstep(.9,.7,N0.y);
+          #else
           float n0=vn(vW*.11+3.),n1=vn(vW*.35),n2=vn(vW*1.7),st=smoothstep(.9,.7,N0.y);
+          #endif
           vec2 q=vW.xz/6.5;
           // two shifted copies of the tile, chosen by a slow noise: no repetition catches the eye. One copy moves on while only the other is seen.
           float l=n1*7.,li=floor(l),odd=mod(li,2.),lf=smoothstep(.35,.65,l-li);
+          #ifdef LEAN
+          vec4 A=texture2D(tA,q);
+          #else
           vec4 A=mix(texture2D(tA,q+sin(vec2(3.,7.)*(li+odd))),texture2D(tA,q+sin(vec2(3.,7.)*(li+1.-odd))),mix(lf,1.-lf,odd));
+          #endif
           vec3 c=mix(${v(th.a)},${v(th.b)},A.b*(.72+.56*n1));
           // the second surface comes through where its height wins, that keeps the border sharp
+          #ifndef LEAN
           vec4 B=texture2D(tB,q.yx*vec2(1.23,-1.23)+.37);
           float w2=smoothstep(.55,.62,n0*.7+n2*.3+(B.a-A.a)*.22);
           c=mix(c,mix(${v(th.a)},${v(th.c)},B.b*(.8+.4*n2)),w2);
           A=mix(A,vec4(1.-B.g,B.r,B.b,B.a),w2);
+          #endif
           c*=(.5+.5*smoothstep(.0,.4,A.a))*(.8+.1*vW.y);
           vec2 sl=A.rg*2.-1.;bumpy=vec3(sl.x,0.,sl.y);
           if(st>0.){
@@ -236,6 +250,7 @@ void main(){
         + 'gl_FragColor=vec4(uCol,a*smoothstep(.5,.0,d)*.7);}',
     }));
     m.frustumCulled = false;
-    this.scene.add(m);
+    m.visible = this.gfx.effects > 0;
+    this.scene.add(this.dustMesh = m);
   },
 };

@@ -68,7 +68,7 @@ export const portraits = {
     this.batch = this.pB;
     this.mat = this.pMat;
     this.uni.uFow.value = 0;
-    const b = this.model(id), lod = this.quality === 'low' && !o ? 1 : 2;
+    const b = this.model(id), lod = this.gfx.models < 2 && !o ? 1 : 2;
     if (b.lod !== lod || b.shown !== this.lodGeo(b, lod)) { b.lod = lod; this.useLod(b, lod); }
     let F = this.pF[id];
     if (!F) { // frame the resting pose once

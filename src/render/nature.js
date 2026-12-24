@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MODELS } from '../models.js';
 import { rng, heightAt, LV } from '../map.js';
+import { GROWTH } from './options.js';
 import { FOW, tm, tq, te, tp, ts } from './shared.js';
 
 const hash = n => { const v = Math.sin(n * 12.9898) * 43758.5; return v - Math.floor(v); };
@@ -87,7 +88,6 @@ vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:
   plants() {
     this.layout();
     const leafy = this.wildMaterial(1), stony = this.wildMaterial(0), th = this.sim.map.theme,
-      low = this.quality === 'low',
       make = (id, cap, mat, shadow) => {
         const M = new THREE.InstancedMesh(MODELS[id].geo(0)[0], mat, cap);
         M.userData = { keep: 1, id };
@@ -99,8 +99,8 @@ vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:
         return M;
       };
     this.growth = Object.fromEntries([
-      ...[0, 1].map(k => ['bush' + k, make('bush' + k, low ? 500 : 1100, leafy, false)]),
-      ...[0, 1, 2, 3].map(k => ['f_' + th + k, make('f_' + th + k, low ? 250 : 1200, leafy, false)]),
+      ...[0, 1].map(k => ['bush' + k, make('bush' + k, 1100, leafy, false)]),
+      ...[0, 1, 2, 3].map(k => ['f_' + th + k, make('f_' + th + k, 1200, leafy, false)]),
       ...[0, 1].map(k => ['t_' + th + k, make('t_' + th + k, 120, leafy, true)]),
       ...[0, 1, 2].map(k => ['k_' + th + k, make('k_' + th + k, 260, stony, k < 2)]),
     ]);
@@ -110,7 +110,7 @@ vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:
   drawPlants() {
     const s = this.sim, N = s.N, L = this.look, z = this.film ? 36 : this.zoom,
       key = `${L.x >> 2},${L.z >> 2},${z >> 2},${s.floraVer},${s.creepVer},${s.tick >> 5}`;
-    const px = this.scale * this.px, fine = px > (this.quality === 'high' ? 45 : 85) ? 1 : 0;
+    const px = this.scale * this.px, fine = px > [1e9, 1e9, 85, 45, 30][this.gfx.models] ? 1 : 0;
     if (fine !== this.growthFine) { // finer shapes when the camera is close
       this.growthFine = fine;
       for (const M of Object.values(this.growth)) M.geometry = MODELS[M.userData.id].geo(fine)[0];
@@ -134,9 +134,10 @@ vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:
       put('bush' + k, X, this.groundY(X, Z) - .03, Z, h * 6.28, sc, sc * (.8 + h * .5));
     }
     // small growth gives way to buildings, overgrowth and fire
-    const far = z > 46;
+    const far = z > 46, thick = GROWTH[this.gfx.nature];
     for (let j = y0 >> 3; j <= y1 >> 3; j++) for (let i = x0 >> 3; i <= x1 >> 3; i++) for (const q of this.wildAt.get(i * 100 + j) || []) {
-      if (q.small && (s.creep[q.c] || s.ash[q.c] > s.tick || s.occ[q.c] || (far && hash(q.x) < .4))) continue;
+      if (q.small && (s.creep[q.c] || s.ash[q.c] > s.tick || s.occ[q.c] || (far && hash(q.x) < .4) || hash(q.x * 3.1 + q.z) >= thick))
+        continue;
       put(q.k, q.x, q.y - .04, q.z, q.a, q.s, q.s);
     }
     for (const k in G) { G[k].count = n[k] || 0; G[k].instanceMatrix.needsUpdate = true; }
@@ -145,6 +146,7 @@ vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:
   fauna() {
     const { map, N } = this.sim, R = Math.random, th = map.theme, A = this.animals = [], free = (x, z) => this.meadow(x, z);
     this.flocks = [];
+    if (!this.gfx.nature) return;
     const spot = (far = 14) => {
       for (let t = 0; t < 80; t++) {
         const x = 5 + R() * (N - 10), z = 5 + R() * (N - 10);

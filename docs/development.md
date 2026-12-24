@@ -120,7 +120,9 @@ The bots show that a mission can be won and that no faction is hopeless. They do
 
 ## Graphics quality
 
-Low, Medium and High are chosen by graphics chip and can be changed in the settings. Resolution is a separate setting: Automatic follows the screen and drops to 80 % at most when frames take too long, the other values are fixed multiples of the screen resolution. The last pass scales the picture to the screen and sharpens it. Integrated graphics chips are the yardstick: every extra texture read on the ground costs milliseconds there.
+`src/render/options.js` lists every setting, the five presets and what the steps mean. The graphics chip decides between Medium and High at first. A part that is changed on its own turns the preset into Custom. The choice is kept in `cfQuality` and `cfGfx`. Plain surfaces set `LEAN` in the shaders. In a battle at 1920 × 1080 on an Intel UHD 620, Very low takes about 40 % of the time of Medium, and High about one and a half times as long.
+
+Resolution is a separate setting: Automatic follows the screen and drops to 80 % at most when frames take too long, the other values are fixed multiples of the screen resolution. The last pass scales the picture to the screen and sharpens it. Integrated graphics chips are the yardstick: every extra texture read on the ground costs milliseconds there.
 
 Every model exists in three levels of detail, built from the same shapes. The renderer picks one by zoom and by how much is on screen. Shadows always use the coarsest level.
 

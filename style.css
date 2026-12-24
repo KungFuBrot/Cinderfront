@@ -255,6 +255,13 @@ body.f-r .btn.main { background: linear-gradient(#5a1c16, #26100d); }
   from { opacity: 0; transform: translateY(10px); }
 }
 .form { display: grid; grid-template-columns: 170px 260px; gap: 12px 18px; align-items: center; margin-top: 22px; }
+.sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), max-content)); gap: 0 60px; }
+.sets h4 { font: 600 20px var(--head); margin: 22px 0 0; color: var(--brass2); }
+.sets .form { gap: 9px 18px; margin-top: 12px; }
+#fps {
+  position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 60; padding: 2px 10px; pointer-events: none;
+  font: 600 13px var(--body); font-variant-numeric: tabular-nums; color: var(--brass2); background: #000a;
+}
 select, input[type=range] { width: 100%; }
 select { background: #1a130c; color: var(--ink); border: 1px solid var(--brass); padding: 8px 10px; font: inherit; }
 input[type=range] { accent-color: var(--ac); }

@@ -8,7 +8,8 @@ const HIT = {
 const CAST = {
   pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
   detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance',
-  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep',
+  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', overtime: 'steam', tunnel: 'collapse', thunder: 'cannon',
+  bloom: 'spore', frenzy: 'cast_m', grasp: 'collapse', surge: 'zap', cargo: 'rocket', blackout: 'storm', survey: 'cast_e', bulwark: 'shield',
 };
 const burning = new Map(); // flamethrowers hiss once per burst, not once per flame
 
@@ -40,8 +41,12 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
   else if (e.t === 'impact') {
     play('boom', ...at(e.x, e.y));
     play('crash', ...at(e.x, e.y));
-  } else if (e.t === 'touch') play('siege', ...at(e.x, e.y));
-  else if (e.t === 'snap') play({ s_jaw: 'clang', s_mine: 'boiler', s_jar: 'glass' }[e.def], ...at(e.x, e.y));
+  } else if (e.t === 'touch' || e.t === 'raise') play('siege', ...at(e.x, e.y));
+  else if (e.t === 'tier') for (const n of ['boiler', 'siege']) play(n, ...at(e.x, e.y));
+  else if (e.t === 'trained' && DEF[e.def].only) {
+    const b = sim.byId.get(e.id);
+    if (b) for (const n of ['boom', 'siege', DEF[e.def].f === 'm' ? 'cast_m' : 'storm']) play(n, ...at(b.x, b.y));
+  } else if (e.t === 'snap') play({ s_jaw: 'clang', s_mine: 'boiler', s_jar: 'glass' }[e.def], ...at(e.x, e.y));
   else if (e.t === 'launch') {
     play('alarm');
     play('rocket', ...at(e.x0, e.y0));

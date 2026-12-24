@@ -140,6 +140,7 @@ export const combat = {
     e.hurtBy = src;
     if (e.brace > this.tick) d *= .5;
     if (e.ward > this.tick) d *= ORBIT.ward;
+    if (e.shield > this.tick) d *= .3;
     e.hp -= d;
     if (e.hp <= 0) this.kill(e, pl);
   },

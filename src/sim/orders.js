@@ -1,6 +1,6 @@
 // Sim, part: commands, used by player, AI and missions
 import {
-  BUILDINGS, HIDE, FACTIONS, UNITS, trains, MAX_SUPPLY, DEF, UPGRADES, upCost, upTime, ABILITIES, TICK, WRECK, GRID, ORBIT
+  BUILDINGS, HIDE, FACTIONS, UNITS, trains, MAX_SUPPLY, DEF, UPGRADES, upCost, upTime, ABILITIES, TICK, WRECK, GRID, ORBIT, TIER, ROMAN
 } from '../data.js';
 import { hyp, has } from './shared.js';
 
@@ -96,7 +96,7 @@ export const orders = {
     const u = this.get(uid);
     if (!u) return false;
     const d = BUILDINGS[id];
-    if (!this.has(u.pl, d.req)) return this.err(u.pl, `Requires: ${this.lacks(u.pl, d)}`);
+    if (!this.may(u.pl, d)) return this.err(u.pl, `Requires: ${this.lacks(u.pl, d)}`);
     const bad = this.canPlace(u.pl, id, x, y);
     if (bad) return this.err(u.pl, bad);
     this.order([uid], { t: 'build', def: id, x, y }, queue);
@@ -105,8 +105,8 @@ export const orders = {
   train(bid, uid, quiet) {
     const b = this.get(bid), d = UNITS[uid];
     if (!b || b.prog < 1 || !trains(b.def.id).includes(d)) return false;
-    const p = this.players[b.pl], no = m => (quiet ? false : this.err(b.pl, m)), pod = p.f === 'm';
-    if (!this.has(b.pl, d.req)) return no(`Requires: ${this.lacks(b.pl, d)}`);
+    const p = this.players[b.pl], no = m => (quiet ? false : this.err(b.pl, m)), pod = p.f === 'm' && !b.def.cradle;
+    if (!this.may(b.pl, d)) return no(`Requires: ${this.lacks(b.pl, d)}`);
     if (d.only && this.taken(b.pl, uid)) return no(`Only one ${d.n} at a time`);
     if (pod ? this.pods(b.pl).length >= this.slots(b.pl) : b.q.length >= 5) return no(
       pod ? 'No room for another pod: spread the overgrowth' : 'Queue is full'
@@ -132,6 +132,7 @@ export const orders = {
     if (!b || b.prog < 1 || !b.def.up) return false;
     const p = this.players[b.pl], l = p.up[up];
     if (l >= UPGRADES[up].max || p.busy[up]) return false;
+    if (p.tier <= l) return this.err(b.pl, `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[l + 1]}`);
     if (b.q.length) return this.err(b.pl, 'Building is busy');
     if (!this.pay(b.pl, upCost(l))) return false;
     p.busy[up] = true;
@@ -153,7 +154,7 @@ export const orders = {
     const j = b.q[i ?? b.q.length - 1];
     if (!j) return;
     b.q.splice(b.q.indexOf(j), 1);
-    const c = j.u ? UNITS[j.u].cost : upCost(p.up[j.up]);
+    const c = j.u ? UNITS[j.u].cost : j.tier ? TIER.cost[j.tier] : upCost(p.up[j.up]);
     p.res[0] += c[0];
     p.res[1] += c[1];
     if (j.up) p.busy[j.up] = false;
@@ -300,8 +301,7 @@ export const orders = {
       this.nukes.push({ x0: u.x, y0: u.y, x, y, t0: T, at, pl: u.pl, r: A.r });
       this.zones.push({ k: ab, x, y, r: A.r, from: at, end: at, dps: 1, pl: u.pl });
       this.ev('launch', { x0: u.x, y0: u.y, x, y, pl: u.pl });
-    } else if (ab === 'lance') this.zones.push({ k: ab, x, y, r: A.r, from: T + 30, end: T + 92, dps: A.dps, pl: u.pl, ground: 1 });
-    else if (ab === 'sear') {
+    } else if (ab === 'sear') {
       const dx = (x - u.x) / A.rg, dy = (y - u.y) / A.rg;
       for (let i = 1; i <= A.rg; i++) this.burn(u.x + dx * i, u.y + dy * i, .8, 20);
       for (const e of this.near(u.x + dx * 4, u.y + dy * 4, 6, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {

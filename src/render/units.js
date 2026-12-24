@@ -85,6 +85,8 @@ export const units = {
         ? 0
         : Math.max(0, Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))),
       G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null,
+      tier: e.def.hq ? (e.tier || 1) + (e.q[0]?.tier ? Math.min(.99, e.q[0].t / e.q[0].T) : 0) : 1,
+      made: e.def.cradle && e.q[0] ? Math.min(1, e.q[0].t / e.q[0].T) : 0,
     });
     const b = this.model(e.def.id), age = T - st.born, C = FXCOL[e.def.f], org = e.def.f === 'm';
     let sc = e.scale, cut = 999, hang = 0, asleep = 0;
@@ -136,6 +138,7 @@ export const units = {
       asleep ? 5 : e.veil > s.tick && s.hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0,
       (e.def.f === 'r' ? 0 : st.seed) + (b.bones ? 0 : st.w * e.scale / (sc * size(b.M)))
     );
+    if (e.def.cradle && e.prog >= 1 && e.q[0]) this.assemble(e, x, g, z, dt);
     if (e.mark) {
       const m = e.mark, G = this.groundY(m.x, m.y), k = Math.max(0, (m.at - s.tick - alpha) / 60),
         X = m.x + Math.sin(T * 23) * .06, Z = m.y + Math.cos(T * 19) * .06;

@@ -1,12 +1,15 @@
 // The whole game state and its rules. Fixed 20 ticks per second, deterministic, no DOM and no Three.js.
 // The renderer, the UI, the AI and the tests all talk to it through the same command methods.
 // The class Sim is spread over several files: this one holds the state, creation and the tick.
-import { FACTIONS, DEF, BUILDINGS, needs, HIDE, UNITS, TICK, ABILITIES, GRID, MAX_SUPPLY, DT, LANDING, GROWTH, ORBIT } from './data.js';
+import {
+  FACTIONS, DEF, BUILDINGS, needs, HIDE, UNITS, TICK, ABILITIES, GRID, MAX_SUPPLY, DT, LANDING, GROWTH, ORBIT, ROMAN
+} from './data.js';
 import { rng, heightAt, LV } from './map.js';
 import { factions } from './sim/factions.js';
 import { paths } from './sim/paths.js';
 import { orders } from './sim/orders.js';
 import { combat } from './sim/combat.js';
+import { tiers } from './sim/tiers.js';
 import { hyp, has } from './sim/shared.js';
 
 // Every entity carries the same fields in the same order: engines read such objects several times faster
@@ -21,6 +24,7 @@ const U = undefined,
     snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U, open: U,
     arm: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
     // units
+    guest: U, shield: 0, tier: 0,
     fed: U, stage: U, might: U, line: U, hot: U, hotId: U, fab: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
   });
 
@@ -28,7 +32,7 @@ export class Sim {
   constructor(map, players, seed = 1) {
     Object.assign(this, {
       map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], zones: [], remains: [], drops: [], orbit: [],
-      nukes: [], events: [], over: null,
+      nukes: [], events: [], over: null, due: [], eyes: [], patches: [],
     });
     const n2 = this.N * this.N;
     this.occ = new Int32Array(n2);
@@ -44,7 +48,7 @@ export class Sim {
       income: p.income || 1,
       up: { atk: 0, arm: 0 }, busy: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
       wild: !!p.wild, free: !!p.free, watch: !!p.watch, dev: !!p.dev, land: 0, en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 },
-      mode: '',
+      mode: '', tier: 1, start: p.tier || 1, ready: {}, rush: 0,
       stats: { kills: 0, lost: 0, mined: 0, fed: 0 }, dmgTaken: p.dmgTaken || 1,
     }));
     for (const n of map.nodes) {
@@ -88,7 +92,10 @@ export class Sim {
   units(pl, f) { return this.list.filter(e => e.kind === 'u' && !e.dead && e.pl === pl && (!f || f(e))); }
   builds(pl, f) { return this.list.filter(e => e.kind === 'b' && !e.dead && e.pl === pl && !e.def.trap && (!f || f(e))); } // houses, not traps
   has(pl, id) { return !id || [].concat(id).every(i => this.players[pl].have[i] > 0); }
-  lacks(pl, d) { return BUILDINGS[needs(d).find(i => !this.has(pl, i))]?.n; } // name of the first building that is missing
+  lacks(pl, d) { // name of the first building that is missing, or of the tier
+    const b = needs(d).find(i => !this.has(pl, i));
+    return b ? BUILDINGS[b].n : this.players[pl].tier < d.tier ? `${BUILDINGS[FACTIONS[this.players[pl].f].hq].n} ${ROMAN[d.tier]}` : undefined;
+  }
   hidden(e) { return e.def?.trap ? e.prog >= 1 && !(e.open > this.tick) : e.veil > this.tick && this.tick - e.shotAt > HIDE.shot; } // traps and cloaked units
   sees(pl, e) {
     return e.pl === pl || (!!this.players[pl].vis[this.ci(e.x, e.y)] && (!this.hidden(e) || !!e.known?.[pl] || !this.hostile(pl, e.pl)));
@@ -148,6 +155,10 @@ export class Sim {
 
   finish(b, quiet) {
     b.prog = 1;
+    if (b.def.hq && !b.tier) {
+      b.tier = 1;
+      if (quiet) this.setTier(b, this.players[b.pl].start);
+    }
     for (const a of b.def.ab || []) if (ABILITIES[a].first) { b.arm = this.tick; b.ab[a] = this.tick + ABILITIES[a].first * TICK; }
     this.count();
     if (!quiet) this.ev('built', { id: b.id, pl: b.pl, def: b.def.id });
@@ -180,15 +191,16 @@ export class Sim {
       p.have = {};
       p.cap = 0;
       p.sup = 0;
+      p.tier = p.start;
     }
     for (const e of this.list) {
       if (e.dead || e.pl < 0) continue;
       const p = this.players[e.pl];
       if (e.kind === 'b') {
-        if (e.prog >= 1) { p.have[e.def.id] = (p.have[e.def.id] || 0) + 1; p.cap += e.def.sup || 0; }
+        if (e.prog >= 1) { p.have[e.def.id] = (p.have[e.def.id] || 0) + 1; p.cap += e.def.sup || 0; p.tier = Math.max(p.tier, e.tier || 0); }
         if (e.uid) p.sup += DEF[e.uid].sup * (DEF[e.uid].pair || 1);
         for (const j of e.q) if (j.u) p.sup += DEF[j.u].sup * (DEF[j.u].pair || 1);
-      } else p.sup += e.def.sup;
+      } else if (!e.guest) p.sup += e.def.sup;
     }
     for (const d of [...this.drops, ...this.orbit]) this.players[d.pl].sup += UNITS[d.def].sup; // on their way, or up there
     for (const p of this.players) { p.cap = p.f === 'r' ? MAX_SUPPLY : Math.min(MAX_SUPPLY, p.cap); }
@@ -236,6 +248,7 @@ export class Sim {
     }
     if (this.proj.length) this.proj = this.proj.filter(p => !p.done);
     if (this.drops.length || this.orbit.length) this.fleet();
+    this.favours();
     if (this.nukes.length) {
       for (const n of this.nukes) if (T >= n.at) this.sunfall(n);
       this.nukes = this.nukes.filter(n => T < n.at);
@@ -251,7 +264,7 @@ export class Sim {
   }
 
   // Developer mode: whoever tries things out does not want to wait or to save up
-  haste(p) { return p.dev ? 30 : 1; }
+  haste(p) { return p.dev ? 30 : p.rush > this.tick ? 1.6 : 1; }
   purse() { for (const p of this.players) if (p.dev) p.res[0] = p.res[1] = 9999; }
 
   stepBuild(b) {
@@ -310,7 +323,8 @@ export class Sim {
     j.t += DT * pace;
     if (j.t < j.T) return;
     b.q.shift();
-    if (j.up) {
+    if (j.tier) this.raised(b, j.tier);
+    else if (j.up) {
       p.up[j.up]++;
       p.busy[j.up] = false;
       this.ev('upgrade', { pl: b.pl, up: j.up, lvl: p.up[j.up] });
@@ -383,7 +397,7 @@ export class Sim {
     const r = b.rally, a = r ? Math.atan2(r.y - b.y, r.x - b.x) : 1.2,
       l = [...Array(d.pair || 1).fill(d.id), ...(d.with ? Array(d.with[1]).fill(d.with[0]) : [])];
     l.forEach((id, i) => {
-      if (d.f === 'e' && b.def.f === 'e' && !d.worker) {
+      if (d.f === 'e' && b.def.f === 'e' && !d.worker && !b.def.cradle) {
         const see = r && this.players[b.pl].vis[this.ci(r.x, r.y)],
           q = see ? r : { x: b.x + Math.cos(a) * (b.def.size / 2 + 2.5), y: b.y + Math.sin(a) * (b.def.size / 2 + 2.5) };
         this.drop(id, b.pl, q.x, q.y, { from: b.id, ang: a, to: r && !see ? r : null });
@@ -758,6 +772,7 @@ export class Sim {
         if (dx * dx + dy * dy <= R * R && this.map.H[y * (N + 1) + x] <= h) { p.vis[y * N + x] = 1; p.seen[y * N + x] = 1; }
       }
     }
+    if (this.eyes.length) this.watched();
     for (const e of this.list)
       if (e.kind === 'b' && !e.def.trap) for (const p of this.players) if (p.vis[this.ci(e.x, e.y)]) (e.spot ||= {})[p.id] = 1;
     for (const e of this.list) if (!e.dead && e.kind !== 'n' && this.hidden(e)) {
@@ -766,13 +781,16 @@ export class Sim {
       for (const o of this.near(e.x, e.y, HIDE.tower, o => this.hostile(o.pl, e.pl) && !o.def.trap && sees(o)))
         for (const p of this.players) if (p.ally === this.players[o.pl].ally) (e.known ||= {})[p.id] = 1;
     }
+    if (this.eyes.length) this.exposed();
   }
 
   grow() { // the overgrowth spreads, withers, and grows bushes; burnt ground stays bare
-    const N = this.N, T = this.tick, src = this.list.filter(e => e.kind === 'b' && e.def.creep && !e.dead && e.prog >= 1);
+    const N = this.N, T = this.tick, houses = this.list.filter(e => e.kind === 'b' && e.def.creep && !e.dead && e.prog >= 1);
+    this.patches = this.patches.filter(q => q.end > T);
+    const src = [...houses, ...this.patches];
     let changed = this.creepDirty;
     if (T % 200 === 0) for (const e of this.list) if (e.kind === 'b' && e.def.f === 'r' && !e.dead) this.burn(e.x, e.y, e.r + 1.7, 12);
-    for (const b of src) if (b.cr < b.def.creep) { b.cr = Math.min(b.def.creep, b.cr + .35); changed = true; }
+    for (const b of houses) if (b.cr < b.def.creep) { b.cr = Math.min(b.def.creep, b.cr + .35); changed = true; }
     if (src.length && T % 100 === 0 && this.scars > T - 200) changed = true; // ash turns back into soil
     for (let i = 0; i < 9 && src.length; i++) {
       const x = 1 + Math.floor(this.rand() * (N - 2)), y = 1 + Math.floor(this.rand() * (N - 2)), c = y * N + x;
@@ -799,4 +817,4 @@ export class Sim {
   }
 }
 
-Object.assign(Sim.prototype, factions, paths, orders, combat);
+Object.assign(Sim.prototype, factions, paths, orders, combat, tiers);

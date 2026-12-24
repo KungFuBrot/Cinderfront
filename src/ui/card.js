@@ -1,5 +1,7 @@
 // UI, part: the command card
-import { DEF, buildable, WRECK, ABILITIES, TICK, GRID, trains, UPGRADES, upCost, FACTIONS, UNITS } from '../data.js';
+import {
+  DEF, buildable, WRECK, ABILITIES, TICK, GRID, trains, UPGRADES, upCost, FACTIONS, UNITS, TIER, ROMAN, BUILDINGS, specials
+} from '../data.js';
 import { play } from '../audio.js';
 import { voice } from '../voice.js';
 import { fxName, cost, glyph } from './glyphs.js';
@@ -21,7 +23,7 @@ export const card = {
     if (d.kind === 'u') {
       if (this.page === 'build') {
         buildable(p.f).forEach((b, i) => {
-          const ok = s.has(this.pl, b.req);
+          const ok = s.may(this.pl, b);
           C[i] = {
             img: ic[b.id], n: b.n, cost: b.cost, d: b.d + (b.w ? '<br>' + fxName(b.w[0]) : ''),
             off: !ok || (b.only && s.builds(this.pl, x => x.def === b).length > 0), why: ok ? 'You can only have one at a time' : gone(b),
@@ -75,9 +77,9 @@ export const card = {
         C[14] = { g: 'cancel', n: 'Cancel construction', d: 'Refunds 75% of the cost.', run: () => s.cancel(same[0].id) };
         return C;
       }
-      const pods = p.f === 'm', full = pods && s.pods(this.pl).length >= s.slots(this.pl),
+      const pods = p.f === 'm' && !d.cradle, full = pods && s.pods(this.pl).length >= s.slots(this.pl),
         card = u => {
-          const ok = s.has(this.pl, u.req), one = u.only && s.taken(this.pl, u.id);
+          const ok = s.may(this.pl, u), one = u.only && s.taken(this.pl, u.id);
           return {
             img: ic[u.id], n: u.n + (u.pair ? ' ×2' : ''), cost: u.cost, sup: s.supOf(u),
             d: u.d + (u.w ? '<br>' + arms(u) : '') + (u.ab ? `<br>Ability: ${u.ab.map(a => ABILITIES[a].n).join(', ')}` : '')
@@ -106,7 +108,7 @@ export const card = {
       }
       list.filter(u => !u.body).forEach((u, i) => (C[i] = card(u)));
       bodies.forEach((B, i) => {
-        const l = list.filter(u => u.body === B), open = l.filter(u => s.has(this.pl, u.req));
+        const l = list.filter(u => u.body === B), open = l.filter(u => s.may(this.pl, u));
         C[bodies.length < 5 ? i + 1 : i] = {
           img: ic[l[0].id], n: `${B} creatures`, d: l.map(u => (open.includes(u) ? u.n : `<s>${u.n}</s>`)).join(', '), off: !open.length,
           why: gone(l[0]), run: () => { this.page = B; },
@@ -128,6 +130,19 @@ export const card = {
           },
         };
       });
+      const next = Math.min(4, ...same.map(x => s.nextTier(x) || 4)), rises = same.some(x => x.q[0]?.tier);
+      if (d.hq && next < 4) {
+        const need = TIER.req[p.f][next], ok = s.has(this.pl, need), A = specials(p.f).find(a => a.tier === next),
+          opens = Object.values(DEF).filter(x => x.f === p.f && x.tier === next && !x.special);
+        C[9] = {
+          g: 'tier' + next, n: `${d.n} ${ROMAN[next]}`, cost: TIER.cost[next],
+          d: `${TIER.look[p.f][next]}. +${TIER.hp[next] - TIER.hp[next - 1]} health.` + (p.tier < next
+            ? `<br>Opens: ${opens.map(x => x.n).join(', ')}.<br>Favour: <b>${A.n}</b>. ${A.d}`
+            : '') + `<br><small>Takes ${TIER.t[next]} s, and nobody is trained here meanwhile.</small>`,
+          off: !ok || rises, why: rises ? 'Already in progress' : `Requires: ${BUILDINGS[need].n}`,
+          run: () => { const x = same.find(x => s.nextTier(x) === next && !x.q.length) || same.find(x => s.nextTier(x) === next); if (x) s.raise(x.id); },
+        };
+      }
       if (d.line) C[10] = {
         g: 'loop', n: 'Keep the line running', d: 'Builds the same machine again and again, as long as ore and energy last.', act: !!b.loop,
         run: () => {
@@ -139,8 +154,8 @@ export const card = {
       if (d.up) Object.entries(UPGRADES).forEach(([k, U], i) => {
         const l = p.up[k], mx = l >= U.max;
         C[i] = {
-          g: k, n: `${U.n[p.f]} ${'I'.repeat(Math.min(3, l + 1))}`, cost: mx ? null : upCost(l), d: U.d, off: mx || p.busy[k],
-          why: mx ? 'Fully upgraded' : 'Already in progress', run: () => s.research(b.id, k),
+          g: k, n: `${U.n[p.f]} ${'I'.repeat(Math.min(3, l + 1))}`, cost: mx ? null : upCost(l), d: U.d, off: mx || p.busy[k] || p.tier <= l,
+          why: mx ? 'Fully upgraded' : p.busy[k] ? 'Already in progress' : `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[l + 1]}`, run: () => s.research(b.id, k),
         };
       });
       if (b.q.length) C[14] = {
@@ -149,6 +164,13 @@ export const card = {
       };
     }
     return C;
+  },
+  favourTip(A) {
+    const s = this.sim, p = this.p, left = Math.ceil(((p.ready[A.id] || 0) - s.tick) / TICK), shut = p.tier < A.tier;
+    return {
+      ab: A.id, n: A.n, cost: A.en ? [0, A.en] : null, d: `${A.d}<br><small>Favour of tier ${ROMAN[A.tier]} · ready every ${A.cd} s</small>`, off: shut || left > 0,
+      why: shut ? `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[A.tier]}` : `Ready in ${left} s`,
+    };
   },
   put(id, html) { if (this.html[id] !== html) { this.html[id] = html; $(id).innerHTML = html; } },
   tip(c) {
@@ -189,6 +211,11 @@ export const card = {
           + `${c.img ? `<img src="${c.img}" alt="">` : glyph(c.g)}<kbd>${CAP[i]}</kbd>`
           + (c.cd ? `<s style="height:${Math.round(c.cd * 100)}%"></s>` : '') + '</button>'
         : '<span></span>').join(''));
+    this.put('favours', p.watch || p.free || M.arena ? '' : specials(p.f).map((A, i) => {
+      const left = Math.max(0, (p.ready[A.id] || 0) - s.tick) / TICK, shut = p.tier < A.tier;
+      return `<button data-f="${i}" class="${shut ? 'lock' : left ? 'wait' : 'ready'} ${this.mode?.ab === A.id ? 'act' : ''}" aria-label="${A.n}">${glyph(A.id)}<kbd>${'JKL'[i]}</kbd>`
+        + (shut ? `<b>${ROMAN[A.tier]}</b>` : left ? `<s style="height:${Math.round(Math.min(1, left / A.cd) * 100)}%"></s><b>${Math.ceil(left)}</b>` : '') + '</button>';
+    }).join(''));
     const w = s.units(this.pl, u => u.def.worker && !u.q.length).length;
     $('idle').hidden = !w;
     this.put('idle', w ? `<img src="${this.game.icons[FACTIONS[p.f].worker]}" alt=""><b>${w}</b>` : '');
@@ -228,7 +255,7 @@ export const card = {
       return;
     }
     const d = e.def, mine = e.pl === this.pl, up = s.players[e.pl]?.up, wq = d.w?.[0] && (e.sieged ? d.siege : d.w[0]);
-    let x = `<div class="one"><div><h3>${d.n}${e.sieged ? ' <small>siege mode</small>' : ''}</h3>`
+    let x = `<div class="one"><div><h3>${d.n}${d.hq && e.tier ? `<span class="rank">${ROMAN[e.tier]}</span>` : ''}${e.sieged ? ' <small>siege mode</small>' : ''}</h3>`
       + `<p class="hp">${Math.ceil(e.hp)} / ${e.hpMax}${e.stage ? ` <span>grown ${'I'.repeat(e.stage)}</span>` : ''}</p>`;
     if (mine && e.kind === 'b' && e.prog < 1)
       x += '<p>'
@@ -239,7 +266,7 @@ export const card = {
     else if (mine && e.q.length && e.kind === 'b')
       x += '<div class="queue">'
         + e.q.slice(0, 8).map((j, i) =>
-          `<button data-q="${i}" title="Click to cancel">${j.u ? `<img src="${ic[j.u]}" alt="">` : glyph(j.up)}`
+          `<button data-q="${i}" title="Click to cancel">${j.u ? `<img src="${ic[j.u]}" alt="">` : glyph(j.tier ? 'tier' + j.tier : j.up)}`
             + `<u style="width:${Math.round(j.t / j.T * 100)}%"></u></button>`).join('') + '</div>';
     else x += `<p class="d">${d.d}</p>`;
     if (wq)
@@ -257,6 +284,8 @@ export const card = {
       const n = s.orbit.filter(o => o.pl === this.pl).length;
       x += `<p class="st">In orbit: ${n ? n + ' healing' : 'nobody'}</p>`;
     }
+    if (e.guest) x += `<p class="st">Helps out for ${Math.ceil((e.die - s.tick) / TICK)} s</p>`;
+    if (e.shield > s.tick) x += '<p class="st">Under a shield from orbit</p>';
     if (e.stun > s.tick) x += '<p class="st"><em>Switched off</em></p>';
     if (mine && p.en.volt < .9)
       x += `<p class="st"><em>${p.head === false ? 'No core, no mind' : 'Power is short'}: works at ${Math.round(p.en.volt * 100)}%</em></p>`;

@@ -13,6 +13,7 @@ import { field } from './render/field.js';
 import { effects } from './render/effects.js';
 import { portraits } from './render/portrait.js';
 import { units } from './render/units.js';
+import { works } from './render/works.js';
 import { bake } from './render/textures.js';
 import { Particles } from './render/particles.js';
 import { V3, NOISE, FOW, M4, tm, tq, te, tq2, ts, tp, tm2, col } from './render/shared.js';
@@ -566,6 +567,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
     this.drawBubbles(dt);
     this.drawFlyers(dt);
     this.drawDrops(near, ring);
+    this.drawSlugs();
     this.drawNukes(dt, ring);
     this.drawPlants();
     this.drawAnimals(dt, near);
@@ -640,4 +642,4 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
   get scale() { return innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.zoom); }
 }
 
-Object.assign(View.prototype, ground, nature, field, effects, portraits, units);
+Object.assign(View.prototype, ground, nature, field, effects, portraits, units, works);

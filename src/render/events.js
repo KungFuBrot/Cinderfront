@@ -1,6 +1,6 @@
 // What every event of the simulation looks like. The functions run as methods of the View.
 import { MODELS } from '../models.js';
-import { DEF } from '../data.js';
+import { DEF, UNITS } from '../data.js';
 import { FXCOL } from './shared.js';
 import { TRACE, FLOW, ROPE } from './light.js';
 import { FIRE, STREAK, STAR, RING, GOO, SLASH } from './particles.js';
@@ -432,6 +432,7 @@ export const ON = {
     this.smoke(e.x, g + .8, e.y, .7, 6, [.09, .08, .075], { up: 1.4 });
   },
   cast(e) {
+    if (this.favour(e)) return;
     const c = FXCOL;
     if (!this.lit(e.x, e.y)) return;
     const g = this.groundY(e.x, e.y);
@@ -683,6 +684,11 @@ export const ON = {
     );
   },
   // Ready: every maker has his own way of saying so
+  tier(e) { this.risen(e); },
+  trained(e) {
+    const d = UNITS[e.def], b = d.only && this.sim.byId.get(e.id);
+    if (b) this.unveil(b, d);
+  },
   built(e) {
     const s = this.sim, c = FXCOL;
     const b = s.byId.get(e.id);

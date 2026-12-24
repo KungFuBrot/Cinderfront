@@ -1,5 +1,5 @@
 // In-game interface: selection, orders, minimap, messages. Talks to the sim only through its commands.
-import { DEF, drivable, trains, BUILDINGS, FACTIONS, UPGRADES, ABILITIES, GRID, TICK } from './data.js';
+import { DEF, UNITS, drivable, trains, BUILDINGS, FACTIONS, UPGRADES, ABILITIES, GRID, TICK, ROMAN, specials } from './data.js';
 import { play } from './audio.js';
 import { voice } from './voice.js';
 import { LV } from './map.js';
@@ -51,6 +51,10 @@ export class UI {
       'pointerover', e => { const b = e.target.closest('[data-i]'); this.tip(b ? this.cards[+b.dataset.i] : null); }, o
     );
     $('card').addEventListener('pointerleave', () => this.tip(null), o);
+    const fav = e => { const b = e.target.closest('[data-f]'); return b && specials(this.p.f)[+b.dataset.f]; };
+    $('favours').addEventListener('pointerdown', e => { const A = fav(e); if (A) this.favour(A); }, o);
+    $('favours').addEventListener('pointerover', e => { const A = fav(e); this.tip(A ? this.favourTip(A) : null); }, o);
+    $('favours').addEventListener('pointerleave', () => this.tip(null), o);
     $('info').addEventListener(
       'pointerdown',
       e => {
@@ -315,6 +319,14 @@ export class UI {
       if (!q) this.mode = null;
       return;
     }
+    if (m.t === 'favour') {
+      if (s.special(this.pl, m.ab, g.x, g.y)) {
+        this.view.mark(g.x, g.y, 0x66ccff);
+        play('order');
+        this.mode = null;
+      }
+      return;
+    }
     if (t && s.hostile(this.pl, t.pl) && m.t === 'amove') s.order(us, { t: 'attack', id: t.id }, q);
     else if (m.t === 'repair') {
       if (t && t.pl === this.pl) s.order(us, { t: 'repair', id: t.id }, q);
@@ -417,8 +429,21 @@ export class UI {
       if (h.length) { this.hqi = ((this.hqi ?? -1) + 1) % h.length; this.center(h[this.hqi].x, h[this.hqi].y); }
       return;
     }
+    const v = ['KeyJ', 'KeyK', 'KeyL'].indexOf(e.code);
+    if (v >= 0 && !e.ctrlKey && !e.altKey && !e.metaKey) { this.favour(specials(this.p.f)[v]); return; }
     const i = KEYS.indexOf(e.code);
     if (i >= 0 && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); this.press(i, e.shiftKey); }
+  }
+
+  // One of the favours was asked for: do it at once, or let the player point at a place
+  favour(A) {
+    const s = this.sim, p = this.p;
+    if (p.watch) return;
+    play('click');
+    if (this.mode?.ab === A.id) { this.mode = null; return; }
+    const wait = (p.ready[A.id] || 0) > s.tick, poor = A.en && p.res[1] < A.en;
+    if (A.type === 'self' || p.tier < A.tier || wait || poor) { if (s.special(this.pl, A.id, 0, 0)) play('order'); return; }
+    this.mode = { t: 'favour', ab: A.id };
   }
 
   idle() {
@@ -495,6 +520,19 @@ export class UI {
     } else if (e.t === 'upgrade' && e.pl === this.pl) {
       play('built');
       this.toast(`${UPGRADES[e.up].n[this.p.f]} ${'I'.repeat(e.lvl)} researched`);
+    } else if (e.t === 'tier' && e.pl === this.pl) {
+      play('built');
+      const A = specials(this.p.f).find(a => a.tier === e.lvl);
+      this.toast(`${BUILDINGS[FACTIONS[this.p.f].hq].n} ${ROMAN[e.lvl]}${e.first && A ? `. New favour: ${A.n}` : ''}`);
+      this.lastSpot = { x: e.x, y: e.y };
+    } else if (e.t === 'trained' && UNITS[e.def].only) {
+      const b = this.sim.byId.get(e.id);
+      if (e.pl === this.pl) this.toast(`${UNITS[e.def].n} is ready`);
+      if (b && e.pl === this.pl) this.lastSpot = { x: b.x, y: b.y };
+    } else if (e.t === 'cast' && ABILITIES[e.ab].tier > 1 && this.sim.hostile(this.pl, e.pl) && this.sim.near(e.x, e.y, 7, o => o.pl === this.pl).length) {
+      this.toast(`${FACTIONS[this.sim.players[e.pl].f].name}: ${ABILITIES[e.ab].n}!`, 'warn');
+      this.lastSpot = { x: e.x, y: e.y };
+      this.pings.push({ x: e.x, y: e.y, t: 0, c: '#ff4030' });
     }
   }
 
@@ -542,7 +580,7 @@ export class UI {
     L.x = Math.max(4, Math.min(N - 4, L.x + this.vx * sp));
     L.z = Math.max(4, Math.min(N - 2, L.z + this.vy * sp));
     this.sel = this.sel.filter(i => this.sim.get(i));
-    if (this.mode && !this.sel.length) this.mode = null;
+    if (this.mode && !this.sel.length && this.mode.t !== 'favour') this.mode = null;
     this.ghost = null;
     this.aim = null;
     // While Shift is held, or while another building is being placed, the plans of everybody are visible
@@ -551,7 +589,7 @@ export class UI {
       const G = this.ghostAt(this.mode.def);
       this.ghost = { def: BUILDINGS[this.mode.def], ...G, bad: !!this.unfit(this.mode.def, G) };
     }
-    if (this.mode?.t === 'ability') { const g = v.ground(m.x, m.y); this.aim = { ...g, r: ABILITIES[this.mode.ab].r || .8 }; }
+    if (this.mode?.t === 'ability' || this.mode?.t === 'favour') { const g = v.ground(m.x, m.y); this.aim = { ...g, r: ABILITIES[this.mode.ab].r || .8 }; }
     if (this.pic && !this.pic.e.dead) v.portrait($('pic'), this.pic.id, dt, this.pic.e, voice.talking(this.pic.id));
     v.canvas.style.cursor = this.mode ? 'crosshair' : 'default';
     this.ht = (this.ht || 0) + dt;

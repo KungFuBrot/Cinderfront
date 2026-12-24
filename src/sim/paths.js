@@ -65,6 +65,7 @@ export const paths = {
     if (u.def.f === 'm' && !u.def.air && this.creep[this.ci(u.x, u.y)]) s *= 1.25;
     const P = this.players[u.pl], V = P.en.volt;
     if (P.mode === 'hunt') s *= MIND.speed;
+    if (P.rush > this.tick && u.def.worker) s *= 1.4;
     return V < 1 ? s * (.35 + .65 * V) : s;
   },
   // Walk toward (tx,ty); true once within `stop`

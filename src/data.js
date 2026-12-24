@@ -2,7 +2,8 @@
 // w = weapon {dmg, rg range, cd seconds, vs 'g'|'a'|'ga', spl splash radius, bonus {tag: extra}, fx look, v projectile speed (0 = instant),
 //             n missiles per salvo (each deals dmg), at muzzle [x, y, z] on the model, push cells a victim is thrown back, blind seconds,
 //             heat extra damage per hit in a row on the same target}
-// cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist.
+// cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
+// main building has to be, cradle = makes nothing but the super unit.
 
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 
@@ -36,6 +37,22 @@ export const ORBIT = { fall: 2, hit: 26, r: 1.5, up: 2.2, stay: 5, heal: .08, wa
 export const LANDING = { shot: 1.5, hit: 32, r: 1.2, lower: 4.4 };
 // hidden things (traps, cloaked units): cells from which units and towers notice them, ticks a shot gives them away, most traps per player
 export const HIDE = { near: 2.4, tower: 5, shot: 30, traps: 24 };
+
+// Tiers of a main building: price, seconds, extra health, the house each step needs, and seconds until its favour is ready for the first time.
+// What opens on which tier is listed in STEP, further down.
+export const ROMAN = ['', 'I', 'II', 'III'];
+export const TIER = {
+  cost: [null, null, [200, 50], [300, 150]], t: [0, 0, 45, 65], hp: [0, 0, 400, 900], first: 20,
+  req: {
+    s: [0, 0, 's_bar', 's_tech'], m: [0, 0, 'm_pit', 'm_den'], r: [0, 0, 'r_line', 'r_tech'], e: [0, 0, 'e_bar', 'e_tech'],
+  },
+  look: {
+    s: ['', 'A fence, a stove and a flag', 'Second floor, winches, a proper smithy', 'The great gun Old Thunder on the roof'],
+    m: ['', 'A heart, and what it feeds on', 'It has grown ribs', 'It has grown a crown, and it is awake'],
+    r: ['', 'One core, thinking', 'Second ring, twice the thoughts', 'Third ring. It has stopped asking'],
+    e: ['', 'A ship that has landed', 'Wings unfolded, the hangar open', 'Full power, and a line to the fleet'],
+  },
+};
 
 export const FACTIONS = {
   s: {
@@ -109,7 +126,7 @@ export const UNITS = {
     d: 'Two gas bottles, a welding apron and robot braces for the weight. Burns swarms, and the overgrowth under them.',
   },
   s_catch: {
-    n: 'Handler', hp: 190, sp: 2.9, r: .45, si: 10, cost: [105, 70], sup: 3, t: 24, tags: ['light', 'bio'], from: 's_bar', req: 's_tech',
+    n: 'Handler', hp: 190, sp: 2.9, r: .45, si: 10, cost: [105, 70], sup: 3, t: 24, tags: ['light', 'bio'], from: 's_bar',
     w: [{ dmg: 10, rg: 5.5, cd: 1.1, vs: 'ga', fx: 'rivet' }], ab: ['net'], with: ['s_hound', 2],
     d: 'Comes with two hounds. The net tames weakened mutants.',
   },
@@ -124,7 +141,7 @@ export const UNITS = {
   },
   s_beast: {
     n: 'Warbeast', hp: 645, ar: 1, sp: 2.6, r: .88, si: 9, cost: [245, 105], sup: 6, t: 35, tags: ['armored', 'bio'], from: 's_fac',
-    req: 's_tech', w: [{ dmg: 14, n: 3, rg: 7, cd: 2.1, vs: 'ga', spl: 1, fx: 'rocket', v: 15 }], ab: ['hurl'],
+    w: [{ dmg: 14, n: 3, rg: 7, cd: 2.1, vs: 'ga', spl: 1, fx: 'rocket', v: 15 }], ab: ['hurl'],
     d: 'A tamed bear with a robot arm and a missile battery on its back.',
   },
   s_tank: {
@@ -139,8 +156,8 @@ export const UNITS = {
     d: 'A balloon of bat leather over the hull of a Pallbearer, with broadsides and bombs.',
   },
   s_fort: {
-    n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.5, si: 12, cost: [920, 690], sup: 16, t: 121, only: 1,
-    tags: ['armored', 'mech', 'massive'], from: 's_fac', req: ['s_air', 's_tech'],
+    n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.5, si: 12, cost: [820, 600], sup: 16, t: 110, only: 1,
+    tags: ['armored', 'mech', 'massive'], from: 's_yard',
     w: [{ dmg: 45, rg: 10, cd: 2.8, vs: 'g', spl: 2, bonus: { armored: 25 }, fx: 'shell', v: 18 }],
     guns: [
       ...[-.92, .9].map((z, i) => ({
@@ -231,8 +248,8 @@ export const UNITS = {
     d: 'Carries a pool of acid on its back and throws it over the front line.',
   },
   m_deep: {
-    n: 'The Deep One', body: 'Giant', gene: 'Telepathy', hp: 3345, ar: 3, sp: 2.1, r: 2.4, si: 13, cost: [920, 745], sup: 16, t: 121,
-    only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_nest', 'm_aci'],
+    n: 'The Deep One', body: 'Giant', gene: 'Telepathy', hp: 3345, ar: 3, sp: 2.1, r: 2.4, si: 13, cost: [820, 645], sup: 16, t: 110,
+    only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_womb',
     w: [{ dmg: 34, rg: 2.8, cd: 1.1, vs: 'ga', spl: 1.7, push: 2, fx: 'smash' }],
     guns: [
       { dmg: 17, rg: 3.4, cd: 1.2, vs: 'ga', push: 1.6, fx: 'lash', at: [1.8, 1.7, 1] },
@@ -271,7 +288,7 @@ export const UNITS = {
   },
   r_weld: {
     n: 'Welder', hp: 170, ar: 1, sp: 3.2, r: .5, si: 9, cost: [105, 55], sup: 2, t: 28, tags: ['light', 'mech'], from: 'r_line',
-    req: 'r_tech', air: 1, heal: { rate: 18, rg: 4.5 }, d: 'Flying repair drone. Keeps the line standing.',
+    air: 1, heal: { rate: 18, rg: 4.5 }, d: 'Flying repair drone. Keeps the line standing.',
   },
   r_tri: {
     n: 'Tripod', hp: 390, ar: 1, sp: 2.7, r: .78, si: 10, cost: [210, 155], sup: 4, t: 38, tags: ['armored', 'mech'], from: 'r_heavy',
@@ -280,7 +297,7 @@ export const UNITS = {
   },
   r_moloch: {
     n: 'Moloch', hp: 2005, ar: 4, sp: 1.6, r: 1.5, si: 10, cost: [560, 530], sup: 11, t: 90, tags: ['armored', 'mech', 'massive'],
-    from: 'r_heavy', req: 'r_tech', eat: 1, boom: 1, w: [{ dmg: 13, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }],
+    from: 'r_heavy', eat: 1, boom: 1, w: [{ dmg: 13, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }],
     ab: ['barrage', 'assemble'],
     d: 'War machine. A factory on tracks with two missile batteries, builds Mites and Automatons on the battlefield. Needs a '
       + 'large store of energy.',
@@ -293,9 +310,9 @@ export const UNITS = {
       + 'aircraft, merciless to everything below.',
   },
   r_titan: {
-    n: 'Titan', hp: 2375, ar: 4, sp: 1.7, r: 1.9, si: 13, cost: [975, 690], sup: 16, t: 121, only: 1,
+    n: 'Titan', hp: 2375, ar: 4, sp: 1.7, r: 1.9, si: 13, cost: [875, 600], sup: 16, t: 110, only: 1,
     tags: ['armored', 'mech', 'massive'],
-    from: 'r_heavy', req: ['r_dock', 'r_tech'], boom: 1, w: [{ dmg: 24, rg: 8.5, cd: 1.1, vs: 'ga', heat: .12, fx: 'beam' }],
+    from: 'r_forge', boom: 1, w: [{ dmg: 24, rg: 8.5, cd: 1.1, vs: 'ga', heat: .12, fx: 'beam' }],
     guns: [
       { dmg: 7, rg: 7, cd: .22, vs: 'ga', fx: 'laser', at: [1.76, 2.54, -1.42] },
       { dmg: 9, n: 4, rg: 9.5, cd: 2.4, vs: 'ga', spl: 1.1, fx: 'rocket', v: 16, at: [.3, 4.1, 1.02] },
@@ -315,13 +332,13 @@ export const UNITS = {
     d: 'Bred for war: faster, stronger, and all with the same face. Plasma rifle against ground and air.',
   },
   e_rail: {
-    n: 'Spectre', hp: 180, sp: 2.9, r: .45, si: 12, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'], from: 'e_bar', req: 'e_tech',
+    n: 'Spectre', hp: 180, sp: 2.9, r: .45, si: 12, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'], from: 'e_bar',
     w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, fx: 'rail' }], ab: ['cloak', 'snipe', 'strike', 'recall'],
     d: 'Agent in a suit that bends light. Shoots from very far, and marks targets for the fleet.',
   },
   e_aegis: {
     n: 'Aegis', hp: 365, ar: 1, sp: 2.8, r: .6, si: 9, cost: [105, 140], sup: 3, t: 35, tags: ['light', 'bio'], from: 'e_bar',
-    req: 'e_tech',
+   
     aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: .9, vs: 'ga', fx: 'plasma', v: 26 }], ab: ['recall'],
     d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage.',
   },
@@ -337,12 +354,12 @@ export const UNITS = {
   },
   e_frig: {
     n: 'Frigate', hp: 900, ar: 2, sp: 2.6, r: 1.3, si: 11, cost: [315, 210], sup: 7, t: 60, tags: ['armored', 'mech'], from: 'e_port',
-    req: 'e_tech', air: 1, w: [{ dmg: 22, rg: 6.5, cd: 1, vs: 'ga', fx: 'ebeam' }], ab: ['ion', 'recall'],
+    air: 1, w: [{ dmg: 22, rg: 6.5, cd: 1, vs: 'ga', fx: 'ebeam' }], ab: ['ion', 'recall'],
     d: 'Star ship with beam cannons. Its ion pulse switches machines off.',
   },
   e_dread: {
-    n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.5, r: 2.55, si: 14, cost: [920, 745], sup: 16, t: 121, only: 1,
-    tags: ['armored', 'mech', 'massive'], from: 'e_port', req: ['e_tech', 'e_fac'], air: 1,
+    n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.5, r: 2.55, si: 14, cost: [820, 645], sup: 16, t: 110, only: 1,
+    tags: ['armored', 'mech', 'massive'], from: 'e_dock', air: 1,
     w: [{ dmg: 50, rg: 10, cd: 2.4, vs: 'ga', spl: 1.8, bonus: { building: 30 }, fx: 'nova' }],
     guns: [
       { dmg: 11, rg: 7, cd: .6, vs: 'ga', fx: 'plasma', v: 28, at: [.81, 1.85, .43] },
@@ -365,7 +382,7 @@ export const BUILDINGS = {
     d: 'Trains Riveters, Boilerbreakers and Handlers.',
   },
   s_tech: {
-    n: 'Tinker Shop', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 's_bar', up: 1, d: 'Upgrades. Unlocks the Handler.',
+    n: 'Tinker Shop', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 's_bar', up: 1, d: 'Upgrades. Has to stand before the Bastion can reach tier III.',
   },
   s_fac: {
     n: 'Scrapyard', hp: 1100, ar: 1, size: 3, cost: [125, 100], t: 36, si: 9, req: 's_bar',
@@ -373,6 +390,10 @@ export const BUILDINGS = {
   },
   s_air: {
     n: 'Balloon Yard', hp: 1100, ar: 1, size: 4, cost: [150, 150], t: 48, si: 9, req: 's_fac', d: 'Stitches the Iron Cloud together.',
+  },
+  s_yard: {
+    n: 'Bertha\'s Cradle', hp: 1400, ar: 1, size: 5, cost: [250, 150], t: 50, si: 9, only: 1, cradle: 1,
+    d: 'Two cranes, a pit, and everybody who can hold a spanner. Old Bertha is put together here, piece by piece.',
   },
   s_tur: {
     n: 'Rivet Tower', hp: 320, ar: 1, size: 2, cost: [80, 0], t: 16, steep: 1, si: 10, req: 's_bar',
@@ -420,6 +441,10 @@ export const BUILDINGS = {
   m_bone: {
     n: 'Bone Crypt', hp: 900, ar: 1, size: 3, cost: [175, 150], t: 48, si: 8, req: 'm_den', d: 'Unlocks the Bone Rhino and the giants.',
   },
+  m_womb: {
+    n: 'Black Pool', hp: 1300, size: 5, cost: [250, 150], t: 50, si: 9, only: 1, cradle: 1, creep: 4,
+    d: 'Nobody knows how deep it is. The Deep One grows in it, and looks up from time to time.',
+  },
   m_tur: {
     n: 'Scourge Thorn', hp: 300, ar: 1, size: 2, cost: [90, 0], t: 20, si: 10, req: 'm_pit',
     w: [{ dmg: 26, rg: 7, cd: 1.2, vs: 'ga', fx: 'acid', v: 18 }], d: 'Defence against ground and air.',
@@ -455,8 +480,12 @@ export const BUILDINGS = {
     w: [{ dmg: 16, n: 2, rg: 7.5, cd: 1.3, vs: 'ga', fx: 'rocket', v: 18 }],
     d: 'Defence against ground and air. Has to stand near the other halls, and slows down without power.',
   },
+  r_forge: {
+    n: 'Titan Works', hp: 1500, ar: 2, size: 5, cost: [250, 150], t: 50, si: 9, only: 1, cradle: 1,
+    d: 'Four arms and a ring of light. A body for the mind is assembled here, part by part, without a single mistake.',
+  },
   r_silo: {
-    n: 'Sunfall Silo', hp: 1100, ar: 1, size: 4, cost: [600, 450], t: 90, si: 9, only: 1, req: ['r_dock', 'r_tech'], boom: 1,
+    n: 'Sunfall Silo', hp: 1100, ar: 1, size: 4, cost: [600, 450], t: 90, si: 9, only: 1, req: 'r_dock', boom: 1,
     ab: ['sunfall'],
     d: 'One atomic missile, and a hatch. The first warhead is ready 90 s after the silo stands. Only one silo at a time, and '
       + 'it explodes when destroyed.',
@@ -474,7 +503,7 @@ export const BUILDINGS = {
     d: 'Calls Vanguards, Spectres and Aegis from orbit. They land at the rally point if you can see it.',
   },
   e_tech: {
-    n: 'Uplink', hp: 700, ar: 1, size: 3, cost: [125, 75], t: 34, si: 9, req: 'e_bar', up: 1, ab: ['lance'],
+    n: 'Uplink', hp: 700, ar: 1, size: 3, cost: [125, 75], t: 34, si: 9, req: 'e_bar', up: 1,
     d: 'Upgrades, and the line to the fleet: fires the orbital lance.',
   },
   e_fac: {
@@ -482,6 +511,10 @@ export const BUILDINGS = {
   },
   e_port: {
     n: 'Orbital Dock', hp: 1150, ar: 1, size: 4, cost: [175, 150], t: 48, si: 10, req: 'e_bar', d: 'Guides star ships down from orbit.',
+  },
+  e_dock: {
+    n: 'Star Dock', hp: 1300, ar: 2, size: 5, cost: [250, 150], t: 50, si: 10, only: 1, cradle: 1,
+    d: 'A shipyard between four pylons. The Battle Cruiser takes shape in mid-air, first as light, then as armour.',
   },
   e_tur: {
     n: 'Sentinel', hp: 340, ar: 1, size: 2, tie: 11, cost: [110, 0], t: 22, si: 11, req: 'e_bar',
@@ -518,11 +551,19 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
   d.tags = d.pod ? ['light', 'bio'] : d.trap ? ['light'] : ['building', 'armored'];
   d.r = d.size / 2;
 }
+// What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
+const STEP = {
+  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_heavy e_rail e_aegis e_tank e_wing e_fac e_port',
+  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
+};
 export const DEF = { ...UNITS, ...BUILDINGS };
+for (const d of Object.values(DEF)) d.tier = 1;
+for (const n of [2, 3]) for (const id of STEP[n].split(' ')) DEF[id].tier = n;
 
 export const needs = d => (d.req ? [].concat(d.req) : []);
 // Units a building can train and what a worker can build.
 export const trains = bid => Object.values(UNITS).filter(u => u.from === bid);
+export const specials = f => Object.values(ABILITIES).filter(a => a.f === f && a.tier).sort((a, b) => a.tier - b.tier);
 export const buildable = f => Object.values(BUILDINGS).filter(b => b.f === f && !b.special);
 // Wrecks of these machines can be driven again
 export const drivable = d => d.kind === 'u' && d.tags.includes('mech') && !d.tags.includes('massive') && !d.worker && d.sup > 2;
@@ -607,10 +648,6 @@ export const ABILITIES = {
       + 'buildings included, friend or foe. The fallout hurts everything that lives there for 18 s; machines do not mind. Costs '
       + '200 ore and 300 energy.',
   },
-  lance: {
-    n: 'Orbital Lance', type: 'point', rg: 999, r: 2.2, cd: 50, en: 75, dps: 100,
-    d: 'The fleet burns a visible place for 3 s: 100 damage/s, buildings included. Costs 75 aether.',
-  },
   scorch: {
     n: 'Scorch', type: 'self', r: 3.6, cd: 20,
     d: 'Burns everything that grows around it, overgrowth included, and turns the plants into energy. Nothing grows there for a minute.',
@@ -624,4 +661,52 @@ export const ABILITIES = {
     n: 'Field Assembly', type: 'self', cd: 26, en: 40,
     d: 'Puts 3 Automatons on the field within 4 s, if there is supply for them. Costs 40 energy.',
   },
+
+  // Favours: one per tier, called in by the player. cd counts for the player, not for a building. blind: the place need not be in sight,
+  // who: troops that come to help for t seconds, without supply
+  overtime: {
+    f: 's', tier: 1, n: 'Overtime', type: 'self', cd: 100, t: 20, d: 'For 20 s everybody works harder: houses train 60% faster, and Scavengers run.',
+  },
+  tunnel: {
+    f: 's', tier: 2, n: 'Tunnel Crew', type: 'point', r: 2, cd: 120, t: 45, who: ['s_gun', 's_gun', 's_gun', 's_burn'],
+    d: 'Old miners know every shaft. Three Riveters and a Boilerbreaker dig themselves out at any place you can see and stay for 45 s.',
+  },
+  thunder: {
+    f: 's', tier: 3, n: 'Old Thunder', type: 'point', r: 3.4, cd: 150, shells: 6, dmg: 95,
+    d: 'The great gun on the roof of the Bastion fires six shells at a place you can see. 95 damage each, to everything that hugs the ground.',
+  },
+  bloom: {
+    f: 'm', tier: 1, n: 'Seedfall', type: 'point', r: 5, cd: 90, t: 90,
+    d: 'Overgrows a place you can see, for 90 s: room for pods, speed and healing for your creatures, decay for foreign buildings.',
+  },
+  frenzy: {
+    f: 'm', tier: 2, n: 'Blood Call', type: 'point', r: 5.5, cd: 110, t: 8, heal: .3,
+    d: 'Your creatures in the area heal 30% of their health at once, and run and bite 50% faster for 8 s.',
+  },
+  grasp: {
+    f: 'm', tier: 3, n: 'The Ground Opens', type: 'point', r: 3.6, cd: 150, t: 5, dps: 28,
+    d: 'Roots break out of the ground at a place you can see. They hold every enemy that stands there for 5 s, and squeeze: 28 damage/s.',
+  },
+  surge: { f: 'r', tier: 1, n: 'Reserve Cells', type: 'self', cd: 100, gain: 110, d: 'Taps the emergency store of the core: 110 energy at once.' },
+  cargo: {
+    f: 'r', tier: 2, n: 'Swarm Slug', type: 'point', r: 2.2, cd: 120, t: 45, dmg: 45, who: ['r_mite', 'r_mite', 'r_mite', 'r_mite', 'r_mite', 'r_mite'],
+    d: 'The foundry in orbit fires a slug at a place you can see: 45 damage where it lands, and six Mites climb out and stay for 45 s.',
+  },
+  blackout: {
+    f: 'r', tier: 3, n: 'Blackout', type: 'point', r: 4.8, cd: 150, t: 6,
+    d: 'Switches off everything hostile at a place you can see: machines, towers and buildings stand still for 6 s, the living see only half as far.',
+  },
+  survey: {
+    f: 'e', tier: 1, n: 'Eye in Orbit', type: 'point', r: 9, cd: 75, t: 14, blind: 1,
+    d: 'A satellite looks at any place on the map for 14 s. Traps and cloaked units cannot hide from it.',
+  },
+  lance: {
+    f: 'e', tier: 2, n: 'Orbital Lance', type: 'point', r: 2.2, cd: 60, en: 50, dps: 100,
+    d: 'The fleet burns a place you can see for 3 s: 100 damage/s, buildings included. Costs 50 aether.',
+  },
+  bulwark: {
+    f: 'e', tier: 3, n: 'Bulwark', type: 'point', r: 5, cd: 150, t: 8,
+    d: 'A shield from orbit covers a place you can see: everything of yours that stands there now takes 70% less damage for 8 s.',
+  },
 };
+for (const [id, a] of Object.entries(ABILITIES)) a.id = id;

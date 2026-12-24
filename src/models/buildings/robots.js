@@ -6,7 +6,7 @@ import { def, sin, kick, spike, autoTorso, autoHead, triHead, twitch, missile, o
 const row = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat(9);
 const Q = (m, w, h, d, ...t) => T(m, [w, d], [w, d], h, ...t);
 // Claws that bit into the ground when the kit came down, plates between them, and the seams still glow
-const claws = (n, r, h = .5, a0 = 0) => ringOf(n, a => {
+export const claws = (n, r, h = .5, a0 = 0) => ringOf(n, a => {
   const q = a + a0, c = ca(q), s = sa(q);
   return [
     L('gun', .13, .1, [c * r * .72, h, s * r * .72], [c * r * 1.02, h * .72, s * r * 1.02]),
@@ -15,7 +15,7 @@ const claws = (n, r, h = .5, a0 = 0) => ringOf(n, a => {
     spike(.045, [c * r * .98, h * .76, s * r * .98], [c * r * 1.18, h * 1.5, s * r * 1.18], 'plate'),
   ];
 });
-const floor = (n, r, h = .16, a0 = 0) => [
+export const floor = (n, r, h = .16, a0 = 0) => [
   C('char', r * .98, r * 1.04, h * .6, 0, h * .3, 0, 0, a0, 0, n),
   ...ringOf(n, a => {
     const q = a + a0 + Math.PI / n, w = r * 2 * Math.tan(Math.PI / n) * .5;
@@ -27,8 +27,8 @@ const floor = (n, r, h = .16, a0 = 0) => [
   T('gun', [r * .9, r * .9], [r * .85, r * .85], h, 0, h * .55, 0),
 ];
 // thick cables that crawl over the ground
-const cable = (l, r = .05) => l.slice(1).flatMap((b, i) => [L('char', r, r, l[i], b), ...(i % 2 ? [S('gun', r * 1.5, ...b)] : [])]);
-const slits = (n, x, y, z, w, dy, side = 0) => row(n, i => B(
+export const cable = (l, r = .05) => l.slice(1).flatMap((b, i) => [L('char', r, r, l[i], b), ...(i % 2 ? [S('gun', r * 1.5, ...b)] : [])]);
+export const slits = (n, x, y, z, w, dy, side = 0) => row(n, i => B(
   i % 3 === 1 ? 'char' : 'runR', side ? .03 : w, .045, side ? w : .03, x, y + i * dy, z
 ));
 const eye = (r, m = 'glowR') => [

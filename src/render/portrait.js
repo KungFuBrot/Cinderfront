@@ -48,6 +48,7 @@ export const portraits = {
     q.wk += (busy - q.wk) * Math.min(1, dt * 6);
     q.sg = Math.max(0, Math.min(1, q.sg + (sg ? dt : -dt) / 1.4));
     q.talk += (talk - q.talk) * Math.min(1, dt * 12);
+    q.tier = (q.tier ?? 1) + ((o ? { tier2: 2, tier3: 3 }[o.mode] || 1 : e?.tier || 1) - (q.tier ?? 1)) * Math.min(1, dt * 3);
     const beat = (q.t + 3) % 8,
       flourish = !o && idle && q.mv < .1 && d?.kind === 'u' && (d.f === 'm' || d.tags.includes('bio')) && !d.w?.[0].suicide && beat < .8,
       u = {
@@ -57,7 +58,7 @@ export const portraits = {
           ? (o.mode === 'work' ? (q.t * .12) % 1.25 : 1)
           : e?.arm ? Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))
           : 0,
-        fire: q.fire || 0, hp: e ? e.hp / e.hpMax : 1, talk: q.talk,
+        tier: q.tier, made: (q.t * .07) % 1, fire: q.fire || 0, hp: e ? e.hp / e.hpMax : 1, talk: q.talk,
       };
     if (d?.w?.[0].fx === 'flame') q.fire = Math.max(0, Math.min(
       1, (q.fire || 0) + (u.a < d.w[0].cd * 1.35 && !flourish ? dt * 9 : -dt * 5)

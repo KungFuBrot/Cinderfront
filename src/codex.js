@@ -1,5 +1,5 @@
 // The codex: every unit and building of a faction with a moving model, a short text and its numbers.
-import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, trains, needs } from './data.js';
+import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, ROMAN, trains, needs, specials } from './data.js';
 import { glyph, cost, fxName } from './ui/glyphs.js';
 import { voice } from './voice.js';
 
@@ -27,6 +27,7 @@ const LORE = {
   s_bar: 'Names are written down on the left, guns are handed out on the right. The list on the left is the important one.',
   s_tech: 'Every invention starts with the sentence: hold this for a moment.',
   s_fac: 'A machine comes in on ropes and drives out on its own. What is left over becomes a roof.',
+  s_yard: 'Every spanner in Varn is here, and so is everybody who knows better. Bertha was a bus once. Then she was four buses.',
   s_air: 'Needles as long as an arm, and a hydrogen permit nobody has asked for in years.',
   s_tur: 'Two barrels and a very tired gunner. Stops a raid until help arrives, usually. Two people carry it anywhere in an afternoon.',
   s_spit: 'It took nine people to get the toad in and one to turn the wheel. The toad is fed well. It has not forgiven anybody.',
@@ -85,6 +86,9 @@ const LORE = {
   e_wing: 'Used to escort yachts. The pilots still say "madam" when they return fire.',
   e_frig: 'Its ion pulse was made to switch off a single machine. It was used too late.',
   e_dread: 'She carried the last nine hundred away from here. Every one of them has slept under that hull, and nobody is allowed to scratch it.',
+  r_forge: 'It has drawn itself a body eleven thousand times. This is the first drawing without an apology in the margin.',
+  m_womb: 'The miners let down a lamp on two hundred metres of rope. Something at the bottom handed it back.',
+  e_dock: 'No scaffolding, no noise, no smell of oil. The workers wear white. One of them has never seen a screw.',
   r_silo: 'It found the plans in a drawer marked NEVER. It asked what the word meant, and nobody was left to answer. The '
     + 'calculation took nine seconds, and eight of them were spent on the weather.',
   e_hq: 'It was only supposed to stop here for fuel. That was also the plan the other nine times.',
@@ -189,6 +193,7 @@ export class Codex {
       d.heal && row('Repairs', `${d.heal.rate} health per second · range ${d.heal.rg}`), d.life && row('Lifetime', d.life + ' s'),
       d.gene && row('Mutation', d.gene), d.with && row('Comes with', names([DEF[d.with[0]]]) + ' ×' + d.with[1]),
       u && d.from && row('Comes from', names([DEF[d.from]])), d.req && row('Requires', names(needs(d).map(i => DEF[i]))),
+      d.tier > 1 && row('Tier', `${ROMAN[d.tier]} <small>(${DEF[FACTIONS[d.f].hq].n})</small>`),
       made.length && row({ m: 'Grows', r: 'Builds' }[d.f] || 'Trains', names(made)), opens.length && row('Unlocks', names(opens)),
     ];
     const ability = a => {
@@ -199,7 +204,8 @@ export class Codex {
     this.root.querySelector('#cxInfo').innerHTML = `<h3>${d.n}</h3><p class="tags">${tags}</p><p class="what">${d.d}</p>
       <p class="lore">${LORE[id] || ''}</p>
       <dl>${table.filter(Boolean).join('')}</dl>
-      ${(d.ab || []).map(ability).join('')}`;
+      ${(d.ab || []).map(ability).join('')}
+      ${d.hq ? '<h4>Favours, one for each tier</h4>' + specials(d.f).map(a => ability(a.id).replace('<b>', `<b>${ROMAN[a.tier]} · `)).join('') : ''}`;
     this.root.querySelector('#cxInfo').onclick = e => {
       const b = e.target.closest('[data-cx]');
       if (b) this.pick(b.dataset.cx);
@@ -214,7 +220,8 @@ export class Codex {
     if (d.ab?.includes('sunfall')) l.push(['work', 'Load']);
     if (d.eat) l.push(['work', 'Devour']);
     if (d.siege) l.push(['siege', 'Siege mode']);
-    if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
+    if (d.hq) l.push(['tier2', 'Tier II'], ['tier3', 'Tier III']);
+    else if (!u && (trains(d.id).length || d.up || d.gas)) l.push(['work', 'At work']);
     this.root.querySelector('#cxModes').innerHTML = l.map(
       ([m, n]) => `<button data-m="${m}" class="${m === this.mode ? 'on' : ''}" aria-pressed="${m === this.mode}">${n}</button>`
     ).join('') + (u && d.from && voice.mode !== 'off' ? '<button data-m="speak">Speak</button>' : '');

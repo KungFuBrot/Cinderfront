@@ -7,7 +7,7 @@ const pts = (n, f) => Array.from({ length: n }, (_, i) => f(i)),
   row = (n, f) => pts(n, f).flat(9),
   parts = (n, f) => Object.fromEntries(pts(n, f));
 // swollen roots that crawl away from the middle and dig in
-const roots = (n, r, m = 'sinew', w = .13, y = .42) => ringOf(n, (a, i) => {
+export const roots = (n, r, m = 'sinew', w = .13, y = .42) => ringOf(n, (a, i) => {
   const k = r * (1 + (i * 37 % 10) / 45), b = a + ((i * 7 % 5) - 2) * .09;
   return chain(m, [
     [ca(a) * k * .4, y, sa(a) * k * .4, w * 1.25], [ca(a) * k * .66, y * .62, sa(a) * k * .66, w],
@@ -16,9 +16,9 @@ const roots = (n, r, m = 'sinew', w = .13, y = .42) => ringOf(n, (a, i) => {
   ]);
 });
 // a curved thorn or rib through points
-const rib = (l, m = 'bone') => chain(m, l);
+export const rib = (l, m = 'bone') => chain(m, l);
 // An arm of n links. It leans out by `lean` at the foot and curls by `curl` with every link
-const arm = (id, on, [x, y, z], yaw, n, len, r, lean, curl, m, tip) => {
+export const arm = (id, on, [x, y, z], yaw, n, len, r, lean, curl, m, tip) => {
   const out = {};
   let p = [x, y, z], r0 = r;
   for (let i = 0; i < n; i++) {
@@ -33,20 +33,20 @@ const arm = (id, on, [x, y, z], yaw, n, len, r, lean, curl, m, tip) => {
   }
   return out;
 };
-const writhe = (P, id, n, t, k = 1, amp = .16) => {
+export const writhe = (P, id, n, t, k = 1, amp = .16) => {
   for (let i = 0; i < n; i++) {
     P[id + i].rx = sin(t * 1.3 * k - i * .85) * amp + nz(t * k, i) * amp * .5;
     P[id + i].rz = sin(t * 1.07 * k - i * .8 + 1.7) * amp;
   }
 };
-const bulb = r => d => [S('glowG', r, ...d)];
-const thorn = (len, r) => d => {
+export const bulb = r => d => [S('glowG', r, ...d)];
+export const thorn = (len, r) => d => {
   const l = Math.hypot(...d), u = d.map(v => v / l);
   return [L('bone', r, r * .08, d, d.map((v, i) => v + u[i] * len))];
 };
 // lub-dub
-const lub = (t, k = 0) => max0(sin(t * 3.4 - k)) ** 7 + .6 * max0(sin(t * 3.4 - k - 1.05)) ** 7;
-const cb = (id, h, parts, anim, o) => def(
+export const lub = (t, k = 0) => max0(sin(t * 3.4 - k)) ** 7 + .6 * max0(sin(t * 3.4 - k - 1.05)) ** 7;
+export const cb = (id, h, parts, anim, o) => def(
   id, parts, (P, u) => { P.base.s = 1 + sin(u.t * 1.1) * .008; anim?.(P, u); },
   { h, melt: .8, relief: ['crease', .03], ...o }
 );

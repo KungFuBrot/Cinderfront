@@ -3,7 +3,7 @@ import assert from 'assert';
 import { AI } from '../src/ai.js';
 import { Sim } from '../src/sim.js';
 import { makeMap, MAPS } from '../src/map.js';
-import { MAX_SUPPLY, UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, trains, needs, buildable } from '../src/data.js';
+import { MAX_SUPPLY, UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, TIER, trains, needs, buildable, specials } from '../src/data.js';
 import { MISSIONS, Session } from '../src/missions.js';
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) s.step(); };
 // data
@@ -60,7 +60,7 @@ for (const f of ['s', 'm', 'r', 'e']) {
   assert.equal(s.units(0).length, n0 + (f === 'm' ? 0 : 1));
   assert(!s.train(hq.id, trains(f + '_hq').find(u => u.req)?.id || 's_tank'), 'tech is required');
 }
-const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, flora: 0, wrecks: 0, bases: [] }), players, seed);
+const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, flora: 0, wrecks: 0, bases: [] }), players.map(p => ({ tier: 3, ...p })), seed);
 { // combat: the siege gun fires over the heads of the others
   const s = flat([{ faction: 's' }, { faction: 'r' }]), t = s.spawn('s_tank', 0, 20, 30), b = s.spawn('r_auto', 1, 31, 30);
   s.order([b.id], { t: 'hold' });
@@ -304,7 +304,7 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
 }
 { // super units: one at a time, guns that aim on their own, and a mind that takes over others
   for (const f in FACTIONS) assert.equal(Object.values(UNITS).filter(u => u.f === f && u.only).length, 1, f + ' has one super unit');
-  const s = flat([{ faction: 's', res: [9999, 9999] }, { faction: 'm' }]), F = s.build('s_fac', 0, 20.5, 20.5);
+  const s = flat([{ faction: 's', res: [9999, 9999] }, { faction: 'm' }]), F = s.build('s_yard', 0, 20.5, 20.5);
   for (const [b, x, y] of [['s_hq', 12, 12], ['s_air', 12, 28], ['s_tech', 28.5, 12.5], ['s_sup', 34, 12], ['s_bar', 36.5, 20.5]]) s.build(
     b, 0, x, y
   );
@@ -430,7 +430,7 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   for (const p of s.players) p.seen.fill(1);
   s.build('r_hq', 0, 10, 10);
   for (let i = 0; i < 6; i++) s.build('r_pow', 0, 8 + i * 3, 16);
-  assert.deepEqual(needs(BUILDINGS.r_silo), ['r_dock', 'r_tech']);
+  assert(needs(BUILDINGS.r_silo).includes('r_dock') && BUILDINGS.r_silo.tier === 3);
   const b = s.build('r_silo', 0, 20, 8);
   assert.equal(s.canPlace(0, 'r_silo', 30, 10), 'You can only have one at a time');
   const near = s.spawn('s_burn', 1, 45, 40), edge = s.spawn('s_gun', 1, 50.5, 40),
@@ -482,5 +482,67 @@ const flat = (players, seed) => new Sim(makeMap({ N: 60, seed: 1, scatter: 0, fl
   assert.equal(s.units(0).length, 7);
   assert.equal(s.units(1).length, 6);
   assert(s.players[0].res[0] > 5000 && s.players[1].res[0] < 1000);
+}
+const F2 = { s: 's_sup', m: 'm_sup', e: 'e_sup' };
+// tiers of the main building, the favours that come with them, and the works for super units
+for (const f of ['s', 'm', 'r', 'e']) {
+  const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: f, res: [3000, 3000] }, { faction: 's' }]), hq = s.base(0, m.bases[0]),
+    p = s.players[0], T = TIER.req[f], [A, B, C] = specials(f), great = Object.values(UNITS).find(u => u.only && u.f === f),
+    top = Object.values(UNITS).find(u => u.f === f && u.tier === 3 && !u.only);
+  run(s, 1);
+  for (const w of s.units(0)) s.order([w.id], { t: 'stop' });
+  assert(p.tier === 1 && hq.tier === 1);
+  assert(!s.raise(hq.id), 'needs a house first');
+  s.build(T[2], 0, hq.x + 8, hq.y + 5);
+  const full = hq.hp;
+  assert(s.raise(hq.id) && !s.raise(hq.id), 'one step at a time');
+  assert(!s.special(0, B.id, hq.x, hq.y), 'not yet');
+  run(s, TIER.t[2] + 2);
+  assert(p.tier === 2 && hq.hp > full + 300, f + ' reaches tier II');
+  assert(!s.may(0, top) && /III/.test(s.lacks(0, { ...top, req: 0 })), 'the best is still closed');
+  assert(!s.special(0, B.id, hq.x, hq.y), 'the favour has to get ready');
+  run(s, TIER.first);
+  assert(s.special(0, B.id, hq.x, hq.y) && !s.special(0, B.id, hq.x, hq.y), 'and then it cools down');
+  run(s, 3);
+  s.build(T[3], 0, hq.x - 7, hq.y + 6);
+  assert(s.raise(hq.id));
+  run(s, TIER.t[3] + TIER.first + 2);
+  assert(p.tier === 3 && !s.raise(hq.id), f + ' reaches tier III, and that is the end');
+  assert(s.special(0, A.id, hq.x, hq.y) && s.special(0, C.id, hq.x, hq.y), f + ' has three favours');
+  assert.equal(trains(great.from).length, 1, 'the works build nothing else');
+  assert(!trains(great.from).some(u => u !== great) && BUILDINGS[great.from].cradle && BUILDINGS[great.from].tier === 3);
+  const y = s.build(great.from, 0, hq.x + 3, hq.y - 9);
+  while (p.cap - p.sup < great.sup) s.build(f === 'r' ? 'r_pow' : F2[f], 0, 10 + (p.cap % 7) * 3, 90);
+  assert(s.train(y.id, great.id), great.id);
+  run(s, great.t + 30);
+  assert.equal(s.units(0, u => u.def === great).length, 1, great.n + ' leaves the works');
+  s.kill(hq, null);
+  assert.equal(p.tier, 1, 'without the main building the knowledge is gone');
+}
+{ // what the favours do
+  const s = flat([{ faction: 's' }, { faction: 'm' }, { faction: 'r' }, { faction: 'e' }], 5), at = [30, 30];
+  s.build('s_hq', 0, 8, 8);
+  s.build('m_hq', 1, 52, 8);
+  s.build('r_hq', 2, 8, 52);
+  s.build('e_hq', 3, 52, 52);
+  for (const p of s.players) { p.res = [999, 999]; p.watch = true; }
+  s.step();
+  const tank = s.spawn('s_tank', 0, ...at), rat = s.spawn('m_claw', 1, 31, 30);
+  s.order([tank.id, rat.id], { t: 'stop' });
+  s.step();
+  assert(s.special(2, 'blackout', ...at));
+  assert(tank.stun > s.tick && rat.blind > s.tick, 'machines stop, the living go blind');
+  assert(s.special(3, 'bulwark', 52, 48) && s.builds(3)[0].shield > s.tick);
+  assert(s.special(0, 'tunnel', 20, 30));
+  run(s, 2);
+  const g = s.guestsOf(0);
+  assert(g.length === 4 && s.players[0].sup === tank.def.sup, 'guests need no supply');
+  run(s, ABILITIES.tunnel.t + 1);
+  assert(!s.units(0, u => g.includes(u)).length, 'and leave again');
+  assert(s.special(1, 'bloom', 40, 40));
+  run(s, 1);
+  assert.equal(s.creep[s.ci(40, 40)], 2, 'overgrown at once');
+  run(s, ABILITIES.bloom.t + 2);
+  assert.equal(s.creep[s.ci(40, 40)], 0, 'and bare again');
 }
 console.log('sim ok');

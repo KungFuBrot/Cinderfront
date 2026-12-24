@@ -5,7 +5,7 @@ import {
   PERSON, statue, def, sin, wash, kick, bags, PRESS, swing, nz, spike, autoHead, skull, triHead, rShin, autoTorso, max0, abs
 } from '../kit.js';
 
-const man = (x, y, z, k = 1, ry = 0, coat = 'wool', look = {}) => statue(
+export const man = (x, y, z, k = 1, ry = 0, coat = 'wool', look = {}) => statue(
   [
     ...jacket(coat), ...collar(coat), ...put(head(look), .02, .47, 0),
     ...[-1, 1].flatMap(s => put(sleeve(coat, s, [.02, -.2, s * .02], [.2, -.16, -s * .06]), 0, .32, s * .215)),
@@ -13,12 +13,12 @@ const man = (x, y, z, k = 1, ry = 0, coat = 'wool', look = {}) => statue(
   x, y, z, k, ry
 );
 const rnd = k => { const v = sin(k * 91.7) * 4375.5; return v - Math.floor(v); };
-const row = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat(9);
+export const row = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat(9);
 
 // a plain box with sharp edges: planks, sheets, crates
-const Q = (m, w, h, d, ...t) => T(m, [w, d], [w, d], h, ...t);
+export const Q = (m, w, h, d, ...t) => T(m, [w, d], [w, d], h, ...t);
 // Broken concrete, planks and rubble, never a neat square
-const yard = (s, seed) => [
+export const yard = (s, seed) => [
   ...row(Math.round(s * s * 1.5), i => {
     const n = s * s * 1.5, a = i * 2.4 + seed, r = Math.sqrt((i + .5) / n) * s * .47, q = rnd(i + seed);
     return B(
@@ -32,7 +32,7 @@ const yard = (s, seed) => [
   }),
 ];
 // stove pipe with a rain cap
-const chim = (x, z, h, r = .16, y = 0) => [
+export const chim = (x, z, h, r = .16, y = 0) => [
   C('rust', r * .62, r * .7, h - y, x, (h + y) / 2, z), C('iron', r * .74, r * .74, .1, x, y + (h - y) * .55, z),
   C('char', r * .3, r * 1.05, r * .6, x, h + r * .75, z),
   ...[0, 2.1, 4.2].map(a => L('iron', .012, .012, [x + ca(a) * r * .6, h - .02, z + sa(a) * r * .6], [
@@ -50,11 +50,11 @@ const box2 = (m, w, h, d, x, y, z, ry = 0) => place(
   x, y, z, 1, 0, ry, 0
 );
 // corrugated iron
-const sheet = (m, w, d, x, y, z, rx = 0, rz = 0, ry = 0) => place(
+export const sheet = (m, w, d, x, y, z, rx = 0, rz = 0, ry = 0) => place(
   [Q(m, w, .04, d, 0, 0, 0), ...row(Math.round(w / .17), i => Q(m, .07, .05, d * .99, -w / 2 + .1 + i * .17, .03, 0))], x, y, z, 1, rx, ry,
   rz
 );
-const boards = (w, h, x, y, z, side = 0) => row(Math.round(w / .2), i => {
+export const boards = (w, h, x, y, z, side = 0) => row(Math.round(w / .2), i => {
   const k = -w / 2 + .1 + i * .2, H = h * (.94 + (i * 7 % 5) * .025);
   return Q(i % 3 === 1 ? 'dry' : 'wood', side ? .04 : .18, H, side ? .18 : .04, x + (side ? 0 : k), y + H / 2, z + (side ? k : 0));
 });
@@ -70,20 +70,20 @@ const fence = (x, z, len, side) => row(Math.round(len / .2), i => {
       : []),
   ];
 });
-const crate = (x, z, s = .3, a = .3, y = .06) => [
+export const crate = (x, z, s = .3, a = .3, y = .06) => [
   Q('dry', s, s, s, x, s / 2 + y, z, 0, a, 0), ...[.09, .5, .91].map(k => Q('wood', s * 1.08, s * .14, s * 1.08, x, s * k + y, z, 0, a, 0)),
   Q('wood', s * .16, s * 1.02, s * 1.07, x, s / 2 + y, z, 0, a, 0),
 ];
 const tyre = (x, y, z, r = .2, rx = 1.57, rz = 0) => R('char', r, r * .42, x, y, z, rx, 0, rz, 16);
-const drum = (x, z, m = 'rust', y = 0, r = .14) => [
+export const drum = (x, z, m = 'rust', y = 0, r = .14) => [
   C(m, r, r, .4, x, y + .24, z, 0, 0, 0, 14), ...[.16, .32].map(k => R(m, r * 1.02, .012, x, y + k, z, 1.57)),
 ];
 // an oil drum with a fire in it
-const brazier = (x, z) => [
+export const brazier = (x, z) => [
   ...drum(x, z), C('fire', .115, .12, .03, x, .45, z), ...row(3, i => S('char', .05, x + ca(i * 2) * .05, .46, z + sa(i * 2) * .05)),
 ];
 // tower of crossed poles: half width below and above, from y0 to y1
-const mast = (x, z, w0, w1, y0, y1, n, m = 'iron', r = .045) => {
+export const mast = (x, z, w0, w1, y0, y1, n, m = 'iron', r = .045) => {
   const at = (k, a, b) => { const w = w0 + (w1 - w0) * k; return [x + a * w, y0 + (y1 - y0) * k, z + b * w]; };
   return [
     ...pair(a => pair(b => L(m, r, r * .85, at(0, a, b), at(1, a, b)))),
@@ -97,12 +97,12 @@ const mast = (x, z, w0, w1, y0, y1, n, m = 'iron', r = .045) => {
   ];
 };
 // a rope with light bulbs on it
-const bulbs = (a, b, n = 6, sag = .25) => row(n, i => {
+export const bulbs = (a, b, n = 6, sag = .25) => row(n, i => {
   const p = k => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - sin(k * Math.PI) * sag, a[2] + (b[2] - a[2]) * k],
     q = p((i + .5) / n);
   return [L('char', .01, .01, p(i / n), p((i + 1) / n)), S('glowO', .035, q[0], q[1] - .05, q[2])];
 });
-const trophy = (x, z, h = 1.1) => [L('wood', .03, .035, [x, 0, z], [x, h, z]), ...place(autoHead('coal'), x, h, z, 1.3, 0, .6)];
+export const trophy = (x, z, h = 1.1) => [L('wood', .03, .035, [x, 0, z], [x, h, z]), ...place(autoHead('coal'), x, h, z, 1.3, 0, .6)];
 // a flag of three pieces, so that it can wave
 const flag = (on, x, y, z, w = .3, h = .5) => Object.fromEntries([0, 1, 2].map(i => [
   'fl' + i,

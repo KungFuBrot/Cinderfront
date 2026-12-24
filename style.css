@@ -108,7 +108,22 @@ i.clock { color: var(--dim); font-weight: 400; }
 #idle { width: 50px; height: 46px; padding: 0; background: #0d0a08; border: 1px solid var(--ac); position: relative; }
 #idle img { width: 100%; height: 100%; object-fit: cover; }
 #idle b { position: absolute; right: 3px; bottom: 0; text-shadow: 0 0 4px #000, 0 0 4px #000; }
-#groups { display: flex; gap: 4px; }
+#groups { display: flex; gap: 4px; flex-wrap: wrap; }
+/* favours: the abilities that come with the tiers of the main building */
+#favours { display: flex; gap: 5px; margin-left: auto; }
+#favours button {
+  position: relative; width: 48px; height: 46px; padding: 0; overflow: hidden; background: linear-gradient(#3a2e20, #1c150e); border: 1px solid var(--brass);
+}
+#favours button:hover { border-color: var(--brass2); filter: brightness(1.25); }
+#favours button.act { border-color: var(--ac); box-shadow: 0 0 10px var(--ac); }
+#favours button.ready { border-color: var(--ac); }
+#favours button.wait svg { opacity: .45; }
+#favours button.lock { filter: grayscale(1) brightness(.55); }
+#favours svg { width: 27px; height: 27px; position: relative; }
+#favours kbd { position: absolute; left: 4px; top: 1px; margin: 0; z-index: 1; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#favours s { position: absolute; inset: auto 0 0; background: #000b; text-decoration: none; }
+#favours b { position: absolute; right: 4px; bottom: 1px; font: 600 12px var(--body); color: var(--brass2); text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.rank { color: var(--ac); margin-left: 8px; }
 #groups span { background: #0d0a08d9; border: 1px solid var(--brass); padding: 2px 9px 2px 5px; font-size: 13px; }
 kbd { font: 600 12px var(--body); color: var(--brass2); margin-right: 5px; }
 #info { height: 158px; padding: 12px 14px; border-bottom: 0; overflow: hidden; display: flex; gap: 14px; }

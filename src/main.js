@@ -354,9 +354,13 @@ class Game {
         + 'the same. The Central Core gives one directive to all machines; without a core they stagger. Their buildings are '
         + 'fired down from orbit and hurt enemies on the spot. Very late they can build one silo with an atomic bomb: everybody '
         + 'sees the mark and has eleven seconds to leave it. <b>Elites</b> land in drop pods at any rally point they can see. '
-        + 'Recalled units heal in orbit and come back, and an Uplink fires the lance of the fleet. The Spectre can vanish, and '
+        + 'Recalled units heal in orbit and come back, and on tier II the fleet fires its lance. The Spectre can vanish, and '
         + 'marks targets for a strike: three seconds that she has to survive.</p><p>Late in a match every faction can build one '
-        + 'super unit. It is expensive, needs most of the tech tree, and you can only have one at a time.</p></div></div>'
+        + 'super unit. It is expensive, comes out of works of its own, and you can only have one at a time.</p></div><div>'
+        + '<h4>Three tiers</h4><p>Raise your main building to tier II and III: select it and press the button with the steps. Every '
+        + 'tier opens better units and buildings, the third one also the works for the super unit. With each tier comes a <b>favour</b>, '
+        + 'an ability that belongs to you and not to a building. The three buttons above the command grid show when they are ready '
+        + '(J, K, L). Nobody is trained in the main building while it is being raised, so do it when the enemy is busy.</p></div></div>'
         + `<div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Back</button></div>`,
       this.ui ? 'pause' : 'solid'
     );

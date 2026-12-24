@@ -518,6 +518,7 @@ export const field = {
       if (z.k === 'strike' || z.k === 'sunfall' || !this.lit(z.x, z.y)) continue;
       const g = this.groundY(z.x, z.y),
         pt = () => { const a = R() * 6.28, r = Math.sqrt(R()) * z.r; return [z.x + Math.cos(a) * r, z.y + Math.sin(a) * r]; };
+      if (this.drawFavour(z, dt, g, pt)) continue;
       if (z.k === 'lance') { // first the fleet takes aim, then it burns
         const wait = z.from - this.sim.tick;
         if (wait > 0) {

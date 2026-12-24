@@ -32,6 +32,23 @@ export function more(id, parts, fine = 1) { // fine: only visible close up
     p.shapes.push(...shapes.flat(9).map(s => (fine ? { ...s, fine } : s)));
   }
 }
+// Parts that a main building grows on a higher tier: {name: [tier, parent, [pivot], shapes...]}. u.tier runs from 1 to 3, with everything in
+// between while it is being raised
+export function grows(id, parts, anim) {
+  const M = MODELS[id], old = M.anim;
+  for (const [n, [, parent, p, ...shapes]] of Object.entries(parts)) {
+    M.parts.push({ n, parent: M.parts.findIndex(q => q.n === parent), p, shapes });
+    M.pose.push(M.P[n] = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 });
+  }
+  M.anim = (P, u) => {
+    old(P, u);
+    for (const n in parts) {
+      const k = Math.max(0, Math.min(1, (u.tier ?? 1) - parts[n][0] + 1));
+      P[n].s = k < .02 ? .001 : k + sin(k * 3.14) * .12;
+    }
+    anim?.(P, u);
+  };
+}
 // ---- animation helpers. u: {t time, w walk phase, mv 0..1 moving, a seconds since shot, wk working 0..1, sg siege 0..1, aim, hp 0..1}
 export const sin = Math.sin, abs = Math.abs,
   kick = (a, len = .25) => (a < len ? 1 - a / len : 0),

@@ -4,7 +4,7 @@ import { C, L, ca, sa, B, pair, S, ringOf, sh, R, T, O, place } from '../../shap
 import { MODELS, def, sin, kick, engine, ports, trim, max0 } from '../kit.js';
 
 const row = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat(9);
-const parts = (n, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => f(i)));
+export const parts = (n, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => f(i)));
 // A foot of the landing gear: strut, hydraulic, plate
 const foot = (x, z, h, out = .22) => {
   const l = Math.hypot(x, z) || 1, X = x + x / l * out, Z = z + z / l * out;
@@ -14,7 +14,7 @@ const foot = (x, z, h, out = .22) => {
   ];
 };
 // A petal-shaped deck that hovers a hand's breadth above the ground: r radius, n petals, h height
-const petals = (n, r, h, a0 = 0) => [
+export const petals = (n, r, h, a0 = 0) => [
   C('cera', r * .66, r * .6, .12, 0, h, 0, 0, 0, 0, 36), C('navy', r * .62, r * .62, .02, 0, h + .065, 0, 0, 0, 0, 36),
   R('gold', r * .645, .018, 0, h + .06, 0, 1.57, 0, 0, 40), C('glowB', r * .4, r * .3, .03, 0, h - .08, 0, 0, 0, 0, 24),
   ...ringOf(n, a => {
@@ -27,14 +27,14 @@ const petals = (n, r, h, a0 = 0) => [
     ];
   }),
 ];
-const plant = (x, y, z, k = 1) => [
+export const plant = (x, y, z, k = 1) => [
   C('cera', .13 * k, .1 * k, .12 * k, x, y + .06 * k, z, 0, 0, 0, 16),
   L('wood', .02 * k, .015 * k, [x, y + .1 * k, z], [x + .02 * k, y + .34 * k, z]),
   S('leaf', .13 * k, x, y + .4 * k, z, 1.1, .9, 1.1), S('fern', .1 * k, x + .08 * k, y + .33 * k, z + .05 * k),
   S('fern', .09 * k, x - .08 * k, y + .35 * k, z - .04 * k),
 ];
 const wing = (m, s) => T(m, [1.5, .1], [.5, .05], 1.15, 0, 0, 0, s * 1.35, 0, 0, -.42);
-const rail = (r, y, a0, a1, n) => row(n, i => {
+export const rail = (r, y, a0, a1, n) => row(n, i => {
   const a = a0 + (a1 - a0) * i / n, b = a0 + (a1 - a0) * (i + 1) / n;
   return [
     L('silver', .012, .012, [ca(a) * r, y, sa(a) * r], [ca(a) * r, y + .2, sa(a) * r]),

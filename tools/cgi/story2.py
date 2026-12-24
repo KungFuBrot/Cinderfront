@@ -29,7 +29,7 @@ def beam(c, a, b, f, r=.03, mat='ray', hold=3):
     c.objects.link(o)
     d = Vector(b) - Vector(a)
     o.location, o.rotation_euler = Vector(a) + d / 2, d.to_track_quat('Z', 'Y').to_euler()
-    for g, k in ((f - 1, 0), (f, 1), (f + hold - 1, .8), (f + hold, 0)):
+    for g, k in ((f - 1, 0), (f - .5, 1), (f + hold - 1.5, .8), (f + hold - .5, 0)):  # between two pictures, or the motion blur smears it
         o.scale = (r * k, r * k, d.length * (k > 0))
         o.keyframe_insert('scale', frame=g)
     for q in o.animation_data.action.layers[0].strips[0].channelbags[0].fcurves:
@@ -398,19 +398,31 @@ def mats_shed():
 
 
 # ---------- 8: four answers ----------
-def field(s, c, last, seed, warm=(.5, .2, .07), fogd=.010, n=5, wide=60):
-    """the plain where they meet: craters, wrecks, smoke on the horizon, fires"""
+def field(s, c, last, seed, warm=(.5, .2, .07), fogd=.010, n=5, wide=60, above=False):
+    """the plain where they meet: craters, wrecks, smoke on the horizon, fires. above: seen from high up, so the fires have to light the ground"""
     r = random.Random(seed)
     sky(s, (.20, .085, .035), (.014, .014, .022), .9, 0, (warm, (-.4, 1, .05), .4))
     ground = land(a=(.022, .016, .012), b=(.06, .04, .028), size=260, bumps=1.1, scale=12, cuts=240, wet=.35, flat=lambda x, y: .32 if abs(x) < 34 and abs(y) < 16 else 1)
+    v = ground.data.vertices
+    low = lambda x, y: min(v[(j + b) * 241 + i + a].co.z for i, j in [(int((x + 130) / 260 * 240), int((y + 130) / 260 * 240))] for a in (0, 1) for b in (0, 1))
+
+    def shine(x, y, z, size, power, i):
+        l = area(c, (x, y, z), (x, y, 0), size, 0, (1, .36, .08), 'flame', 'DISK')
+        l.data.use_shadow = False
+        flicker(l, last, power * .6, power * 1.4, (1, .36, .08), i, 3)
+
     for i in range(n):
-        smoke(c, (r.uniform(-wide, wide), r.uniform(24, 60), 0), r.uniform(1.6, 3), r.uniform(26, 44), .3, (.06, .05, .045), (.4, .05), 4, ((1, .25, .04), .8), last, i * 3, 2.8)
+        x, y = r.uniform(-wide, wide), r.uniform(24, 60)
+        smoke(c, (x, y, low(x, y) - .6), r.uniform(1.6, 3), r.uniform(26, 44), .3, (.06, .05, .045), (.4, .05), 4, ((1, .25, .04), .8), last, i * 3, 2.8, 3.5 if above else 0)
+        if above:
+            shine(x, y, low(x, y) + 5, 5, 5000, i + 20)
     for i in range(12):
         x, y = r.uniform(-28, 28), r.uniform(5, 24)
-        smoke(c, (x, y, 0), .7, 4.6, .25, (.08, .05, .04), (.3, .05), 3, ((1, .26, .03), 9), last, i, .7)
+        smoke(c, (x, y, low(x, y) - .1), .7, 4.6, .25, (.08, .05, .04), (.3, .05), 3, ((1, .26, .03), 9), last, i, .7, .5 if above else 0)
+        if above:
+            shine(x, y, low(x, y) + 1.8, 1.4, 500, i)
         flicker(area(c, (x, y, 1.4), (x, y, 5), .8, 0, (1, .36, .08), 'flame', 'DISK'), last, 160, 420, (1, .36, .08), i, 3)
-    p, v = Part('junk'), ground.data.vertices
-    low = lambda x, y: min(v[(j + b) * 241 + i + a].co.z for i, j in [(int((x + 130) / 260 * 240), int((y + 130) / 260 * 240))] for a in (0, 1) for b in (0, 1))
+    p = Part('junk')
     for i in range(150):
         x, y, k = r.uniform(-34, 34), r.gauss(4, 9), r.random() ** 2.5 * .6 + .05
         z = low(x, y) - .12 * k  # sunk into the ground, wherever that is
@@ -514,7 +526,8 @@ def war_sky(s, c, last=96):
         pod.hull('gun', [(math.cos(a * 2.09 + q) * w, math.sin(a * 2.09 + q) * w, z) for q in (-.1, .1) for w, z in ((.7, .3), (1.15, 0), (.7, 1.3))], .02)
     pod.turn('jet', (0, 0, -.1), (0, 0, .02), [(0, .4), (1, .4)], 20)
     pm = pod.bake()
-    for i, (f, x, y) in enumerate(((22, 3.2, 4.5), (31, -3.4, 7.5), (40, 7.6, 9), (50, -8, 5.2), (60, 1.4, 11), (70, 11, 5.5), (76, -2.5, 3.4))):
+    pods = ((22, 3.2, 4.5), (31, -3.4, 7.5), (40, 7.6, 9), (50, -8, 5.2), (60, 1.4, 11), (70, 11, 5.5), (76, -2.5, 3.4))
+    for i, (f, x, y) in enumerate(pods):
         for o in [obj(c, m) for m in pm if m]:
             fc = curves_for(o, 'drop')
             for q, v in enumerate(([x - 13, x, x], [y + 19, y, y], [44, .05, .05])):
@@ -533,13 +546,16 @@ def war_sky(s, c, last=96):
         f, x, (_, X, Y, Z, k) = r.randint(40, last), r.uniform(-9, 11), fleet[(0, 1, 0, 1, 2)[i % 5]]
         q = (f - 1) / (last - 1)  # out of the belly of a ship, wherever that is by now
         at = (X + 2.5 * q + .18 * k, Y - 9 * q - .8 * k, Z + 7 - 8.5 * q + .45 * k)
-        beam(c, at, (x + r.uniform(-6, 6), r.uniform(1, 16), 0), f, .06, 'plasma', 4)
+        x, y = x + r.uniform(-6, 6), r.uniform(1, 16)
+        while any(abs(x / (y + 8) - X / (Y + 8)) < .13 for _, X, Y in pods):  # they do not shoot at their own people
+            x += .3
+        beam(c, at, (x, y, 0), f, .06, 'plasma', 4)
     look(s, c, last, lambda t: (mix((1.2, -8.6, 1.05), (.6, -7.6, 1.2), t), mix((0, 14, 12.5), (0, 8, 3.4), ease(t * 1.25))), 24, lambda f: .035 * max(math.exp(-(f - q) / 5) if f >= q else 0 for q in (22, 31, 40, 50, 60, 70, 76)) + .006)
 
 
 def war_all(s, c, last=120):
     """from above: all four of them, and one light too many"""
-    r = field(s, c, last, 5, n=7, fogd=.006)
+    r = field(s, c, last, 5, n=7, fogd=.006, above=True)
     ms = sentinel.coarse(sentinel.meshes(), .16)
     R = sentinel.Rig('w', ms)
     for f in range(-1, last + 3):

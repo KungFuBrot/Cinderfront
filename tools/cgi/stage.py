@@ -67,8 +67,9 @@ def sky(s, low, high, strength=1., stars=0., glow=None, reflect=1.):
     return t
 
 
-def smoke(col, at, r, h, density=.5, tint=(.10, .09, .085), wind=(.35, 0), speed=1.6, glow=None, last=260, seed=0., spread=2.6):
-    """a column that rises and leans with the wind. It stands still as an object, only the noise in it climbs. glow: (colour, power) at the foot"""
+def smoke(col, at, r, h, density=.5, tint=(.10, .09, .085), wind=(.35, 0), speed=1.6, glow=None, last=260, seed=0., spread=2.6, foot=0):
+    """a column that rises and leans with the wind. It stands still as an object, only the noise in it climbs. glow: (colour, power) at the foot.
+    foot: over this height it fades in, for a camera that looks down on it"""
     m = bpy.data.materials.new('smoke')
     m.use_nodes = True
     t = m.node_tree
@@ -96,6 +97,8 @@ def smoke(col, at, r, h, density=.5, tint=(.10, .09, .085), wind=(.35, 0), speed
                  else math_(t, 'ADD', math_(t, 'MULTIPLY', math_(t, 'POWER', zn, .7), spread), 1), r)
     edge = math_(t, 'SUBTRACT', 1, math_(t, 'DIVIDE', d, wide))
     k = ramp(t, math_(t, 'ADD', edge, math_(t, 'MULTIPLY', math_(t, 'SUBTRACT', n1.outputs[0], .5), 3.4 if flame else 2.4)), .25 if flame else .12, .9 if flame else .6)
+    if foot:
+        k = math_(t, 'MULTIPLY', k, ramp(t, z, 0, foot))
     v, o = node(t, 'ShaderNodeVolumePrincipled'), node(t, 'ShaderNodeOutputMaterial')
     v.inputs['Color'].default_value, v.inputs['Anisotropy'].default_value = (*tint, 1), .2
     L(math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', k, ramp(t, zn, 1, .55)), density), v.inputs['Density'])

@@ -51,7 +51,10 @@ def sky(s, low, high, strength=1., stars=0., glow=None, reflect=1.):
     if stars:
         n = node(t, 'ShaderNodeTexVoronoi', Scale=170.)
         L(d, n.inputs[0])
+        lot = node(t, 'ShaderNodeSeparateColor')  # every star draws its own brightness: many faint ones, a few that stand out
+        L(n.outputs['Color'], lot.inputs[0])
         k = math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', ramp(t, n.outputs['Distance'], .10, .02), ramp(t, sep.outputs[2], .02, .3)), stars)
+        k = math_(t, 'MULTIPLY', k, math_(t, 'ADD', math_(t, 'POWER', lot.outputs[0], 7.), .04))
         a = node(t, 'ShaderNodeMix', data_type='RGBA', blend_type='ADD')
         a.inputs[7].default_value = (.8, .9, 1, 1)
         L(k, a.inputs[0])

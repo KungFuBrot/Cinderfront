@@ -4,7 +4,7 @@ from mathutils import Vector
 import forge, hall, sentinel, stage
 from cast import Figure, curve, curves_for, put
 from forge import Part
-from kit import area, camera, light, metal
+from kit import area, camera, light, math_, metal, node, ramp
 from shots import RED, ease, fly_camera, front, key, mix, volume
 from stage import burst, land, rise, sky, smoke, tree, watcher, windows
 import story
@@ -61,6 +61,38 @@ def muzzle(c, at, f, power=700, col=(1, .55, .2)):
 
 
 # ---------- 4: forty ships ----------
+def plume(mat):
+    """the shape of a flame that points down: widest just under the nozzle, then a long thin tail"""
+    me = bpy.data.meshes.get('plume.' + mat)
+    if not me:
+        p = Part('plume.' + mat)
+        p.turn(mat, (0, 0, 0), (0, 0, -1), [(0, .8), (.1, 1), (.3, .82), (.6, .45), (.85, .17), (1, .02)], 24)
+        me = next(x for x in p.bake() if x)
+        me.name = 'plume.' + mat
+    return me
+
+
+def flame(name, col, power, soft):
+    """glowing gas: solid at the nozzle, gone at the tip, and thin where one looks along its edge"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.surface_render_method = 'BLENDED'
+    t = m.node_tree
+    t.nodes.clear()
+    L = t.links.new
+    sep, face = node(t, 'ShaderNodeSeparateXYZ'), node(t, 'ShaderNodeLayerWeight', Blend=.5)
+    L(node(t, 'ShaderNodeTexCoord').outputs['Object'], sep.inputs[0])
+    along = math_(t, 'POWER', ramp(t, sep.outputs[2], -1, -.02), 1.7)
+    edge = math_(t, 'POWER', math_(t, 'SUBTRACT', 1, face.outputs['Facing']), soft)
+    e, o = node(t, 'ShaderNodeEmission', Color=col), node(t, 'ShaderNodeOutputMaterial')
+    L(math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', along, edge), power), e.inputs['Strength'])
+    a = node(t, 'ShaderNodeAddShader')  # light on top of what is behind, it hides nothing
+    L(e.outputs[0], a.inputs[0])
+    L(node(t, 'ShaderNodeBsdfTransparent').outputs[0], a.inputs[1])
+    L(a.outputs[0], o.inputs[0])
+    return m
+
+
 def ships(s, c, last=200):
     r = random.Random(4)
     sky(s, (.05, .055, .085), (.004, .006, .016), 1., 2.6, ((.30, .16, .08), (-1, .1, .0), .3))
@@ -92,13 +124,15 @@ def ships(s, c, last=200):
             jet = area(c, (0, 0, 0), (0, 0, -1), 3.2, 0, (.45, .7, 1), 'flame', 'DISK')
             jet.parent, jet.location, jet.rotation_euler = e, (-.7, sgn * .55, -.35), (0, 0, 0)
             flicker(jet, last, 5200, 7600, (.45, .7, 1), i * 2 + sgn, 2)
-            p = beam(c, (0, 0, 0), (0, 0, -1), -99, 1, 'jet')
-            p.animation_data_clear()
-            p.parent, p.location, p.rotation_euler = e, (-.7, sgn * .55, -.85), (0, 0, 0)
-            for f in range(1, last + 3, 2):
-                w = r.uniform(.8, 1.15)
-                p.scale = (.085 * w, .085 * w, 1.1 * w)
-                p.keyframe_insert('scale', frame=f)
+            beat = [(f, r.uniform(.8, 1.15)) for f in range(1, last + 3, 2)]
+            for mat, wide, long in (('jet', .16, 2.1), ('jetcore', .075, 1.2)):  # a blue flame with a white heart
+                p = bpy.data.objects.new('plume', plume(mat))
+                c.objects.link(p)
+                p.visible_shadow = False
+                p.parent, p.location = e, (-.7, sgn * .55, -.30)
+                for f, w in beat:
+                    p.scale = (wide * (.9 + w * .1), wide * (.9 + w * .1), long * w)
+                    p.keyframe_insert('scale', frame=f)
         smoke(c, (at[0], at[1], .2), 5.5, 7, .16, (.5, .52, .56), (.2, .1), 3, None, last, i * 4, 2.6)
     # the fence, and everybody who has no ticket
     f = Part('fence')
@@ -136,7 +170,8 @@ TOWERS = []
 def mats_ships():
     r = random.Random(9)
     forge.M.update(glass=windows('glass', lit=.2, power=1.8, size=(1.1, 1.8), on=[(1, 1), (110, 1), (112, .35), (116, .8), (120, 0), (400, 0)]),
-                   beacon=light('beacon', (1, .03, .01, 1), 12), jet=light('jet', (.35, .6, 1, 1), 26), white=light('white', (.8, .9, 1, 1), 5))
+                   beacon=light('beacon', (1, .03, .01, 1), 12), jet=flame('jet', (.16, .4, 1, 1), 9, 1.6), jetcore=flame('jetcore', (.7, .86, 1, 1), 22, 1.),
+                   white=light('white', (.8, .9, 1, 1), 5))
     TOWERS.clear()
     for k in range(6):
         p, h, w = Part('tower'), r.uniform(24, 74), r.uniform(9, 14)

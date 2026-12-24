@@ -352,8 +352,11 @@ class Take {
       s.events.length = 0;
     }
     const cut = this.S.cuts.filter(c => c[0] <= this.t).at(-1);
-    this.fresh = cut !== this.last; // a cut: the encoder has to start with a whole picture
+    // after a cut, and once a scene has faded in, the encoder starts with a whole picture
+    const bright = this.t > .5;
+    this.fresh = cut !== this.last || bright !== this.lit;
     this.last = cut;
+    this.lit = bright;
     const c = cut[1]((this.t - cut[0]) / cut[2]);
     Object.assign(v.film, { p: c.slice(0, 3), t: c.slice(3, 6), fov: c[6] });
     if (draw) { v.frame(dt, this.acc / DT, null); this.print(); }
@@ -370,12 +373,11 @@ class Take {
     G.addColorStop(1, 'rgba(0,0,0,.62)');
     g.fillStyle = G;
     g.fillRect(0, 0, W, H);
-    const cut = this.S.cuts.filter(c => c[0] <= t).at(-1),
-      first = this.id === 'smoke', flash = this.S.bomb && t > 14.5 ? max(0, 1 - (t - 14.5) * 1.1) : 0,
+    const first = this.id === 'smoke', flash = this.S.bomb && t > 14.5 ? max(0, 1 - (t - 14.5) * 1.1) : 0,
       dark = max(
         first ? 1 - t / 2.6 : 1 - t / .5,
         this.id === 'end' ? (t - d + 2.2) / 2 : this.id === 'war' ? (t - d + 1.6) / 1.4 : (t - d + .45) / .4,
-        cut[0] ? 1 - (t - cut[0]) / .12 : 0, 0
+        0
       );
     if (flash) { g.fillStyle = `rgba(255,236,200,${flash * .8})`; g.fillRect(0, 0, W, H); }
     g.fillStyle = `rgba(0,0,0,${min(1, dark)})`;

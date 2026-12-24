@@ -11,7 +11,7 @@ A dark real-time strategy game for the browser. The woods eat the cities, the ma
 
 Each faction can build one super unit at a time: a tank with everybody's guns and two squeezed toads on it, a tentacled thing that takes over minds, a giant mech, or a battle cruiser.
 
-Twelve story missions (three per faction), skirmish against the AI on three maps, an arena where two AIs fight with armies you pick, and a codex of everything you can build.
+Twelve story missions (three per faction), skirmish against the AI on three maps, an arena where two AIs fight with armies you pick, a codex of everything you can build, and an intro film that tells how it all came about.
 
 ## Play
 

@@ -496,7 +496,21 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
   // ---------- one frame ----------
   // Camera with shake, fog and the section of the ground that gets shadows
   aimCamera(dt, ui) {
-    const T = this.time;
+    const T = this.time, C = this.film;
+    if (C) { // the intro film moves the camera freely, see tools/film.html
+      Object.assign(this.scene.fog, { near: C.near, far: C.far });
+      this.look.set(C.t[0], 0, C.t[2]);
+      this.zoom = this.zoomT = Math.hypot(C.p[0] - C.t[0], C.p[1] - C.t[1], C.p[2] - C.t[2]);
+      const q = this.shake * this.shake * .3;
+      this.cam.fov = C.fov;
+      this.cam.position.set(C.p[0] + Math.sin(T * 51) * q, C.p[1] + Math.sin(T * 63) * q, C.p[2]);
+      this.cam.lookAt(...C.t);
+      this.cam.updateProjectionMatrix();
+      this.cam.updateMatrixWorld();
+      this.sun.target.position.set(C.t[0], 0, C.t[2]);
+      this.sun.position.set(C.t[0] + 17, 34, C.t[2] + 12);
+      return;
+    }
     const pitch = .84 + (this.zoom - 25) * .008, L = this.look, F = this.scene.fog, sh = this.zoom > 40 ? 46 : 32;
     F.near = this.zoom + 20;
     F.far = this.zoom * 1.6 + 70;
@@ -530,8 +544,10 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
     this.aimCamera(dt, ui);
     const L = this.look;
     for (const b of this.batch.values()) b.n = 0;
-    const near = (x, z, m = 5) =>
-      Math.abs(x - L.x) < this.zoom * 1.15 + m && z > L.z - this.zoom * 1.35 - m && z < L.z + this.zoom * .75 + m;
+    const eye = this.cam.position,
+      near = (x, z, m = 5) => (this.film
+        ? Math.hypot(x - eye.x, z - eye.z) < 80 + m
+        : Math.abs(x - L.x) < this.zoom * 1.15 + m && z > L.z - this.zoom * 1.35 - m && z < L.z + this.zoom * .75 + m);
     for (const p of this.statics) if (near(p.x, p.z, p.r)) {
       const b = this.model(p.m);
       this.put(b, this.solve(b, p.x, p.y, p.z, p.a, p.s), [.6, .5, .4]);

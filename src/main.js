@@ -5,7 +5,8 @@ import { Sim } from './sim.js';
 import { makeMap, MAPS } from './map.js';
 import { MISSIONS, Session, skirmish } from './missions.js';
 import { arena, ARENAS, LIMIT, draft, fighters, size, worth } from './arena.js';
-import { UNITS, BUILDINGS, FACTIONS, DEF, DT } from './data.js';
+import { heard } from './heard.js';
+import { UNITS, BUILDINGS, FACTIONS, DT } from './data.js';
 import * as audio from './audio.js';
 import { voice } from './voice.js';
 import { Codex } from './codex.js';
@@ -49,7 +50,10 @@ class Game {
     requestAnimationFrame(t => this.loop(t));
     $('fade').classList.remove('on');
     setTimeout(() => ($('fade').innerHTML = ''), 600);
-    const sound = () => { audio.start(); audio.playMusic(this.ses?.demo ? 's' : this.fac); };
+    const sound = () => {
+      audio.start();
+      if (!this.reel) audio.playMusic(!this.ses || this.ses.demo ? 'x' : this.fac);
+    };
     for (const e of ['mousedown', 'pointerup', 'click', 'keydown']) addEventListener(e, sound, { capture: true, passive: true });
     $('menuBtn').onclick = () => this.pause(true);
     $('talk').onclick = () => this.nextTalk();
@@ -139,9 +143,45 @@ class Game {
         + 'cities, on that side the machines eat the woods. In between, people are still alive, and overhead those who left are '
         + 'coming back. Pick a side.</p><div class="btns"><button class="btn main" data-go="campaign">Campaign</button>'
         + '<button class="btn" data-go="skirm">Skirmish</button><button class="btn" data-go="arena">Arena</button>'
-        + '<button class="btn" data-go="codex">Codex</button>'
+        + '<button class="btn" data-go="codex">Codex</button><button class="btn" data-go="film">Intro video</button>'
         + '<button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button></div>'
     );
+  }
+
+  // The intro film: how it all came about, and who is fighting. Made with tools/film.html
+  film() {
+    const box = document.createElement('div'),
+      end = () => {
+        if (!box.isConnected) return;
+        removeEventListener('keydown', key, true);
+        box.querySelector('video').pause();
+        box.remove();
+        this.reel = false;
+        audio.playMusic('x');
+        menu.querySelector('[data-go=film]')?.focus({ preventScroll: true });
+      },
+      key = e => {
+        if (e.code !== 'Escape') return;
+        e.stopPropagation();
+        e.preventDefault();
+        end();
+      };
+    box.id = 'film';
+    box.innerHTML = '<p>Loading ...</p><video src="film/intro.webm" autoplay playsinline controls></video><button class="btn">Skip</button>';
+    document.body.append(box);
+    const v = box.querySelector('video'), p = box.querySelector('p');
+    v.volume = Math.min(1, Math.max(audio.vol.mus, audio.vol.sfx) * 1.3);
+    v.onplaying = () => { p.hidden = true; };
+    v.onended = end;
+    v.onerror = () => {
+      p.hidden = false;
+      p.textContent = 'This browser cannot play the film.';
+      v.hidden = true;
+    };
+    box.querySelector('button').onclick = end;
+    addEventListener('keydown', key, true);
+    audio.playMusic(null);
+    this.reel = true; // nothing else is drawn meanwhile
   }
 
   codex(f, id) {
@@ -413,7 +453,7 @@ class Game {
     this.ui?.destroy();
     this.paused = false;
     this.demo();
-    audio.playMusic('s');
+    audio.playMusic('x');
     if (this.misId) this.missions(this.mis.f); else if (this.mis.arena) this.arena(); else this.skirm();
     $('fade').classList.remove('on');
   }
@@ -457,7 +497,7 @@ class Game {
     $('hud').hidden = false;
     this.ui.hud();
     audio.playMusic(mis.f);
-    audio.music.heat = 0;
+    audio.heat(0);
     this.acc = 0;
     this.endT = 0;
     if (mis.arena) this.ui.toast('The camera follows the fight. Move it yourself, or press Space to let it follow again.');
@@ -529,73 +569,9 @@ class Game {
   }
 
   sound(e) {
-    const v = this.view,
-      at = (x, y) => {
-        const d = Math.hypot(x - v.look.x, y - v.look.z);
-        return [Math.max(0, 1 - d / Math.max(30, v.zoom * 1.05)) * (v.lit(x, y) ? 1 : 0) * (this.ses.demo ? .25 : 1), (x - v.look.x) / 22];
-      };
-    if (e.t === 'shot') {
-      if (e.fx === 'flame') {
-        const F = (this.burn ||= new Map()), T = this.ses.sim.tick;
-        if (T - (F.get(e.id) ?? -99) > 24) audio.play('ignite', ...at(e.x, e.y));
-        F.set(e.id, T);
-        if (F.size > 200) F.clear();
-      }
-      audio.play(e.fx, ...at(e.x, e.y));
-      if (!this.ses.demo) audio.music.heat = Math.min(1, audio.music.heat + .012);
-    } else if (e.t === 'hit') {
-      const n = HIT[e.fx];
-      if (n) audio.play(n, ...at(e.x, e.y));
-    } else if (e.t === 'hurt') {
-      if (e.d >= 13 && !HIT[e.fx]) {
-        const t = this.ses.sim.byId.get(e.id);
-        if (t) {
-          const [k, p] = at(e.x, e.y);
-          audio.play(t.def.f === 'm' || t.def.id === 's_hound' ? 'gore' : 'clang', k * Math.min(1, .35 + e.d / 60), p);
-        }
-      }
-    } else if (e.t === 'blast') audio.play('boiler', ...at(e.x, e.y));
-    else if (e.t === 'impact') {
-      audio.play('boom', ...at(e.x, e.y));
-      audio.play('crash', ...at(e.x, e.y));
-    } else if (e.t === 'touch') audio.play('siege', ...at(e.x, e.y));
-    else if (e.t === 'snap') audio.play({ s_jaw: 'clang', s_mine: 'boiler', s_jar: 'glass' }[e.def], ...at(e.x, e.y));
-    else if (e.t === 'launch') {
-      audio.play('alarm');
-      audio.play('rocket', ...at(e.x0, e.y0));
-      audio.play('boiler', ...at(e.x0, e.y0));
-    } else if (e.t === 'sunfall') {
-      const [k, p] = at(e.x, e.y), q = Math.max(k, .5) * (this.ses.demo ? .25 : 1);
-      for (const n of ['boom', 'boiler', 'collapse', 'storm']) audio.play(n, q, p);
-    } else if (e.t === 'rod') {
-      audio.play('lance', ...at(e.x, e.y));
-      audio.play('boom', ...at(e.x, e.y));
-      audio.play('collapse', ...at(e.x, e.y));
-    } else if (e.t === 'marked' && e.pl === this.ui?.pl) audio.play('alarm');
-    else if (e.t === 'bulk') audio.play('squish', ...at(e.x, e.y));
-    else if (e.t === 'feed') audio.play('gore', at(e.x, e.y)[0] * .25);
-    else if (e.t === 'eat') {
-      const [k, p] = at(e.x, e.y);
-      audio.play('eat', k * .6, p);
-    } else if (e.t === 'fixed') audio.play('siege', ...at(e.x, e.y));
-    else if (e.t === 'land') audio.play(DEF[e.def].air ? 'cast_e' : 'thud', ...at(e.x, e.y));
-    else if (e.t === 'beam') audio.play('cast_e', ...at(e.x, e.y));
-    else if (e.t === 'sprout') audio.play('spore', at(e.x, e.y)[0] * .5);
-    else if (e.t === 'die' && !e.quiet) {
-      const d = DEF[e.def], [k, p] = at(e.x, e.y);
-      if (d.kind === 'b' && d.f === 'm') audio.play('burst', k, p);
-      audio.play(
-        d.pod
-          ? 'squish'
-          : d.kind === 'b' ? { m: 'thud', r: 'collapse' }[d.f] || 'boom'
-          : d.f === 'm' || (d.id === 's_hound' && !(e.id & 1)) ? 'squish'
-          : d.tags.includes('massive') ? 'pop'
-          : d.f === 'r' || d.id === 's_hound' ? 'shatter'
-          : 'die',
-        k, p
-      );
-      if (e.def === 'm_burst') audio.play('burst', k, p);
-    } else if (e.t === 'cast') audio.play(CAST[e.ab] || 'cast_' + (this.ses.sim.players[e.pl]?.f || 's'), ...at(e.x, e.y));
+    const demo = this.ses.demo;
+    heard(e, { sim: this.ses.sim, view: this.view, play: audio.play, k: demo ? .25 : 1, me: this.ui?.pl });
+    if (e.t === 'shot' && !demo) audio.heat(.012);
   }
 
   loop(t) {
@@ -603,7 +579,7 @@ class Game {
     const dt = Math.min(.1, (t - this.last) / 1000 || 0);
     this.last = t;
     const S = this.ses;
-    if (!S) return;
+    if (!S || this.reel) return;
     if (!this.paused) {
       this.acc = Math.min(this.acc + dt * this.speed, DT * 5);
       while (this.acc >= DT) {
@@ -617,13 +593,6 @@ class Game {
         S.sim.events.length = 0;
       }
       if (this.ui) {
-        if ((this.wildT = (this.wildT || 0) - dt) <= 0) {
-          this.wildT = 2;
-          const c = S.sim.creep;
-          let n = 0;
-          for (let i = 0; i < c.length; i++) n += c[i] ? 1 : 0;
-          audio.music.wild = Math.min(1, n / c.length / .35);
-        }
         this.ui.frame(dt);
         this.talkStep(dt);
       } else {
@@ -643,14 +612,5 @@ class Game {
     this.view.frame(this.paused ? 0 : dt, this.acc / DT, this.ui);
   }
 }
-// Sounds of impacts and abilities; everything else plays the sound named like its weapon
-const HIT = {
-  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', spore: 'spore', glob: 'splash', rocket: 'pop', plasma: 'zap',
-};
-const CAST = {
-  pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
-  detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance',
-  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep',
-};
 const game = (window.game = new Game());
 game.boot();

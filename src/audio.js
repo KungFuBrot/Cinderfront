@@ -1,7 +1,7 @@
 // Mixer and effects. Most effects are recordings (sfx/, made by tools/sfx.py), the rest is synthesised (foley.js).
 import { RATE, ALIAS } from './foley.js';
-import { Band, LEN, drums, play as beat } from './music.js';
-let ctx, master, sfx, small, bed, mus, skins = null, wanted = '';
+import { Score } from './music.js';
+let ctx, master, sfx, small, bed, mus, score = null, wanted = '';
 export const vol = { sfx: +(localStorage.cfSfx ?? .7), mus: +(localStorage.cfMus ?? .5) };
 
 // Browsers only allow sound while they see somebody touch the page. With a finger that counts when it is lifted, not when it comes down,
@@ -28,6 +28,7 @@ export function start() {
   setVol();
   raw.splice(0).forEach(keep);
   slice();
+  if (wanted) playMusic(wanted);
 }
 export function setVol(k, v) {
   if (k) { vol[k] = v; localStorage[k === 'sfx' ? 'cfSfx' : 'cfMus'] = v; }
@@ -69,16 +70,10 @@ function slice() {
   try {
     const w = new Worker(new URL('./foley.worker.js', import.meta.url), { type: 'module' });
     w.onmessage = e => {
-      if (e.data[0] === 'drums') {
-        skins = e.data[1];
-        if (wanted) playMusic(wanted);
-      } else if (ctx) keep(e.data); else raw.push(e.data);
+      if (ctx) keep(e.data); else raw.push(e.data);
     };
-    w.onerror = () => (skins ||= drums(RATE));
     w.postMessage(known);
-  } catch {
-    skins ||= drums(RATE);
-  }
+  } catch {} // then the few effects without a recording stay silent
 })();
 const GAP = {
   saw: 110, laser: 45, rocket: 60, glob: 90, eat: 160, rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80,
@@ -133,31 +128,9 @@ export function clip(buf, at, len) {
   return () => { try { s.stop(); } catch {} };
 }
 
-// Music: see music.js. `heat` 0..1 is the current fighting, `wild` 0..1 the share of the map that is overgrown.
-export const music = { heat: 0, wild: 0 };
-let band = null, timer = 0, now = null;
+// Music: see music.js. Every shot adds a little heat, and with it the battle track.
 export function playMusic(f) {
   wanted = f;
-  if (!ctx || !skins || now === f) return;
-  band ||= new Band(ctx, mus, skins, RATE);
-  const len = LEN(f), g = band.out.gain, t0 = ctx.currentTime;
-  g.cancelScheduledValues(t0);
-  g.setValueAtTime(g.value, t0);
-  // the old piece fades, the new one begins on its first beat
-  g.linearRampToValueAtTime(0, t0 + .35);
-  g.setValueAtTime(.9, t0 + .5);
-  clearInterval(timer);
-  now = f;
-  let i = 0, at = t0 + .55, energy = .3;
-  timer = setInterval(() => {
-    if (ctx.state !== 'running') return;
-    // after a pause of the page: go on from here instead of catching up
-    if (at < ctx.currentTime) at = ctx.currentTime + .06;
-    while (at < ctx.currentTime + .2) {
-      if (i % 8 === 0) energy = Math.max(.3 + .7 * music.heat, energy - .06);
-      beat(band, f, i++, at, energy, music.wild);
-      music.heat = Math.max(0, music.heat - len * .045);
-      at += len;
-    }
-  }, 50);
+  if (ctx) (score ||= new Score(ctx, mus, decode)).play(f);
 }
+export function heat(k) { if (score) score.heat = k ? Math.min(1, score.heat + k) : 0; }

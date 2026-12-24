@@ -177,39 +177,39 @@ export const UNITS = {
     w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Digs for ore, and turns itself into buildings.',
   },
   m_claw: {
-    n: 'Gnaw Rat', body: 'Small', gene: 'Teeth', hp: 90, sp: 4.1, r: .42, si: 8, cost: [70, 0], sup: .75, pair: 2, t: 19,
+    n: 'Gnaw Rat', body: 'Small', gene: 'Teeth', hp: 96, sp: 4.1, r: .42, si: 8, cost: [70, 0], sup: .75, pair: 2, t: 19,
     tags: ['light', 'bio'], from: 'm_hq', req: 'm_pit', w: [{ dmg: 5, rg: .3, cd: .52, vs: 'g', fx: 'claw' }], ab: ['leap'],
     d: 'Two rats from one pod. Fast, cheap, hungry.',
   },
   m_acid: {
-    n: 'Bile Toad', body: 'Small', gene: 'Acid', hp: 200, sp: 3.2, r: .62, si: 9, cost: [105, 35], sup: 2, t: 25, tags: ['light', 'bio'],
+    n: 'Bile Toad', body: 'Small', gene: 'Acid', hp: 210, sp: 3.2, r: .62, si: 9, cost: [105, 35], sup: 2, t: 25, tags: ['light', 'bio'],
     from: 'm_hq', req: 'm_aci', w: [{ dmg: 12, rg: 5.2, cd: 1.15, vs: 'ga', fx: 'acid', v: 16 }], ab: ['pool'],
     d: 'Hops into range and spits acid at ground and air targets.',
   },
   m_burst: {
-    n: 'Bloated Man', body: 'Small', gene: 'Gas', hp: 90, sp: 3.7, r: .45, si: 8, cost: [50, 35], sup: .75, t: 18, tags: ['bio'],
+    n: 'Bloated Man', body: 'Small', gene: 'Gas', hp: 95, sp: 3.7, r: .45, si: 8, cost: [50, 35], sup: .75, t: 18, tags: ['bio'],
     from: 'm_hq', req: 'm_aci',
     w: [{ dmg: 38, rg: .4, cd: 1, vs: 'g', spl: 2.1, bonus: { light: 13, building: 50 }, fx: 'burst', suicide: 1 }], ab: ['detonate'],
     d: 'Once a man, now full of gas. Bursts on his target. Devastating against groups.',
   },
   m_brute: {
-    n: 'Hewer', body: 'Large', gene: 'Four arms', hp: 580, ar: 1, sp: 3, r: .75, si: 8, cost: [210, 35], sup: 4, t: 32,
+    n: 'Hewer', body: 'Large', gene: 'Four arms', hp: 625, ar: 1, sp: 3, r: .75, si: 8, cost: [210, 35], sup: 4, t: 32,
     tags: ['armored', 'bio'], from: 'm_hq', req: 'm_den', w: [{ dmg: 20, rg: .5, cd: 1.05, vs: 'g', spl: .9, push: 1.6, fx: 'smash' }],
     ab: ['hurl'], d: 'A miner with four arms and his old pickaxe. Every blow throws the victim back.',
   },
   m_shell: {
-    n: 'Bone Rhino', body: 'Large', gene: 'Bone', hp: 685, ar: 5, sp: 2.5, r: .86, si: 8, cost: [210, 105], sup: 5.5, t: 40,
+    n: 'Bone Rhino', body: 'Large', gene: 'Bone', hp: 735, ar: 5, sp: 2.5, r: .86, si: 8, cost: [210, 105], sup: 5.5, t: 40,
     tags: ['armored', 'bio'], from: 'm_hq', req: ['m_den', 'm_bone'],
     w: [{ dmg: 16, rg: .5, cd: 1.1, vs: 'g', spl: .9, push: 1, fx: 'smash' }], ab: ['hurl'],
     d: 'A rhinoceros with its skeleton on the outside. Small guns hardly scratch it.',
   },
   m_spore: {
-    n: 'Spore Stag', body: 'Large', gene: 'Spores', hp: 390, sp: 2.6, r: .75, si: 10, cost: [140, 175], sup: 4, t: 42, tags: ['bio'],
+    n: 'Spore Stag', body: 'Large', gene: 'Spores', hp: 410, sp: 2.6, r: .75, si: 10, cost: [140, 175], sup: 4, t: 42, tags: ['bio'],
     from: 'm_hq', req: ['m_den', 'm_aci'], w: [{ dmg: 9, rg: 5, cd: 1.4, vs: 'ga', fx: 'acid', v: 14 }], ab: ['spores', 'brood'],
     d: 'Mushrooms grow in its antlers. Spreads spore clouds, and drops leeches.',
   },
   m_moth: {
-    n: 'Acid Bat', body: 'Flying', gene: 'Acid', hp: 265, sp: 4.7, r: .72, si: 10, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'],
+    n: 'Acid Bat', body: 'Flying', gene: 'Acid', hp: 280, sp: 4.7, r: .72, si: 10, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'],
     from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 10, rg: 3.4, cd: 1, vs: 'ga', spl: .9, fx: 'spore', v: 18 }], d: 'Nimble bat for raids.',
   },
   m_veil: {
@@ -219,7 +219,7 @@ export const UNITS = {
     d: 'Its dust eats the light. Whoever stands in it shoots only half as far.',
   },
   m_col: {
-    n: 'Plough Mammoth', body: 'Giant', gene: 'Tusks', hp: 1300, ar: 4, sp: 2.7, r: 1.2, si: 9, cost: [385, 245], sup: 8, t: 62,
+    n: 'Plough Mammoth', body: 'Giant', gene: 'Tusks', hp: 1390, ar: 4, sp: 2.7, r: 1.2, si: 9, cost: [385, 245], sup: 8, t: 62,
     tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: 'm_bone',
     w: [{ dmg: 34, rg: .7, cd: .95, vs: 'g', spl: 1.4, push: 1.4, fx: 'smash' }], ab: ['stampede'],
     d: 'A mammoth grown around a wrecked locomotive. A living battering ram.',

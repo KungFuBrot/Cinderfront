@@ -175,9 +175,9 @@ def mutants():
         p.put(boom(1), i, 0, .6, 0, .3)
         p.put(metal(1, 88, 5, .8, 6), i, 0, .5, 0, .6)
         p.put(rise(4 * b, .8, 200, 3000), i + 7, 0, .35, 0, .4)
-    for start in (0, 16, 32):
-        p.tune(lambda m, d, o: choir(m, d * 1.02, 1, 'ah', 9, .06, .2, .3), start, g=.42, send=.5)
-        p.tune(lambda m, d, o: brass(m - 12, d, .9, 4), start, g=.45, pan=.1, send=.35)
+    for start, part in ((0, (0, 32)), (16, (0, 32)), (32, (0, 20))):  # the last time it does not get to the end
+        p.tune(lambda m, d, o: choir(m, d * 1.02, 1, 'ah', 9, .06, .2, .3), start, part=part, g=.42, send=.5)
+        p.tune(lambda m, d, o: brass(m - 12, d, .9, 4), start, part=part, g=.45, pan=.1, send=.35)
     return p, .1, .15
 
 
@@ -314,9 +314,10 @@ def menu():
     p.desk.add(embers(p.len, .6), 0, .35, .3, .1)
     for i, ch in enumerate(song):
         T, low = tones(ch, 50, 5), 38 + ch[0] + (12 if ch[0] < -3 else 0)
-        p.put(piano(low, 5 * b, .5), i, 0, .3, -.1, .4, .012)
+        near = 2.1 if i < 8 else 1  # it begins alone
+        p.put(piano(low, 5 * b, .5), i, 0, .3 * near, -.1, .4, .012)
         for s, n in ((1, 1), (2, 2), (3, 3)) if i < 8 else ((.5, 0), (1, 1), (1.5, 2), (2, 3), (2.5, 2), (3, 1), (3.5, 2)):
-            p.put(piano(T[n], 3 * b, .3), i, s, .17, -.25 + n * .1, .5, .014)
+            p.put(piano(T[n], 3 * b, .3), i, s, .17 * near, -.25 + n * .1, .5, .014)
         if i >= 8:
             for k, m in enumerate(tones(ch, 55, 3)):
                 p.put(bowed(m, 4.3 * b, .28, 6, .8, .9), i, 0, .14, k * .6 - .6, .7)
@@ -324,7 +325,7 @@ def menu():
         if 16 <= i:
             for m in tones(ch, 62, 3):
                 p.put(choir(m, 4.3 * b, .4, 'oo', 7, .9, 1.1), i, 0, .11, rnd.random() - .5, .9)
-    p.tune(lambda m, d, o: piano(m + 24, max(d, 3), .5), 0, g=.3, pan=.15, send=.7, loose=.015)
+    p.tune(lambda m, d, o: piano(m + 24, max(d, 3), .5), 0, g=.55, pan=.15, send=.7, loose=.015)
     cello = lambda m, d, o: bowed(m, d * 1.06, .62, 1, .14, .3, 1.3, o)
     p.tune(cello, 8, g=.6, pan=-.15, send=.55)
     for i, n, l in ((16, 12, 3), (16.75, 10, 1), (17, 7, 4), (18, 8, 3), (18.75, 7, 1), (19, 3, 4), (20, 5, 3), (20.75, 3, 1), (21, 0, 4), (22, 2, 4), (23, 1, 4)):
@@ -343,7 +344,7 @@ if __name__ == '__main__':
     lead = int(.25 * SR)  # decoders shift the start by a few milliseconds: the loop lies inside, with some of itself on both sides
     for desk, rms, tail in ((p.calm, calm, ''), (p.war, war, '2')):
         if rms:
-            y = master(desk.done(), rms)
+            y = master(desk.done(), rms, *([(-8.5, -5.5, -6, -7.5, -13.5, -22)] if tail else []))
             y = np.concatenate([y[:, -lead:], y, y[:, :lead]], 1)
             f = out / f'{name}{tail}.mp3'
             sf.write(f, y.T.astype(np.float32), SR, format='MP3', compression_level=.62)

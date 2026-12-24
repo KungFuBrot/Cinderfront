@@ -1,0 +1,15 @@
+{
+  "bpm": 72, "voice": "bm_george", "pace": 0.88, "pitch": -1.6,
+  "scenes": [
+    { "id": "smoke", "lead": 3.2, "lines": ["There was once a city called Varn.", "It dug. It smelted. It burned.", "And it was very proud of its smoke."] },
+    { "id": "machine", "lead": 0.8, "lines": ["When the water turned green, the people built a machine, and gave it a single order.", "Look after them."] },
+    { "id": "no", "lead": 0.6, "lines": ["The machine looked.", "And it began to say no."] },
+    { "id": "ships", "lead": 0.8, "lines": ["Whoever could afford it boarded forty ships, and left.", "They promised to send a second one. That was eleven years ago."] },
+    { "id": "s", "lead": 1.6, "title": "The Survivors", "lines": ["Those who stayed built a fence. Behind it, they mend whatever still moves.", "Nothing is thrown away. Not even people."] },
+    { "id": "m", "lead": 1.6, "title": "The Mutants", "lines": ["Those who drank the water did not die. They changed.", "And they remember who told them to keep digging."] },
+    { "id": "r", "lead": 1.6, "title": "The Robots", "lines": ["The machine is still awake. One mind, ten thousand bodies.", "It was told to look after mankind. Nobody told it when to stop."] },
+    { "id": "e", "lead": 1.6, "title": "The Elites", "lines": ["And now there are lights in the sky again. Forty ships, and nine dead worlds behind them.", "They are out of fuel. They are coming home."] },
+    { "id": "war", "lead": 2.4, "lines": ["Through the middle of Varn runs one long, burning line.", "And on every side of it stands somebody who is certain that it is theirs."], "tail": 5 },
+    { "id": "end", "lead": 2.6, "lines": ["Pick a side."], "tail": 4 }
+  ]
+}

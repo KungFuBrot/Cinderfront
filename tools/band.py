@@ -53,6 +53,12 @@ def env(d, a=.01, r=.1, hold=1.):
     return e
 
 
+def crowd(k, spread):
+    """how far everybody in a section is out of tune, in cents; together they are right"""
+    c = rng.normal(size=k) * spread
+    return c - c.mean()
+
+
 def slow(n, rate):
     """a wandering value around 0, about -1..1"""
     k = max(4, int(n / SR * rate) + 4)
@@ -87,7 +93,7 @@ def sweep(x, f, q=.8):
 # ---------- strings that are plucked ----------
 def pluck(m, d, bright=.5, t60=4., pos=.2, body=1.):
     f = hz(m)
-    n, L = int(d * SR), SR / f - .5
+    n, L = int(d * SR), SR / f
     k = int(L)
     s = L - k
     x = np.zeros(n)
@@ -129,21 +135,21 @@ def power(m, d, mute=False, take=0):
 
 
 # ---------- strings that are bowed ----------
-def bowed(m, d, v=.7, voices=6, a=.12, r=.25, vib=1., frm=None, spread=9.):
+def bowed(m, d, v=.7, voices=6, a=.12, r=.25, vib=1., frm=None, spread=6.):
     n = int(d * SR)
     t, y = np.arange(n) / SR, np.zeros(n)
-    for _ in range(voices):
+    for off in crowd(voices, spread):
         depth = np.clip((t - .12) * 2.2, 0, 1) * vib * (9 + rng.random() * 6)
-        c = (rng.normal() * spread if voices > 1 else 0) + np.sin(TAU * (5 + rng.random()) * t + rng.random() * 6) * depth + slow(n, 3) * 4
+        c = off + np.sin(TAU * (5 + rng.random()) * t + rng.random() * 6) * depth + slow(n, 3) * 4
         if frm is not None:
             c = c + (frm - m) * 100 * np.exp(-t / .045)
         y += saw(hz(m) * 2 ** (c / 1200))
     y /= voices ** .6
-    k = 700 + v * 3400
-    y = lp(y, k) * .8 + lp(y, k * .45) * .5
+    k = 1500 + v * 5200
+    y = lp(y, k) * .7 + lp(y, k * .35) * .6
     for f, q, g in ((290, 2, 4), (480, 2.5, 3), (1100, 1.5, -3), (2600, 1.5, 3)):
         y = peak(y, f, q, g)
-    y += bp(noise(n), 1800, 6500) * .035 * (.4 + v)
+    y += bp(noise(n), 1800, 8500) * .045 * (.4 + v)
     return hp(y, max(35, hz(m) * .7)) * env(d, a, min(r, d * .5)) * (.55 + .45 * v) * .4
 
 
@@ -163,8 +169,8 @@ VOWEL = {
 def choir(m, d, v=.6, vowel='oh', voices=7, a=.35, r=.6, rough=0., fall=0.):
     n = int(d * SR)
     t, y = np.arange(n) / SR, np.zeros(n)
-    for _ in range(voices):
-        c = rng.normal() * 11 + np.sin(TAU * (4.6 + rng.random() * 1.2) * t + rng.random() * 6) * (10 + 10 * rng.random()) \
+    for off in crowd(voices, 11):
+        c = off + np.sin(TAU * (4.6 + rng.random() * 1.2) * t + rng.random() * 6) * (10 + 10 * rng.random()) \
             * np.clip(t * 1.6, 0, 1) + slow(n, 5) * 9 + fall * 100 * (t / d) ** 2
         s = lp(saw(hz(m) * 2 ** (c / 1200)), 1500, 1)
         if rough:
@@ -173,7 +179,7 @@ def choir(m, d, v=.6, vowel='oh', voices=7, a=.35, r=.6, rough=0., fall=0.):
     y /= voices ** .6
     k = 1 if m < 60 else 1.13
     z = sum(bp(y, f * k * (1 - .5 / q * 1.6), f * k * (1 + .5 / q * 1.6), 1) * g for f, q, g in VOWEL[vowel])
-    z += bp(noise(n), 1500, 5200) * .012
+    z += bp(noise(n), 2200, 9000) * .03
     return z * env(d, a, min(r, d * .5)) * (.5 + .5 * v) * 1.5
 
 
@@ -191,8 +197,8 @@ def growl(m, d, v=.8):
 def brass(m, d, v=.7, voices=3, a=.07, r=.18, swell=0.):
     n = int(d * SR)
     t, y = np.arange(n) / SR, np.zeros(n)
-    for _ in range(voices):
-        c = rng.normal() * 6 + slow(n, 4) * 4 - 45 * np.exp(-t * 38) + np.sin(TAU * 4.8 * t) * 5 * np.clip(t - .4, 0, 1)
+    for off in crowd(voices, 6):
+        c = off + slow(n, 4) * 4 - 45 * np.exp(-t * 38) + np.sin(TAU * 4.8 * t) * 5 * np.clip(t - .4, 0, 1)
         y += saw(hz(m) * 2 ** (c / 1200))
     y /= voices ** .6
     e = env(d, a, min(r, d * .5), .82)
@@ -367,9 +373,23 @@ class Desk:
         return y
 
 
-def master(y, rms, top=.86, warm=1.15):
-    """loudness, a little warmth, and no peak above top"""
-    y = np.stack([hp(np.concatenate([c[-SR:], c]), 32)[SR:] for c in y])
+def even(y, want, most=9.):
+    """moves the balance of low and high notes towards what sounds full on small and large speakers. want: dB below the whole, per octave band"""
+    F = np.fft.rfft(y)  # over the whole loop, so that its end still fits its beginning
+    f, e = np.fft.rfftfreq(y.shape[1], 1 / SR), (np.abs(F) ** 2).sum(0)
+    edge = (20, 60, 200, 800, 3000, 8000, 16000)
+    have = [10 * np.log10(e[(f >= a) & (f < b)].sum() / e.sum() + 1e-9) for a, b in zip(edge, edge[1:])]
+    g = np.clip(np.array(want) - have, -most, most) * .85
+    mid = np.log([np.sqrt(a * b) for a, b in zip(edge, edge[1:])])
+    x = np.log(np.maximum(f, 1))
+    curve = np.convolve(np.interp(np.linspace(0, x[-1], 2000), mid, g), np.hanning(240) / np.hanning(240).sum(), 'same')
+    k = np.interp(x, np.linspace(0, x[-1], 2000), curve)
+    return np.fft.irfft(F * 10 ** (k / 20) * (f > 28), y.shape[1])
+
+
+def master(y, rms, want=(-12, -6, -4.5, -8, -15.5, -25), top=.86, warm=1.15):
+    """balance, loudness, a little warmth, and no peak above top"""
+    y = even(y, want)
     e = np.sqrt(np.convolve((y ** 2).mean(0), np.ones(4096) / 4096, 'same'))
     y *= rms / np.sqrt(np.mean(e[e > e.max() * .1] ** 2))
     y = np.tanh(y * warm) / warm

@@ -43,7 +43,7 @@ export const units = {
       if (e.t === 'gas' && this.lit(x, z) && R() < dt * 4) this.pSmoke.add(x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35);
       return;
     }
-    const air = e.def.air, ty = air ? Math.max(LV, g) + 3 : g;
+    const air = e.def.air, ty = air ? Math.max(LV, g) + 3 + (e.alt || 0) : g;
     st.y = st.y === null ? ty : air ? st.y + (ty - st.y) * Math.min(1, dt * 3) : ty;
     const dx = x - st.x, dz = z - st.z, d = Math.min(1, Math.hypot(dx, dz));
     st.x = x;
@@ -287,7 +287,8 @@ export const units = {
     if (jet) this.flamer(b, mats, st, dt);
     // mutants leave something behind wherever they go
     if (e.def.f === 'm' && e.kind === 'u' && !e.def.worker && R() < dt * (.5 + st.mv * 1.6 + 2.2 * (1 - e.hp / e.hpMax))) this.pSmoke.add(
-      x + (R() - .5) * e.r, st.y + b.M.h * (.3 + R() * .3), z + (R() - .5) * e.r, 0, -.3, 0, .55, .05 + e.r * .03, .03, .3, .02, .03, .95, 9, .2, GOO
+      x + (R() - .5) * e.r, st.y + b.M.h * (.3 + R() * .3), z + (R() - .5) * e.r, 0, -.3, 0, .55, .05 + e.r * .03, .03,
+      .3, .02, .03, .95, 9, .2, GOO
     );
     if (st.burn > T && R() < dt * 26) {
       const a = R() * 6.28, r = R() * e.r * .8;

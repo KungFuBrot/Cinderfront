@@ -142,7 +142,7 @@ export const domes = uni => {
 N=normalize(mat3(instanceMatrix)*normal);V=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
     `varying vec3 N,V,P,C;uniform float uT;${NOISE}
 void main(){
-  float f=pow(1.-abs(dot(normalize(N),V)),2.4),g=atan(P.z,P.x);vec2 q=vec2(g*5.5,P.y*7.);q.x+=.5*mod(floor(q.y),2.);
+  float f=pow(max(0.,1.-abs(dot(normalize(N),normalize(V)))),2.4),g=atan(P.z,P.x);vec2 q=vec2(g*5.5,P.y*7.);q.x+=.5*mod(floor(q.y),2.);
   vec2 c=abs(fract(q)-.5);float h=smoothstep(.42,.5,max(c.x,c.y*.9+.05))*.16,w=smoothstep(.5,.7,vn(vec2(g*1.5,P.y*3.-uT*.6)));
   gl_FragColor=vec4(C*(f*.42+h*(.25+w)*(.4+f)+.012+smoothstep(.06,0.,P.y)*.35),1.);
 }`,

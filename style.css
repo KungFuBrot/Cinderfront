@@ -328,3 +328,8 @@ input[type=range] { accent-color: var(--ac); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+#film { position: fixed; inset: 0; z-index: 60; background: #000; display: grid; place-items: center; }
+#film video { grid-area: 1 / 1; width: 100vw; height: 100vh; height: 100dvh; object-fit: contain; }
+#film p { grid-area: 1 / 1; z-index: 1; color: #e9dcc0; font: italic 18px Georgia, serif; }
+#film .btn { position: absolute; top: 18px; right: 18px; width: auto; padding: 8px 22px; opacity: .55; }
+#film .btn:hover, #film .btn:focus-visible { opacity: 1; }

@@ -1,6 +1,6 @@
 # Development notes
 
-Plain ES modules, no build step. Models, textures, sounds and music are generated in code. The only asset files are the unit voices and most sound effects.
+Plain ES modules, no build step. Models and textures are generated in code. The asset files are the unit voices, most sound effects, the music and the intro film. Music and film are made by scripts in `tools/`.
 
 ## Files
 
@@ -23,11 +23,13 @@ Plain ES modules, no build step. Models, textures, sounds and music are generate
 | `src/foley.js` | Synthesised sound effects: used where there is no recording, and for all if the recordings cannot be loaded |
 | `src/foley.worker.js` | Computes them in the background after the page has loaded |
 | `src/audio.js` | Mixer: distance, crowds, heavy blows push the rest aside |
-| `src/music.js` | The score, played live: one band and one piece per faction. More instruments join in when there is fighting |
+| `src/music.js` | Plays the score: a calm track per faction, and a battle track of the same length that fades in over it when there is fighting |
+| `src/heard.js` | What each event of the simulation sounds like |
 | `src/voice.js` | When units speak, and how rarely |
 | `voice/` | Unit voices, one mp3 and one index per faction |
+| `music/`, `film/` | The score and the intro film, see below |
 | `sfx/` | Recorded sound effects in one mp3 with an index. Sources and how to rebuild it: [sounds.md](sounds.md) |
-| `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. |
+| `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. `band.py` holds the instruments and `music.py` the score. `film.*` and `webm.js` make the intro film. |
 | `src/main.js` | Menus, start and end of a match, main loop |
 | `gallery.html` | All models of a faction: `?f=s|m|r|e&anim=walk|attack|work|siege` |
 
@@ -68,13 +70,13 @@ Fights are meant to be read and steered: few units that take a lot, limited supp
 
 ## Moving in groups
 
-`formation` keeps the shape of a group and packs it by body size, `around` leads past friends who stand still, `separate` pushes bodies apart. The collision radius `r` in `src/data.js` has to fit the size of the model (`SIZE` in `src/models.js`), or units look stacked.
+`formation` keeps the shape of a group and packs it by body size, `around` leads past friends who stand still, `separate` pushes bodies apart. Whoever is shooting from close enough (`post`) can be pushed aside but not forward, otherwise the back rows would shove the front into the enemy. Giants in the air make room for giants on the ground. The collision radius `r` in `src/data.js` has to fit the size of the model (`SIZE` in `src/models.js`), or units look stacked.
 
 ## Looks
 
 - **Robots** are black, angular and lit in red. Their parts are functions in `src/models/robots.js` and `src/models/kit.js` (`autoHead`, `autoTorso`, `triHead`, `threshHull`, `pod`, `saw`).
 - **Bodies** are drawn, not assembled. `loft` takes an outline (upper edge, lower edge, width at a few stations), `M` lays a muscle over it, `cut` takes something away (eye sockets, mouths, folds) and `paint` only colours. Shapes melt within a layer: skin into skin, cloth into cloth. Heads get a finer mesh of their own (`zone`), necks belong to both (`both`).
-- **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
+- **Mutants** are each modelled on a different animal or a human. `quad` gives four-legged ones their legs, everything else is their own. `src/models/horror.js` lays the open flanks, bones, extra mouths and faces over them, and makes them twitch. Metal and bone never melt into the skin (`HARD` in `src/flesh.js`).
 - **People** come from `src/people.js`: `head` takes hair, beard, jaw, nose and age, `jacket`, `sleeve`, `arm`, `thigh` and `shin` do the rest. Every unit type has one look and one voice, and the types are split between women and men.
 - **Survivors** wear coats and work boots. What they found is tied on top with `plank`, `strap`, `skull` or robot parts and `place`.
 - **Elites** are tall bred soldiers with bare skin, implants and worn armour (`eHead`, `muscle`, `eVest`). Their vehicles hover.
@@ -83,10 +85,11 @@ Fights are meant to be read and steered: few units that take a lot, limited supp
 - **Working or not**: `atWork` in `src/render/units.js` decides whether a building is busy. Without work its machines run down, chimneys stop and the lights go out (`nap` in the unit shader), for every player to see. One's own buildings also show what they make (`drawWork` in `src/ui.js`).
 - **Signs of life** of a building are listed in its model as `signs`: fire, welding, lightning, steam, drops, light on the ground. `signs` in `src/render/units.js` knows the kinds.
 - **Physics**: rifles are held with both hands (`wield`, `ready` in `src/models/kit.js`), the lower foot always touches the ground (`stand`), and what has wheels or four legs is tilted by the slope (`tilt` in `src/render/units.js`). Nothing may float without an engine or a strut.
+- **Lasers** are thin, and each weapon has its own: a needle that is gone at once (Automaton), a wire that gets hotter (Tripod), a bolt that travels (plasma). Only super units and the fleet have broad ones.
 - **Effects** are put together from a few building blocks in `src/render/effects.js` (`flash`, `fire`, `smoke`, `spark`, `chunks`, `goo`, `bolt`, `bubble`, `wave`, `shock`). Fireballs and smoke are pictures drawn once at the start (`fx` in `src/render/textures.js`). Delays use `after`, never `setTimeout`, so they stop with the game. The four strongest fires also light up units and buildings.
 - **Surfaces** come from tiles that hold slope, brightness and height (`src/render/textures.js`): earth, mud, grass, leaves, slabs, rock and overgrowth for the ground, scratches, dirt, cloth and pores for units. Noise alone looks washed out.
 - **Landscape**: `LANDMARKS` in `src/map.js` holds the footprint of large objects, nobody walks through them. Small growth, trees at the edge, boulders and animals exist only on screen (`src/render/nature.js`).
-- **Details** that only matter up close are added with `more` in `src/models/details.js`; far away `SKIP` leaves them out. Seams, scratches, fur, cloth and pores come from the unit shader and cost no geometry.
+- **Details** that only matter up close are added with `more` in `src/models/details.js`. They only exist on the finest level; `SKIP` also leaves out small shapes from further away. Seams, scratches, fur, cloth and pores come from the unit shader and cost no geometry.
 
 ## Rules worth keeping
 
@@ -112,6 +115,18 @@ The bots show that a mission can be won and that no faction is hopeless. They do
 Low, Medium and High are chosen by graphics chip and can be changed in the settings. Resolution is a separate setting: Automatic follows the screen and drops to 80 % at most when frames take too long, the other values are fixed multiples of the screen resolution. The last pass scales the picture to the screen and sharpens it. Integrated graphics chips are the yardstick: every extra texture read on the ground costs milliseconds there.
 
 Every model exists in three levels of detail, built from the same shapes. The renderer picks one by zoom and by how much is on screen. Shadows always use the coarsest level.
+
+## Music
+
+One tune runs through everything (`THEME` in `tools/music.py`): a fifth up, a half step more, and back down. Every faction plays it with its own instruments, the menu with a piano and a cello. Nothing is recorded or taken from elsewhere: `tools/band.py` computes every string, throat and drum. `python tools/music.py <s|m|r|e|x>` writes the tracks of one piece and takes a few minutes. When the tempo or the number of bars changes, change `LONG` in `src/music.js` too.
+
+## Intro film
+
+The film shows the real models on small stages. To make it again, for example after models have changed:
+
+1. `python tools/film.py <folder> voice` speaks `tools/film.json` and sets the length of the scenes.
+2. `node serve.mjs 5197 <folder>`, open `/tools/film.html` in Chrome or Edge, and call `film.shoot()` in the console. `film.still('m', 4)` shows a single moment.
+3. `python tools/film.py <folder> mix` adds the music and the sounds of the scenes, then `film.finish()` writes `intro.webm`. Copy it to `film/`.
 
 ## Voices
 

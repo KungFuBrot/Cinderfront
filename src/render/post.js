@@ -15,6 +15,7 @@ void main(){
   vec3 c=vec3(0.);
   for(int i=0;i<4;i++){
     vec3 t=texture2D(tS,vUv+uP*vec2(i<2?-1.:1.,(i&1)==0?-1.:1.)).rgb;
+    if(any(isnan(t))||any(isinf(t)))t=vec3(0.); // one broken pixel would become a black square
     c+=t/(1.+dot(t,vec3(.2,.7,.1))*.25); // single glaring pixels must not flicker
   }
   c*=.25;

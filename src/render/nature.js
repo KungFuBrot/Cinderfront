@@ -108,7 +108,7 @@ vec3 la=abs(vLn);vec4 w=texture2D(tW,(la.y>max(la.x,la.z)?vL.xz:la.x>la.z?vL.zy:
     this.growthFine = 0;
   },
   drawPlants() {
-    const s = this.sim, N = s.N, L = this.look, z = this.zoom,
+    const s = this.sim, N = s.N, L = this.look, z = this.film ? 36 : this.zoom,
       key = `${L.x >> 2},${L.z >> 2},${z >> 2},${s.floraVer},${s.creepVer},${s.tick >> 5}`;
     const px = this.scale * this.px, fine = px > (this.quality === 'high' ? 45 : 85) ? 1 : 0;
     if (fine !== this.growthFine) { // finer shapes when the camera is close

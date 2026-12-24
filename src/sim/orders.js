@@ -1,6 +1,7 @@
 // Sim, part: commands, used by player, AI and missions
 import {
-  BUILDINGS, HIDE, FACTIONS, UNITS, trains, MAX_SUPPLY, DEF, UPGRADES, upCost, upTime, ABILITIES, TICK, WRECK, GRID, ORBIT, TIER, ROMAN
+  BUILDINGS, HIDE, FACTIONS, UNITS, trains, MAX_SUPPLY, DEF, UPGRADES, upCost, upTime, ABILITIES, TICK, WRECK, GRID, ORBIT, TIER, ROMAN,
+  STUDY
 } from '../data.js';
 import { hyp, has } from './shared.js';
 
@@ -60,7 +61,7 @@ export const orders = {
     const d = BUILDINGS[id], s = d.size, x0 = Math.round(x - s / 2), y0 = Math.round(y - s / 2),
       p = this.players[pl], N = this.N, W = N + 1;
     if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return 'Outside the map';
-    if (d.only && this.list.some(e => e.def === d && e.pl === pl && !e.dead)) return 'You can only have one at a time';
+    if (d.only && !p.open && this.list.some(e => e.def === d && e.pl === pl && !e.dead)) return 'You can only have one at a time';
     if (d.gas) { const g = this.well(x, y); return !g ? 'Must be on an aether well' : g.cover ? 'Well is taken' : null; }
     const h0 = this.map.H[y0 * W + x0];
     if (!d.steep) for (let j = 0; j <= s; j++)
@@ -74,6 +75,7 @@ export const orders = {
       if (this.creep[c]) creep++;
     }
     if (d.hq) for (const e of this.list) if (e.kind === 'n' && !e.dead && hyp(e.x - x, e.y - y) < 5.4) return 'Too close to resources';
+    if (p.open) return null; // the proving ground asks for no permits
     if (d.f === 'm' && !d.free && creep < (d.near ? 1 : s * s)) return 'Needs overgrown ground';
     if (d.tie
         && !this.list.some(e => e.kind === 'b' && e.pl === pl && !e.dead && e.prog >= 1 && !e.def.w && hyp(e.x - x, e.y - y) < d.tie))
@@ -123,6 +125,7 @@ export const orders = {
   },
   // Super units: does the player have one already, on the field, in the making or on its way?
   taken(pl, id) {
+    if (this.players[pl].open) return false;
     return this.list.some(e => !e.dead && e.pl === pl && (e.def.id === id || e.uid === id || e.q?.some?.(j => j.u === id)))
       || [...this.drops, ...this.orbit].some(d => d.pl === pl && d.def === id);
   },
@@ -133,10 +136,22 @@ export const orders = {
     const p = this.players[b.pl], l = p.up[up];
     if (l >= UPGRADES[up].max || p.busy[up]) return false;
     if (p.tier <= l) return this.err(b.pl, `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[l + 1]}`);
-    if (b.q.length) return this.err(b.pl, 'Building is busy');
+    if (b.q.length >= 5) return this.err(b.pl, 'Queue is full');
     if (!this.pay(b.pl, upCost(l))) return false;
     p.busy[up] = true;
     b.q.push({ up, t: 0, T: upTime(l) });
+    return true;
+  },
+  // Abilities: whoever has not learned one cannot use it
+  knows(e, ab) { const p = this.players[e.pl]; return e.kind === 'b' || e.def.f !== p.f || !!p.know[ab]; },
+  study(bid, ab) {
+    const b = this.get(bid), p = b && this.players[b.pl], l = p && STUDY[p.f][ab];
+    if (!l || b.prog < 1 || l.at !== b.def.id || p.know[ab] || p.busy[ab]) return false;
+    if (p.tier < l.tier) return this.err(b.pl, `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[l.tier]}`);
+    if (b.q.length >= 5) return this.err(b.pl, 'Queue is full');
+    if (!this.pay(b.pl, l.cost)) return false;
+    p.busy[ab] = true;
+    b.q.push({ ab, t: 0, T: l.t });
     return true;
   },
   cancel(bid, i) {
@@ -154,10 +169,10 @@ export const orders = {
     const j = b.q[i ?? b.q.length - 1];
     if (!j) return;
     b.q.splice(b.q.indexOf(j), 1);
-    const c = j.u ? UNITS[j.u].cost : j.tier ? TIER.cost[j.tier] : upCost(p.up[j.up]);
+    const c = j.u ? UNITS[j.u].cost : j.tier ? TIER.cost[j.tier] : j.ab ? STUDY[p.f][j.ab].cost : upCost(p.up[j.up]);
     p.res[0] += c[0];
     p.res[1] += c[1];
-    if (j.up) p.busy[j.up] = false;
+    if (j.up || j.ab) p.busy[j.up || j.ab] = false;
     this.count();
   },
   setRally(bid, x, y, id) {
@@ -166,8 +181,13 @@ export const orders = {
   },
   // Fire an ability. Self abilities hit the whole selection, point abilities use the closest ready unit.
   ability(ids, ab, x, y, queue) {
-    const A = ABILITIES[ab], ready = ids.map(i => this.get(i)).filter(u => u && u.def.ab?.includes(ab) && (u.ab[ab] || 0) <= this.tick);
-    if (!ready.length) return false;
+    const A = ABILITIES[ab],
+      can = ids.map(i => this.get(i)).filter(u => u && u.def.ab?.includes(ab)),
+      ready = can.filter(u => (u.ab[ab] || 0) <= this.tick && this.knows(u, ab));
+    if (!ready.length) {
+      if (can[0] && !this.knows(can[0], ab)) this.err(can[0].pl, `${A.n} has to be researched first`);
+      return false;
+    }
     const p = this.players[ready[0].pl];
     if (A.en && p.res[1] < A.en) return this.err(p.id, `Not enough ${FACTIONS[p.f].second}`);
     if (A.ore && p.res[0] < A.ore) return this.err(p.id, 'Not enough ore');

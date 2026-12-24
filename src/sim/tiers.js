@@ -4,7 +4,7 @@ import { hyp, has } from './shared.js';
 
 export const tiers = {
   // What somebody can build right now: the houses it takes, and a main building that is far enough
-  may(pl, d) { return this.has(pl, d.req) && this.players[pl].tier >= d.tier; },
+  may(pl, d) { return this.players[pl].open || (this.has(pl, d.req) && this.players[pl].tier >= d.tier); },
   // The next tier of a main building and what it takes: null if there is none
   nextTier(b) { return b.def.hq && b.tier < 3 ? b.tier + 1 : null; },
   raise(bid, quiet) {

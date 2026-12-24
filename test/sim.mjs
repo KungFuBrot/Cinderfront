@@ -3,8 +3,11 @@ import assert from 'assert';
 import { AI } from '../src/ai.js';
 import { Sim } from '../src/sim.js';
 import { makeMap, MAPS } from '../src/map.js';
-import { MAX_SUPPLY, UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, TIER, trains, needs, buildable, specials } from '../src/data.js';
+import {
+  DEF, MAX_SUPPLY, UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, TIER, STUDY, trains, needs, buildable, lessons, specials
+} from '../src/data.js';
 import { MISSIONS, Session } from '../src/missions.js';
+import { range, lineUp, targets, power, deed, SIDES } from '../src/range.js';
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) s.step(); };
 // data
 for (const d of Object.values(UNITS)) {
@@ -548,5 +551,78 @@ for (const f of ['s', 'm', 'r', 'e']) {
   assert.equal(s.creep[s.ci(40, 40)], 2, 'overgrown at once');
   run(s, ABILITIES.bloom.t + 2);
   assert.equal(s.creep[s.ci(40, 40)], 0, 'and bare again');
+}
+// abilities of units have to be researched, each in the house that knows how
+for (const f in FACTIONS) {
+  const s = new Sim(makeMap({ N: 60, seed: 1, scatter: 0, flora: 0, wrecks: 0, bases: [] }), [
+      { faction: f, tier: 3, res: [9e3, 9e3] }, { faction: 's' },
+    ]),
+    p = s.players[0];
+  p.know = {};
+  p.watch = true;
+  for (const l of Object.values(STUDY[f])) {
+    assert(BUILDINGS[l.at]?.f === f && l.cost[0] > 0 && l.t > 0, l.ab);
+    assert(lessons(l.at).includes(l) && lessons(l.at).length + (BUILDINGS[l.at].up ? 5 : 0) <= 14, 'it fits on the card');
+    const u = s.spawn(l.who[0].id, 0, 30, 30),
+      b = s.build(l.at, 0, 12 + (BUILDINGS[l.at].size % 2 ? .5 : 0), 12 + (BUILDINGS[l.at].size % 2 ? .5 : 0));
+    assert(!s.ability([u.id], l.ab, 32, 30), l.ab + ' is not known yet');
+    const ore = p.res[0];
+    assert(s.study(b.id, l.ab) && !s.study(b.id, l.ab), 'one lesson at a time');
+    s.cancel(b.id);
+    assert(p.res[0] === ore && !p.busy[l.ab], 'cancelled and paid back');
+    assert(s.study(b.id, l.ab));
+    run(s, l.t + (f === 'r' ? l.t : 0) + 1); // without a core everything is slow
+    assert(p.know[l.ab] && !p.busy[l.ab] && !s.study(b.id, l.ab), l.ab + ' is known');
+    assert(s.ability([u.id], l.ab, 32, 30), l.ab + ' can be used');
+    for (const e of [...s.list]) s.kill(e, null, true);
+    s.step();
+  }
+}
+{ // tiers, lost houses, captured creatures, and the computer
+  const s = flat([{ faction: 's', tier: 1, res: [999, 999] }, { faction: 'm', tier: 1 }]),
+    b = s.build('s_tech', 0, 20.5, 20.5), p = s.players[0];
+  assert(!s.study(b.id, 'siege') && s.study(b.id, 'stim'), 'siege mode belongs to tier II');
+  s.kill(b, 1);
+  assert(!p.busy.stim && !p.know.stim, 'the lesson burns with the house');
+  const rat = s.spawn('m_claw', 1, 30, 30);
+  assert(!s.knows(rat, 'leap'));
+  assert(s.tame(rat, 0, 1));
+  assert(s.knows(rat, 'leap'), 'a captured creature keeps what it knows');
+  assert(flat([{ faction: 'e' }, { faction: 's' }]).players[0].know.recall, 'whoever starts on a higher tier has learned the lower ones');
+}
+{ // the Verdict Spire gathers current, needs energy, and cannot look up
+  const s = flat([{ faction: 'r', res: [0, 200], free: 1 }, { faction: 's' }]),
+    T = s.build('r_spire', 0, 20, 30), t = s.spawn('s_tank', 1, 27, 30);
+  s.players[1].still = true;
+  s.step();
+  run(s, .8);
+  assert(T.charge > 0 && t.hp === t.hpMax, 'first the hum');
+  run(s, .7);
+  assert(t.hp < t.hpMax - 200, 'then the beam');
+  const e = flat([{ faction: 'r', res: [0, 200], free: 1 }, { faction: 's' }]),
+    q = e.build('r_spire', 0, 20, 30), w = e.spawn('s_ship', 1, 26, 30);
+  e.players[1].still = true;
+  run(e, 4);
+  assert(w.hp === w.hpMax && !q.charge, 'not against aircraft');
+}
+{ // proving ground: everything stands there, everybody hits something, every ability works
+  const M = range('s'), g = new Session(M, makeMap(M.map), Sim, 3), s = g.sim;
+  for (const f of SIDES) for (const side of [0, 1]) {
+    const l = lineUp(s, f, side);
+    for (const d of Object.values(UNITS)) if (d.f === f && !d.life) assert(l.some(e => e.def === d), d.id);
+    for (const d of buildable(f)) if (!d.gas) assert(l.some(e => e.def === d), `${d.id} has a place`);
+    for (const e of l) s.kill(e, null, true);
+    s.step();
+  }
+  s.players[4].undying = s.players[4].still = true;
+  const T = targets(s, 4), n = T.length;
+  s.spawn('s_fort', 0, 48, 36);
+  for (let i = 0; i < 400; i++) g.step();
+  assert(T.filter(e => !e.dead).length === n && T.some(e => e.hp < e.hpMax || e.hurtAt > 0), 'hurt, but nobody dies');
+  for (const d of Object.values(DEF)) if (FACTIONS[d.f] && !d.special) {
+    const q = d.w && power(d, 'light');
+    if (q) assert((q.dps ?? q.once) > 1, d.id + ' hits');
+    for (const a of d.ab || []) if (a !== 'siege' && !ABILITIES[a].set) assert(deed(d, a).ok, `${d.id} can use ${a}`);
+  }
 }
 console.log('sim ok');

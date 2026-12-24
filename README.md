@@ -6,14 +6,14 @@ A dark real-time strategy game for the browser. The woods eat the cities, the ma
 
 - **Survivors**: people in coats and work boots who use whatever they find. They get wrecks running again, tame mutants, strap missiles to a bear, dig in with siege tanks, and hide traps and towers anywhere on the map.
 - **Mutants**: rats, toads, stags, a man who used to be a miner. Twelve different creatures sprout anywhere on overgrown ground, and whoever eats the dead grows.
-- **Robots**: a swarm with one mind. The Central Core commands every machine at once. It starts with masses of cheap bodies, and builds its war machines once it has stored enough energy. Its buildings are shot down from orbit. Very late, one silo can fire an atomic bomb.
+- **Robots**: a swarm with one mind. The Central Core commands every machine at once. It starts with masses of cheap bodies, and builds its war machines once it has stored enough energy. Its buildings are shot down from orbit, and a black needle burns whatever comes too close. Very late, one silo can fire an atomic bomb.
 - **Elites**: the ones who built the mind, lost control of it and fled into space. Cruisers set down their buildings, soldiers land in drop pods, and a cloaked agent marks targets for the fleet.
 
 Main buildings can be raised to three tiers. Every tier opens better units and brings a favour: an ability you can call in again and again, from a tunnel crew to a blackout.
 
 Each faction can build one super unit at a time, in works of its own where you can watch it being put together: a tank with everybody's guns and two squeezed toads on it, a tentacled thing that takes over minds, a giant mech, or a battle cruiser.
 
-Twelve story missions (three per faction), skirmish against the AI on three maps, an arena where two AIs fight with armies you pick, a codex of everything you can build, and an intro film that tells how it all came about.
+Twelve story missions (three per faction), skirmish against the AI on three maps, an arena where two AIs fight with armies you pick, a proving ground where you can try out and measure every unit and building, a codex of everything you can build, and an intro film that tells how it all came about.
 
 ## Play
 

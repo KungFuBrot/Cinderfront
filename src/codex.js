@@ -1,6 +1,7 @@
 // The codex: every unit and building of a faction with a moving model, a short text and its numbers.
-import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, ROMAN, trains, needs, specials } from './data.js';
+import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, ROMAN, STUDY, trains, needs, specials } from './data.js';
 import { glyph, cost, fxName } from './ui/glyphs.js';
+import { lesson } from './ui/card.js';
 import { voice } from './voice.js';
 
 // Names for the extra guns of the super units
@@ -75,6 +76,7 @@ const LORE = {
   r_tech: 'Forty thousand punch cards, and one of them says why all this was started. Nobody is looking for it.',
   r_heavy: 'The floor shakes so evenly that the neighbours, when there were neighbours, set their clocks by it.',
   r_dock: 'One launch every few minutes, day and night. No landing lights: few come back in need of them.',
+  r_spire: 'Nobody has ever been asked for a statement. The hum is the hearing, and it takes one point one seconds.',
   r_tur: 'It counts everything that moves within eight hundred paces. It rounds up.',
   r_mite: 'Costs less than the bullet that stops it. That was the whole idea.',
   e_worker: 'Four degrees, no doubts, and hands that have never slipped. Both were ordered from a catalogue.',
@@ -179,7 +181,9 @@ export class Codex {
     }
     const made = u ? [] : trains(id),
       opens = this.all.filter(x => needs(x).includes(id)),
-      gun = (g, n) => (g ? row(n, `${fxName(g)}${g.spl ? ' · splash' : ''}${g.suicide ? ' · dies with it' : ` · every ${g.cd} s`}`) : '');
+      gun = (g, n) => (g
+        ? row(n, `${fxName(g)}${g.spl ? ' · splash' : ''}${g.suicide ? ' · dies with it' : ` · every ${+(g.cd + (g.charge || 0)).toFixed(1)} s`}`)
+        : '');
     // guns of the same kind share a row
     const guns = (d.guns || []).map(g => [g, d.guns.filter(h => h.fx === g.fx && h.dmg === g.dmg)]).filter(([g, same]) => same[0] === g);
     const table = [
@@ -197,8 +201,9 @@ export class Codex {
       made.length && row({ m: 'Grows', r: 'Builds' }[d.f] || 'Trains', names(made)), opens.length && row('Unlocks', names(opens)),
     ];
     const ability = a => {
-      const A = ABILITIES[a];
-      return `<div class="ab">${glyph(a)}<p><b>${A.n}</b> ${A.d}${A.cd > 3 ? ` <small>Ready every ${A.cd} s.</small>` : ''}</p></div>`;
+      const A = ABILITIES[a], l = u && STUDY[d.f][a];
+      return `<div class="ab">${glyph(a)}<p><b>${A.n}</b> ${A.d}${A.cd > 3 ? ` <small>Ready every ${A.cd} s.</small>` : ''}`
+        + `${l ? ` <small>${lesson(l)} for <span class="cost">${cost(l.cost, d.f)}</span></small>` : ''}</p></div>`;
     };
     const tags = d.tags.filter(t => u || t !== 'building').map(t => TAG[t]).join(' · ') + (d.air ? ' · Flying' : '');
     this.root.querySelector('#cxInfo').innerHTML = `<h3>${d.n}</h3><p class="tags">${tags}</p><p class="what">${d.d}</p>

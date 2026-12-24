@@ -1,6 +1,6 @@
 // UI, part: the command card
 import {
-  DEF, buildable, WRECK, ABILITIES, TICK, GRID, trains, UPGRADES, upCost, FACTIONS, UNITS, TIER, ROMAN, BUILDINGS, specials
+  DEF, buildable, WRECK, ABILITIES, TICK, GRID, trains, UPGRADES, upCost, FACTIONS, UNITS, TIER, ROMAN, BUILDINGS, specials, lessons, STUDY
 } from '../data.js';
 import { play } from '../audio.js';
 import { voice } from '../voice.js';
@@ -8,6 +8,9 @@ import { fxName, cost, glyph } from './glyphs.js';
 import { $, CAP } from './shared.js';
 
 export const arms = d => fxName(d.w[0]) + (d.guns ? `<br>${d.guns.length} more guns, each finds its own targets` : '');
+
+// Where an ability is learned, and what it costs
+export const lesson = l => `Researched in the ${BUILDINGS[l.at].n}${l.tier > 1 ? `, tier ${ROMAN[l.tier]}` : ''}`;
 
 export const card = {
   build() {
@@ -26,7 +29,8 @@ export const card = {
           const ok = s.may(this.pl, b);
           C[i] = {
             img: ic[b.id], n: b.n, cost: b.cost, d: b.d + (b.w ? '<br>' + fxName(b.w[0]) : ''),
-            off: !ok || (b.only && s.builds(this.pl, x => x.def === b).length > 0), why: ok ? 'You can only have one at a time' : gone(b),
+            off: !ok || (b.only && !p.open && s.builds(this.pl, x => x.def === b).length > 0),
+            why: ok ? 'You can only have one at a time' : gone(b),
             act: this.mode?.def === b.id, run: () => { if (this.afford(b.cost)) this.mode = { t: 'build', def: b.id }; },
           };
         });
@@ -58,6 +62,11 @@ export const card = {
       (d.ab || []).forEach((ab, i) => {
         const A = ABILITIES[ab], left = Math.min(...same.map(u => (u.ab[ab] || 0) - s.tick));
         const O = ab === 'siege' && same.every(u => u.sieged) ? A.off : A;
+        if (same[0] && !s.knows(same[0], ab)) {
+          const l = STUDY[p.f][ab];
+          C[i] = { g: ab, n: A.n, d: A.d, off: true, lock: 1, why: p.busy[ab] ? 'Is being researched' : lesson(l), run: () => {} };
+          return;
+        }
         C[i] = {
           g: O === A ? ab : 'unsiege', ab, n: O.n, d: O.d + (A.cd > 3 ? `<br><small>Cooldown ${A.cd} s</small>` : ''),
           cd: Math.max(0, left / (A.cd * TICK)), off: left > 0, why: 'Not ready yet', act: this.mode?.ab === ab,
@@ -82,7 +91,8 @@ export const card = {
           const ok = s.may(this.pl, u), one = u.only && s.taken(this.pl, u.id);
           return {
             img: ic[u.id], n: u.n + (u.pair ? ' ×2' : ''), cost: u.cost, sup: s.supOf(u),
-            d: u.d + (u.w ? '<br>' + arms(u) : '') + (u.ab ? `<br>Ability: ${u.ab.map(a => ABILITIES[a].n).join(', ')}` : '')
+            d: u.d + (u.w ? '<br>' + arms(u) : '')
+              + (u.ab ? `<br>Ability: ${u.ab.map(a => ABILITIES[a].n + (p.know[a] ? '' : ' (not researched)')).join(', ')}` : '')
               + (d.line
                 ? '<br><small>'
                   + (b.run?.u === u.id
@@ -164,6 +174,16 @@ export const card = {
           run: () => s.research(b.id, k),
         };
       });
+      lessons(id).forEach((l, i) => {
+        const A = ABILITIES[l.ab], done = p.know[l.ab], shut = p.tier < l.tier;
+        C[(d.up ? 5 : 0) + i] = {
+          g: l.ab, n: A.n, cost: done ? null : l.cost, tick: done,
+          d: `For: ${l.who.map(u => u.n).join(', ')}.<br>${A.d}` + (done ? '' : `<br><small>Takes ${l.t} s</small>`),
+          off: done || p.busy[l.ab] || shut, lock: shut && !done,
+          why: done ? 'Researched' : p.busy[l.ab] ? 'Already in progress' : `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[l.tier]}`,
+          run: () => s.study(b.id, l.ab),
+        };
+      });
       if (b.q.length) C[14] = {
         g: 'cancel', n: 'Cancel last', d: 'Refunds the full cost.',
         run: () => s.cancel(same.filter(x => x.q.length).sort((a, c) => c.q.length - a.q.length)[0].id),
@@ -201,6 +221,7 @@ export const card = {
           i => `<b class="side" style="--c:rgb(${this.view.teamCol(i).map(v => Math.round(255 * Math.min(1, v) ** .45))})">${M.name(i)} ${this.ses.m.left[i]}</b>`
         ).join('<i>vs</i>') + clock
       );
+    else if (M.range) this.put('res', clock);
     else this.put(
       'res',
       `<i class="ore">${Math.floor(p.res[0])}</i>`
@@ -212,12 +233,17 @@ export const card = {
         + `<i class="sup${p.sup >= p.cap ? ' full' : ''}">${Math.ceil(p.sup)}/${p.cap}</i>` + clock
         + (p.dev ? '<i class="dev" title="Developer mode: endless money, everything builds at once">DEV</i>' : '')
     );
-    this.put('card', this.cards.map((c, i) =>
-      c
-        ? `<button data-i="${i}" class="${c.off ? 'off' : ''} ${c.act ? 'act' : ''}" aria-label="${c.n}">`
-          + `${c.img ? `<img src="${c.img}" alt="">` : glyph(c.g)}<kbd>${CAP[i]}</kbd>`
-          + (c.cd ? `<s style="height:${Math.round(c.cd * 100)}%"></s>` : '') + '</button>'
-        : '<span></span>').join(''));
+    this.put(
+      'card',
+      this.cards.map(
+        (c, i) =>
+          c
+            ? `<button data-i="${i}" class="${c.off ? 'off' : ''} ${c.act ? 'act' : ''}${c.lock ? ' lock' : ''}${c.tick ? ' done' : ''}" aria-label="${c.n}">`
+              + `${c.img ? `<img src="${c.img}" alt="">` : glyph(c.g)}<kbd>${CAP[i]}</kbd>`
+              + (c.cd ? `<s style="height:${Math.round(c.cd * 100)}%"></s>` : '') + '</button>'
+            : '<span></span>'
+      ).join('')
+    );
     const home = !p.watch && !M.arena && s.list.some(e => e.kind === 'b' && e.pl === this.pl && e.def.hq && !e.dead && e.prog >= 1);
     this.put(
       'favours',
@@ -285,9 +311,13 @@ export const card = {
         + `</p><div class="bar"><u style="width:${Math.round(e.prog * 100)}%"></u></div>`;
     else if (mine && e.q.length && e.kind === 'b')
       x += '<div class="queue">'
-        + e.q.slice(0, 8).map((j, i) =>
-          `<button data-q="${i}" title="Click to cancel">${j.u ? `<img src="${ic[j.u]}" alt="">` : glyph(j.tier ? 'tier' + j.tier : j.up)}`
-            + `<u style="width:${Math.round(j.t / j.T * 100)}%"></u></button>`).join('') + '</div>';
+        + e.q.slice(0, 8)
+          .map(
+            (j, i) =>
+              `<button data-q="${i}" title="Click to cancel">${j.u ? `<img src="${ic[j.u]}" alt="">` : glyph(j.tier ? 'tier' + j.tier : j.up || j.ab)}`
+                + `<u style="width:${Math.round(j.t / j.T * 100)}%"></u></button>`
+          )
+          .join('') + '</div>';
     else x += `<p class="d">${d.d}</p>`;
     if (wq)
       x += `<p class="st">⚔ ${wq.n ? wq.n + '×' : ''}${Math.round(wq.dmg * (1 + .1 * (up?.atk || 0)))} · ◎ `

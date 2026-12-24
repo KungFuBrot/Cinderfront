@@ -165,6 +165,13 @@ body.f-r #card button { background: linear-gradient(#2b2d34, #131418); }
 #card button:hover { border-color: var(--brass2); filter: brightness(1.25); }
 #card button.act { border-color: var(--ac); box-shadow: 0 0 10px var(--ac); }
 #card button.off { filter: grayscale(.9) brightness(.55); }
+#card button.lock::after, #card button.done::after {
+  content: ""; position: absolute; right: 4px; bottom: 5px; width: 11px; height: 8px; background: var(--brass2); border-radius: 1px;
+  box-shadow: 0 -5px 0 -3px #1c150e, 0 -4px 0 -1px var(--brass2);
+}
+#card button.done { filter: none; }
+#card button.done svg { opacity: .55; }
+#card button.done::after { width: 10px; height: 5px; background: none; border: solid #7fd06a; border-width: 0 0 2px 2px; border-radius: 0; box-shadow: none; transform: rotate(-45deg); bottom: 8px; }
 #card img { width: 100%; height: 100%; display: block; }
 #card kbd { position: absolute; left: 4px; top: 1px; margin: 0; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
 #card s { position: absolute; inset: auto 0 0; background: #000b; }
@@ -235,6 +242,53 @@ body.f-r .btn.main { background: linear-gradient(#5a1c16, #26100d); }
 .tally tr + tr th { text-align: left; color: var(--c); font: 700 19px var(--head); }
 .tally .won td { color: #fff; font-weight: 700; }
 #res .side { color: var(--c); }
+/* proving ground: the panel on the field, and the table of the test */
+#lab {
+  position: absolute; left: 12px; top: 12px; width: 304px; max-height: calc(100vh - 250px); overflow-y: auto; padding: 9px 11px;
+  scrollbar-width: thin; scrollbar-color: var(--brass) transparent;
+  display: grid; gap: 7px; font-size: 13.5px;
+}
+#hud:has(#lab) #goals { display: none; }
+#lab button { background: #1c150e; border: 1px solid #4a3a24; color: var(--ink); font: 600 13px var(--body); padding: 5px 4px; }
+#lab button:hover { border-color: var(--brass2); }
+#lab button.on { border-color: var(--ac); color: var(--ac); }
+#lab .head { background: none; border: 0; padding: 0; text-align: left; font: 600 16px var(--head); color: var(--brass2); }
+#lab .head::after { content: "–"; float: right; color: var(--dim); }
+#lab.shut { width: 190px; }
+#lab.shut .head::after { content: "+"; }
+#lab.shut > :not(.head) { display: none; }
+#lab .seg { display: flex; }
+#lab .seg button { flex: 1; margin-left: -1px; position: relative; }
+#lab .seg button.on { z-index: 1; }
+#lab .pics { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+#lab .sws { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+#lab .pics button { padding: 0; aspect-ratio: 1; overflow: hidden; }
+#lab .pics button.on { box-shadow: 0 0 8px var(--ac); }
+#lab .pics img { width: 100%; height: 100%; display: block; filter: brightness(1.7); }
+#lab .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#lab .sw { display: flex; align-items: center; gap: 7px; background: none; border: 0; padding: 1px 0; text-align: left; font-size: 12.5px; color: var(--dim); }
+#lab .sw.on { color: var(--ink); }
+#lab .sw i { width: 26px; height: 13px; border: 1px solid var(--brass); border-radius: 7px; position: relative; flex: none; }
+#lab .sw i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+#lab .sw.on i::after { left: 15px; background: var(--ac); }
+#meter { border-top: 1px solid #4a3a24; padding-top: 7px; min-height: 46px; color: var(--dim); font-variant-numeric: tabular-nums; }
+#meter b { color: var(--ink); font-size: 16px; }
+#meter button { float: right; padding: 1px 8px; }
+#rgT { overflow-x: auto; margin-top: 12px; }
+#rgB { max-width: 460px; }
+.tests { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 100%; }
+.tests th, .tests td { padding: 4px 9px 4px 0; text-align: right; white-space: nowrap; border-bottom: 1px solid #ffffff10; }
+.tests th button { background: none; border: 0; padding: 4px 0; color: var(--dim); font: 600 13.5px var(--body); cursor: pointer; }
+.tests th button:hover, .tests th button.on { color: var(--ac); }
+.tests tr > :first-child { text-align: left; }
+.tests tr + tr th { color: var(--c); font: 600 15px var(--head); }
+.tests th span { vertical-align: middle; }
+.tests th small { color: var(--dim); font: 13px var(--body); }
+.tests th img { width: 34px; height: 34px; border: 1px solid #4a3a24; vertical-align: middle; margin-right: 9px; }
+.tests td[style] { background: linear-gradient(#d9a05a, #d9a05a) no-repeat right 9px bottom 3px / calc(var(--k) * 46px) 2px; }
+.tests td.cost .ore, .tests td.cost .gas, .tests td.cost .pow { margin-left: 8px; }
+.tests td em { color: #ff9a80; font-style: normal; }
+.note { max-width: 900px; color: var(--dim); font-size: 14px; }
 #res i.dev { font: 700 13px/1.7 var(--body); padding: 0 7px; background: #7a2a10; color: #ffd9b0; }
 .mis { display: flex; flex-direction: column; gap: 10px; max-width: 700px; }
 .mis button {

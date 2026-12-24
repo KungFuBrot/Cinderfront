@@ -11,6 +11,7 @@ Plain ES modules, no build step. Models and textures are generated in code. The 
 | `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions`, `tiers` |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
 | `src/arena.js` | Arena: its maps, picking armies, and the generals (`General`) who lead them without a base |
+| `src/range.js`, `src/range.worker.js` | Proving ground: its field, and the test that is the same for everybody. The panel is in `src/ui/range.js` |
 | `src/missions.js` | Twelve campaign missions and the session around a match |
 | `src/shapes.js` | Materials and the basic shapes, hard and soft |
 | `src/models.js` | Loads all models and gives them their size. The models with their animations are in `src/models/`, one file per faction for the units, `buildings/` with one file per faction for the buildings, plus `details`, `world`, `plants`, `landmarks` and `wildlife`; what they share is in `kit` |
@@ -52,6 +53,14 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Super units** have `only: 1` and works of their own: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The Deep One changes the owner of a unit for good (`dominate`).
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
+## Abilities and research
+
+- What a unit can do besides shooting has to be researched once per player. `STUDY` in `src/data.js` is made from the units: a lesson belongs to the tier of the first unit that has the ability. `LAB` holds prices, times and the house that teaches it (Mutants: the house that unlocks the creature, everybody else: the house with the upgrades).
+- `study(building, ability)` starts it, `knows(unit, ability)` asks. A captured unit of another faction keeps what it knows. Abilities of buildings and favours need no research.
+- Players who start on a higher tier know the lessons of the lower ones. `know: 1` on a player means everything: arena, proving ground, missions without a base.
+- The computer opponent researches what most of its army can use (`learn`).
+- Weapons with `charge` gather current before each shot and take `en` energy from the store (Verdict Spire).
+
 ## Tiers, favours and super units
 
 - `TIER` in `src/data.js` holds price, time and the house that each step of a main building needs, `STEP` lists what opens on tier II and III. `may(pl, def)` is the question to ask before something is built, `lacks` names what is missing. A player keeps the tier of his best main building; `tier` in the players of a mission sets the tier to begin with.
@@ -71,6 +80,12 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 
 - The arena is a `Session` like a mission. Players 0 and 1 are the armies, player 2 watches (`watch`: sees everything, owns nothing). Units and generals start in random order, otherwise the side that is counted first would win every even fight.
 - Developer mode (settings, off by default) sets `dev` on the human player: `purse` refills the money, `haste` speeds up everything that is built. It never helps the computer.
+
+## Proving ground
+
+- Eight players: every faction once on each side, so each unit keeps the rules of its own people. `open` on a player means no requirements, no supply limit, full sight. Whatever is clicked obeys, `Lab.be` changes the player the interface speaks for.
+- `still` and `undying` on a player make targets that neither fight nor die. `sim.log` reports every bit of damage.
+- `measure` in `src/range.js` sends one unit or building through the test: 20 seconds of fire at five kinds of targets, a steady hail of small hits, a run, and each ability once into a crowd. The game shows the rows as a table, `node test/range.mjs` prints them. Use it after every change to the balance.
 
 ## Pace
 
@@ -113,6 +128,7 @@ Fights are meant to be read and steered: few units that take a lot, limited supp
 | --- | --- |
 | `node test/sim.mjs` | Rules, data, and whether every map is walkable (seconds) |
 | `node test/missions.mjs [id ...] [-v]` | A bot plays the campaign missions |
+| `node test/range.mjs [s\|m\|r\|e]` | The same test for every unit and building, as a table |
 | `node test/arena.mjs [rounds] [value] [pair=sr]` | Random armies of the same value fight in the arena |
 | `node test/duel.mjs [rounds] [level] [pair=sr] [-v]` | AI against AI, prints who wins which matchup |
 

@@ -410,6 +410,26 @@ const S = {
       echo(b, [[.19, .25, .15]]);
     },
   ],
+  // a transformer that wakes up: the hum climbs, and something begins to sing in it
+  charge: [
+    1.3, 2, .13,
+    b => {
+      volt(b, { v: .9, a: 1, d: .06, f0: 62, f1: 190, fd: .8, r: 1.5, i0: 1, i1: 4 });
+      volt(b, { v: .5, a: 1.05, d: .05, f0: 420, f1: 1500, fd: .9, r: 2.01, i0: .4, i1: 2 });
+      hiss(b, { v: .5, a: 1.05, d: .05, type: 'bp', f0: 600, f1: 4200, fd: .9, q: 1.4, am: .6, amf: 60 });
+    },
+  ],
+  verdict: [
+    2, 2, .36,
+    b => {
+      hiss(b, { v: 1.2, d: .012, type: 'hp', f0: 1200 });
+      thump(b, { v: 1.7, d: .3, f0: 170, f1: 34 });
+      volt(b, { v: 1, a: .004, d: .4, f0: 520, f1: 92, fd: .16, r: 1.51, i0: 7, i1: 2 });
+      hiss(b, { v: .8, a: .01, d: .35, type: 'bp', f0: 3200, f1: 420, fd: .3, am: .7, amf: 55 });
+      drive(b, 2.4);
+      echo(b, [[.21, .3, .15], [.43, .16, .2]]);
+    },
+  ],
   shield: [
     .45, 5, .08,
     b => {

@@ -53,4 +53,4 @@ export const fxName = w =>
         ([t, v]) => ` (+${v} vs ${{ light: 'light', armored: 'armoured', building: 'buildings', massive: 'massive', mech: 'machines' }[t]})`
       ).join('')
       : '') + ` · range ${w.rg < 1 ? 'melee' : w.rg} · ` + (w.vs === 'ga' ? 'ground & air' : w.vs === 'g' ? 'ground only' : 'air only')
-    + `${w.push ? ' · throws back' : ''}${w.blind ? ` · blinds for ${w.blind} s` : ''}${w.heat ? ' · heats up' : ''}`;
+    + `${w.push ? ' · throws back' : ''}${w.blind ? ` · blinds for ${w.blind} s` : ''}${w.heat ? ' · heats up' : ''}${w.charge ? ` · charges for ${w.charge} s` : ''}`;

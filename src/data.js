@@ -1,7 +1,8 @@
 // All balance data. Pure data, no rendering and no DOM, so Node tests can import it.
 // w = weapon {dmg, rg range, cd seconds, vs 'g'|'a'|'ga', spl splash radius, bonus {tag: extra}, fx look, v projectile speed (0 = instant),
 //             n missiles per salvo (each deals dmg), at muzzle [x, y, z] on the model, push cells a victim is thrown back, blind seconds,
-//             heat extra damage per hit in a row on the same target}
+//             heat extra damage per hit in a row on the same target, charge seconds it has to gather current before each shot, en energy
+//             per shot}
 // cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
 // main building has to be, cradle = makes nothing but the super unit.
 
@@ -357,14 +358,14 @@ export const UNITS = {
     d: 'Star ship with beam cannons. Its ion pulse switches machines off.',
   },
   e_dread: {
-    n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.5, r: 2.55, si: 14, cost: [820, 645], sup: 16, t: 110, only: 1,
+    n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.5, r: 2.8, si: 14, cost: [820, 645], sup: 16, t: 110, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 'e_dock', air: 1,
     w: [{ dmg: 50, rg: 10, cd: 2.4, vs: 'ga', spl: 1.8, bonus: { building: 30 }, fx: 'nova' }],
     guns: [
-      { dmg: 11, rg: 7, cd: .6, vs: 'ga', fx: 'plasma', v: 28, at: [.81, 1.85, .43] },
-      { dmg: 11, rg: 7, cd: .65, vs: 'ga', fx: 'plasma', v: 28, at: [.81, 1.85, -.43] },
-      { dmg: 13, rg: 7.5, cd: 1.1, vs: 'ga', fx: 'ebeam', at: [-.4, 1.43, 1.38] },
-      { dmg: 13, rg: 7.5, cd: 1.2, vs: 'ga', fx: 'ebeam', at: [-.4, 1.43, -1.38] },
+      { dmg: 11, rg: 7, cd: .6, vs: 'ga', fx: 'plasma', v: 28, at: [1.35, 2.3, .54] },
+      { dmg: 11, rg: 7, cd: .65, vs: 'ga', fx: 'plasma', v: 28, at: [1.35, 2.3, -.54] },
+      { dmg: 13, rg: 7.5, cd: 1.1, vs: 'ga', fx: 'ebeam', at: [.05, 1.9, 1.64] },
+      { dmg: 13, rg: 7.5, cd: 1.2, vs: 'ga', fx: 'ebeam', at: [.05, 1.9, -1.64] },
     ],
     ab: ['bombs', 'ion', 'recall'], d: 'Super unit, only one at a time. Flagship of the fleet. Where its shadow falls, the battle is over.',
   },
@@ -382,7 +383,7 @@ export const BUILDINGS = {
   },
   s_tech: {
     n: 'Tinker Shop', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 's_bar', up: 1,
-    d: 'Upgrades. Has to stand before the Bastion can reach tier III.',
+    d: 'Upgrades, and research: here people work out the abilities of all Survivors. Has to stand before the Bastion can reach tier III.',
   },
   s_fac: {
     n: 'Scrapyard', hp: 1100, ar: 1, size: 3, cost: [125, 100], t: 36, si: 9, req: 's_bar',
@@ -407,17 +408,17 @@ export const BUILDINGS = {
   },
   s_jaw: {
     n: 'Jaw Trap', hp: 60, size: 1, cost: [20, 0], t: 4, si: 2, steep: 1, req: 's_bar', trap: { r: .75, dmg: 50, hold: 4, again: 14 },
-    d: 'Snaps shut on the first ground enemy: 30 damage, and it holds the victim for 4 s. Winds itself up again. Enemies do '
+    d: 'Snaps shut on the first ground enemy: 50 damage, and it holds the victim for 4 s. Winds itself up again. Enemies do '
       + 'not see traps until they stand next to them.',
   },
   s_mine: {
     n: 'Scrap Mine', hp: 60, size: 1, cost: [35, 0], t: 5, si: 2, steep: 1, req: 's_bar', trap: { r: .9, dmg: 105, spl: 2.2 },
-    d: 'A boiler full of nails. 65 damage around it when an enemy steps on it. Works once.',
+    d: 'A boiler full of nails. 105 damage around it when an enemy steps on it. Works once.',
   },
   s_jar: {
     n: 'Bile Jar', hp: 60, size: 1, cost: [30, 15], t: 5, si: 2, steep: 1, req: 's_tech',
     trap: { r: .9, dmg: 10, spl: 1.6, cloud: { r: 2.3, dps: 27, t: 7 } },
-    d: 'Breaks under the first step and leaves a cloud of acid for 7 s: 17 damage/s, and slow. Works once.',
+    d: 'Breaks under the first step and leaves a cloud of acid for 7 s: 27 damage/s, and slow. Works once.',
   },
   m_hq: {
     n: 'Motherheart', hp: 1500, ar: 1, size: 4, cost: [350, 0], t: 70, sup: 15, si: 11, hq: 1, creep: 11, free: 1,
@@ -428,18 +429,21 @@ export const BUILDINGS = {
     d: '+8 supply. Spreads the overgrowth, and with it the room for pods.',
   },
   m_gas: { n: 'Aether Leech', hp: 480, size: 3, cost: [50, 0], t: 20, si: 7, gas: 1, free: 1, d: 'Sucks aether from a well.' },
-  m_pit: { n: 'Rat Pit', hp: 800, ar: 1, size: 3, cost: [125, 0], t: 34, si: 8, req: 'm_sup', d: 'Unlocks the Gnaw Rat.' },
+  m_pit: {
+    n: 'Rat Pit', hp: 800, ar: 1, size: 3, cost: [125, 0], t: 34, si: 8, req: 'm_sup', d: 'Unlocks the Gnaw Rat, and teaches it to leap.',
+  },
   m_aci: {
     n: 'Gland Garden', hp: 700, ar: 1, size: 3, cost: [100, 50], t: 30, si: 8, req: 'm_pit',
-    d: 'Unlocks the Bile Toad and the Bloated Man, and everything else that carries acid or spores.',
+    d: 'Unlocks the Bile Toad and the Bloated Man, and everything else that carries acid or spores. Breeds their abilities, too.',
   },
   m_den: {
     n: 'Muscle Den', hp: 750, ar: 1, size: 3, cost: [125, 50], t: 32, si: 8, req: 'm_pit', up: 1,
-    d: 'Unlocks the Hewer and other large creatures. Upgrades.',
+    d: 'Unlocks the Hewer and other large creatures. Upgrades, and the Ground Slam.',
   },
   m_nest: { n: 'Roost', hp: 800, ar: 1, size: 3, cost: [150, 125], t: 42, si: 9, req: 'm_aci', d: 'Unlocks bats and moths.' },
   m_bone: {
-    n: 'Bone Crypt', hp: 900, ar: 1, size: 3, cost: [175, 150], t: 48, si: 8, req: 'm_den', d: 'Unlocks the Bone Rhino and the giants.',
+    n: 'Bone Crypt', hp: 900, ar: 1, size: 3, cost: [175, 150], t: 48, si: 8, req: 'm_den',
+    d: 'Unlocks the Bone Rhino and the giants, and wakes what the giants can do.',
   },
   m_womb: {
     n: 'Black Pool', hp: 1300, size: 5, cost: [250, 150], t: 50, si: 9, only: 1, cradle: 1, creep: 4,
@@ -468,7 +472,8 @@ export const BUILDINGS = {
   },
   r_tech: {
     n: 'Logic Core', hp: 750, ar: 1, size: 3, cost: [125, 50], t: 32, si: 8, req: 'r_line', up: 1,
-    d: 'Upgrades. Unlocks the Welder and the Moloch.',
+    d: 'Upgrades, and research: here the mind works out the abilities of its machines. Unlocks the Verdict Spire, and has '
+      + 'to stand before the Core can reach tier III.',
   },
   r_heavy: {
     n: 'Heavy Works', hp: 1400, ar: 1, size: 4, cost: [225, 150], t: 48, si: 9, req: 'r_line', line: 1,
@@ -479,6 +484,12 @@ export const BUILDINGS = {
     n: 'Missile Battery', hp: 330, ar: 1, size: 2, tie: 11, cost: [125, 0], t: 24, si: 10, req: 'r_line',
     w: [{ dmg: 16, n: 2, rg: 7.5, cd: 1.3, vs: 'ga', fx: 'rocket', v: 18 }],
     d: 'Defence against ground and air. Has to stand near the other halls, and slows down without power.',
+  },
+  r_spire: {
+    n: 'Verdict Spire', hp: 520, ar: 2, size: 2, tie: 11, cost: [200, 150], t: 38, si: 11, req: 'r_tech',
+    w: [{ dmg: 170, rg: 10, cd: 3.2, vs: 'g', bonus: { armored: 50 }, charge: 1.1, en: 12, fx: 'verdict' }],
+    d: 'A black needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Too slow for '
+      + 'a swarm, and it cannot look up.',
   },
   r_forge: {
     n: 'Titan Works', hp: 1500, ar: 2, size: 5, cost: [250, 150], t: 50, si: 9, only: 1, cradle: 1,
@@ -504,7 +515,7 @@ export const BUILDINGS = {
   },
   e_tech: {
     n: 'Uplink', hp: 700, ar: 1, size: 3, cost: [125, 75], t: 34, si: 9, req: 'e_bar', up: 1,
-    d: 'Upgrades, and the line to the fleet. Has to stand before the Flagship can reach tier III.',
+    d: 'Upgrades, the line to the fleet, and the training of every special ability. Has to stand before the Flagship can reach tier III.',
   },
   e_fac: {
     n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', d: 'Lancers, straight from the hold.',
@@ -553,7 +564,7 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
 }
 // What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
 const STEP = {
-  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_heavy e_rail e_aegis e_tank e_wing e_fac e_port',
+  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_heavy r_spire e_rail e_aegis e_tank e_wing e_fac e_port',
   3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
 };
 export const DEF = { ...UNITS, ...BUILDINGS };
@@ -567,6 +578,29 @@ export const specials = f => Object.values(ABILITIES).filter(a => a.f === f && a
 export const buildable = f => Object.values(BUILDINGS).filter(b => b.f === f && !b.special);
 // Wrecks of these machines can be driven again
 export const drivable = d => d.kind === 'u' && d.tags.includes('mech') && !d.tags.includes('massive') && !d.worker && d.sup > 2;
+
+// Abilities of units have to be researched, once for the whole side. Price and seconds go by the tier of the first unit that has the
+// ability, `more` lists the exceptions; `at` is the house that does it. Buildings and favours need no lessons, and a captured creature
+// keeps what it knows.
+export const LAB = {
+  cost: [null, [50, 25], [75, 75], [100, 100]], t: [0, 25, 35, 45], more: { recall: [100, 75] },
+  at: {
+    s: 's_tech', r: 'r_tech', e: 'e_tech', leap: 'm_pit', pool: 'm_aci', detonate: 'm_aci', spores: 'm_aci', brood: 'm_aci', hurl: 'm_den',
+    stampede: 'm_bone', dominate: 'm_bone', scream: 'm_bone',
+  },
+};
+export const STUDY = {}; // faction -> ability -> lesson
+for (const f in FACTIONS) {
+  STUDY[f] = {};
+  for (const u of Object.values(UNITS)) if (u.f === f) for (const ab of u.ab || []) {
+    const l = (STUDY[f][ab] ||= { ab, tier: 9, at: LAB.at[f] || LAB.at[ab], who: [] });
+    l.who.push(u);
+    l.tier = Math.min(l.tier, u.tier);
+    l.cost = LAB.more[ab] || LAB.cost[l.tier];
+    l.t = LAB.t[l.tier];
+  }
+}
+export const lessons = bid => Object.values(STUDY[bid[0]] || {}).filter(l => l.at === bid).sort((a, b) => a.tier - b.tier);
 
 export const UPGRADES = {
   atk: { n: { s: 'Better Powder', m: 'Sharper Teeth', r: 'Target Tables', e: 'Plasma Coils' }, d: '+10% damage per level', max: 3 },

@@ -44,7 +44,20 @@ export const combat = {
     u.aim = a;
     if (w.rg > 2 && g < this.reach(u, w) * (u.def.air ? .75 : .85)) u.post = this.tick; // close enough, see separate()
     const ok = u.kind === 'b' || u.sieged || this.face(u, a, 14); // a dug-in tank only turns its turret
-    if (u.cd <= 0 && ok) this.fire(u, e, w);
+    if (u.cd <= 0 && ok && (!w.charge || this.charged(u, w))) this.fire(u, e, w);
+    return true;
+  },
+  // Weapons that gather current first. They take it from the store of the whole side, and with little power it takes longer
+  charged(u, w) {
+    const p = this.players[u.pl];
+    if (!u.charge) {
+      if (p.res[1] < w.en) return false;
+      this.ev('charge', { id: u.id, x: u.x, y: u.y, t: w.charge });
+    }
+    u.charge += DT * p.en.volt;
+    if (u.charge < w.charge) return false;
+    u.charge = 0;
+    p.res[1] = Math.max(0, p.res[1] - w.en);
     return true;
   },
   fire(u, e, w) {
@@ -107,6 +120,7 @@ export const combat = {
     p.hx = x;
     p.hy = y;
     if (w.fx === 'flame') this.burn(x, y, .8, 25);
+    if (w.fx === 'verdict') this.burn(x, y, 1, 20);
     if (w.spl) for (const t of this.near(x, y, w.spl, t =>
         t.kind !== 'n' && this.hostile(p.pl, t.pl) && !!t.def.air === !!(e ? e.def.air : p.air))) {
       const d = Math.max(0, hyp(t.x - x, t.y - y) - t.r);
@@ -141,8 +155,10 @@ export const combat = {
     if (e.brace > this.tick) d *= .5;
     if (e.ward > this.tick) d *= ORBIT.ward;
     if (e.shield > this.tick) d *= .3;
+    this.log?.(src, pl, d, e);
     e.hp -= d;
-    if (e.hp <= 0) this.kill(e, pl);
+    if (e.hp > 0) return;
+    if (this.players[e.pl].undying) e.hp = e.hpMax; else this.kill(e, pl);
   },
   kill(e, pl, quiet) {
     if (e.dead) return;
@@ -156,7 +172,7 @@ export const combat = {
         const g = this.byId.get(e.node);
         if (g) { g.cover = 0; this.stamp(g.x, g.y, 3, g.id); }
       }
-      for (const j of e.q) if (j.up) this.players[e.pl].busy[j.up] = false;
+      for (const j of e.q) if (j.up || j.ab) this.players[e.pl].busy[j.up || j.ab] = false;
     }
     if (e.pl >= 0 && !quiet) {
       this.players[e.pl].stats.lost++;

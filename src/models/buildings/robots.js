@@ -485,6 +485,47 @@ rb(
   { muzzle: [.35, 1.7, .46] }
 );
 
+// Three black blades that lean on each other around a rod of light. The current climbs from ring to ring until it reaches the crystal
+rb(
+  'r_spire', 4.6,
+  {
+    base: [
+      '', [0, 0, 0], ...floor(6, .86, .18), ...claws(3, .9, .5, .52), T('gun', [.95, .95], [.62, .62], .5, 0, .4, 0),
+      T('plate', [.6, .6], [.44, .44], .22, 0, .74, 0, 0, .785, 0), C('runR', .06, .1, 2.8, 0, 2.1, 0, 0, 0, 0, 12),
+      ...ringOf(3, a => [
+        ...row(7, j => {
+          const q = a + j * .15, r = .36 - j * .034;
+          return [
+            T(
+              j % 2 ? 'plate' : 'gun', [.2 - j * .014, .4 - j * .036], [.18 - j * .014, .37 - j * .036], .44, ca(q) * r, .98 + j * .39,
+              sa(q) * r,
+              0, -q, .09
+            ),
+            B('char', .02, .3, .05, ca(q) * (r + .1 - j * .007), 1 + j * .39, sa(q) * (r + .1 - j * .007), 0, -q, .09),
+          ];
+        }),
+        L('plate', .1, .07, [ca(a + .95) * .14, 3.5, sa(a + .95) * .14], [ca(a + 1.05) * .42, 3.86, sa(a + 1.05) * .42]),
+        spike(.075, [ca(a + 1.05) * .42, 3.84, sa(a + 1.05) * .42], [ca(a + 1.1) * .2, 4.62, sa(a + 1.1) * .2], 'gun'),
+        T('team', [.05, .34], [.05, .26], .5, ca(a + .1) * .5, 1.2, sa(a + .1) * .5, 0, -a - .1, .09),
+        S('blinkR', .035, ca(a + 1.05) * .44, 3.86, sa(a + 1.05) * .44),
+      ]),
+      ...[[1.35, .56], [2.15, .46], [2.95, .36]].map(([y, r]) => R('char', r, .035, 0, y, 0, 1.57)),
+      ...cable([[.6, .3, .6], [.95, .1, .95], [1.2, .05, .8]]), ...cable([[-.7, .3, .4], [-1.05, .08, .7], [-1.1, .05, 1.0]]),
+    ],
+    c1: ['base', [0, 1.35, 0], R('glowR', .57, .03, 0, 0, 0, 1.57)], c2: ['base', [0, 2.15, 0], R('glowR', .47, .03, 0, 0, 0, 1.57)],
+    c3: ['base', [0, 2.95, 0], R('glowR', .37, .03, 0, 0, 0, 1.57)],
+    gem: ['base', [0, 4.06, 0], O('glowR', .15, 0, 0, 0, 1, 1.8, 1), R('warn', .23, .018, 0, 0, 0, 1.57)],
+  },
+  (P, u) => {
+    const k = u.cg || 0, f = kick(u.a, .5);
+    [P.c1, P.c2, P.c3].forEach((c, i) => { c.s = Math.max(.001, Math.min(1, max0(k * 3.6 - i) * 2), f * (1 + f * .25)); });
+    P.gem.y = sin(u.t * 1.3) * .03;
+    P.gem.ry = u.t * .7 + k * k * 9;
+    P.gem.s = 1 + k * .7 + f * .9;
+  },
+  { muzzle: [0, 4.06, 0] }
+);
+
 // The last argument of the Robots. The missile stands upright, forward is up; the same shapes fly later
 const warhead = [
   C('gun', .3, .3, 1.7, 0, .95, 0, 0, 0, 0, 20), C('plate', .305, .305, .12, 0, .5, 0, 0, 0, 0, 20),

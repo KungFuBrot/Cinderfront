@@ -1,6 +1,8 @@
 // Computer opponent. Uses the same commands as a human player and only attacks what it can see
 // (it does know where the enemy started, like anyone who has played the map before).
-import { DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, TIER, trains, needs, drivable, upCost, MAX_SUPPLY } from './data.js';
+import {
+  DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, TIER, trains, needs, lessons, drivable, upCost, MAX_SUPPLY
+} from './data.js';
 import { favours } from './ai.favours.js';
 import { has } from './sim/shared.js';
 
@@ -8,8 +10,8 @@ const hyp = Math.hypot;
 // Building goals in order: [building, count]. T is the tier of the main building, SUPER the works for the one great unit
 const PLAN = {
   s: [
-    ['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['T', 2], ['s_fac', 1], ['s_bar', 2], ['s_tur', 1], ['HQ', 2], ['s_gas', 2], ['s_fac', 2],
-    ['s_tech', 1],
+    ['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['T', 2], ['s_fac', 1], ['s_bar', 2], ['s_tech', 1], ['s_tur', 1], ['HQ', 2], ['s_gas', 2],
+    ['s_fac', 2],
     ['s_bar', 3], ['s_tur', 2], ['T', 3], ['s_spit', 1], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_spit', 2],
     ['SUPER', 1], ['s_gas', 4], ['s_fac', 3], ['s_air', 2],
   ],
@@ -20,7 +22,8 @@ const PLAN = {
   r: [
     ['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['T', 2], ['r_heavy', 1], ['HQ', 2], ['r_gas', 2], ['r_pow', 3],
     ['r_tech', 1],
-    ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['T', 3], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6], ['SUPER', 1], ['r_silo', 1],
+    ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['r_spire', 1], ['T', 3], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6],
+    ['r_spire', 2], ['SUPER', 1], ['r_silo', 1],
   ],
   e: [
     ['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['T', 2], ['e_fac', 1], ['e_bar', 3], ['e_tur', 1], ['HQ', 2], ['e_gas', 2],
@@ -65,8 +68,11 @@ const LEVELS = {
 // What a body is worth in a fight, about 2 for a rifleman; the wounded count for less
 const price = d => (d.cost[0] + d.cost[1] * .8) / (d.pair || 1),
   might = e =>
-    (e.kind === 'b' ? (e.def.w && e.prog >= 1 ? 2.8 : 0) : e.def.worker || e.def.inert ? 0 : e.def.life ? .4 : price(e.def) / 45)
-      * (.35 + .65 * e.hp / e.hpMax);
+    (e.kind === 'b'
+      ? (e.def.w && e.prog >= 1 ? e.def.w[0].charge ? 5 : 2.8 : 0)
+      : e.def.worker || e.def.inert ? 0
+      : e.def.life ? .4
+      : price(e.def) / 45) * (.35 + .65 * e.hp / e.hpMax);
 const foesM = a => a.s.players.some(p => !p.wild && p.f === 'm' && a.s.hostile(a.pl, p.id));
 export class AI {
   // opt overrides level values; opt.passive = never attacks, opt.target = {x,y} to attack
@@ -372,6 +378,7 @@ export class AI {
         break;
       }
     }
+    this.learn(bs);
     for (const b of bs) if (b.def.up && b.prog >= 1 && !b.q.length)
       for (const up of ['atk', 'arm']) if (p.up[up] < p.tier && !p.busy[up] && p.res[0] > upCost(p.up[up])[0] + 100
           && p.res[1] > upCost(p.up[up])[1] + 25) {
@@ -416,6 +423,19 @@ export class AI {
         cnt[u.id] = (cnt[u.id] || 0) + 1;
       }
       if (!b.rally && !b.def.hq && trains(b.def.id).length) { const r = this.rallyPoint(); s.setRally(b.id, r.x, r.y); }
+    }
+  }
+
+  // Have an ability researched as soon as there are enough of those who need it, the most useful one first
+  learn(bs) {
+    if (!this.L.micro) return;
+    const s = this.s, p = s.players[this.pl], n = {};
+    for (const u of s.units(this.pl)) n[u.def.id] = (n[u.def.id] || 0) + price(u.def);
+    for (const b of bs) if (b.prog >= 1 && !b.q.length) {
+      const l = lessons(b.def.id).filter(l => !p.know[l.ab] && !p.busy[l.ab] && p.tier >= l.tier).map(l => ({
+        l, v: l.who.reduce((k, u) => k + (n[u.id] || 0), 0),
+      })).filter(({ l, v }) => v > (l.cost[0] + l.cost[1]) * 1.5).sort((a, b) => b.v - a.v)[0]?.l;
+      if (l && p.res[0] > l.cost[0] + 60 && p.res[1] > l.cost[1] + 15) s.study(b.id, l.ab);
     }
   }
 
@@ -692,7 +712,7 @@ export class AI {
     const s = this.s, pl = this.pl, T = s.tick,
       foes = (u, r, f = () => true) => s.near(u.x, u.y, r, e => e.kind !== 'n' && s.hostile(pl, e.pl) && s.sees(pl, e) && f(e));
     for (const u of s.units(pl, u => u.def.ab)) for (const ab of u.def.ab) {
-      if (this.skip?.includes(ab)) continue;
+      if (this.skip?.includes(ab) || !s.knows(u, ab)) continue;
       // afterwards on with the march; if the order was refused, nothing has changed
       if ((u.ab[ab] || 0) > T || u.q[0]?.t === 'cast') continue;
       const id = [u.id];

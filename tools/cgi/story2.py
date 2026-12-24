@@ -120,16 +120,17 @@ def ships(s, c, last=200):
         curve(fc, 'rotation_euler', 0, frames, [0] * len(frames))
         curve(fc, 'rotation_euler', 1, frames, [-min(.42, max(0, q - 6) * .012) for q in h])
         curve(fc, 'rotation_euler', 2, frames, [e.rotation_euler.z] * len(frames))
+        nx, ny, nz = (-.75, 1.26, .1) if S is D else (-.35, .62, .38)  # under the engines
         for sgn in (-1, 1):  # what holds it up
             jet = area(c, (0, 0, 0), (0, 0, -1), 3.2, 0, (.45, .7, 1), 'flame', 'DISK')
-            jet.parent, jet.location, jet.rotation_euler = e, (-.7, sgn * .55, -.35), (0, 0, 0)
+            jet.parent, jet.location, jet.rotation_euler = e, (nx, sgn * ny, nz - .08), (0, 0, 0)
             flicker(jet, last, 5200, 7600, (.45, .7, 1), i * 2 + sgn, 2)
             beat = [(f, r.uniform(.8, 1.15)) for f in range(1, last + 3, 2)]
             for mat, wide, long in (('jet', .16, 2.1), ('jetcore', .075, 1.2)):  # a blue flame with a white heart
                 p = bpy.data.objects.new('plume', plume(mat))
                 c.objects.link(p)
                 p.visible_shadow = False
-                p.parent, p.location = e, (-.7, sgn * .55, -.30)
+                p.parent, p.location = e, (nx, sgn * ny, nz)
                 for f, w in beat:
                     p.scale = (wide * (.9 + w * .1), wide * (.9 + w * .1), long * w)
                     p.keyframe_insert('scale', frame=f)

@@ -38,7 +38,8 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
         play(t.def.f === 'm' || t.def.id === 's_hound' ? 'gore' : 'clang', k * Math.min(1, .35 + e.d / 60), p);
       }
     }
-  } else if (e.t === 'blast') play('boiler', ...at(e.x, e.y));
+  } else if (e.t === 'charge') play('charge', ...at(e.x, e.y));
+  else if (e.t === 'blast') play('boiler', ...at(e.x, e.y));
   else if (e.t === 'impact') {
     play('boom', ...at(e.x, e.y));
     play('crash', ...at(e.x, e.y));

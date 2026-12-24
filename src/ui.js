@@ -3,8 +3,10 @@ import { DEF, UNITS, drivable, trains, BUILDINGS, FACTIONS, UPGRADES, ABILITIES,
 import { play } from './audio.js';
 import { voice } from './voice.js';
 import { LV } from './map.js';
+import { room } from './range.js';
 import { card } from './ui/card.js';
 import { KEYS, $, hyp } from './ui/shared.js';
+import { Lab } from './ui/range.js';
 
 export const ZOOM = [12, 58, 36]; // closest, farthest, start
 
@@ -84,6 +86,7 @@ export class UI {
       o
     );
     $('idle').addEventListener('click', () => this.idle(), o);
+    this.lab = ses.mis.range ? new Lab(this) : null;
     this.baseMap();
     this.resize();
     addEventListener('resize', () => this.resize(), o);
@@ -93,6 +96,8 @@ export class UI {
     voice.hush();
     this.ac.abort();
     this.tip(null);
+    this.lab?.destroy();
+    this.og.clearRect(0, 0, innerWidth, innerHeight);
   }
 
   resize() {
@@ -111,6 +116,8 @@ export class UI {
   select(ids, add) {
     for (const e of this.ents()) e.sel = false;
     let l = add ? [...new Set([...this.sel, ...ids])] : [...new Set(ids)];
+    const boss = this.lab && this.sim.get(ids[0]);
+    if (boss?.pl >= 0 && boss.pl !== this.pl) this.lab.be(boss.pl); // on the proving ground everybody obeys
     const es = l.map(i => this.sim.get(i)).filter(Boolean);
     if (es.length > 1) {
       let k = es.filter(e => e.pl === this.pl && e.kind === 'u');
@@ -158,14 +165,26 @@ export class UI {
 
   box(x0, y0, x1, y1) {
     const [a, b, c, d] = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
-    return this.sim.list.filter(e => {
-      if (e.dead || e.pl !== this.pl) return false;
+    const all = this.sim.list.filter(e => {
+      if (e.dead || e.pl < 0 || (e.pl !== this.pl && !this.lab)) return false;
       const [x, y, z] = this.view.posOf(e), [sx, sy, sz] = this.view.screen(x, y + .5, z);
       return sz < 1 && sx > a && sx < c && sy > b && sy < d;
-    }).map(e => e.id);
+    });
+    if (!this.lab) return all.map(e => e.id);
+    // the largest group in the box
+    const n = {};
+    for (const e of all) if (e.kind === 'u') n[e.pl] = (n[e.pl] || 0) + 1;
+    const pl = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    return all.filter(e => (pl >= 0 ? e.pl === pl : true)).map(e => e.id);
   }
 
-  sameType(def) { return this.box(0, 0, innerWidth, innerHeight).filter(i => this.sim.get(i).def === def); }
+  sameType(def) {
+    const lab = this.lab;
+    this.lab = null; // only of the same owner
+    const l = this.box(0, 0, innerWidth, innerHeight).filter(i => this.sim.get(i).def === def);
+    this.lab = lab;
+    return l;
+  }
 
   // ---------- mouse ----------
   down(e) {
@@ -295,6 +314,11 @@ export class UI {
   target(g, t, q) { // left click while a command waits for a target
     const m = this.mode, s = this.sim,
       us = this.ents().filter(e => e.pl === this.pl && (e.kind === 'u' || m.t === 'ability')).map(e => e.id);
+    if (m.t === 'place') {
+      const b = BUILDINGS[m.def];
+      if (this.lab.place(m.def, b ? this.ghostAt(m.def) : g, q) && b && !q) this.mode = null;
+      return;
+    }
     if (m.t === 'build') {
       const G = this.ghostAt(m.def), why = this.unfit(m.def, G);
       if (why) { s.err(this.pl, why); return; }
@@ -425,6 +449,7 @@ export class UI {
       this.sub++;
       return;
     }
+    if (e.code === 'Delete' && this.lab) { this.lab.drop(); return; }
     if (e.code === 'Space') {
       e.preventDefault();
       if (this.ses.mis.arena) this.follow = !this.follow;
@@ -505,7 +530,7 @@ export class UI {
     }
     if (e.t === 'tame' && e.pl === this.pl) this.toast(`Tamed: ${this.sim.get(e.id)?.def.n}`);
     if (e.t === 'fixed' && e.pl === this.pl) this.toast(`${DEF[e.def].n} is running again`);
-    if (e.t === 'spawn' && e.pl === this.pl && this.ses.time > 5 && !this.game.talking) voice.say(e.def, 'r');
+    if (e.t === 'spawn' && !this.lab && e.pl === this.pl && this.ses.time > 5 && !this.game.talking) voice.say(e.def, 'r');
     if (e.t === 'err' && e.pl === this.pl) {
       const n = performance.now();
       if (this.em === e.msg && n - this.et < 900) return;
@@ -530,6 +555,9 @@ export class UI {
     } else if (e.t === 'upgrade' && e.pl === this.pl) {
       play('built');
       this.toast(`${UPGRADES[e.up].n[this.p.f]} ${'I'.repeat(e.lvl)} researched`);
+    } else if (e.t === 'learned' && e.pl === this.pl) {
+      play('built');
+      this.toast(`${ABILITIES[e.ab].n} researched`);
     } else if (e.t === 'tier' && e.pl === this.pl) {
       play('built');
       const A = specials(this.p.f).find(a => a.tier === e.lvl);
@@ -591,7 +619,7 @@ export class UI {
     L.x = Math.max(4, Math.min(N - 4, L.x + this.vx * sp));
     L.z = Math.max(4, Math.min(N - 2, L.z + this.vy * sp));
     this.sel = this.sel.filter(i => this.sim.get(i));
-    if (this.mode && !this.sel.length && this.mode.t !== 'favour') this.mode = null;
+    if (this.mode && !this.sel.length && this.mode.t !== 'favour' && this.mode.t !== 'place') this.mode = null;
     this.ghost = null;
     this.aim = null;
     // While Shift is held, or while another building is being placed, the plans of everybody are visible
@@ -599,6 +627,13 @@ export class UI {
     if (this.mode?.t === 'build') {
       const G = this.ghostAt(this.mode.def);
       this.ghost = { def: BUILDINGS[this.mode.def], ...G, bad: !!this.unfit(this.mode.def, G) };
+    }
+    if (this.mode?.t === 'place') {
+      const b = BUILDINGS[this.mode.def], g = v.ground(m.x, m.y);
+      if (b) {
+        const G = this.ghostAt(this.mode.def);
+        this.ghost = { def: b, ...G, bad: !room(this.sim, b.id, G.x, G.y) };
+      } else this.aim = { ...g, r: UNITS[this.mode.def].r };
     }
     if (this.mode?.t === 'ability' || this.mode?.t === 'favour') {
       const g = v.ground(m.x, m.y);
@@ -610,7 +645,7 @@ export class UI {
     if (this.ht > .1) {
       this.ht = 0;
       this.hud();
-      this.alerts();
+      if (this.lab) this.lab.read(); else this.alerts();
       this.mini(.1);
     }
     this.draw();
@@ -721,7 +756,7 @@ export class UI {
     const X = x + (id ? H : 0);
     g.fillStyle = '#3a2c18';
     g.fillRect(X + 3, y + 7, W - 6, 10);
-    g.fillStyle = j?.up ? '#66ccff' : '#ffb84a';
+    g.fillStyle = j?.up || j?.ab ? '#66ccff' : '#ffb84a';
     g.fillRect(X + 3, y + 7, (W - 6) * Math.max(.02, Math.min(1, k)), 10);
     g.fillStyle = '#fff';
     for (let i = 1; i < e.q.length; i++) g.fillRect(X - 3 + i * 6, y + H - 4, 4, 3); // one dot for each that waits

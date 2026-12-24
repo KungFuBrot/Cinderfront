@@ -259,7 +259,7 @@ export const MISSIONS = {
       ramps: [[36, 47, 33, 52, 6], [47, 36, 52, 33, 6], [58, 22, 53, 27, 6]],
       bases: [{ x: 13, y: 67, a: 0, ore: 0, gas: 0 }, { x: 40, y: 40, a: 0, ore: 0, gas: 0 }, { x: 67, y: 13, a: 0, ore: 0, gas: 0 }],
     },
-    players: [{ faction: 'm', res: [0, 0] }, { faction: 'r', free: 1 }],
+    players: [{ faction: 'm', know: 1, res: [0, 0] }, { faction: 'r', free: 1 }],
     setup(g) {
       const s = g.sim;
       squad(g, 0, [['m_spore', 1], ['m_brute', 1], ['m_claw', 12], ['m_acid', 4]], 14, 65, { ang: -.8 });
@@ -444,7 +444,7 @@ export const MISSIONS = {
         { x: 67, y: 67, a: 0, ore: 0, gas: 0 },
       ],
     },
-    players: [{ faction: 'r', res: [0, 80], free: 1 }, { faction: 'm' }],
+    players: [{ faction: 'r', know: 1, res: [0, 80], free: 1 }, { faction: 'm' }],
     setup(g) {
       const s = g.sim;
       squad(g, 0, [['r_auto', 9], ['r_tri', 3], ['r_weld', 2]], 13, 15, { ang: .8 });
@@ -644,7 +644,7 @@ export const MISSIONS = {
         { x: 67, y: 67, a: 0, ore: 0, gas: 0 },
       ],
     },
-    players: [{ faction: 'e', res: [0, 0] }, { faction: 'r', free: 1 }],
+    players: [{ faction: 'e', know: 1, res: [0, 0] }, { faction: 'r', free: 1 }],
     setup(g) {
       const s = g.sim;
       for (const u of squad(g, 0, [['e_guard', 6], ['e_rail', 2], ['e_aegis', 1], ['e_tank', 1]], 13, 15, { ang: .8 })) g.sim.ev(

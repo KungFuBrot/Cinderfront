@@ -58,7 +58,8 @@ export const portraits = {
           ? (o.mode === 'work' ? (q.t * .12) % 1.25 : 1)
           : e?.arm ? Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))
           : 0,
-        tier: q.tier, made: (q.t * .07) % 1, fire: q.fire || 0, hp: e ? e.hp / e.hpMax : 1, talk: q.talk,
+        cg: !wp?.charge ? 0 : hit ? Math.max(0, 1 - (wp.cd - q.at) / wp.charge) : (e?.charge || 0) / wp.charge, tier: q.tier,
+        made: (q.t * .07) % 1, fire: q.fire || 0, hp: e ? e.hp / e.hpMax : 1, talk: q.talk,
       };
     if (d?.w?.[0].fx === 'flame') q.fire = Math.max(0, Math.min(
       1, (q.fire || 0) + (u.a < d.w[0].cd * 1.35 && !flourish ? dt * 9 : -dt * 5)

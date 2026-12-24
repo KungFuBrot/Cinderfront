@@ -5,8 +5,9 @@ import { Sim } from './sim.js';
 import { makeMap, MAPS } from './map.js';
 import { MISSIONS, Session, skirmish } from './missions.js';
 import { arena, ARENAS, LIMIT, draft, fighters, size, worth } from './arena.js';
+import { range, rate, KINDS } from './range.js';
 import { heard } from './heard.js';
-import { UNITS, BUILDINGS, FACTIONS, DT } from './data.js';
+import { UNITS, BUILDINGS, FACTIONS, ABILITIES, STUDY, DEF, DT } from './data.js';
 import * as audio from './audio.js';
 import { voice } from './voice.js';
 import { Codex } from './codex.js';
@@ -147,6 +148,7 @@ class Game {
         + 'cities, on that side the machines eat the woods. In between, people are still alive, and overhead those who left are '
         + 'coming back. Pick a side.</p><div class="btns"><button class="btn main" data-go="campaign">Campaign</button>'
         + '<button class="btn" data-go="skirm">Skirmish</button><button class="btn" data-go="arena">Arena</button>'
+        + '<button class="btn" data-go="proving">Proving ground</button>'
         + '<button class="btn" data-go="codex">Codex</button><button class="btn" data-go="film">Intro video</button>'
         + '<button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button></div>'
     );
@@ -334,6 +336,129 @@ class Game {
   }
 
   arClear(p) { this.ar.sides[p].army = {}; this.arena(); }
+  // ---------- proving ground: try out anything, or put everybody through the same test ----------
+  proving() {
+    this.theme('s');
+    this.show(
+      '<h2>Proving ground</h2><p class="sub">Every unit and every building of all four factions, on one flat field.</p><div class="help">'
+        + '<div><h4>Try it yourself</h4><p>Put down whatever you like, for your side or for the enemy. Both sides obey you, everything is '
+        + 'researched and nothing costs anything. A meter shows the damage of whoever you have selected. Enemies can stand still or refuse to '
+        + 'die, and time can run slower.</p><div class="btns row"><button class="btn main" data-go="playRg">To the field</button></div></div>'
+        + '<div><h4>The same test for everybody</h4><p>The computer sends each of them through the same course, one after the other: 20 seconds '
+        + 'of fire at the same five targets, the same hail of bullets, the same run, and each ability once into the same crowd. It takes less '
+        + 'than a minute.</p><div class="btns row"><button class="btn" data-go="tests">Test them all</button></div></div></div>'
+        + '<div class="btns row"><button class="btn" data-go="home">Back</button></div>'
+    );
+  }
+
+  playRg() { this.was = this.speed; this.start(range('s'), null); }
+
+  // One table for all. The rows arrive from a worker, and they stay until the page is loaded again
+  tests() {
+    const Q = this.rg ||= { rows: [], k: 0, by: 'f', up: 1, show: 'u', f: '' };
+    if (!Q.work) {
+      Q.work = new Worker(new URL('./range.worker.js', import.meta.url), { type: 'module' });
+      Q.work.onmessage = e => {
+        Q.rows.push(e.data.row);
+        Q.k = e.data.k;
+        if (Q.k === 1) { rate(Q.rows); Q.work.terminate(); }
+        if (menu.querySelector('#rgT')) this.testRows();
+      };
+      Q.work.onerror = () => {
+        Q.bad = 1;
+        if (menu.querySelector('#rgT')) this.testRows();
+      };
+    }
+    const opt = (o, v) => o.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('');
+    this.show(
+      '<h2>The same test for everybody</h2><p class="sub">Damage per second over 20 seconds. Click a heading to sort.</p>'
+        + '<div class="form"><label for="rgF">Faction</label><select id="rgF">'
+        + opt([['', 'All of them'], ...Object.entries(FACTIONS).map(([k, F]) => [k, F.name])], Q.f)
+        + '</select><label for="rgS">Show</label><select id="rgS">'
+        + opt([['u', 'Units'], ['a', 'Abilities'], ['w', 'Towers and traps'], ['b', 'Other buildings']], Q.show)
+        + '</select></div><div class="bar" id="rgB"><u></u></div><div id="rgT"></div>'
+        + '<p class="note"><b>Endures</b>: seconds under ten hits of 10 damage per second. <b>Crowd</b>: twelve light targets close together. '
+        + '<b>Strength</b>: damage and endurance for the money, 100 is the average. <b>!</b>: all it can do in its only attack. '
+        + 'Abilities are cast once into the crowd, with a tank in the middle of it, and all the damage is added up.</p>'
+        + '<div class="btns row"><button class="btn main" data-go="proving">Back</button></div>'
+    );
+    $('rgF').onchange = e => { Q.f = e.target.value; this.testRows(); };
+    $('rgS').onchange = e => { Q.show = e.target.value; this.testRows(); };
+    this.testRows();
+  }
+
+  sortBy(k) {
+    const Q = this.rg;
+    Q.up = Q.by === k ? -Q.up : k === 'f' || k === 'n' ? 1 : -1;
+    Q.by = k;
+    this.testRows();
+  }
+
+  testRows() {
+    const Q = this.rg,
+      hit = x => (x ? x.dps ?? x.once / 20 : -1),
+      arms = d => d.w || d.trap || d.ab?.includes('sunfall'),
+      price = d => (d.cost[0] + d.cost[1]) / (d.pair || 1),
+      num = x => (x === null ? '·' : x.dps === undefined ? Math.round(x.once) + '!' : x.dps.toFixed(1)),
+      NAME = { light: 'Light', heavy: 'Armoured', crowd: 'Crowd', air: 'Aircraft', house: 'Building' },
+      fight = Q.show !== 'b', unit = Q.show === 'u' || Q.show === 'a', deeds = Q.show === 'a',
+      cols = deeds
+        ? [['n', 'Name'], ['ab', 'Ability'], ['dmg', 'Damage'], ['cd', 'Ready every'], ['lab', 'Research'], ['at', 'Where']]
+        : [
+          ['n', 'Name'], ['cost', 'Cost'], ['hp', 'Health'], ['life', 'Endures'], ...(unit ? [['pace', 'Speed']] : []),
+          ...(fight ? [['rg', 'Range'], ...KINDS.map(k => [k, NAME[k]]), ['worth', 'Strength']] : [['t', 'Build time']]),
+        ],
+      val = (r, k) => {
+        const d = DEF[r.id];
+        return {
+          f: 0, n: d.n, cost: price(d), hp: d.hp, t: d.t, rg: (r.dug ? d.siege : d.w?.[0])?.rg || 0, ab: r.ab && ABILITIES[r.ab.ab].n,
+          dmg: r.ab?.dmg,
+          cd: r.ab && ABILITIES[r.ab.ab].cd, lab: r.ab && STUDY[d.f][r.ab.ab].cost.reduce((x, y) => x + y),
+          at: r.ab && BUILDINGS[STUDY[d.f][r.ab.ab].at].n, life: r.life, pace: r.pace, worth: r.worth || 0,
+        }[k] ?? hit(r[k]);
+      },
+      rows = Q.rows.filter(r => {
+          const d = DEF[r.id];
+          return (!Q.f || d.f === Q.f) && (unit ? d.kind === 'u' : d.kind === 'b' && !!arms(d) === fight);
+        })
+        .flatMap(r => (deeds ? r.deeds.map(ab => ({ ...r, ab })) : [r]))
+        .sort((a, b) => { const x = val(a, Q.by), y = val(b, Q.by); return (x < y ? -1 : x > y ? 1 : 0) * Q.up; });
+    $('rgB').hidden = Q.k === 1;
+    $('rgB').firstChild.style.width = Q.k * 100 + '%';
+    const best = Object.fromEntries(cols.map(([k]) => [k, Math.max(...rows.map(r => +val(r, k) || 0))])),
+      cell = (r, k) => {
+        const d = DEF[r.id], v = val(r, k),
+          t = KINDS.includes(k)
+            ? num(r[k])
+            : k === 'cost' ? cost(d.cost, d.f)
+            : k === 'life' ? v.toFixed(v < 10 ? 1 : 0) + ' s'
+            : k === 'pace' ? v.toFixed(1)
+            : k === 't' ? v + ' s'
+            : k === 'ab' ? v + (r.ab.ok ? '' : ' <em>failed</em>')
+            : k === 'dmg' ? (v ? Math.round(v) : '·')
+            : k === 'cd' ? v + ' s'
+            : k === 'lab' ? cost(STUDY[d.f][r.ab.ab].cost, d.f)
+            : k === 'rg' ? (v ? (v < 1 ? 'melee' : v) : '·')
+            : k === 'worth' ? (Q.k < 1 ? '…' : v || '·')
+            : v;
+        if (k === 'cost' || k === 'lab') return `<td class="cost">${t}</td>`;
+        if (['ab', 'at', 'cd'].includes(k)) return `<td>${t}</td>`;
+        return `<td style="--k:${Math.max(0, v / (best[k] || 1)).toFixed(2)}">${t}</td>`; // a line as long as the value
+      };
+    $('rgT').innerHTML = Q.bad
+      ? '<p>The test could not be started in this browser.</p>'
+      : '<table class="tests"><tr>'
+        + cols.map(([k, n]) => `<th><button data-go="sortBy:${k}" class="${Q.by === k ? 'on' : ''}">${n}</button></th>`).join('') + '</tr>'
+        + rows.map(
+          r => {
+            const d = DEF[r.id];
+            return `<tr style="--c:${css(FACTIONS[d.f].color)}"><th><img src="${this.icons[r.id]}" alt="">`
+              + `<span>${d.n}${r.dug ? ' <small>dug in</small>' : ''}</span></th>`
+              + cols.slice(1).map(([k]) => cell(r, k)).join('') + '</tr>';
+          }
+        ).join('') + '</table>';
+  }
+
   playAr() { const A = this.ar; this.start(arena(...A.sides, ARENAS[A.map]), null); }
 
   help() {
@@ -364,7 +489,10 @@ class Game {
         + '<h4>Three tiers</h4><p>Raise your main building to tier II and III: select it and press the button with the steps. Every '
         + 'tier opens better units and buildings, the third one also the works for the super unit. With each tier comes a <b>favour</b>, '
         + 'an ability that belongs to you and not to a building. The three buttons above the command grid show when they are ready '
-        + '(J, K, L). Nobody is trained in the main building while it is being raised, so do it when the enemy is busy.</p></div></div>'
+        + '(J, K, L). Nobody is trained in the main building while it is being raised, so do it when the enemy is busy.</p></div><div>'
+        + '<h4>Abilities</h4><p>What a unit can do besides shooting has to be researched once: Survivors in the Tinker Shop, Robots in the '
+        + 'Logic Core, Elites in the Uplink, Mutants in the building that unlocked the creature. A small lock marks what nobody knows yet. '
+        + 'On the proving ground everything is known from the start.</p></div></div>'
         + `<div class="btns row"><button class="btn main" data-go="${this.ui ? 'pause:1' : 'home'}">Back</button></div>`,
       this.ui ? 'pause' : 'solid'
     );
@@ -440,7 +568,7 @@ class Game {
   }
 
   // Developer mode only ever helps the person in front of the screen, and it can be switched in the middle of a match
-  develop() { if (this.ses && !this.ses.demo && !this.mis?.arena) this.ses.sim.players[0].dev = this.dev; }
+  develop() { if (this.ses && !this.ses.demo && !this.mis?.arena && !this.mis?.range) this.ses.sim.players[0].dev = this.dev; }
 
   full() {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -463,7 +591,7 @@ class Game {
         + '<button class="btn main" data-go="pause:">Resume</button><button class="btn" data-go="codex">Codex</button>'
         + '<button class="btn" data-go="help">How to play</button><button class="btn" data-go="settings">Settings</button>'
         + `<button class="btn" data-go="again">Restart</button><button class="btn" data-go="quit">`
-        + `${this.mis.arena ? 'End the fight' : 'Leave battle'}</button></div>`,
+        + `${this.mis.arena ? 'End the fight' : this.mis.range ? 'Leave the field' : 'Leave battle'}</button></div>`,
       'pause'
     );
   }
@@ -476,7 +604,9 @@ class Game {
     this.paused = false;
     this.demo();
     audio.playMusic('x');
-    if (this.misId) this.missions(this.mis.f); else if (this.mis.arena) this.arena(); else this.skirm();
+    if (this.was) { this.speed = this.was; this.was = 0; } // the proving ground has a clock of its own
+    if (this.misId) this.missions(this.mis.f);
+    else if (this.mis.arena) this.arena(); else if (this.mis.range) this.proving(); else this.skirm();
     $('fade').classList.remove('on');
   }
 
@@ -509,10 +639,10 @@ class Game {
     ));
     this.develop();
     const me = mis.arena ? 2 : 0; // in the arena the player only watches
-    this.view.reveal = !!mis.arena;
+    this.view.reveal = !!(mis.arena || mis.range);
     this.view.load(ses.sim, me);
     this.ui = new UI(this, this.view, ses, me);
-    const b = mis.arena ? ses.m.focus : ses.sim.builds(0, b => b.def.hq)[0] || ses.sim.units(0)[0];
+    const b = mis.arena || mis.range ? ses.m.focus : ses.sim.builds(0, b => b.def.hq)[0] || ses.sim.units(0)[0];
     this.view.look.set(b.x, 0, b.y + 2);
     this.view.zoomT = Math.max(ZOOM[0], Math.min(ZOOM[1], +localStorage.cfZoom || ZOOM[2]));
     this.view.zoom = this.view.zoomT * 1.3;

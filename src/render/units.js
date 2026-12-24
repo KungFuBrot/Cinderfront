@@ -80,7 +80,7 @@ export const units = {
       jolt: (st.jo || 0) * (st.seed > .5 ? 1 : -1), aim: e.aim || 0, shots: e.shots || 0, fire: st.fire || 0, brace: e.brace > s.tick,
       hot: e.hot || 0, eat: s.tick - (e.ate ?? -99) < 14 ? 1 : 0,
       belt: (st.belt = (st.belt || 0) + dt * V * .22 * st.wk * (1 + (e.run?.n || 0) * .15)), dash: e.dash > s.tick, hp: e.hp / e.hpMax,
-      open: e.open > s.tick,
+      open: e.open > s.tick, cg: e.charge ? Math.min(1, e.charge / e.def.w[0].charge) : 0,
       load: e.arm === undefined || e.arm === null
         ? 0
         : Math.max(0, Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))),

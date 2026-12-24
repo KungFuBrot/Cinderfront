@@ -124,6 +124,23 @@ export const ON = {
         }
         break;
       }
+      case 'verdict': { // everything it has gathered, in one stroke
+        const G = this.groundY(e.tx, e.ty), C = [1, .09, .04];
+        this.beam(x, y, z, X, Y, Z, .15, C, .6, 1.5);
+        this.beam(x, y, z, X, Y, Z, .05, [1, .62, .5], .42, 3);
+        for (let i = 0; i < 2; i++) this.bolt(x, y, z, X, Y, Z, [1, .16, .08], .22 + i * .12, 1.2, .16);
+        this.flash(x, y, z, 2.8, C, .16);
+        this.pAdd.add(x, y, z, 0, 0, 0, .35, .3, 2.6, ...C, .8, 0, 0, RING);
+        this.glow(e.x, e.y, 5, C, .5, .4);
+        this.glow(X, Z, 4.5, [1, .25, .08], .55, .6, 2);
+        this.boom(X, G + .2, Z, 1.25, c.r);
+        this.wave(X, G, Z, 3, [1, .4, .2], .4, 1.1);
+        this.spark(X, Y, Z, 18, [1, .5, .25], 5.5, .1);
+        this.smoke(X, G + .3, Z, .8, 5, [.12, .1, .1], { life: 1.8, up: 1.1 });
+        this.burnt(e.tx, e.ty, 1.2);
+        this.shakeAt(X, Z, .3);
+        break;
+      }
       case 'laser':
         // a needle, gone at once
         this.beam(x, y, z, X, Y, Z, .017, RED, .1, 2.4);
@@ -313,6 +330,9 @@ export const ON = {
     }
   },
   hurt(e) { this.struck(e); },
+  charge(e) { // the hum: the ground around the needle turns red
+    if (this.lit(e.x, e.y)) this.glow(e.x, e.y, 3.4, [1, .1, .04], .3, e.t + .15);
+  },
   die(e) { this.die(e); },
   blast(e) {
     const c = FXCOL;

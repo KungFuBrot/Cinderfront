@@ -2,7 +2,7 @@
 // The renderer, the UI, the AI and the tests all talk to it through the same command methods.
 // The class Sim is spread over several files: this one holds the state, creation and the tick.
 import {
-  FACTIONS, DEF, BUILDINGS, needs, HIDE, UNITS, TICK, ABILITIES, GRID, MAX_SUPPLY, DT, LANDING, GROWTH, ORBIT, ROMAN
+  FACTIONS, DEF, BUILDINGS, needs, HIDE, UNITS, TICK, ABILITIES, GRID, MAX_SUPPLY, DT, LANDING, GROWTH, ORBIT, ROMAN, STUDY
 } from './data.js';
 import { rng, heightAt, LV } from './map.js';
 import { factions } from './sim/factions.js';
@@ -22,7 +22,7 @@ const U = undefined,
     // resources, buildings, pods
     gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U,
     snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U, open: U,
-    arm: U, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
+    arm: U, charge: 0, shots: 0, mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
     // units
     guest: U, shield: 0, tier: 0,
     fed: U, stage: U, might: U, line: U, hot: U, hotId: U, fab: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
@@ -32,7 +32,7 @@ export class Sim {
   constructor(map, players, seed = 1) {
     Object.assign(this, {
       map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], zones: [], remains: [], drops: [], orbit: [],
-      nukes: [], events: [], over: null, due: [], eyes: [], patches: [],
+      nukes: [], events: [], log: null, over: null, due: [], eyes: [], patches: [],
     });
     const n2 = this.N * this.N;
     this.occ = new Int32Array(n2);
@@ -46,11 +46,16 @@ export class Sim {
     this.players = players.map((p, i) => ({
       id: i, f: p.faction, ally: p.ally ?? i, name: p.name || FACTIONS[p.faction].name, res: [...(p.res || [200, 0])],
       income: p.income || 1,
-      up: { atk: 0, arm: 0 }, busy: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
-      wild: !!p.wild, free: !!p.free, watch: !!p.watch, dev: !!p.dev, land: 0, en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 },
+      up: { atk: 0, arm: 0 }, busy: {}, know: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
+      wild: !!p.wild, free: !!p.free, watch: !!p.watch, dev: !!p.dev, open: !!p.open, still: false, undying: false, land: 0,
+      en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 },
       mode: '', tier: 1, start: p.tier || 1, ready: {}, rush: 0,
       stats: { kills: 0, lost: 0, mined: 0, fed: 0 }, dmgTaken: p.dmgTaken || 1,
     }));
+    // What a side knows from the start: everything (know), or whatever belongs to the tiers it has already left behind
+    players.forEach((p, i) => {
+      for (const l of Object.values(STUDY[p.faction])) if (p.know || l.tier < (p.tier || 1)) this.players[i].know[l.ab] = true;
+    });
     for (const n of map.nodes) {
       const e = this.add({
         kind: 'n', t: n.t, x: n.x, y: n.y, px: n.x, py: n.y, amt: n.amt, max: n.amt, pl: -1, r: n.t === 'ore' ? .6 : 1.4, busy: 0,
@@ -211,7 +216,7 @@ export class Sim {
       } else if (!e.guest) p.sup += e.def.sup;
     }
     for (const d of [...this.drops, ...this.orbit]) this.players[d.pl].sup += UNITS[d.def].sup; // on their way, or up there
-    for (const p of this.players) { p.cap = p.f === 'r' ? MAX_SUPPLY : Math.min(MAX_SUPPLY, p.cap); }
+    for (const p of this.players) p.cap = p.open ? 999 : p.f === 'r' ? MAX_SUPPLY : Math.min(MAX_SUPPLY, p.cap);
   }
 
   // ---------- one tick ----------
@@ -273,7 +278,7 @@ export class Sim {
 
   // Developer mode: whoever tries things out does not want to wait or to save up
   haste(p) { return p.dev ? 30 : p.rush > this.tick ? 1.6 : 1; }
-  purse() { for (const p of this.players) if (p.dev) p.res[0] = p.res[1] = 9999; }
+  purse() { for (const p of this.players) if (p.dev || p.open) p.res[0] = p.res[1] = 9999; }
 
   stepBuild(b) {
     const d = b.def, T = this.tick, p = this.players[b.pl];
@@ -310,12 +315,12 @@ export class Sim {
       b.rot = T;
       if (b.hp <= 0) { this.kill(b, this.creep[this.ci(b.x, b.y)] - 1); return; }
     }
-    if (b.stun > T) return;
+    if (b.stun > T || p.still) return;
     if (b.cd > 0) b.cd -= DT;
     if (d.w) {
       let e = this.get(b.tgt);
       if (!this.valid(b, e) || this.gap(b, e) > this.reach(b, d.w[0])) { e = (T + b.id) % 5 ? null : this.acquire(b); b.tgt = e?.id; }
-      if (e) this.engage(b, e, false);
+      if (e) this.engage(b, e, false); else if (b.charge > 0) b.charge = Math.max(0, b.charge - DT * .4); // the current seeps away again
     }
     if (b.loop && !b.q.length && T % 10 === 0) this.train(b.id, b.loop, true); // keep the line running
     const j = b.q[0];
@@ -336,6 +341,10 @@ export class Sim {
       p.up[j.up]++;
       p.busy[j.up] = false;
       this.ev('upgrade', { pl: b.pl, up: j.up, lvl: p.up[j.up] });
+    } else if (j.ab) {
+      p.know[j.ab] = true;
+      p.busy[j.ab] = false;
+      this.ev('learned', { pl: b.pl, ab: j.ab });
     } else {
       if (b.run) b.run.n++;
       this.deliver(b, UNITS[j.u]);
@@ -453,6 +462,7 @@ export class Sim {
       if (u.mark) { u.mark.z.end = 0; u.mark = null; }
       return;
     }
+    if (this.players[u.pl].still) return;
     if (u.mark && T >= u.mark.at) this.rod(u);
     if (u.lift && T >= u.lift) {
       const back = Math.max(ORBIT.stay, (1 - u.hp / u.hpMax) / ORBIT.heal);
@@ -767,8 +777,8 @@ export class Sim {
   vision() {
     const N = this.N;
     for (const p of this.players) {
-      p.vis.fill(p.watch ? 1 : 0);
-      if (p.watch) p.seen.fill(1);
+      p.vis.fill(p.watch || p.open ? 1 : 0);
+      if (p.watch || p.open) p.seen.fill(1);
     }
     for (const e of this.list) {
       if (e.dead || e.pl < 0) continue;

@@ -85,8 +85,8 @@ export class General extends AI {
 export const arena = (a, b, map) => ({
   f: a.f, arena: 1, skirmish: 1, title: 'Arena', place: map.name, map: map.opts, sides: [a, b],
   players: [
-    { faction: a.f, free: 1, res: [0, 600] },
-    { faction: b.f, free: 1, res: [0, 600], color: a.f === b.f ? (a.f === 'r' ? 0x3a8adf : 0xd83a4a) : undefined },
+    { faction: a.f, free: 1, know: 1, res: [0, 600] },
+    { faction: b.f, free: 1, know: 1, res: [0, 600], color: a.f === b.f ? (a.f === 'r' ? 0x3a8adf : 0xd83a4a) : undefined },
     // whoever watches: sees everything, owns nothing
     { faction: a.f, wild: 1, ally: 99, watch: 1 },
   ],

@@ -128,6 +128,17 @@ The film shows the real models on small stages. To make it again, for example af
 2. `node serve.mjs 5197 <folder>`, open `/tools/film.html` in Chrome or Edge, and call `film.shoot()` in the console. `film.still('m', 4)` shows a single moment.
 3. `python tools/film.py <folder> mix` adds the music and the sounds of the scenes, then `film.finish()` writes `intro.webm`. Copy it to `film/`.
 
+## CGI film (trial scene)
+
+`tools/cgi/` builds a scene for Blender 5.2 from code: `forge` (armour plates, joints, cables, lights), `sentinel` (the robot and its march), `hall` and `yard` (the sets), `blast` (fire simulation), `shots` (cameras, light, timing). The game never loads any of it.
+
+1. `blender -b --factory-startup -P tools/cgi/blast.py -- <folder>/blast 160 112` simulates the explosion.
+2. `blender -b --factory-startup -P tools/cgi/shots.py -- <folder> a` renders a shot, then `b` and `c`. A stopped run goes on where it was. `<first> <last> <step> <width> <samples>` at the end makes a preview.
+3. `python tools/cgi/sound.py <folder>` makes the sound (same Python as `voices.py`).
+4. `blender -b --factory-startup -P tools/cgi/cut.py -- <folder> <out.mp4>` puts everything together.
+
+`export.mjs` writes models of the game for Blender, `kit.Model` loads them.
+
 ## Voices
 
 The lines are spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and then filtered per faction: a radio for the Survivors, a whispering crowd for the Mutants, a growling machine for the Robots, a clear line from orbit for the Elites. To change a line, edit `tools/lines.json` and run `tools/voices.py` for that faction. The script lists what it needs.

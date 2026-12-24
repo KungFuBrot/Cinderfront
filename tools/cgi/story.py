@@ -5,12 +5,12 @@ Needs <work>/models (export.mjs), <work>/burst (blast.py ... burst). Frames that
 import bpy, math, os, pathlib, random, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent) if '__file__' in globals() else 'C:/Education/GitHub/Cinderfront/tools/cgi')
 from mathutils import Vector
-import cast, forge, hall, kit, sentinel, stage
+import cast, folk, forge, hall, kit, sentinel, stage
 from cast import Figure, curve, curves_for, put
 from forge import Part
 from kit import area, camera, finish, fresh, light, metal
 from shots import RED, curves, ease, fly_camera, front, key, mix, volume
-from stage import burst, land, rise, sky, smoke, tree, watcher, windows
+from stage import blaze, burst, embers, land, rise, sky, smoke, tree, watcher, windows
 
 WORK = None
 TAU = math.tau
@@ -55,8 +55,12 @@ def fire(s, c, last=250):
         a = i / 11 * TAU
         logs.hull('beam', [(math.cos(a) * .75 + r.uniform(-.13, .13), math.sin(a) * .75 + r.uniform(-.13, .13), max(0, r.uniform(-.1, .2))) for _ in range(9)], .02)
     obj(c, logs.bake())
-    smoke(c, (0, 0, .05), .2, 1.5, 0.05, (.2, .1, .05), (.05, 0), 1.7, ((1, .24, .03), 46), last, 3, .15)
-    smoke(c, (0, 0, .8), .25, 9, .35, (.12, .10, .09), (.3, .1), 1.4, None, last, 5, 2.4)
+    blaze(c, (0, 0, .06), .52, 1.65, .12, last)
+    embers(c, (0, 0, 0), last)
+    glow = light('glow', (1, .16, .015, 1), 5)
+    M, g = folk.mats(), random.Random(8)  # not r: the city below depends on it
+    obj(c, folk.melt('coals', [[(g.uniform(-.24, .24), g.uniform(-.24, .24), .03, g.uniform(.03, .06))] for _ in range(26)], glow, .014, .02, .03))
+    smoke(c, (0, 0, 1.2), .4, 9, .16, (.12, .10, .09), (.3, .1), 1.4, None, last, 5, 2.4)
     fl = area(c, (0, 0, .55), (0, 0, 9), .5, 0, (1, .36, .08), 'fire', 'DISK')
     fl.data.type = 'POINT'
     q = random.Random(3)
@@ -69,8 +73,10 @@ def fire(s, c, last=250):
     moon.data.energy, moon.data.color, moon.data.angle = .5, (.42, .58, 1), .03
     moon.rotation_euler = (.7, -.5, .9)
     c.objects.link(moon)
-    for i, (a, d, sit) in enumerate(((.5, 1.75, True), (1.75, 1.9, True), (3.0, 1.8, True), (4.4, 2.2, False), (5.35, 1.85, True))):
-        obj(c, watcher(i + 3, sit).bake(), (math.cos(a) * d, math.sin(a) * d, 0), a + math.pi)
+    for i, (a, d, pose, hair, beard, k) in enumerate(((.62, 1.7, 'legs', 'long', False, 1), (1.75, 1.75, 'knees', 'knot', False, .95), (2.9, 1.6, 'kneel', 'long', False, .72), (3.55, 1.75, 'legs', 'long', True, 1.04),
+                                                      (4.45, 2.1, 'stand', 'long', True, 1.02), (5.35, 1.75, 'kneel', 'knot', False, 1))):
+        for o in obj(c, folk.person(M, pose, i, hair, beard), (math.cos(a) * d, math.sin(a) * d, 0), a + math.pi, k):
+            curve(curves_for(o, 'sway'), 'rotation_euler', 1, range(1, last + 12, 10), [.018 * math.sin(f / (15 + i) + i * 2) for f in range(1, last + 12, 10)])  # nobody sits quite still
     # huts, houses, towers: each age a ring further out and a storey higher
     ages = []
     p = Part('hut')

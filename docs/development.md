@@ -156,7 +156,7 @@ The film shows the real models on small stages. To make it again, for example af
 
 ## CGI film (trial scene)
 
-`tools/cgi/` builds a scene for Blender 5.2 from code: `forge` (armour plates, joints, cables, lights), `sentinel` (the robot and its march), `hall` and `yard` (the sets), `blast` (fire simulation), `shots` (cameras, light, timing). The rest of the film is in `story` and `story2`, with figures of the game (`export.mjs`, `cast`) on stages made of `stage`. The game never loads any of it.
+`tools/cgi/` builds a scene for Blender 5.2 from code: `forge` (armour plates, joints, cables, lights), `sentinel` (the robot and its march), `hall` and `yard` (the sets), `blast` (fire simulation), `shots` (cameras, light, timing). The rest of the film is in `story` and `story2`, with figures of the game (`export.mjs`, `cast`) on stages made of `stage` and people made in `folk`. The game never loads any of it.
 
 1. `blender -b --factory-startup -P tools/cgi/blast.py -- <folder>/blast 160 112` simulates the explosion.
 2. `blender -b --factory-startup -P tools/cgi/shots.py -- <folder> a` renders a shot, then `b` and `c`. A stopped run goes on where it was. `<first> <last> <step> <width> <samples>` at the end makes a preview.

@@ -84,6 +84,9 @@ def smoke(col, at, r, h, density=.5, tint=(.10, .09, .085), wind=(.35, 0), speed
     for f in (1, last):
         mv.inputs['Location'].default_value = (seed, seed * 1.7, -f / 24 * speed + seed)
         mv.inputs['Location'].keyframe_insert('default_value', frame=f)
+    for q in t.animation_data.action.layers[0].strips[0].channelbags[0].fcurves:  # it climbs evenly from the first picture on
+        for g in q.keyframe_points:
+            g.interpolation = 'LINEAR'
     n1, n2 = node(t, 'ShaderNodeTexNoise', Scale=1.1 / r, Detail=6., Roughness=.62), node(t, 'ShaderNodeTexNoise', Scale=.35 / r, Detail=2.)
     L(mv.outputs[0], n1.inputs[0])
     L(mv.outputs[0], n2.inputs[0])
@@ -114,6 +117,72 @@ def smoke(col, at, r, h, density=.5, tint=(.10, .09, .085), wind=(.35, 0), speed
     b.location = at
     b.data.materials.append(m)
     return b
+
+
+def blaze(col, at, w, h, turn, last, power=5., speed=2.1):
+    """flames for a camera close by: thin sheets that face it, the tongues are drawn by noise that climbs. turn: direction of the camera"""
+    for i, (k, l, off) in enumerate(((1, 1, 0), (1.15, .72, .09), (.8, .86, -.09))):
+        m = bpy.data.materials.new('blaze')
+        m.use_nodes = True
+        m.surface_render_method = 'BLENDED'
+        t = m.node_tree
+        t.nodes.clear()
+        L = t.links.new
+        sep, c, wob = node(t, 'ShaderNodeSeparateXYZ'), node(t, 'ShaderNodeCombineXYZ'), node(t, 'ShaderNodeCombineXYZ')
+        L(node(t, 'ShaderNodeTexCoord').outputs['Object'], sep.inputs[0])
+        climb = value(t, [(1, i * 7.), (last, i * 7. - (last - 1) / 24 * speed)])
+        u, v = math_(t, 'DIVIDE', sep.outputs[1], w * k), math_(t, 'DIVIDE', sep.outputs[2], h * l)
+        for q, z in ((c, .42), (wob, .8)):
+            L(sep.outputs[1], q.inputs[0])
+            q.inputs[1].default_value = i * 3.7
+            L(math_(t, 'MULTIPLY', math_(t, 'ADD', sep.outputs[2], climb), z), q.inputs[2])
+        n1, n2 = node(t, 'ShaderNodeTexNoise', Scale=1.3 / w, Detail=1.), node(t, 'ShaderNodeTexNoise', Scale=2.6 / w, Detail=3., Roughness=.5)
+        L(wob.outputs[0], n1.inputs[0])
+        L(c.outputs[0], n2.inputs[0])
+        side = math_(t, 'ABSOLUTE', math_(t, 'ADD', u, math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', math_(t, 'SUBTRACT', n1.outputs[0], .5), 1.9), v)), 0)
+        wide = math_(t, 'MULTIPLY', math_(t, 'ADD', math_(t, 'MULTIPLY', math_(t, 'POWER', math_(t, 'MAXIMUM', math_(t, 'SUBTRACT', 1, v), 0), .8), .6), .02), ramp(t, v, 0, .16, .62, 1))
+        body = math_(t, 'ADD', math_(t, 'SUBTRACT', 1, math_(t, 'DIVIDE', side, wide)), math_(t, 'MULTIPLY', math_(t, 'SUBTRACT', n2.outputs[0], .5), ramp(t, v, 0, .8, .8, 4.2)))
+        a = math_(t, 'MULTIPLY', math_(t, 'MULTIPLY', ramp(t, body, .02, .85), ramp(t, v, 1, .7)), math_(t, 'MULTIPLY', ramp(t, math_(t, 'ABSOLUTE', u, 0), 1, .8), ramp(t, v, 0, .05)))
+        cr = node(t, 'ShaderNodeValToRGB')
+        e = cr.color_ramp.elements
+        e[0].position, e[0].color, e[1].position, e[1].color = 0, (.75, .035, .002, 1), 1, (1, .70, .30, 1)
+        for x, y in ((.4, (1, .15, .012, 1)), (.75, (1, .40, .07, 1))):
+            e.new(x).color = y
+        L(a, cr.inputs[0])
+        g, tr, add, o = node(t, 'ShaderNodeEmission'), node(t, 'ShaderNodeBsdfTransparent'), node(t, 'ShaderNodeAddShader'), node(t, 'ShaderNodeOutputMaterial')
+        L(cr.outputs[0], g.inputs[0])
+        L(math_(t, 'MULTIPLY', a, power * (1, .6, .6)[i]), g.inputs[1])
+        L(g.outputs[0], add.inputs[0])
+        L(tr.outputs[0], add.inputs[1])
+        L(add.outputs[0], o.inputs[0])
+        me = bpy.data.meshes.new('blaze')
+        me.from_pydata([(0, -w * k, 0), (0, w * k, 0), (0, w * k, h * l), (0, -w * k, h * l)], [], [(0, 1, 2, 3)])
+        me.materials.append(m)
+        b = bpy.data.objects.new('blaze', me)
+        b.location, b.rotation_euler = Vector(at) + Vector((math.cos(turn), math.sin(turn), 0)) * off, (0, 0, turn)
+        b.visible_shadow = False
+        col.objects.link(b)
+
+
+def embers(col, at, last, n=30, seed=1, high=3.2):
+    """sparks that rise out of a fire and drift away"""
+    r, mat = random.Random(seed), light('ember', (1, .28, .04, 1), 26)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.0065)
+    o = bpy.context.object
+    me = o.data
+    me.materials.append(mat)
+    bpy.data.objects.remove(o)
+    for _ in range(n):
+        o = bpy.data.objects.new('ember', me)
+        col.objects.link(o)
+        f, long, a, d, z = r.uniform(-40, last), r.uniform(28, 60), r.uniform(0, TAU), r.uniform(.2, .9), high * r.uniform(.5, 1)
+        fr = [f + long * k / 6 for k in range(7)]
+        fc = curves_for(o, 'ember')
+        w = r.uniform(4, 8)
+        for i, p in enumerate((lambda q: math.cos(a) * d * q * q + .06 * math.sin(q * w) + .3 * q * q, lambda q: math.sin(a) * d * q * q + .06 * math.cos(q * w), lambda q: .3 + z * q ** .8)):
+            curve(fc, 'location', i, fr, [at[i] + p(k / 6) for k in range(7)])
+        for i in range(3):
+            curve(fc, 'scale', i, [f - .1, f, f + long * .7, f + long], [0, 1, .8, 0])
 
 
 def burst(col, folder, at, start, k=1., glow=9., soot=6.):
@@ -210,15 +279,11 @@ def rise(o, start, long, deep, r):
     curve(fc, 'location', 2, fr2, np.concatenate([[z - deep], z - deep * (1 - v)]))
 
 
-def watcher(seed=0, sit=False):
+def watcher(seed=0):
     """a person in a long coat, for backs and silhouettes"""
     r, p = random.Random(seed), Part('watcher')
     k, w = r.uniform(.93, 1.06), r.uniform(.9, 1.15)
     pts = lambda l: [(x * w, y * w, z * k) for x, y, z in l]
-    if sit:
-        p.hull('char', pts([(.12, .26, 0), (.42, .2, .0), (.4, .12, .32), (-.2, .28, 0), (-.18, .22, .5), (.05, .24, .55), (-.05, .1, .72), (.1, .1, .62)]), .03, both=True)
-        p.turn('char', (.05, 0, .66 * k), (.1, 0, .98 * k), [(0, .07), (.25, .09), (.6, .118), (.85, .09), (1, .02)], 18)
-        return p
     p.hull('char', pts([(.1, .19, .72), (.13, .13, 1.3), (-.1, .19, 1.32), (-.16, .2, .7), (0, .23, 1.36), (.02, .1, 1.47)]), .03, both=True)
     p.hull('char', pts([(.12, .2, .74), (-.15, .22, .74), (.16, .24, .2), (-.24, .26, .16)]), .02, both=True)
     for s in (-1, 1):

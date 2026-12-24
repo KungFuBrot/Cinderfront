@@ -1,12 +1,12 @@
 """More chapters of the film: the ships leave, the mutants wake, the survivors build, and everybody fights. See story.py"""
 import bpy, math, random
 from mathutils import Vector
-import forge, hall, sentinel, stage
+import folk, forge, hall, sentinel, stage
 from cast import Figure, curve, curves_for, put
 from forge import Part
 from kit import area, camera, light, math_, metal, node, ramp
 from shots import RED, ease, fly_camera, front, key, mix, volume
-from stage import burst, land, rise, sky, smoke, tree, watcher, windows
+from stage import burst, land, rise, sky, smoke, tree, windows
 import story
 from story import flicker, look, obj, weld
 
@@ -147,12 +147,31 @@ def ships(s, c, last=200):
     for k in range(3):
         f.cable('char', [(-.1 - k * .14, y * 2.4 - 24, 3.1 + k * .08 + (y % 2) * .06) for y in range(21)], .012, step=4)
     obj(c, f.bake(), (7.6, 0, 0))
-    people = [watcher(i).bake() for i in range(14)]
-    for i in range(70):
-        x, y = 8.3 + abs(r.gauss(0, 1.7)), r.uniform(-15, 15)
-        if x > 10.4 and abs(y + .3) < 1.5:
+    M = folk.cloth()
+    grown = [folk.citizen(M, i, *x) for i, x in enumerate((('down', 'short', 'pack', False), ('pocket', 'hood', '', True), ('strap', 'long', 'pack', False), ('down', 'wool', 'case', False), ('point', 'short', '', False), ('pocket', 'knot', 'pack', True),
+                                                          ('down', 'hood', 'case', False), ('strap', 'wool', 'pack', False), ('down', 'long', '', True), ('pocket', 'short', 'pack', False), ('point', 'hood', 'pack', False), ('down', 'knot', 'case', True)))]
+    front_row = [folk.citizen(M, 20 + i, 'fence', h, g, False) for i, (h, g) in enumerate((('short', 'pack'), ('long', ''), ('wool', 'pack'), ('hood', '')))]
+    small = [folk.citizen(M, 30 + i, 'down', h, g, False, n) for i, (h, g, n) in enumerate((('long', '', 5), ('wool', 'pack', 8), ('hood', '', 6)))]
+    taken = []
+
+    def stand(ms, x, y, k):
+        taken.append((x, y))
+        t, q, fr = math.pi + r.uniform(-.22, .22), r.uniform(13, 19), range(1, last + 12, 10)
+        for o in obj(c, ms, (x, y, 0), t, k):
+            curve(curves_for(o, 'sway'), 'rotation_euler', 1, fr, [.014 * math.sin(f / q + y) for f in fr])  # they shift their weight
+
+    for i in range(11):
+        stand(front_row[i % 4], 8.08, i * 2.6 - 13.2 + r.uniform(-.7, .7), r.uniform(.95, 1.05))
+    for _ in range(2000):
+        x, y = 8.6 + abs(r.gauss(0, 1.6)), r.uniform(-15, 15)
+        if len(taken) > 72:
+            break
+        if x > 12.3 or (x > 10.2 and abs(y + .3) < 1.5) or any(math.hypot(x - a, y - b) < .72 for a, b in taken):
             continue
-        obj(c, people[i % 14], (x, y, 0), math.pi + r.uniform(-.25, .25), r.uniform(.88, 1.04))
+        n = len(taken)
+        stand(grown[n % 12], x, y, r.uniform(.93, 1.05))
+        if n % 6 == 0 and not any(math.hypot(x - a, y + .42 - b) < .4 for a, b in taken[:-1]):  # a child by the hand
+            stand(small[n // 6 % 3], x + .05, y + .42, 1)
     for y in (-13, 12):  # lamps that go out later
         p = Part('mast')
         p.rod('beam', (0, 0, 0), (0, 0, 8), .09, n=12)

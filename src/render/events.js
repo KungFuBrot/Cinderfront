@@ -705,6 +705,7 @@ export const ON = {
   },
   // Ready: every maker has his own way of saying so
   tier(e) { this.risen(e); },
+  post(e) { this.flagged(e); },
   trained(e) {
     const d = UNITS[e.def], b = d.only && this.sim.byId.get(e.id);
     if (b) this.unveil(b, d);

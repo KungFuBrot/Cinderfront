@@ -82,7 +82,8 @@ export const portraits = {
     }
     for (const o of this.pB.values()) for (const m of o.meshes) { m.count = o === b ? 1 : 0; m.castShadow = false; }
     b.n = 0;
-    const c = e && e.kind !== 'n' ? this.teamCol(e.pl) : (col.set(FACTIONS[id[0]]?.color ?? 0x8090a0), [col.r, col.g, col.b]),
+    const own = e?.t === 'post' ? e.own : e?.pl,
+      c = e && (e.kind !== 'n' || own >= 0) ? this.teamCol(own) : (col.set(FACTIONS[id[0]]?.color ?? 0x8090a0), [col.r, col.g, col.b]),
       mats = this.solve(b, 0, 0, 0, -.65, 1, u);
     this.put(b, mats, c, 999, e ? Math.max(0, 1 - (s.tick + this.alpha - (e.hurtAt ?? -99)) * .16) * .22 : 0, 0, .3);
     for (const m of b.meshes) m.instanceMatrix.needsUpdate = true;

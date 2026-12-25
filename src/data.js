@@ -36,6 +36,26 @@ export const ORBIT = { fall: 2, hit: 26, r: 1.5, up: 2.2, stay: 5, heal: .08, wa
 // Robots: seconds a building kit falls, what it does to enemies under it and how far around; Elites: seconds until the cruiser has set the
 // module down
 export const LANDING = { shot: 1.5, hit: 32, r: 1.2, lower: 4.4 };
+// Weight. acc, stop: seconds until full speed and until it stands again; turn: radians per second; turret: aims without turning the hull,
+// so many radians per second; glide: drifts on in the old direction. Whoever is not listed starts, stops and turns at once.
+export const MASS = {
+  s_tank: { acc: 1, stop: .5, turn: 2.6, turret: 4 }, s_beast: { acc: .5, stop: .3, turn: 5 }, s_fort: { acc: 2.2, stop: .9, turn: 1.2 },
+  s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_shell: { acc: .6, stop: .4, turn: 4 }, m_col: { acc: 1, stop: .7, turn: 2.6 },
+  m_vat: { acc: .8, stop: .4, turn: 2.6 }, m_deep: { acc: 1, stop: .6, turn: 1.8 }, r_thresh: { acc: .5, stop: .25, turn: 3.6 },
+  r_moloch: { acc: 1.7, stop: .7, turn: 1.4, turret: 2.4 }, r_bomb: { acc: .7, stop: .6, turn: 3.4, glide: 1 },
+  r_titan: { acc: 1, stop: .5, turn: 1.9 }, e_tank: { acc: .8, stop: .8, turn: 3, turret: 4.5, glide: 1 },
+  e_frig: { acc: 1.4, stop: 1.1, turn: 1.8, glide: 1 }, e_dread: { acc: 2.4, stop: 1.8, turn: .9, glide: 1 },
+};
+// Who shoots at whom when nobody gave an order: fire is spread, only an attack order puts all guns on one target. ahead: seconds of fire
+// that are counted, free: share of its health that others may already be taking before a target gets unattractive, each: how fast that
+// grows, most, dead: how much farther away somebody may stand and still be preferred to a target with many attackers, or to one that
+// will die of the shots already in the air; keep: head start of the target one already has, hot: the same for beams that heat up
+export const SPREAD = { ahead: 2.5, free: .5, each: 4, most: 4, dead: 9, keep: .6, hot: .5 };
+// High ground: difference in height that counts, extra range for shots down, share of the damage that shots up do. Shells and globs come
+// down from above and do not care
+export const HIGH = { step: 1.2, rg: 1.5, up: .75, lob: ['shell', 'glob'] };
+// Outposts: how close soldiers have to stand, seconds to take one, seconds to throw out whoever holds it
+export const POST = { r: 3.4, take: 8, lose: 5 };
 // hidden things (traps, cloaked units): cells from which units and towers notice them, ticks a shot gives them away, most traps per player
 export const HIDE = { near: 2.4, tower: 5, shot: 30, traps: 24 };
 
@@ -543,6 +563,20 @@ export const BUILDINGS = {
   x_ark: {
     n: 'Colony Ship "New Dawn"', hp: 2800, ar: 2, size: 4, cost: [0, 0], t: 1, si: 11, special: 1, d: 'Nine thousand sleepers on board.',
   },
+  // Outposts on skirmish maps, see sim/posts.js. gives: ore and aether (or energy) per second
+  x_mast: {
+    n: 'Radio Mast', hp: 1, size: 2, cost: [0, 0], t: 1, si: 20, special: 1, inert: 1,
+    d: 'Still on the air after all these years. Whoever holds it sees everything within 20 cells, high ground included.',
+  },
+  x_gun: {
+    n: 'Fortress Howitzer', hp: 1, size: 2, cost: [0, 0], t: 1, si: 11, special: 1, inert: 1,
+    w: [{ dmg: 42, rg: 13, min: 4, cd: 3.2, vs: 'g', spl: 1.6, fx: 'shell', v: 17 }],
+    d: 'Older than the war, and nobody ever ran out of shells. Fires at every enemy of its holder on the ground, but not at those right next to it.',
+  },
+  x_rig: {
+    n: 'Old Derrick', hp: 1, size: 2, cost: [0, 0], t: 1, si: 7, special: 1, inert: 1, gives: [2.5, .8],
+    d: 'It never stopped pumping. Brings its holder 2.5 ore and 0.8 aether or energy per second, without any workers.',
+  },
   x_relic: {
     n: 'Memory Bank', hp: 500, size: 2, cost: [0, 0], t: 1, si: 4, special: 1, inert: 1, d: 'A piece of what the machine once knew.',
   },
@@ -553,6 +587,7 @@ for (const [id, d] of Object.entries(UNITS)) {
   d.f = id[0];
   d.kind = 'u';
   d.ar ??= 0;
+  d.mass = MASS[id];
 }
 for (const [id, d] of Object.entries(BUILDINGS)) {
   d.id = id;

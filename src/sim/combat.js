@@ -1,5 +1,5 @@
 // Sim, part: targets, shots and damage
-import { GROWTH, MIND, DT, TICK, ORBIT } from '../data.js';
+import { GROWTH, MIND, DT, TICK, ORBIT, SPREAD, HIGH } from '../data.js';
 import { has, hyp } from './shared.js';
 
 export const combat = {
@@ -9,43 +9,85 @@ export const combat = {
     if (!w) return null;
     return w.vs.includes(e.def?.air ? 'a' : 'g') ? w : null;
   },
-  reach(u, w) { return u.blind > this.tick ? Math.max(.5, w.rg * GROWTH.dim) : w.rg; },
-  // spores in the eyes
+  // How far it can shoot at e: less with spores in the eyes, more from above
+  reach(u, w, e) {
+    const rg = e && w.rg > 2 && this.above(u, e) ? w.rg + HIGH.rg : w.rg;
+    return u.blind > this.tick ? Math.max(.5, rg * GROWTH.dim) : rg;
+  },
+  above(u, e) { return !u.def?.air && !e.def?.air && u.z - e.z > HIGH.step; },
   valid(u, e) {
     return e && !e.dead && e.kind !== 'n' && this.hostile(u.pl, e.pl) && !e.def.inert && this.sees(u.pl, e) && this.weapon(u, e);
   },
   acquire(u, extra = 0) {
     const w = u.sieged ? u.def.siege : u.def.w?.[0];
     if (!w) return null;
-    const R = Math.max(this.reach(u, w), u.kind === 'b' ? 0 : u.sieged ? 0 : this.players[u.pl].wild ? 4 : 7) + extra + u.r;
+    const fixed = u.kind === 'b' || u.sieged, up = w.rg > 2 && !u.def.air ? HIGH.rg : 0,
+      R = Math.max(this.reach(u, w) + up, fixed ? 0 : this.players[u.pl].wild ? 4 : 7) + extra + u.r;
     let best = null, bs = 1e9;
     for (const e of this.near(u.x, u.y, R, e => !e.def.trap && this.valid(u, e))) {
       let s = this.gap(u, e);
       if (w.min && s < w.min) continue;
-      if (s > this.reach(u, w)) s += 4; // rather somebody it can hit from here than a walk to a better target
+      const rg = this.reach(u, w, e);
+      if (s > rg) {
+        if (fixed) continue;
+        s += 4; // rather somebody it can hit from here than a walk to a better target
+      }
+      s += this.crowd(u, w, e);
       if (e.kind === 'b' && !e.def.w) s += e.uid ? 2 : w.suicide ? 3 : 14; else if (e.def.worker) s += 3;
       if (w.bonus) for (const t in w.bonus) if (has(e.def, t)) s -= 2;
       s += e.hp / 400;
       if (s < bs) { bs = s; best = e; }
     }
+    if (best && best.id !== u.tgt) { // for those who choose right after this one
+      best.claim += this.rate(u, w, best);
+      const old = this.byId.get(u.tgt);
+      if (old) old.claim = Math.max(0, old.claim - this.rate(u, w, old));
+    }
     return best;
+  },
+  // Spread the fire: how unattractive e is because others already take care of it
+  crowd(u, w, e) {
+    const mine = e.id === u.tgt;
+    const s = mine ? -(w.heat ? SPREAD.hot : SPREAD.keep) : 0;
+    if (e.doom >= e.hp) return s + SPREAD.dead;
+    const k = (e.doom + (e.claim - (mine ? this.rate(u, w, e) : 0)) * SPREAD.ahead) / e.hp;
+    return s + Math.min(SPREAD.most, Math.max(0, k - SPREAD.free) * SPREAD.each);
+  },
+  // Damage per second against e
+  rate(u, w, e) { return this.bite(w, 1, e) * (w.n || 1) / w.cd; },
+  // Who is being shot at, and how hard
+  claims() {
+    for (const e of this.list) e.claim = 0;
+    for (const u of this.list) if (u.kind !== 'n' && !u.dead) {
+      const e = this.byId.get(u.q[0]?.t === 'attack' ? u.q[0].id : u.tgt), w = e && e.def && !e.dead && this.weapon(u, e);
+      if (w && this.gap(u, e) < this.reach(u, w, e) + 2) e.claim += this.rate(u, w, e);
+    }
   },
   // Attack e, walking closer if allowed. False when the target is gone.
   engage(u, e, chase = true) {
     const w = this.weapon(u, e);
     if (!w || !this.valid(u, e)) return false;
     const g = this.gap(u, e);
-    if (g > this.reach(u, w) || (w.min && g < w.min)) {
+    const rg = this.reach(u, w, e);
+    if (g > rg || (w.min && g < w.min)) {
       if (!chase || u.sieged || u.kind === 'b' || (w.min && g < w.min)) return false;
       this.go(u, e.x, e.y, .1);
       return true;
     }
     const a = Math.atan2(e.y - u.y, e.x - u.x);
     u.aim = a;
-    if (w.rg > 2 && g < this.reach(u, w) * (u.def.air ? .75 : .85)) u.post = this.tick; // close enough, see separate()
-    const ok = u.kind === 'b' || u.sieged || this.face(u, a, 14); // a dug-in tank only turns its turret
+    if (w.rg > 2 && g < rg * (u.def.air ? .75 : .85)) u.post = this.tick; // close enough, see separate()
+    const W = u.def.mass;
+    let ok = u.kind === 'b' || u.sieged || this.face(u, a, W?.turn || 14); // a dug-in tank only turns its turret
+    if (W?.turret) ok = this.swivel(u, a, u.sieged ? 9 : W.turret) || u.sieged;
     if (u.cd <= 0 && ok && (!w.charge || this.charged(u, w))) this.fire(u, e, w);
     return true;
+  },
+  // The turret turns on its own, also while the hull still looks somewhere else
+  swivel(u, a, rate) {
+    const d = Math.atan2(Math.sin(a - (u.yaw ??= u.ang)), Math.cos(a - u.yaw)), m = rate * DT;
+    u.yaw += Math.max(-m, Math.min(m, d));
+    return Math.abs(d) < .25;
   },
   // Weapons that gather current first. They take it from the store of the whole side, and with little power it takes longer
   charged(u, w) {
@@ -81,14 +123,19 @@ export const combat = {
     this.launch(u, e, w, k);
     if (w.suicide) this.kill(u, null);
   },
-  launch(u, e, w, k) {
+  launch(u, e, w, k, pl = u.pl) {
+    const low = !HIGH.lob.includes(w.fx) && this.above(e, u);
+    if (low) k *= HIGH.up;
+    if (u.kind === 'u' && w.rg > 2) u.slope = low ? -1 : this.above(u, e) ? 1 : 0;
     this.ev('shot', {
       hot: u.hot || 0, mz: w.at, id: u.id, to: e.id, fx: w.fx, x: u.x, y: u.y, tx: e.x, ty: e.y, air: !!u.def.air, tair: !!e.def.air,
       v: w.v || 0,
     });
-    const hit = { w, src: u.id, pl: u.pl, mul: k };
+    const hit = { w, src: u.id, pl, mul: k }, cut = w.v ? this.bite(w, k, e) : 0;
+    e.doom += cut * (w.n || 1);
     if (w.v) for (let i = 0, n = w.n || 1; i < n; i++) this.proj.push({
-      ...hit, id: this.nextId++, x: u.x, y: u.y, x0: u.x, y0: u.y, to: e.id, tx: e.x, ty: e.y, air: !!e.def.air, a0: !!u.def.air, big: u.r,
+      ...hit, cut, id: this.nextId++, x: u.x, y: u.y, x0: u.x, y0: u.y, to: e.id, tx: e.x, ty: e.y, air: !!e.def.air, a0: !!u.def.air,
+      big: u.r,
       wait: i * 3, side: i - (n - 1) / 2,
     });
     else this.land(hit, e, e.x, e.y);
@@ -99,14 +146,17 @@ export const combat = {
     G.forEach((w, i) => {
       if (c[i] > 0) { c[i] -= DT * (u.rage > T ? 3 : 1) * P.en.volt; return; }
       if ((T + i * 2) % 5) return;
-      const L = this.near(u.x, u.y, w.rg + u.r, e =>
+      const far = HIGH.rg + w.rg + u.r, within = e => this.gap(u, e) <= w.rg + (this.above(u, e) ? HIGH.rg : 0);
+      let L = this.near(u.x, u.y, far, e =>
         e.kind !== 'n' && !e.def.inert && !e.def.trap && this.hostile(u.pl, e.pl) && w.vs.includes(e.def.air ? 'a' : 'g')
-          && this.sees(u.pl, e) && this.gap(u, e) <= w.rg && !(e.kind === 'b' && !e.def.w && !e.uid));
+          && this.sees(u.pl, e) && within(e) && !(e.kind === 'b' && !e.def.w && !e.uid));
+      const fresh = L.filter(e => e.doom < e.hp);
+      if (fresh.length) L = fresh;
       const E = L.length
         ? L
-        : this.near(u.x, u.y, w.rg + u.r, e =>
+        : this.near(u.x, u.y, far, e =>
           e.kind === 'b' && !e.def.inert && !e.def.trap && this.hostile(u.pl, e.pl) && w.vs.includes('g') && this.sees(u.pl, e)
-            && this.gap(u, e) <= w.rg);
+            && within(e));
       if (!E.length) return;
       const e = E[Math.floor(this.rand() * E.length)];
       c[i] = w.cd * (.9 + this.rand() * .2);
@@ -128,13 +178,16 @@ export const combat = {
     }
     else if (e && !e.dead) this.hurt(e, p, 1);
   },
+  // What one hit of this weapon, k times as strong, does to e
+  bite(w, k, e) {
+    const P = this.players[e.pl];
+    let d = w.dmg;
+    if (w.bonus) for (const t in w.bonus) if (has(e.def, t)) d += w.bonus[t];
+    return Math.max(1, d * k - (e.def.ar + P.up.arm + (P.mode === 'endure' && e.kind === 'u' ? MIND.armour : 0)));
+  },
   hurt(e, p, k) {
     if (e.dead || e.def.inert) return;
-    let d = p.w.dmg;
-    if (p.w.bonus) for (const t in p.w.bonus) if (has(e.def, t)) d += p.w.bonus[t];
-    d = Math.max(
-      1, d * p.mul * k - (e.def.ar + this.players[e.pl].up.arm + (this.players[e.pl].mode === 'endure' && e.kind === 'u' ? MIND.armour : 0))
-    );
+    const d = this.bite(p.w, p.mul * k, e);
     this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: p.w.fx });
     if (p.w.blind) e.blind = this.tick + p.w.blind * TICK;
     if (p.w.push) {

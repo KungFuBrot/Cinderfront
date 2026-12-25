@@ -832,8 +832,11 @@ export const skirmish = (f, foe, map, level) => ({
     wilds(g.sim, 2);
     g.ais.push(new AI(g.sim, 1, level));
     g.objective('win', 'Destroy all enemy buildings');
+    this.tick(g);
   },
   tick(g) {
+    const P = g.sim.posts, n = [0, 1].map(i => P.filter(e => e.own === i).length);
+    if (P.length) g.objective('posts', `Outposts: ${n[0]} of ${P.length} yours${n[1] ? `, ${n[1]} theirs` : ''}`);
     if (!alive(g, 1)) { g.done('win'); g.win(); }
     if (!alive(g, 0)) g.lose('All your buildings are gone.');
   },

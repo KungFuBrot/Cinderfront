@@ -500,7 +500,7 @@ const roller = (id, own) => def(
     }
     P.hull.y = sin(u.w * 9) * .015 * u.mv + .12 * l - .05 * fs;
     P.hull.rz = f * .05;
-    P.tur.ry = -(u.tw || 0) * l;
+    P.tur.ry = -(u.tw || 0);
     P.gun.x = -f * .22 * (1 - g) - .75 * b;
     P.gun.s = 1 - .45 * b;
     P.big.rz = .5 * b;

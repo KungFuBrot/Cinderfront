@@ -14,6 +14,7 @@ import { effects } from './render/effects.js';
 import { portraits } from './render/portrait.js';
 import { units } from './render/units.js';
 import { works } from './render/works.js';
+import { outposts } from './render/posts.js';
 import { load, save, MODELS_AT, SHADOW, PARTICLES, PRESETS } from './render/options.js';
 import { bake } from './render/textures.js';
 import { Particles } from './render/particles.js';
@@ -685,4 +686,4 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
   get scale() { return innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.zoom); }
 }
 
-Object.assign(View.prototype, ground, nature, field, effects, portraits, units, works);
+Object.assign(View.prototype, ground, nature, field, effects, portraits, units, works, outposts);

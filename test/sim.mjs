@@ -4,7 +4,8 @@ import { AI } from '../src/ai.js';
 import { Sim } from '../src/sim.js';
 import { makeMap, MAPS } from '../src/map.js';
 import {
-  DEF, MAX_SUPPLY, UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, TIER, STUDY, trains, needs, buildable, lessons, specials
+  DEF, MAX_SUPPLY, UNITS, BUILDINGS, FACTIONS, ABILITIES, GRID, GROWTH, TIER, STUDY, HIGH, POST, trains, needs, buildable, lessons,
+  specials
 } from '../src/data.js';
 import { MISSIONS, Session } from '../src/missions.js';
 import { range, lineUp, targets, power, deed, SIDES } from '../src/range.js';
@@ -624,5 +625,98 @@ for (const f in FACTIONS) {
     if (q) assert((q.dps ?? q.once) > 1, d.id + ' hits');
     for (const a of d.ab || []) if (a !== 'siege' && !ABILITIES[a].set) assert(deed(d, a).ok, `${d.id} can use ${a}`);
   }
+}
+{ // weight: tanks gather speed, roll to a stop and turn before they drive; soldiers do not
+  const s = flat([{ faction: 's' }, { faction: 'm' }]), t = s.spawn('s_tank', 0, 20, 30), g = s.spawn('s_gun', 0, 20, 40);
+  for (const u of [t, g]) s.order([u.id], { t: 'move', x: 40, y: u.y });
+  run(s, .5);
+  assert(g.x > 21.2 && t.x < 20.6 && t.x > 20, 'the soldier is gone, the tank has just begun');
+  run(s, 3.5);
+  assert(Math.abs(t.v - t.def.sp) < .05, 'full speed');
+  const x = t.x;
+  s.order([t.id], { t: 'stop' });
+  run(s, 2);
+  assert(t.x - x > .3 && t.x - x < 1.2 && t.v === 0, 'it rolls on for a bit');
+  for (const id of Object.keys(UNITS).filter(i => UNITS[i].mass)) { // nobody misses the target or circles around it
+    const q = flat([{ faction: 's' }, { faction: 'm' }]), u = q.spawn(id, 0, 30, 30);
+    for (const [X, Y] of [[41, 30], [30, 30], [30, 27], [36, 36]]) {
+      q.order([u.id], { t: 'move', x: X, y: Y });
+      run(q, 16);
+      assert(Math.hypot(u.x - X, u.y - Y) < 1.3 && !u.q.length && u.v === 0, `${id} arrives`);
+    }
+  }
+}
+{ // without an order everybody looks for a target of his own, with one all shoot at the same
+  const s = flat([{ faction: 's' }, { faction: 'e' }]);
+  for (let i = 0; i < 9; i++) { s.spawn('s_gun', 0, 27, 26 + i); s.spawn('e_guard', 1, 31, 26 + i); }
+  s.players[1].still = s.players[1].undying = true;
+  const aims = () => new Set(s.units(0).map(u => u.q[0]?.id || u.tgt)).size;
+  run(s, 3);
+  assert(aims() >= 5, 'fire is spread');
+  s.order(s.units(0).map(u => u.id), { t: 'attack', id: s.units(1)[0].id });
+  run(s, 1);
+  assert.equal(aims(), 1, 'fire is focused');
+  assert(s.units(1).every(u => u.doom < 60), 'nothing is counted for ever');
+}
+{ // high ground: farther down, weaker up, and shells do not care
+  const s = new Sim(
+      makeMap({ N: 60, seed: 1, scatter: 0, flora: 0, wrecks: 0, bases: [], plateaus: [[14, 30, 12, 2]] }),
+      [{ faction: 's', tier: 3 }, { faction: 'e', tier: 3 },]
+    ),
+    a = s.spawn('s_gun', 0, 24, 30), b = s.spawn('e_guard', 1, 30.4, 30), w = a.def.w[0];
+  assert(s.above(a, b) && !s.above(b, a));
+  assert.equal(s.reach(a, w, b), w.rg + HIGH.rg);
+  assert.equal(s.reach(b, b.def.w[0], a), b.def.w[0].rg);
+  const hit = (u, e, w) => {
+    const h = e.hp;
+    s.launch(u, e, { ...w, v: 0, spl: 0 }, 1);
+    return h - e.hp;
+  };
+  const up = hit(b, a, { dmg: 40, fx: 'rail', vs: 'g', rg: 9 }),
+    down = hit(a, b, { dmg: 40, fx: 'rail', vs: 'g', rg: 9 }),
+    lob = hit(b, a, { dmg: 40, fx: 'shell', vs: 'g', rg: 9 });
+  assert(Math.abs(up - 40 * HIGH.up) < .01 && down === 39 && lob === 40, 'uphill hurts less');
+}
+{ // outposts: free ground on every map, soldiers take them, and they are worth it
+  for (const id in MAPS) {
+    const m = makeMap(MAPS[id].opts), s = new Sim(m, [{ faction: 's' }, { faction: 'm' }]);
+    assert(s.posts.length >= 4 && s.posts.every(p => p.own === -1));
+    for (const p of m.posts) for (let j = -3; j < 3; j++) for (let i = -3; i < 3; i++) {
+      const c = (p.y + j) * m.N + p.x + i;
+      assert(!m.cliff[c] && m.reachable[c], `${id}: ${p.id} stands in the open`);
+    }
+  }
+  const s = flat([{ faction: 's', res: [0, 0] }, { faction: 'e', res: [0, 0] }]),
+    rig = s.post('x_rig', 20, 20), mast = s.post('x_mast', 40, 40), gun = s.post('x_gun', 20, 45);
+  const w = s.spawn('s_worker', 0, 22, 20);
+  run(s, POST.take + 1);
+  assert(rig.own < 0 && !rig.cap, 'workers cannot hold it');
+  s.kill(w, null, true);
+  const a = s.spawn('s_gun', 0, 22, 20);
+  run(s, POST.take + .5);
+  assert.equal(rig.own, 0);
+  s.players[0].res = [0, 0];
+  s.order([a.id], { t: 'move', x: 30, y: 10 });
+  run(s, 10);
+  assert(rig.own === 0 && s.players[0].res[0] > 20 && s.players[0].res[1] > 6, 'it keeps pumping while nobody is there');
+  s.players[0].still = s.players[1].still = true;
+  const b = s.spawn('e_guard', 1, 22, 20), c = s.spawn('s_gun', 0, 18, 20);
+  run(s, 10);
+  assert(rig.own === 0 && rig.cap === 1 && rig.raid, 'nothing changes while both are there');
+  s.kill(c, null, true);
+  run(s, POST.lose + .5);
+  assert.equal(rig.own, -1);
+  run(s, POST.take + .5);
+  assert.equal(rig.own, 1);
+  s.kill(b, null, true);
+  assert(!s.players[0].vis[s.ci(40, 25)]);
+  s.spawn('s_gun', 0, 42, 40);
+  run(s, POST.take + 1);
+  assert(mast.own === 0 && s.players[0].vis[s.ci(40, 25)] && !s.players[1].vis[s.ci(40, 25)], 'the mast sees far');
+  s.spawn('s_gun', 0, 22, 45);
+  run(s, POST.take + 1);
+  const far = s.spawn('e_guard', 1, 30, 45), close = s.spawn('e_guard', 1, 18.2, 43.6);
+  run(s, 6);
+  assert(far.hp < far.hpMax && close.hp === close.hpMax, 'the howitzer hits what is far away, not what stands next to it');
 }
 console.log('sim ok');

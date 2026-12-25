@@ -449,14 +449,12 @@ class Game {
       ? '<p>The test could not be started in this browser.</p>'
       : '<table class="tests"><tr>'
         + cols.map(([k, n]) => `<th><button data-go="sortBy:${k}" class="${Q.by === k ? 'on' : ''}">${n}</button></th>`).join('') + '</tr>'
-        + rows.map(
-          r => {
-            const d = DEF[r.id];
-            return `<tr style="--c:${css(FACTIONS[d.f].color)}"><th><img src="${this.icons[r.id]}" alt="">`
-              + `<span>${d.n}${r.dug ? ' <small>dug in</small>' : ''}</span></th>`
-              + cols.slice(1).map(([k]) => cell(r, k)).join('') + '</tr>';
-          }
-        ).join('') + '</table>';
+        + rows.map(r => {
+          const d = DEF[r.id];
+          return `<tr style="--c:${css(FACTIONS[d.f].color)}"><th><img src="${this.icons[r.id]}" alt="">`
+            + `<span>${d.n}${r.dug ? ' <small>dug in</small>' : ''}</span></th>` + cols.slice(1).map(([k]) => cell(r, k)).join('')
+            + '</tr>';
+        }).join('') + '</table>';
   }
 
   playAr() { const A = this.ar; this.start(arena(...A.sides, ARENAS[A.map]), null); }
@@ -490,6 +488,13 @@ class Game {
         + 'tier opens better units and buildings, the third one also the works for the super unit. With each tier comes a <b>favour</b>, '
         + 'an ability that belongs to you and not to a building. The three buttons above the command grid show when they are ready '
         + '(J, K, L). Nobody is trained in the main building while it is being raised, so do it when the enemy is busy.</p></div><div>'
+        + '<h4>High ground and outposts</h4><p>Whoever shoots down from a height reaches farther, and shots up at him do a quarter less '
+        + 'damage. Shells and acid globs fly in an arc and do not care. A small arrow next to the health bar shows how your units stand. '
+        + 'On skirmish maps there are <b>outposts</b>: the Radio Mast sees far, the Fortress Howitzer shells everybody who comes near, the '
+        + 'Old Derrick brings ore and aether. Right-click one with soldiers and keep them there for eight seconds. It stays yours until '
+        + 'somebody else does the same.</p></div><div>'
+        + '<h4>Fire and weight</h4><p>Without orders your units spread their fire. Right-click an enemy to put all guns on it. Tanks, giants '
+        + 'and big ships need time to get going, to turn and to stop, so move them early.</p></div><div>'
         + '<h4>Abilities</h4><p>What a unit can do besides shooting has to be researched once: Survivors in the Tinker Shop, Robots in the '
         + 'Logic Core, Elites in the Uplink, Mutants in the building that unlocked the creature. A small lock marks what nobody knows yet. '
         + 'On the proving ground everything is known from the start.</p></div></div>'

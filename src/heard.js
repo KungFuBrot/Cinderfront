@@ -60,6 +60,9 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
     play('lance', ...at(e.x, e.y));
     play('boom', ...at(e.x, e.y));
     play('collapse', ...at(e.x, e.y));
+  } else if (e.t === 'post') {
+    play(e.own < 0 ? 'clang' : 'siege', ...at(e.x, e.y));
+    if (e.own === me) play('objective');
   } else if (e.t === 'marked' && e.pl === me) play('alarm');
   else if (e.t === 'bulk') play('squish', ...at(e.x, e.y));
   else if (e.t === 'feed') play('gore', at(e.x, e.y)[0] * .25);

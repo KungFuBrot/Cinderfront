@@ -12,6 +12,7 @@ import './models/buildings/elites.js';
 import './models/buildings/works.js';
 import './models/buildings/tiers.js';
 import './models/buildings/neutral.js';
+import './models/buildings/posts.js';
 import './models/world.js';
 import './models/plants.js';
 import './models/landmarks.js';

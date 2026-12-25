@@ -71,8 +71,8 @@ export const paths = {
   // Walk toward (tx,ty); true once within `stop`
   go(u, tx, ty, stop = .25, via) {
     // braced on its supports, or caught in a trap
-    const D = hyp(tx - u.x, ty - u.y);
-    if (D <= stop) return true;
+    const D = hyp(tx - u.x, ty - u.y), W = u.def.mass;
+    if (D <= (W ? Math.max(stop, .35) : stop)) return true;
     if (u.sieged || u.brace > this.tick || u.held > this.tick) return false;
     let wx = tx, wy = ty;
     if (!u.def.air) {
@@ -111,6 +111,7 @@ export const paths = {
       const c = Math.cos(u.dodge), n = Math.sin(u.dodge), X = dx * c - dy * n, Y = dx * n + dy * c;
       if (u.def.air || !this.blocked(u.x + X / L * (u.r + .3), u.y + Y / L * (u.r + .3))) { dx = X; dy = Y; }
     }
+    if (W) { this.roll(u, W, dx / L, dy / L, D - stop); return false; }
     this.face(u, Math.atan2(dy, dx), 9);
     const nx = u.x + dx / L * s, ny = u.y + dy / L * s;
     if (u.def.air || !this.blocked(nx, ny) || this.blocked(u.x, u.y)) {
@@ -121,6 +122,54 @@ export const paths = {
     u.y = Math.max(1.2, Math.min(this.N - 1.2, u.y));
     u.move = 2;
     return false;
+  },
+  // Whoever is heavy first turns, then gathers speed, and brakes in time. (cx, cy) is where it wants to go, `left` how far it is at least
+  roll(u, W, cx, cy, left) {
+    const T = this.tick, full = this.speed(u), brake = full / W.stop, up = full / W.acc * DT, a = Math.atan2(cy, cx);
+    this.face(u, a, W.turn);
+    const on = Math.cos(a - u.ang), next = u.q[1]?.t;
+    let want = full * (W.glide ? Math.max(.3, on) : Math.max(0, on) ** 1.5);
+    // nobody brakes for a stop that is only a corner of the way
+    if (next !== 'move' && next !== 'amove' && next !== 'patrol') want = Math.min(want, Math.sqrt(2 * brake * Math.max(0, left)) + .3);
+    // turning and starting is progress too, see jam()
+    if (on < .9 || u.v < want - up) u.bestAt = T;
+    u.went = T;
+    u.move = 2;
+    if (W.glide) {
+      const X = cx * want - u.vx, Y = cy * want - u.vy, n = hyp(X, Y), k = n > up * 1.5 ? up * 1.5 / n : 1;
+      u.vx += X * k;
+      u.vy += Y * k;
+      u.v = hyp(u.vx, u.vy);
+      if (!this.push(u, u.vx * DT, u.vy * DT)) {
+        u.vx = u.vy = 0;
+        if (!this.push(u, cx * want * DT, cy * want * DT)) u.wp = null;
+      }
+      return;
+    }
+    u.v = u.v < want ? Math.min(want, u.v + up) : Math.max(want, u.v - brake * 1.5 * DT);
+    const s = u.v * DT;
+    if (!this.push(u, Math.cos(u.ang) * s, Math.sin(u.ang) * s) && !this.push(u, cx * s, cy * s)) u.wp = null;
+  },
+  // One step, along the wall if there is one. False if nothing is possible
+  push(u, dx, dy) {
+    const x = Math.max(1.2, Math.min(this.N - 1.2, u.x + dx)), y = Math.max(1.2, Math.min(this.N - 1.2, u.y + dy));
+    if (u.def.air || !this.blocked(x, y) || this.blocked(u.x, u.y)) {
+      u.x = x;
+      u.y = y;
+    } else if (!this.blocked(x, u.y)) u.x = x; else if (!this.blocked(u.x, y)) u.y = y; else return false;
+    return true;
+  },
+  // Nobody steers any more: it rolls to a stop
+  coast(u) {
+    const W = u.def.mass, T = this.tick, v = u.v - this.speed(u) / W.stop * DT;
+    if (v <= 0 || u.sieged || u.brace > T || u.held > T || u.stun > T || u.fly || u.leap) { u.v = u.vx = u.vy = 0; return; }
+    const k = W.glide ? v / u.v : 0;
+    u.vx *= k;
+    u.vy *= k;
+    u.v = v;
+    u.move = 2;
+    if (!(W.glide ? this.push(u, u.vx * DT, u.vy * DT) : this.push(u, Math.cos(u.ang) * v * DT, Math.sin(u.ang) * v * DT)))
+      u.v = u.vx = u.vy = 0;
   },
   // Somebody of ours stands in the way: the angle that leads past him
   around(u, dx, dy, L) {

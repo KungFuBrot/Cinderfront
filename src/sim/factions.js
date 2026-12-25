@@ -162,6 +162,7 @@ export const factions = {
       if (e.q.length) need += GRID.shop;
       if (e.def.w) need += GRID.gun;
     }
+    for (const e of this.posts) if (e.own === p.id && e.def.gives) make += e.def.gives[1];
     make *= p.income;
     const E = p.en, was = E.volt;
     p.res[1] = Math.min(Math.max(room, p.res[1] - 5), p.res[1] + (make - need) / 2);

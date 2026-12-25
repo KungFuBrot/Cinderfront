@@ -36,6 +36,7 @@ export const units = {
     let st = this.st.get(e.id);
     if (!st) this.st.set(e.id, (st = { w: R() * 6, mv: 0, sg: 0, yaw: e.ang || 0, y: null, seed: R(), wk: 0, x, z, smoke: 0, born: T, }));
     const g = this.groundY(x, z);
+    if (e.t === 'post') { this.drawPost(e, st, x, g, z, dt, near, ring); return; }
     if (e.kind === 'n') {
       if (!this.shows(e) || !near(x, z) || e.cover) return;
       const b = this.model(e.t);
@@ -174,15 +175,17 @@ export const units = {
       const pull = Math.max(-1.2, Math.min(1.2, da * 1.6)), kd = Math.min(.05, dt);
       st.sv = (st.sv || 0) + ((pull - (st.sw || 0)) * 70 - (st.sv || 0) * 7) * kd;
       st.sw = (st.sw || 0) + st.sv * kd;
-      const go = (e.move ? 1 : 0) - st.mv;
+      // heavy ones press into their suspension for as long as they gather speed or brake
+      const W = e.def.mass, v = W ? e.v / e.def.sp : 0;
+      st.vs = (st.vs || 0) + (v - (st.vs || 0)) * Math.min(1, dt * 3);
+      const go = W ? (v - st.vs) * 1.5 : (e.move ? 1 : 0) - st.mv;
       st.pv = (st.pv || 0) + ((go - (st.pi || 0)) * 60 - (st.pv || 0) * 6) * kd;
       st.pi = (st.pi || 0) + st.pv * kd;
       st.bank = (st.bank || 0) + ((air ? -da * .8 : 0) - (st.bank || 0)) * Math.min(1, dt * 5);
       st.sg = Math.max(0, Math.min(1, st.sg + (e.sieged ? dt : -dt) / 1.4));
-      if (e.def.siege) {
-        let ta = e.sieged ? (e.aim ?? st.yaw) - st.yaw - (st.tw || 0) : -(st.tw || 0);
-        ta = Math.atan2(Math.sin(ta), Math.cos(ta));
-        st.tw = (st.tw || 0) + ta * Math.min(1, dt * 6);
+      if (W?.turret) {
+        const ta = (e.yaw ?? e.ang) - st.yaw - (st.tw || 0);
+        st.tw = (st.tw || 0) + Math.atan2(Math.sin(ta), Math.cos(ta)) * Math.min(1, dt * 14);
       }
     }
     if (st.jv) { // struck bodies swing back like on a spring
@@ -299,7 +302,10 @@ export const units = {
     }
     const M = b.M;
     if (M.smoke?.length && e.prog !== 0 && !(e.prog < 1)
-        && (st.smoke += dt * (e.kind === 'b' ? isShop(e.def) ? .25 + st.wk * 11 : 1.8 : 3 + st.mv * 6 + (e.stim > s.tick ? 14 : 0))) > 1) {
+        && (st.smoke += dt
+          * (e.kind === 'b'
+            ? isShop(e.def) ? .25 + st.wk * 11 : 1.8
+            : 3 + st.mv * 6 + Math.max(0, st.pi || 0) * 30 + (e.stim > s.tick ? 14 : 0))) > 1) {
       st.smoke = 0;
       const q = M.smoke[Math.floor(R() * M.smoke.length)], c = Math.cos(st.yaw), n = Math.sin(st.yaw),
         X = q[0] * sc, Z = q[2] * sc, k = e.kind === 'b' ? .15 + st.wk * .03 : .18, hb = e.kind === 'b';
@@ -356,7 +362,7 @@ export const units = {
     }
     if (e.dash > s.tick) this.pSmoke.add(x, g + .2, z, 0, .4, 0, .8, .8, 2, .3, .25, .2, .4);
     // heavy things raise dust behind them
-    if (e.kind === 'u' && !e.def.air && e.r > .55 && st.mv > .5 && R() < dt * 7 * e.r) {
+    if (e.kind === 'u' && !e.def.air && e.r > .55 && st.mv > .5 && R() < dt * 7 * e.r * (1 + Math.abs(st.pi || 0) * 3)) {
       const c = Math.cos(st.yaw), n = Math.sin(st.yaw), w = (R() < .5 ? -1 : 1) * e.r * .6;
       this.pSmoke.add(
         x - c * e.r * .8 - n * w, g + .12, z - n * e.r * .8 + c * w, -c * .6 + (R() - .5) * .5, .35, -n * .6 + (R() - .5) * .5,

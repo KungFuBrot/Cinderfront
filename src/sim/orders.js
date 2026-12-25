@@ -74,7 +74,8 @@ export const orders = {
       if (!ignoreFog && !p.seen[c]) return 'Area is unexplored';
       if (this.creep[c]) creep++;
     }
-    if (d.hq) for (const e of this.list) if (e.kind === 'n' && !e.dead && hyp(e.x - x, e.y - y) < 5.4) return 'Too close to resources';
+    if (d.hq)
+      for (const e of this.list) if (e.kind === 'n' && e.t !== 'post' && !e.dead && hyp(e.x - x, e.y - y) < 5.4) return 'Too close to resources';
     if (p.open) return null; // the proving ground asks for no permits
     if (d.f === 'm' && !d.free && creep < (d.near ? 1 : s * s)) return 'Needs overgrown ground';
     if (d.tie

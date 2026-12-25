@@ -1,9 +1,10 @@
 // Computer opponent. Uses the same commands as a human player and only attacks what it can see
 // (it does know where the enemy started, like anyone who has played the map before).
 import {
-  DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, TIER, trains, needs, lessons, drivable, upCost, MAX_SUPPLY
+  DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, TIER, trains, needs, lessons, drivable, upCost, MAX_SUPPLY, HIGH
 } from './data.js';
 import { favours } from './ai.favours.js';
+import { outposts } from './ai.posts.js';
 import { has } from './sim/shared.js';
 
 const hyp = Math.hypot;
@@ -60,9 +61,9 @@ const VERSUS = {
 };
 const fights = u => !u.def.worker && u.def.id !== 'r_thresh';
 const LEVELS = {
-  easy: { every: 34, workers: 22, first: 420, wave: 14, grow: 7, income: 1, micro: 0, bases: 2, wise: 0 },
-  normal: { every: 18, workers: 34, first: 300, wave: 20, grow: 10, income: 1, micro: 1, bases: 3, wise: 1 },
-  hard: { every: 9, workers: 46, first: 240, wave: 26, grow: 12, income: 1.25, micro: 1, bases: 3, wise: 1 },
+  easy: { every: 34, workers: 22, first: 420, wave: 14, grow: 7, income: 1, micro: 0, bases: 2, wise: 0, raid: 260, rest: 90 },
+  normal: { every: 18, workers: 34, first: 300, wave: 20, grow: 10, income: 1, micro: 1, bases: 3, wise: 1, raid: 110, rest: 25 },
+  hard: { every: 9, workers: 46, first: 240, wave: 26, grow: 12, income: 1.25, micro: 1, bases: 3, wise: 1, raid: 90, rest: 12 },
 };
 
 // What a body is worth in a fight, about 2 for a rifleman; the wounded count for less
@@ -455,7 +456,21 @@ export class AI {
     const s = this.s, e = this.enemy(),
       hs = s.builds(this.pl, b => b.def.hq),
       h = hs.sort((a, b) => this.dist(a, e) - this.dist(b, e))[0] || this.home;
-    const a = Math.atan2(e.y - h.y, e.x - h.x), [x, y] = s.freeSpot(h.x + Math.cos(a) * 7, h.y + Math.sin(a) * 7);
+    // in front of the house, best on an edge from which one can shoot down
+    const a = Math.atan2(e.y - h.y, e.x - h.x);
+    let x = h.x + Math.cos(a) * 7, y = h.y + Math.sin(a) * 7, top = 0;
+    if (this.L.wise) for (let r = 7; r <= 12; r++) for (const o of [0, .3, -.3, .6, -.6]) {
+      const X = h.x + Math.cos(a + o) * r, Y = h.y + Math.sin(a + o) * r;
+      if (s.blocked(X, Y) || s.h(X, Y) < s.h(h.x, h.y) - .3) continue;
+      const drop = s.h(X, Y) - s.h(X + Math.cos(a + o) * 4, Y + Math.sin(a + o) * 4),
+        v = (drop > HIGH.step ? 3 : 0) - Math.abs(o) * 2 - r * .05;
+      if (v > top) {
+        top = v;
+        x = X;
+        y = Y;
+      }
+    }
+    [x, y] = s.freeSpot(x, y);
     this.rp = { x, y };
     this.rpAt = s.tick;
     for (const b of s.builds(this.pl)) if (b.rally) b.rally = { x, y };
@@ -508,14 +523,18 @@ export class AI {
   odds(x, y, r = 13) {
     const s = this.s, V = s.players[this.pl].vis;
     let a = 0, b = 0;
+    const z = s.h(x, y);
+    // they stand above us
     for (const e of s.near(x, y, r, e => e.kind !== 'n')) if (e.pl === this.pl) {
       if (e.kind === 'b' || fights(e)) a += might(e);
-    } else if (s.hostile(this.pl, e.pl) && V[s.ci(e.x, e.y)]) b += might(e);
+    } else if (s.hostile(this.pl, e.pl) && V[s.ci(e.x, e.y)]) b += might(e) * (!e.def.air && e.z - z > HIGH.step ? 1.25 : 1);
     return [a, b];
   }
 
   army() {
-    const s = this.s, pl = this.pl, T = s.tick, us = s.units(pl, u => fights(u) && !u.guard);
+    const s = this.s, pl = this.pl, T = s.tick, all = s.units(pl, u => fights(u) && !u.guard);
+    if (T % 30 < 10) this.raids(all, might);
+    const us = this.party ? all.filter(u => !this.party.ids.has(u.id)) : all;
     if (!us.length) return;
     const pow = us.reduce((n, u) => n + (u.def.sup || 0), 0);
     if (T % 20 < 10) { // defend
@@ -802,4 +821,4 @@ export class AI {
     }
   }
 }
-Object.assign(AI.prototype, favours);
+Object.assign(AI.prototype, favours, outposts);

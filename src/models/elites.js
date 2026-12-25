@@ -285,7 +285,7 @@ def(
     P.hull.rz = -.07 * u.mv + f * .06;
     P.hull.rx = (u.sway || 0) * .18;
     P.gun.x = -f * .26;
-    P.tur.ry = u.a > 3 ? sin(u.t * .5) * .25 : 0;
+    P.tur.ry = -(u.tw || 0) + (u.a > 3 ? sin(u.t * .5) * .25 : 0);
   },
   { h: 1.3, muzzle: [1.55, .85, 0] }
 );

@@ -343,7 +343,7 @@ def(
     P.hull.rz = f * .02 + sin(u.t * 19) * .004 * (1 + e);
     P.gun.rz = f * .12;
     P.gun.x = -f * .12;
-    P.tur.ry = u.a > 4 ? twitch(u.t, 6, 2.6) * .4 : 0;
+    P.tur.ry = -(u.tw || 0) + (u.a > 4 ? twitch(u.t, 6, 2.6) * .4 : 0);
     P.crane.ry = sin(u.t * .7) * .1;
   },
   { h: 2.9, muzzle: [.1, 2.3, .55], side: 1, smoke: [[-1.12, 2.7, -.36, .26], [-1.12, 2.7, .36, .26]] }

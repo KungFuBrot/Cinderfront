@@ -1,5 +1,5 @@
 // In-game interface: selection, orders, minimap, messages. Talks to the sim only through its commands.
-import { DEF, UNITS, drivable, trains, BUILDINGS, FACTIONS, UPGRADES, ABILITIES, GRID, TICK, ROMAN, specials } from './data.js';
+import { DEF, UNITS, drivable, trains, BUILDINGS, FACTIONS, UPGRADES, ABILITIES, GRID, TICK, ROMAN, HIGH, POST, specials } from './data.js';
 import { play } from './audio.js';
 import { voice } from './voice.js';
 import { LV } from './map.js';
@@ -154,7 +154,9 @@ export class UI {
     const v = this.view, sc = v.scale;
     for (const e of this.sim.list) {
       if (e.dead || !v.shows(e) || e.cover || (only && !only(e))) continue;
-      const [x, y, z] = v.posOf(e), h = e.kind === 'b' ? .8 : e.kind === 'n' ? .4 : .6 * e.scale, [sx, sy, sz] = v.screen(x, y + h, z);
+      const [x, y, z] = v.posOf(e),
+        h = e.kind === 'b' ? .8 : e.t === 'post' ? .9 : e.kind === 'n' ? .4 : .6 * e.scale,
+        [sx, sy, sz] = v.screen(x, y + h, z);
       if (sz > 1) continue;
       const r = (e.kind === 'b' ? e.def.size * .52 : Math.max(.55, e.r * 1.25)) * sc,
         d = hyp(sx - px, sy - py) / r + (e.kind === 'u' ? 0 : e.kind === 'b' ? .15 : .1);
@@ -247,7 +249,7 @@ export class UI {
   }
 
   // Right click with workers or a main building: a resource wins over whoever stands in front of it
-  resourceAt(px, py) { return this.pick(px, py, e => e.kind === 'n' || (e.def?.gas && e.pl === this.pl && e.prog >= 1)); }
+  resourceAt(px, py) { return this.pick(px, py, e => e.kind === 'n' && e.t !== 'post' || (e.def?.gas && e.pl === this.pl && e.prog >= 1)); }
   // Survivor workers can do something with a wreck: drive it again if that is possible and paid for, otherwise strip it
   wreckAt(g) {
     if (this.p.f !== 's' || !this.ents().some(e => e.pl === this.pl && e.def.worker)) return null;
@@ -275,6 +277,19 @@ export class UI {
     const s = this.sim, es = this.ents().filter(e => e.pl === this.pl);
     if (!es.length) return;
     const us = es.filter(e => e.kind === 'u').map(e => e.id);
+    if (t?.t === 'post') { // soldiers go and take it; everybody else only walks there
+      g = s.beside(t, es[0].x, es[0].y);
+      t = null;
+      const men = us.filter(i => s.holds(s.get(i)));
+      if (men.length) {
+        s.order(us, { t: 'amove', ...g }, q);
+        this.view.mark(g.x, g.y, 0xffc040);
+        play('order');
+        this.speak('order', 1);
+        return;
+      }
+      if (us.length) s.err(this.pl, 'Only soldiers on the ground can hold an outpost');
+    }
     if (!us.length) {
       for (const b of es) if (trains(b.def.id).length) s.setRally(
         b.id, t?.kind === 'n' ? t.x : g.x, t?.kind === 'n' ? t.y : g.y, t?.kind === 'n' || t?.def?.gas ? t.id : 0
@@ -358,6 +373,7 @@ export class UI {
       }
       return;
     }
+    if (t?.t === 'post' && us.length) g = s.beside(t, s.get(us[0]).x, s.get(us[0]).y);
     if (t && s.hostile(this.pl, t.pl) && m.t === 'amove') s.order(us, { t: 'attack', id: t.id }, q);
     else if (m.t === 'repair') {
       if (t && t.pl === this.pl) s.order(us, { t: 'repair', id: t.id }, q);
@@ -542,6 +558,17 @@ export class UI {
       this.toast(e.pl === this.pl ? 'Warhead launched' : 'Warhead in the air! Get away from the mark', e.pl === this.pl ? '' : 'warn');
       this.lastSpot = { x: e.x, y: e.y };
       this.pings.push({ x: e.x, y: e.y, t: -8, c: '#ff4030' });
+    } else if (e.t === 'post' || e.t === 'raid') {
+      const n = this.sim.byId.get(e.id).def.n, was = e.t === 'raid' ? e.pl : e.was,
+        foe = FACTIONS[this.sim.players[e.by].f].name,
+        of = i => i >= 0 && !this.sim.hostile(this.pl, i);
+      if (e.own === this.pl) this.toast(`${n} taken`);
+      else if (of(was)) {
+        this.toast(e.t === 'raid' ? `${foe} are taking the ${n}!` : `${n} lost!`, 'warn');
+        play('alarm');
+        this.pings.push({ x: e.x, y: e.y, t: 0, c: '#ff4030' });
+      } else if (e.own >= 0 && !of(e.own)) this.toast(`${foe} have taken ${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`); else return;
+      this.lastSpot = { x: e.x, y: e.y };
     } else if (e.t === 'marked' && e.pl === this.pl) {
       if (this.view.lit(e.x, e.y) || this.sim.near(e.x, e.y, 4, o => o.pl === this.pl).length) {
         this.toast('Target laser! The fleet is about to fire');
@@ -848,11 +875,41 @@ export class UI {
           if (st.bar > k + .004) { g.fillStyle = '#fff3d8'; g.fillRect(sx - w / 2 + w * k, Y, w * (st.bar - k), h); }
         }
       }
+      // standing above or below whoever it shoots at; without a target: standing on high ground
+      if (e.sel && e.kind === 'u' && e.pl === this.pl && !e.def.air && e.def.w?.[0].rg > 2) {
+        const hot = s.tick - e.shotAt < 60, up = hot ? e.slope > 0 : e.z - LV > HIGH.step, low = hot && e.slope < 0;
+        if (up || low) {
+          const q = low ? -1 : 1, X = sx - w / 2 - 8, M = Y + 2;
+          g.fillStyle = low ? '#ff9a4a' : '#9fe8ff';
+          g.beginPath();
+          g.moveTo(X - 4.5, M + 4 * q);
+          g.lineTo(X + 4.5, M + 4 * q);
+          g.lineTo(X, M - 4.5 * q);
+          g.fill();
+        }
+      }
       if (w > 30) {
         g.fillStyle = '#0006';
         for (let i = 1; i < w / 8; i++) g.fillRect(sx - w / 2 + i * 8, Y, 1, h);
       }
       if (e.kind === 'b' && e.prog < 1 && e.pl !== this.pl) { g.fillStyle = '#ffd27a'; g.fillRect(sx - w / 2, Y + 6, w * e.prog, 3); }
+    }
+    // outposts: the circle in which soldiers have to stand, and a dial while they are changing hands
+    for (const e of s.posts) if (v.shows(e)) {
+      const [x, y, z] = v.screen(e.x, v.groundY(e.x, e.y) + 3.2, e.y), c = i => this.hue(i);
+      if (z > 1 || x < -200 || y < -200 || x > innerWidth + 200 || y > innerHeight + 200) continue;
+      this.reach(e.x, e.y, POST.r, c(e.own) + (e.sel || e.raid ? 'ee' : '88'));
+      if (!v.lit(e.x, e.y) || !(e.raid || e.cap > 0 && e.cap < 1)) continue;
+      g.lineWidth = 6;
+      g.strokeStyle = '#000a';
+      g.beginPath();
+      g.arc(x, y, 16, 0, 6.3);
+      g.stroke();
+      g.lineWidth = 4;
+      g.strokeStyle = c(e.own >= 0 ? e.own : e.by);
+      g.beginPath();
+      g.arc(x, y, 16, -1.571, -1.571 + 6.283 * e.cap);
+      g.stroke();
     }
     // seconds until it lands
     for (const n of s.nukes) {
@@ -918,6 +975,13 @@ export class UI {
     this.fi = this.fc.getContext('2d').createImageData(N, N);
   }
 
+  // Colour of a player for lines and signs, brighter than on the models. Nobody is grey
+  hue(i) {
+    return i < 0
+      ? '#a8a297'
+      : '#' + this.view.teamCol(i).map(x => Math.min(255, 70 + Math.sqrt(x) * 215 | 0).toString(16).padStart(2, '0')).join('');
+  }
+
   mini(dt) {
     const g = this.mg, s = this.sim, N = s.N, W = this.mm.width, k = W / N, v = this.view, F = v.fowv, I = this.fi.data;
     g.imageSmoothingEnabled = true;
@@ -935,8 +999,22 @@ export class UI {
       g.fillStyle = '#ffd27a';
       g.fillRect(r.x * k - 1.5, r.y * k - 1.5, 3, 3);
     }
+    for (const e of s.posts) { // everybody knows where they are, and whose they are
+      const x = e.x * k, y = e.y * k, q = 4.6 + (e.raid ? Math.sin(v.time * 9) * 1.4 : 0);
+      g.beginPath();
+      g.moveTo(x, y - q);
+      g.lineTo(x + q, y);
+      g.lineTo(x, y + q);
+      g.lineTo(x - q, y);
+      g.closePath();
+      g.fillStyle = e.own === this.pl ? '#5dff6a' : this.hue(e.own);
+      g.fill();
+      g.lineWidth = 1.5;
+      g.strokeStyle = '#fff';
+      g.stroke();
+    }
     for (const e of s.list) {
-      if (e.dead || !v.shows(e) || e.cover) continue;
+      if (e.dead || !v.shows(e) || e.cover || e.t === 'post') continue;
       if (e.kind === 'n') {
         g.fillStyle = e.t === 'ore' ? '#7fd8ea' : '#a77bff';
         g.fillRect(e.x * k - 1.5, e.y * k - 1.5, 3, 3);

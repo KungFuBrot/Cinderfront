@@ -38,7 +38,8 @@ if (one) {
     if (!bot && s.tick % 40 === 0 && G) { // no base: fight forward together, rest until healed, then step onto the goal
       // Elites only heal in orbit
       const foes = own.some(u => s.near(u.x, u.y, 11, e => e.pl === 1 && !e.def.inert).length),
-        rest = own.filter(u => u.hp < u.hpMax * .75).length > own.length * .3;
+        // robots without a Welder never get any better
+        rest = own.filter(u => u.hp < u.hpMax * .75).length > own.length * .3 && (M.f !== 'r' || own.some(u => u.def.heal));
       if (!foes && rest) {
         s.order(own.map(u => u.id), { t: 'stop' });
         for (const u of own) if (u.hp < u.hpMax * .75 && u.def.ab?.includes('recall') && !u.lift) s.ability([u.id], 'recall');

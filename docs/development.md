@@ -8,7 +8,7 @@ Plain ES modules, no build step. Models and textures are generated in code. The 
 | --- | --- |
 | `src/data.js` | Factions, units, buildings, upgrades, abilities. Balance changes go here. |
 | `src/map.js` | Seeded map generator (terrain, resources, landmarks, plants, wrecks, wild nests) and the three skirmish maps |
-| `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions`, `tiers` |
+| `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions`, `tiers`, `posts` |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
 | `src/arena.js` | Arena: its maps, picking armies, and the generals (`General`) who lead them without a base |
 | `src/range.js`, `src/range.worker.js` | Proving ground: its field, and the test that is the same for everybody. The panel is in `src/ui/range.js` |
@@ -90,6 +90,18 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 ## Pace
 
 Fights are meant to be read and steered: few units that take a lot, limited supply (`MAX_SUPPLY`), slow movement, and abilities that decide more than numbers. Two armies of the same value should fight for about 40 seconds. When changing health or damage, keep the relation to abilities, towers and healing, and scale the squads in the missions with `FEW` in `src/missions.js`.
+
+## Weight, fire and high ground
+
+- `MASS` in `src/data.js` lists everybody who is heavy: seconds until full speed, seconds to stop, turning speed. `roll` in `src/sim/paths.js` drives them, `coast` lets them roll to a stop when nobody steers any more. `turret` units aim with `yaw`, independent of the hull; `glide` units drift.
+- `crowd` in `src/sim/combat.js` spreads the fire: a target gets less attractive the more damage others are about to do to it (`claim`, summed up every four ticks) and the more is already in the air (`doom`). Numbers are in `SPREAD`. An attack order ignores all of it.
+- `HIGH`: whoever stands higher (`above`) reaches farther, and shots up do less damage, except for the weapons in `lob`. `slope` on a unit remembers how it shot last, for the arrow next to the health bar.
+
+## Outposts
+
+- The mast, the howitzer and the derrick on skirmish maps are nodes of the map (`kind: 'n'`, `t: 'post'`), not buildings: nobody shoots at them and they do not count as somebody's last house. The holder is in `own`, not in `pl`.
+- Their places are `posts` in `MAPS`, their rules in `src/sim/posts.js` (`seize`, `shell`), their numbers in `POST` and the `x_` entries of `BUILDINGS`.
+- The computer sends small parties (`src/ai.posts.js`) while it gathers its army. `raid` and `rest` in `LEVELS` say from when and how often.
 
 ## Moving in groups
 

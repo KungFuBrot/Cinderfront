@@ -1,7 +1,9 @@
 // UI, part: the command card
 import {
-  DEF, buildable, WRECK, ABILITIES, TICK, GRID, trains, UPGRADES, upCost, FACTIONS, UNITS, TIER, ROMAN, BUILDINGS, specials, lessons, STUDY
+  DEF, buildable, WRECK, ABILITIES, TICK, GRID, trains, UPGRADES, upCost, FACTIONS, UNITS, TIER, ROMAN, BUILDINGS, specials, lessons, STUDY,
+  HIGH, POST
 } from '../data.js';
+import { LV } from '../map.js';
 import { play } from '../audio.js';
 import { voice } from '../voice.js';
 import { fxName, cost, glyph } from './glyphs.js';
@@ -270,10 +272,23 @@ export const card = {
     ).join(''));
     this.put('objs', [...this.ses.objs.values()].map(o => `<li class="${o.done ? 'done' : ''}">${o.text}</li>`).join(''));
     const es = this.ents(), e = es[0], ic = this.game.icons, face = es.length > 1 ? es.find(x => x.def.id === this.active()) || e : e;
-    this.pic = e ? { id: e.kind === 'n' ? e.t : face.def.id, e: face } : null;
+    this.pic = e ? { id: e.kind === 'n' && e.t !== 'post' ? e.t : face.def.id, e: face } : null;
     $('pic').hidden = !e;
     if (!e) {
       this.put('about', `<div class="empty">${p.watch ? 'You are watching. Click a unit to see how it is doing.' : FACTIONS[p.f].motto}</div>`);
+      return;
+    }
+    if (e.t === 'post') {
+      const w = e.def.w?.[0], who = i => FACTIONS[s.players[i].f].name;
+      this.put(
+        'about',
+        `<div class="one"><div><h3>${e.def.n}</h3><p>${e.own === this.pl ? 'Yours' : e.own >= 0 ? `Held by ${who(e.own)}` : 'Belongs to nobody'}</p>`
+          + (e.cap > 0 && e.cap < 1 ? `<div class="bar"><u style="width:${Math.round(e.cap * 100)}%"></u></div>` : '')
+          + `<p class="d">${e.def.d}</p>` + (w ? `<p class="st">⚔ ${w.dmg} · ◎ ${w.min} to ${w.rg}</p>` : '')
+          + (e.own === this.pl
+            ? ''
+            : `<p class="st">Keep soldiers next to it for ${POST.take + (e.own >= 0 ? POST.lose : 0)} s to take it</p>`) + '</div></div>'
+      );
       return;
     }
     if (e.kind === 'n') {
@@ -333,6 +348,11 @@ export const card = {
     if (mine && d.id === 'e_hq') {
       const n = s.orbit.filter(o => o.pl === this.pl).length;
       x += `<p class="st">In orbit: ${n ? n + ' healing' : 'nobody'}</p>`;
+    }
+    if (mine && e.def.w?.[0].rg > 2 && !d.air) {
+      if (e.kind === 'u' && s.tick - e.shotAt < 60 && e.slope < 0)
+        x += `<p class="st"><em>Shoots uphill: ${Math.round((1 - HIGH.up) * 100)}% less damage</em></p>`;
+      else if (e.z - LV > HIGH.step) x += `<p class="st">High ground: +${HIGH.rg} range against everybody below</p>`;
     }
     if (e.guest) x += `<p class="st">Helps out for ${Math.ceil((e.die - s.tick) / TICK)} s</p>`;
     if (e.shield > s.tick) x += '<p class="st">Under a shield from orbit</p>';

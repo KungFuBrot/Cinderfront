@@ -14,7 +14,8 @@ export function rng(seed) {
 }
 
 // opts: {N, seed, theme, sym, plateaus:[[x,y,r,level]], ramps:[[x0,y0,x1,y1,w]], chasms:[[x,y,r]], mesas:[[x,y,r]],
-//        bases:[{x,y,a,ore,gas}], scatter, flora (how green, 1 = normal), wrecks, wilds (how many)} — with sym, everything is mirrored
+//        bases:[{x,y,a,ore,gas}], posts:[[id,x,y]] outposts, scatter, flora (how green, 1 = normal), wrecks, wilds (how many)} — with sym,
+//        everything is mirrored
 //        through the map centre.
 export function makeMap(o) {
   const N = o.N, W = N + 1, H = new Float32Array(W * W).fill(LV), R = rng(o.seed || 1);
@@ -95,7 +96,14 @@ export function makeMap(o) {
       n.y = Math.floor(n.y + (b.y - n.y) / d) + .5;
     }
   }
-  const keep = [...bases.map(b => [b.x, b.y, 11]), ...ramps.flatMap(r => [[r[0], r[1], 4], [r[2], r[3], 4]]), ...(o.keep || [])];
+  // Outposts stand on level ground, and nothing gets in their way. One in the very middle has no twin
+  const spots = (o.posts || []).flatMap(
+    ([id, x, y]) => (o.sym && Math.hypot(N - 2 * x, N - 2 * y) > 2 ? [[id, x, y], [id, N - x, N - y]] : [[id, x, y]])
+  );
+  const keep = [
+    ...bases.map(b => [b.x, b.y, 11]), ...spots.map(([, x, y]) => [x, y, 4.5]), ...ramps.flatMap(r => [[r[0], r[1], 4], [r[2], r[3], 4]]),
+    ...(o.keep || []),
+  ];
   // Random mesas, each one undone if it cuts the map apart
   let want = o.scatter ?? 10, tries = 0;
   while (want > 0 && tries++ < 200) {
@@ -112,6 +120,7 @@ export function makeMap(o) {
   }
   reach();
   landmarks(map, o, keep, reach);
+  map.posts = spots.map(([id, x, y]) => ({ id, x, y }));
   // Decoration: big props sit where nobody walks, small ones anywhere away from bases
   for (let i = 0; i < N * 2.2; i++) {
     const x = 2 + R() * (N - 4), y = 2 + R() * (N - 4), c = Math.floor(y) * N + Math.floor(x);
@@ -188,6 +197,7 @@ function alive(map, o) {
   const far = (x, y, d, l = bases) => l.every(b =>
       Math.hypot(b.x - x, b.y - y) > d && (!o.sym || Math.hypot(b.x - N + x, b.y - N + y) > d)),
     taken = new Set(map.nodes.flatMap(n => [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => (Math.floor(n.y) + j) * N + Math.floor(n.x) + i))));
+  for (const p of map.posts) for (let j = -2; j < 2; j++) for (let i = -2; i < 2; i++) taken.add((p.y + j) * N + p.x + i);
   const grove = both((x, y, r, k, s) => {
     for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
       const X = Math.floor(x + i), Y = Math.floor(y + j), d = Math.hypot(i, j) / r,
@@ -211,7 +221,9 @@ function alive(map, o) {
   const spots = (n, d, list, make) => {
     for (let t = 0; list.length < n && t < 900; t++) {
       const x = 5 + R() * (N - 10), y = 5 + R() * (N - 10);
-      if (!free(x, y) || !far(x, y, d) || !far(x, y, 13, [...map.wrecks, ...map.wilds]) || !far(x, y, d * 1.7, bases.slice(0, 2))) continue;
+      if (!free(x, y) || !far(x, y, d) || !far(x, y, 13, [...map.wrecks, ...map.wilds]) || !far(x, y, 11, map.posts)
+          || !far(x, y, d * 1.7, bases.slice(0, 2)))
+        continue;
       const e = make(list.length);
       list.push({ x, y, ...e });
       if (o.sym && free(N - x, N - y)) list.push({ x: N - x, y: N - y, ...e });
@@ -233,6 +245,7 @@ export const MAPS = {
     name: 'The Cauldron',
     opts: {
       N: 100, seed: 11, wilds: 4, theme: 'ash', sym: 1, scatter: 7,
+      posts: [['x_gun', 50, 50], ['x_mast', 56, 28], ['x_rig', 30, 62]],
       plateaus: [[18, 18, 15, 2], [50, 50, 9, 2]], chasms: [[72, 24, 7]],
       ramps: [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
       bases: [
@@ -245,6 +258,7 @@ export const MAPS = {
     name: 'Maw of Varn',
     opts: {
       N: 112, seed: 23, wilds: 4, theme: 'rot', sym: 1, scatter: 9,
+      posts: [['x_gun', 56, 38], ['x_mast', 48, 96], ['x_rig', 42, 72]],
       plateaus: [[18, 56, 15, 2], [40, 20, 10, 2]], chasms: [[56, 56, 8]],
       ramps: [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
       bases: [
@@ -257,6 +271,7 @@ export const MAPS = {
     name: 'Broken Orrery',
     opts: {
       N: 108, seed: 41, wilds: 4, theme: 'aether', sym: 1, scatter: 8,
+      posts: [['x_gun', 40, 38], ['x_rig', 34, 64]],
       plateaus: [[20, 86, 15, 2], [54, 54, 7, 3]], chasms: [[24, 40, 7], [54, 78, 5]],
       ramps: [[30, 77, 36, 71, 6]],
       bases: [

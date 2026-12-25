@@ -1119,7 +1119,7 @@ def(
       P[n + 4].rz = tw(o + 6) * .3 + h * .3;
     }
     for (let j = 0; j < 6; j++) {
-      P[`f${j}`].rz = tw(j * 1.9) * .22 + u.talk * sin(u.t * 9 + j) * .2 + f * .3;
+      P[`f${j}`].rz = tw(j * 1.9) * .22 + (u.talk || 0) * sin(u.t * 9 + j) * .2 + f * .3;
       P[`f${j}`].rx = tw(j * 2.7) * .14;
       P[`f${j}b`].rz = tw(j * 1.3 + 1) * .45;
       P[`f${j}b`].rx = tw(j * 3.1) * .25;

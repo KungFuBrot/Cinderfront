@@ -359,7 +359,7 @@ public static class Maps {
     ["mire"] = ("Drowned Mire", new MapOptions {
       N = 176, seed = 73, wilds = 10, theme = "rot", sym = true, scatter = 18, wrecks = 8,
       posts = [
-        new() { id = "x_gun", x = 88, y = 58 }, new() { id = "x_rig", x = 60, y = 88 }, new() { id = "x_mast", x = 88, y = 88 }, new() { id = "x_mast", x = 46, y = 150 }, new() { id = "x_rig", x = 126, y = 30 },
+        new() { id = "x_gun", x = 88, y = 58 }, new() { id = "x_rig", x = 60, y = 88 }, new() { id = "x_mast", x = 88, y = 88 }, new() { id = "x_mast", x = 46, y = 150 }, new() { id = "x_rig", x = 114, y = 36 },
       ],
       plateaus = [[22, 88, 18, 2], [88, 58, 9, 2]], chasms = [[70, 74, 6], [66, 104, 6], [44, 62, 5], [122, 18, 5]],
       ramps = [[36, 80, 45, 74, 7], [36, 97, 45, 103, 6], [82, 52, 75, 46, 6], [94, 64, 101, 70, 6]],

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Godot;
 using FileAccess = Godot.FileAccess;
 
@@ -31,11 +32,25 @@ public sealed class Model {
   readonly ArrayMesh?[] meshes = new ArrayMesh?[3];
   public double Size => sc > 0 ? sc : 1.15;
 
-  public ArrayMesh Mesh(int level) => meshes[level] ??= Read($"res://assets/models/{id}.{level}.bin");
-  public bool Loaded(int level) => meshes[level] != null;
+  readonly bool[] asked = new bool[3];
+  /// <summary>Places and joints of the simplest level, kept for measuring.</summary>
+  Vector3[] places = [];
+  byte[] joints = [], weights = [];
 
-  static unsafe ArrayMesh Read(string path) {
-    using MemoryStream packed = new(FileAccess.GetFileAsBytes(path)), raw = new();
+  /// <summary>One level, loaded right now.</summary>
+  public ArrayMesh Now(int level) => meshes[level] ??= Read(level);
+  /// <summary>One level, or the closest one that is there already while the right one is still being loaded in the background.</summary>
+  public ArrayMesh Mesh(int level) {
+    if (meshes[level] is ArrayMesh m) return m;
+    if (level > 0 && !asked[level]) {
+      asked[level] = true;
+      Task.Run(() => { ArrayMesh x = Read(level); Callable.From(() => meshes[level] ??= x).CallDeferred(); });
+    }
+    return (level == 2 ? meshes[1] : meshes[2]) ?? Now(0);
+  }
+
+  unsafe ArrayMesh Read(int level) {
+    using MemoryStream packed = new(FileAccess.GetFileAsBytes($"res://assets/models/{id}.{level}.bin")), raw = new();
     using (BrotliStream b = new(packed, CompressionMode.Decompress)) b.CopyTo(raw);
     byte[] all = raw.GetBuffer();
     ArrayMesh mesh = new();
@@ -62,6 +77,7 @@ public sealed class Model {
         }
         if (!flesh) bone[i * 4] = B[i];
       }
+      if (level == 0) (places, joints, weights) = (pos, bone, wt);
       int[] idx = new int[t];
       // the other way round: Godot looks at triangles from the other side
       for (int i = 0; i < t; i += 3) {
@@ -89,11 +105,11 @@ public sealed class Model {
     return mesh;
   }
 
-  /// <summary>The space a posed model takes up, or only what hangs on one joint. Slow, for portraits.</summary>
+  /// <summary>The space a posed model takes up, or only what hangs on one joint.</summary>
   public (Vector3 lo, Vector3 hi) Bounds(Mat[] m, int joint = -1) {
-    Godot.Collections.Array a = Mesh(1).SurfaceGetArrays(0);
-    Vector3[] p = a[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array();
-    byte[] bone = a[(int)Godot.Mesh.ArrayType.Custom1].AsByteArray(), wt = flesh ? a[(int)Godot.Mesh.ArrayType.Custom2].AsByteArray() : [];
+    Now(0);
+    Vector3[] p = places;
+    byte[] bone = joints, wt = weights;
     Vector3 lo = new(1e9f, 1e9f, 1e9f), hi = -lo;
     for (int i = 0; i < p.Length; i++) {
       int k = 0;
@@ -186,7 +202,8 @@ public sealed class Batch {
   float[] data = new float[16 * 12];
   readonly MultiMesh main = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D }, shade = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D };
   readonly MultiMeshInstance3D a, b;
-  int cap, level = -1;
+  int cap;
+  ArrayMesh? shown;
   public int want;
 
   public Batch(Model m, Node3D scene, Material mat, Material? shadow = null) {
@@ -217,7 +234,8 @@ public sealed class Batch {
     a.Visible = n > 0;
     b.Visible = n > 0 && shadows;
     if (n == 0) return;
-    if (level != want || main.Mesh == null) { level = want; main.Mesh = M.Mesh(want); }
+    ArrayMesh mesh = M.Mesh(want);
+    if (shown != mesh) main.Mesh = shown = mesh;
     if (shadows && shade.Mesh == null) shade.Mesh = M.Mesh(0);
     if (cap < n) {
       cap = Math.Max(n, cap * 2);

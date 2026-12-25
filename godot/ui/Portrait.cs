@@ -159,6 +159,7 @@ public sealed partial class Portrait : SubViewport {
 
   /// <summary>For the tool that makes the icons: a still picture of a unit's face or of a whole building.</summary>
   public void Still(string id, Rgb team) {
+    Model.Get(id).Now(2);
     Set(id, 0, true);
     acc = 1;
     u.t = 1.2;

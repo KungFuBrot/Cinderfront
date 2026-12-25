@@ -329,7 +329,7 @@ public sealed partial class Hud {
     if (mine && e.Building && e.prog < 1)
       x += (e.uid != null ? $"Growing: {Data.All[e.uid].n}" : "Under construction" + (d.F == 's' && e.crew <= sim.tick - 5 ? Look.Tint(Look.Bad, "  (no Scavenger at work)") : "")) + "\n" + Bar(e.prog);
     else if (mine && e.jobs.Count > 0) {
-      x += "\n\n\n";
+      x += "\n\n";
       for (int i = 0; i < Min(8, e.jobs.Count); i++) {
         Job j = e.jobs[i];
         int k = i, id = e.id;

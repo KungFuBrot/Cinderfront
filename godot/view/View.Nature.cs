@@ -107,7 +107,7 @@ public sealed partial class View {
     int fine = Density * gfx.Scale > new[] { 1e9, 1e9, 85, 45, 30 }[gfx.models] ? 1 : 0;
     if (fine != plantFine) { // finer shapes when the camera is close
       plantFine = fine;
-      foreach (Bed b in beds.Values) b.mm.Mesh = Model.Get(b.id).Mesh(fine);
+      foreach (Bed b in beds.Values) b.mm.Mesh = Model.Get(b.id).Now(fine);
     }
     if (key == plantKey) return;
     plantKey = key;

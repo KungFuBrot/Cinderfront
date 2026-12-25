@@ -78,7 +78,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         break;
       }
       case "key": foreach (bool on in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Enum.Parse<Key>(a[0]), Pressed = on, ShiftPressed = a.Contains("shift"), CtrlPressed = a.Contains("ctrl") }); break;
-      case "scale": Gfx x = shell.view.gfx.Copy(); x.resolution = D(a[0]); shell.view.SetGfx(x); break;
+      case "scale": { Gfx x = shell.view.gfx.Copy(); x.resolution = D(a[0]); shell.view.SetGfx(x); break; }
       case "gfx": shell.view.SetGfx(Gfx.Preset(a[0])); break;
       case "hide": shell.view.Hide(a[0]); break;
       case "nohud": shell.hud!.Visible = a[0] != "on"; break;
@@ -103,6 +103,32 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         for (int i = 0; i < todo.Count - 1; i++) todo.Enqueue(todo.Dequeue());
         break;
       }
+      case "deeds": { // on the proving ground: every ability, favour and super unit of a faction at once
+        char f = a[0][0];
+        int me = Proving.Owner(f, 0), foe = Proving.Owner('s', 1), k = 0;
+        List<(int id, string ab, double x, double y)> later = [];
+        foreach (Def d in Data.All.Values.Where(d => d.F == f && d.ab != null && !d.special)) foreach (string ab in d.ab!) {
+          double x = 24 + k % 6 * 7, y = 22 + k / 6 * 9;
+          k++;
+          if (d.building && !Proving.Room(sim!, d, x, y)) continue;
+          Entity u = d.building ? sim!.Build(d, me, x + .5 * (d.size % 2), y + .5 * (d.size % 2)) : sim!.Spawn(d, me, x, y);
+          for (int i = 0; i < 4; i++) sim.Spawn(i == 3 ? "m_claw" : "s_gun", foe, x + 3 + i * .7, y + i % 2);
+          later.Add((u.id, ab, x + 3.5, y));
+        }
+        foreach (Def d in Data.Buildable(f).Where(d => d.cradle)) if (Proving.Room(sim!, d, 60, 60)) {
+          sim!.players[me].dev = false; // slowly, to see it being put together
+          sim.players[me].res = [9000, 9000];
+          sim.Train(sim.Build(d, me, 60, 60).id, Data.Trains(d.id)[0].id);
+        }
+        sim!.Vision();
+        CreateTween().TweenCallback(Callable.From(() => {
+          foreach (var (id, ab, x, y) in later) sim.UseAbility([id], ab, x, y);
+          double at = 40;
+          foreach (Ability A in Data.Specials(f)) sim.Special(me, A.id, at += 6, 36);
+        })).SetDelay(.6);
+        break;
+      }
+      case "vsync": DisplayServer.WindowSetVsyncMode(Enum.Parse<DisplayServer.VSyncMode>(a[0])); if (a.Length > 1) Engine.MaxFps = (int)D(a[1]); GD.Print($"fps - {DisplayServer.WindowGetVsyncMode()} {Engine.MaxFps} {DisplayServer.ScreenGetRefreshRate()}"); break;
       case "say": GD.Print($"tick {sim!.tick}, player {string.Join(" ", sim.players.Select(q => $"{q.f}:{sim.Units(q.id).Count}u{sim.Builds(q.id).Count}b"))}, ore {sim.players[0].res[0]:0}, result {shell.ses!.result?.win}"); break;
       default: GD.PrintErr("unknown step " + step); break;
     }

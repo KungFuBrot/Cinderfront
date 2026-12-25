@@ -13,12 +13,13 @@ public static class Settings {
 
   public static bool Won(string id) => Get("won_" + id, false);
   public static void Win(string id) => Set("won_" + id, true);
+  /// <summary>No graphics card of its own. Strong defaults are only for those that can take them.</summary>
+  public static bool Weak => RenderingServer.GetVideoAdapterType() != RenderingDevice.DeviceType.DiscreteGpu;
   /// <summary>Graphics: a preset, or every part on its own.</summary>
   public static Gfx Graphics() {
-    string gpu = RenderingServer.GetVideoAdapterName(), n = Get("gfx", ""); // strong defaults only for graphics cards that can take them
-    bool weak = RenderingServer.GetVideoAdapterType() != RenderingDevice.DeviceType.DiscreteGpu || gpu.Contains("Intel");
+    string n = Get("gfx", "");
     if (n is "" or "own") {
-      Gfx g = Gfx.Preset(weak ? "mid" : "high");
+      Gfx g = Gfx.Preset(Weak ? "mid" : "high");
       if (n == "") return Res(g);
       g.name = "own";
       foreach (var (k, _, choices) in Gfx.Options) g[k] = Math.Clamp(Get("gfx_" + k, g[k]), 0, choices.Length - 1);

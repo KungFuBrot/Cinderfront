@@ -1,4 +1,5 @@
 .godot/
 bin/
 obj/
+build/
 nuget.config

@@ -1,0 +1,27 @@
+# Cinderfront for Windows
+
+The desktop version, made with [Godot](https://godotengine.org) 4.8 (.NET edition) and C#. The browser version in `src/` came first and stays as it is; new things are added here.
+
+## Run
+
+Open this folder in the Godot editor and press F5. Without the editor: `dotnet build`, then `godot --path .`
+
+## How it is organised
+
+| Folder | What |
+| --- | --- |
+| `core/` | The rules: simulation, computer player, missions, maps. Plain C# without Godot, twenty ticks per second, the same result for the same seed on every machine |
+| `data/` | Units, buildings, abilities, texts |
+| `view/` | Draws a match and never changes it. `View.cs` is the frame, the other parts are named after what they draw |
+| `shaders/` | Units, ground, particles, beams |
+| `ui/` | Menus, panels, orders, codex, sound |
+| `tools/` | Node scripts that write `data/`, `assets/` and `view/Anims.g.cs` from the browser version |
+| `tests/` | Plays matches with the browser version and with these rules, and compares both number by number: `dotnet build -c Release`, then `./cmp.sh duel s m cauldron 1 4000 100` |
+
+All units of one kind are one draw call. Their joints lie in a texture that the shader reads (`Batch` and `Bones` in `view/Models.cs`, `shaders/unit.gdshaderinc`).
+
+`Lab.cs` and `Tour.cs` are for development: they show a match without a player, or play the whole program from a list of steps, take pictures and measure the frame rate.
+
+## Build the release
+
+Install the export templates of Godot 4.8 .NET, then `godot --headless --path . --export-release Windows build/Cinderfront.exe`. `../tools/release.sh` also packs it.

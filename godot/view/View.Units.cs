@@ -274,7 +274,7 @@ public sealed partial class View {
             Beam(x, y, z, ex, ey, ez, .03, new(1, .08, .03), .02, .9, RAY);
             pAdd.Add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
           } else {
-            Beam(x, y, z, ex, ey, ez, .3, c, .02, .16, RAY);
+            Beam(x, y, z, ex, ey, ez, .3, c, .02, .07, RAY);
             Glow(ex, ez, 1.5, c, .5, .001);
           }
           break;
@@ -377,7 +377,7 @@ public sealed partial class View {
       PutDome(x, g, z, r, r * .72, new Rgb(.2, .55, 1), .6 + st.fl * 2);
     }
     if (e.lift != 0) {
-      Beam(x, g, z, x, g + 12, z, .3 + e.r * .6, new Rgb(.3, .62, 1), .05, .9, FLOW);
+      Beam(x, g, z, x, g + 12, z, .25 + e.r * .4, new Rgb(.2, .5, 1), .05, .4, FLOW);
       if (R() < dt * 50) {
         double a = R() * 6.28;
         pAdd.Add(x + Cos(a) * e.r, g + .1, z + Sin(a) * e.r, 0, 6, 0, .8, .06, .03, .5, .8, 1, 1, 0, .8, STREAK);

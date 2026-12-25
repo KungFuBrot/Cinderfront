@@ -22,6 +22,14 @@ Math.hypot = (a, b) => Math.sqrt(a * a + b * b);
 const src = '../../src/', { Sim } = await import(src + 'sim.js'), { AI } = await import(src + 'ai.js'), { makeMap, MAPS } = await import(src + 'map.js'),
   { WILD, wilds, MISSIONS, Session, skirmish } = await import(src + 'missions.js'), { arena, ARENAS } = await import(src + 'arena.js'), { UNITS } = await import(src + 'data.js');
 const [, , mode, ...a] = process.argv;
+if (mode === 'trial') { // every n-th unit or building through the test of the proving ground
+  const { entries, measure, KINDS } = await import(src + 'range.js'), num = x => (x === null ? '-' : x.dps !== undefined ? x.dps : x.once + '!');
+  entries().filter((_, i) => i % +a[0] === +a[1]).forEach(e => {
+    const r = measure(e);
+    console.log(r.id, r.dug ? 1 : 0, r.life, r.pace, KINDS.map(k => num(r[k])).join(' '), r.deeds.map(d => `${d.ab}:${d.dmg}:${d.ok}`).join(' '));
+  });
+  process.exit();
+}
 let g, s, step, ticks, every, from;
 const ARMY = f => Object.fromEntries(Object.values(UNITS).filter(u => u.f === f && u.from && !u.worker).map((u, i) => [u.id, u.only ? 1 : 1 + i % 3]));
 if (mode === 'duel') {

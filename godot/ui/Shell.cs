@@ -63,10 +63,13 @@ public sealed partial class Shell : Node {
   }
   // Panels keep their size in relation to the screen, also on very large ones
   void Scale() { Window w = GetWindow(); w.ContentScaleFactor = (float)Clamp(Min(w.Size.Y / 900.0, w.Size.X / 1500.0), .8, 3); }
+  // Never more pictures than the screen can show. Waiting for the screen looks best, but a machine that needs a little longer than one turn of
+  // it would drop to half the pictures, so weak ones do not wait
   void Rate() {
-    int cap = Settings.Get("rate", 0);
-    Engine.MaxFps = cap;
-    DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Enabled);
+    int cap = Settings.Get("rate", 0), hz = (int)Round(DisplayServer.ScreenGetRefreshRate());
+    string sync = Settings.Get("sync", "auto");
+    Engine.MaxFps = cap > 0 ? cap : hz > 0 ? hz : 60;
+    DisplayServer.WindowSetVsyncMode(sync == "on" || (sync == "auto" && !Settings.Weak) ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
   }
   void Reveal() { Tween t = CreateTween(); t.TweenProperty(fade, "color:a", 0f, .5); }
   void Hide(Action then) {

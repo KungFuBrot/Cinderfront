@@ -86,11 +86,12 @@ public sealed partial class Lab : Node {
     if (frames > 5) { t += dt; slowest = Math.Max(slowest, dt); }
     frames++;
     dt = Math.Min(dt, .1);
-    if (!o.ContainsKey("still")) for (acc += dt; acc >= Rules.Dt; acc -= Rules.Dt) {
+    if (!o.ContainsKey("still")) for (acc += dt * N("speed", 1); acc >= Rules.Dt; acc -= Rules.Dt) {
       g.Step();
       foreach (Ev e in g.sim.events) view.Event(e);
       g.sim.events.Clear();
     }
+    if (o.ContainsKey("tour") && g.sim.list.FindAll(e => e.Unit && e.shotAt > g.sim.tick - 30) is [_, ..] f) (view.lookX, view.lookZ) = (f[f.Count / 2].x, f[f.Count / 2].y); // always where the fight is
     ulong b = Time.GetTicksUsec();
     view.Frame(dt, acc / Rules.Dt);
     tickMs += (b - a) / 1e3;

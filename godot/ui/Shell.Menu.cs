@@ -85,8 +85,8 @@ public sealed partial class Shell {
       + "Pick a side.", 18, 560, new Color("d3c3a6"))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
     p.Add(new Control { CustomMinimumSize = new(0, 14) });
     foreach (var (n, go) in new (string, Action)[] {
-      ("Campaign", CampaignPage), ("Skirmish", () => SkirmishPage()), ("Arena", ArenaPage), ("Proving ground", ProvingPage), ("Codex", () => CodexPage()), ("How to play", Help), ("Settings", SettingsPage),
-      ("Exit", () => GetTree().Quit()),
+      ("Campaign", CampaignPage), ("Skirmish", () => SkirmishPage()), ("Arena", ArenaPage), ("Proving ground", ProvingPage), ("Codex", () => CodexPage()),
+      ("Intro video", () => OS.ShellOpen("https://kungfubrot.github.io/Cinderfront/film/intro.webm")), ("How to play", Help), ("Settings", SettingsPage), ("Exit", () => GetTree().Quit()),
     }) p.Add(Look.Btn(n, go, n == "Campaign" ? "Main" : "", 300)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
   }
 
@@ -256,6 +256,7 @@ public sealed partial class Shell {
       "Automatic lowers it when the machine cannot keep up. This and plain surfaces help the most.");
     foreach (var (k, n, choices) in Gfx.Options) Field(g, n, Look.Pick(choices.Select((c, i) => (i, c)), now[k], v => { Gfx x = now.Copy(); x[k] = v; x.name = "own"; Set(x); }));
     Field(g, "Frame rate", Look.Pick([(0, "As fast as the screen"), (60, "60 per second"), (30, "30 per second, quiet and cool")], Settings.Get("rate", 0), v => { Settings.Set("rate", v); Rate(); }));
+    Field(g, "Wait for the screen", Look.Pick([("auto", "Automatic"), ("on", "On, no tearing"), ("off", "Off, faster")], Settings.Get("sync", "auto"), v => { Settings.Set("sync", v); Rate(); }));
     Field(g, "Show frame rate", Switch(meter.Visible, v => { meter.Visible = v; Settings.Set("meter", v); }));
     Field(g, "Window", Look.Pick([(true, "Full screen"), (false, "Window")], Settings.Get("fullscreen", true), v => {
       Settings.Set("fullscreen", v);

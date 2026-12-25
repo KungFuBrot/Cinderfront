@@ -7,6 +7,8 @@
     <RootNamespace>Cinderfront</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
     <Optimize>true</Optimize>
+    <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>

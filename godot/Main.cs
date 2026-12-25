@@ -13,8 +13,25 @@ public sealed partial class Main : Node {
     Look.Load(Read);
     Model.LoadAll();
     string[] args = OS.GetCmdlineUserArgs();
+    if (args.Length > 1 && args[0] == "licenses") { Licenses(args[1]); GetTree().Quit(); return; }
     if (args.Length > 0 && args[0] == "lab") { Lab.On = true; AddChild(new Lab(args)); return; }
     if (args.Length > 0 && args[0] == "tour") { Lab.On = true; AddChild(new Tour(args)); return; }
     AddChild(new Shell());
+  }
+  // Writes what the engine asks to be passed on with every game
+  static void Licenses(string path) {
+    System.Text.StringBuilder s = new("Cinderfront\n\nUnit and story voices: Kokoro-82M by hexgrad (Apache License 2.0), https://huggingface.co/hexgrad/Kokoro-82M\n"
+      + "Sound effects: cut from CC0 recordings, mostly the USC Sound Effects Library, see https://github.com/KungFuBrot/Cinderfront/blob/master/docs/sounds.md\n"
+      + "Runs on .NET, Copyright (c) .NET Foundation and Contributors (MIT License, text as below)\n\nMade with the Godot Engine, https://godotengine.org\n\n");
+    s.Append(Engine.GetLicenseText()).Append("\n\nParts of the engine that come from others\n\n");
+    foreach (Godot.Collections.Dictionary c in Engine.GetCopyrightInfo()) {
+      s.Append(c["name"]).Append('\n');
+      foreach (Godot.Collections.Dictionary q in (Godot.Collections.Array)c["parts"]) {
+        foreach (Variant who in (Godot.Collections.Array)q["copyright"]) s.Append("  Copyright (c) ").Append(who).Append('\n');
+        s.Append("  License: ").Append(q["license"]).Append('\n');
+      }
+    }
+    foreach (var (k, v) in Engine.GetLicenseInfo()) s.Append("\n---------- ").Append(k).Append(" ----------\n").Append(v).Append('\n');
+    System.IO.File.WriteAllText(path, s.ToString());
   }
 }

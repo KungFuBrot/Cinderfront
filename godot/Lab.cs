@@ -12,6 +12,7 @@ namespace Cinderfront;
 /// </summary>
 public sealed partial class Lab : Node {
   readonly Dictionary<string, string> o;
+  public static bool On;
   Session g = null!;
   View view = null!;
   double acc, t, slowest;
@@ -19,7 +20,37 @@ public sealed partial class Lab : Node {
   public Lab(IEnumerable<string> args) => o = args.Where(a => a.Contains('=')).Select(a => a.Split('=', 2)).ToDictionary(a => a[0], a => a[1]);
   string S(string k, string d) => o.GetValueOrDefault(k, d);
   double N(string k, double d) => o.TryGetValue(k, out string? v) ? double.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : d;
+  // lab icons: photographs every face and every building for assets/icons
+  Portrait? studio;
+  readonly List<string> todo = [];
+  int wait;
+  Image? sheet;
+  void Photograph() {
+    if (wait > 0 && --wait > 0) return;
+    int size = studio!.Size.X, k = Data.All.Count - todo.Count;
+    if (k > 0) {
+      string id = Data.All.Keys.ElementAt(k - 1);
+      Image p = studio.GetTexture().GetImage();
+      p.Resize(128, 128, Image.Interpolation.Lanczos);
+      p.Convert(Image.Format.Rgb8);
+      p.SavePng(ProjectSettings.GlobalizePath($"res://assets/icons/{id}.png"));
+      sheet!.BlitRect(p, new Rect2I(0, 0, 128, 128), new Vector2I((k - 1) % 14 * 128, (k - 1) / 14 * 128));
+    }
+    if (todo.Count == 0) { sheet!.SavePng(S("shot", "icons.png")); GetTree().Quit(); studio = null; return; }
+    string next = todo[0];
+    todo.RemoveAt(0);
+    char f = Data.All[next].F;
+    if (Model.Has(next)) studio.Still(next, Rgb.Hex(Data.Factions.TryGetValue(f, out Faction? F) ? F.color : 0xb090ff));
+    wait = 3;
+  }
   public override void _Ready() {
+    if (o.ContainsKey("icons")) {
+      System.IO.Directory.CreateDirectory(ProjectSettings.GlobalizePath("res://assets/icons"));
+      AddChild(studio = new Portrait(512));
+      todo.AddRange(Data.All.Keys);
+      sheet = Image.CreateEmpty(14 * 128, (todo.Count + 13) / 14 * 128, false, Image.Format.Rgb8);
+      return;
+    }
     ulong t0 = Time.GetTicksMsec();
     GetWindow().Mode = Window.ModeEnum.Windowed;
     GetWindow().Size = new Vector2I((int)N("w", 1280), (int)N("h", 800));
@@ -50,6 +81,7 @@ public sealed partial class Lab : Node {
   }
   double tickMs, viewMs, gpu, cpu;
   public override void _Process(double dt) {
+    if (o.ContainsKey("icons")) { if (studio != null) Photograph(); return; }
     ulong a = Time.GetTicksUsec();
     if (frames > 5) { t += dt; slowest = Math.Max(slowest, dt); }
     frames++;

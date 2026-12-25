@@ -206,24 +206,9 @@ public sealed partial class View {
   // The flamethrower. The jet leaves the nozzle of the posed model, so it follows every step and turn; fuel already in the air keeps its
   // course and trails behind.
   void Flamer(Batch b, Mat[] mats, State st, double dt) {
-    if (b.M.nozzle is not var (part, nx, ny, nz)) return;
-    Mat m = mats[b.M.rig.IndexOf(part)];
-    Vector3 p = m.At(nx, ny, nz), d = (m.At(nx + 1, ny, nz) - p).Normalized();
-    var q = st.jet ?? (p, d);
-    double f = st.fire;
-    st.jet = (p, d);
-    // pilot light
-    if (R() < dt * 30) pSmoke.Add(p.X, p.Y, p.Z, d.X, .3, d.Z, .12, .16, .06, .3, .5, 1, .9, 0, .8, FLAME, 0, 0);
-    if (f < .05 || dt == 0) return;
-    double len = Max(2.3, st.jl > 0 ? st.jl : 2.7) * (.55 + .45 * f), drop = double.IsNaN(st.jy) ? -.15 : st.jy, n = Min(26, 220 * dt * f) + R();
-    for (int i = 1; i < n; i++) { // spread over the time since the last picture, so that the jet has no gaps at low frame rates
-      double k = R(), h = R(), life = .16 + h * .34, v = len / .3 * (1.2 - h * .4), w = .05 + h * .3, back = (1 - k) * dt;
-      Vector3 o = q.p.Lerp(p, (float)k), t = q.d.Lerp(d, (float)k);
-      double X = (t.X + (R() - .5) * w) * v, Y = (drop + (R() - .5) * w * .8) * v, Z = (t.Z + (R() - .5) * w) * v;
-      if (back > life * .8) continue;
-      if (h < .2) pSmoke.Add(o.X + X * back, o.Y + Y * back, o.Z + Z * back, X, Y, Z, life * .8, .1, .45, 1, .75, .35, .9, 0, 1, FLAME, 0, Atan2(-X, -Z * .7));
-      else pSmoke.Add(o.X + X * back, o.Y + Y * back, o.Z + Z * back, X, Y, Z, life, .16, .7 + h * 1.15, 1, .5 - h * .2, .1, .85, -7 * h, 2.2, FIRE);
-    }
+    double f = st.fire, len = Jet(b, mats, st, dt, pSmoke, 1, Max(2.3, st.jl > 0 ? st.jl : 2.7), double.IsNaN(st.jy) ? -.15 : st.jy);
+    if (len == 0) return;
+    var (p, d) = st.jet!.Value;
     Flash(p.X, p.Y, p.Z, .3, new(1, .8, .45), .04);
     double ex = p.X + d.X * len * .92, ez = p.Z + d.Z * len * .92, G = GroundY(ex, ez);
     Glow(p.X + d.X * len * .7, p.Z + d.Z * len * .7, 3.4, new(1, .36, .08), (.5 + R() * .16) * f, .01);
@@ -231,6 +216,27 @@ public sealed partial class View {
     if (R() < dt * 14 * f) pSmoke.Add(ex, G + .8, ez, d.X * 1.5, 1.6, d.Z * 1.5, 1.4, .5, 1.9, .06, .052, .05, .5);
     if (R() < dt * 18 * f) pAdd.Add(ex, G + .4, ez, d.X * 2 + (R() - .5) * 2, 2 + R() * 2, d.Z * 2 + (R() - .5) * 2, .9, .05, .02, 1, .6, .2, 1, 1, .8, STREAK);
     if (R() < dt * 2.5 * f) Burnt(ex, ez, .7 + R() * .4);
+  }
+  /// <summary>Pilot light and jet alone, also for portraits. Returns how long the jet is.</summary>
+  public static double Jet(Batch b, Mat[] mats, State st, double dt, Particles A, double size, double reach, double drop) {
+    if (b.M.nozzle is not var (part, nx, ny, nz)) return 0;
+    Mat m = mats[b.M.rig.IndexOf(part)];
+    Vector3 p = m.At(nx, ny, nz), d = (m.At(nx + 1, ny, nz) - p).Normalized();
+    var q = st.jet ?? (p, d);
+    double f = st.fire;
+    st.jet = (p, d);
+    if (R() < dt * 30) A.Add(p.X, p.Y, p.Z, d.X, .3, d.Z, .12, .16, .06, .3, .5, 1, .9, 0, .8, FLAME, 0, 0);
+    if (f < .05 || dt == 0) return 0;
+    double len = reach * (.55 + .45 * f), n = Min(26, 220 * dt * f) + R();
+    for (int i = 1; i < n; i++) { // spread over the time since the last picture, so that the jet has no gaps at low frame rates
+      double k = R(), h = R(), life = .16 + h * .34, v = len / .3 * (1.2 - h * .4), w = .05 + h * .3, back = (1 - k) * dt;
+      Vector3 o = q.p.Lerp(p, (float)k), t = q.d.Lerp(d, (float)k);
+      double X = (t.X + (R() - .5) * w) * v, Y = (drop + (R() - .5) * w * .8) * v, Z = (t.Z + (R() - .5) * w) * v;
+      if (back > life * .8) continue;
+      if (h < .2) A.Add(o.X + X * back, o.Y + Y * back, o.Z + Z * back, X, Y, Z, life * .8, .1 * size, .45 * size, 1, .75, .35, .9, 0, 1, FLAME, 0, Atan2(-X, -Z * .7));
+      else A.Add(o.X + X * back, o.Y + Y * back, o.Z + Z * back, X, Y, Z, life, .16 * size, (.7 + h * 1.15) * size, 1, .5 - h * .2, .1, .85, -7 * h, 2.2, FIRE);
+    }
+    return len;
   }
 
   // The atomic bomb: out of the silo, out of sight, and down on the mark. The mark is visible to everybody, fog or not

@@ -89,6 +89,25 @@ public sealed class Model {
     return mesh;
   }
 
+  /// <summary>The space a posed model takes up, or only what hangs on one joint. Slow, for portraits.</summary>
+  public (Vector3 lo, Vector3 hi) Bounds(Mat[] m, int joint = -1) {
+    Godot.Collections.Array a = Mesh(1).SurfaceGetArrays(0);
+    Vector3[] p = a[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array();
+    byte[] bone = a[(int)Godot.Mesh.ArrayType.Custom1].AsByteArray(), wt = flesh ? a[(int)Godot.Mesh.ArrayType.Custom2].AsByteArray() : [];
+    Vector3 lo = new(1e9f, 1e9f, 1e9f), hi = -lo;
+    for (int i = 0; i < p.Length; i++) {
+      int k = 0;
+      if (flesh) for (int j = 1; j < 4; j++) if (wt[i * 4 + j] > wt[i * 4 + k]) k = j;
+      int b = bone[i * 4 + k];
+      if (joint >= 0 && b != joint) continue;
+      float[] r = rig.rest[b];
+      Vector3 q = m[b].At(p[i].X - r[0], p[i].Y - r[1], p[i].Z - r[2]);
+      lo = lo.Min(q);
+      hi = hi.Max(q);
+    }
+    return (lo, hi);
+  }
+
   // ---------- all of them ----------
   static readonly Dictionary<string, Model> all = [];
   public static Model Get(string id) => all[id];
@@ -123,6 +142,43 @@ public sealed class Model {
   }
 }
 
+/// <summary>The joints of everything that is drawn in one frame, as a texture for the shader: three texels each, the rows of a matrix.</summary>
+public sealed class Bones {
+  readonly int rows;
+  readonly float[] data;
+  readonly byte[] bytes;
+  readonly Image img;
+  public readonly ImageTexture tex;
+  int n;
+  public Bones(int rows) {
+    this.rows = rows;
+    data = new float[1024 * 4 * rows];
+    bytes = new byte[data.Length * 4];
+    img = Image.CreateEmpty(1024, rows, false, Image.Format.Rgbaf);
+    tex = ImageTexture.CreateFromImage(img);
+  }
+  /// <summary>Puts a posed skeleton in and returns where it starts, -1 if there is no room left.</summary>
+  public int Add(Rig rig, Mat[] m) {
+    int first = n;
+    if ((n + m.Length) * 12 > data.Length) return -1;
+    for (int k = 0, o = n * 12; k < m.Length; k++, o += 12) { // relative to the resting pose
+      ref Mat q = ref m[k];
+      float[] r = rig.rest[k];
+      data[o] = q.a; data[o + 1] = q.b; data[o + 2] = q.c; data[o + 3] = q.x - q.a * r[0] - q.b * r[1] - q.c * r[2];
+      data[o + 4] = q.d; data[o + 5] = q.e; data[o + 6] = q.f; data[o + 7] = q.y - q.d * r[0] - q.e * r[1] - q.f * r[2];
+      data[o + 8] = q.g; data[o + 9] = q.h; data[o + 10] = q.i; data[o + 11] = q.z - q.g * r[0] - q.h * r[1] - q.i * r[2];
+    }
+    n += m.Length;
+    return first;
+  }
+  public void Show() {
+    Buffer.BlockCopy(data, 0, bytes, 0, n * 48);
+    img.SetData(1024, rows, false, Image.Format.Rgbaf, bytes);
+    tex.Update(img);
+    n = 0;
+  }
+}
+
 /// <summary>All instances of one model that are to be drawn in this frame. One draw call, and one more for the shadow.</summary>
 public sealed class Batch {
   public readonly Model M;
@@ -133,10 +189,10 @@ public sealed class Batch {
   int cap, level = -1;
   public int want;
 
-  public Batch(Model m, Node3D scene, Material mat, uint layers = 1) {
+  public Batch(Model m, Node3D scene, Material mat, Material? shadow = null) {
     M = m;
-    a = new() { Multimesh = main, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Layers = layers };
-    b = new() { Multimesh = shade, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, Layers = layers };
+    a = new() { Multimesh = main, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    b = new() { Multimesh = shade, MaterialOverride = shadow ?? mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly };
     scene.AddChild(a);
     scene.AddChild(b);
   }

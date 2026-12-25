@@ -3,7 +3,7 @@
 #include "res://shaders/common.gdshaderinc"
 
 uniform highp sampler2D bones : filter_nearest, repeat_disable;
-uniform sampler2D wear_tex : filter_linear_mipmap_anisotropic, repeat_enable; // red scratches, green dirt, blue cloth, alpha pores
+uniform sampler2D wear_tex : filter_linear_mipmap, repeat_enable; // red scratches, green dirt, blue cloth, alpha pores
 uniform vec4 fires[4]; // the strongest fires nearby: place and reach
 uniform vec3 fire_colors[4];
 uniform vec3 sky_color : source_color = vec3(.5);

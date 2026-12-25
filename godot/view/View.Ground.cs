@@ -44,6 +44,7 @@ public sealed partial class View {
     groundMat = Make("ground" + lean, true);
     foreach (var (n, t) in new[] { ("tile_a", th.tiles[0]), ("tile_b", th.tiles[1]), ("tile_c", th.tiles[2]), ("tile_g", "growth") }) groundMat.SetShaderParameter(n, Tex(t));
     foreach (var (n, v) in new[] { ("dark", th.a), ("bright", th.b), ("second", th.c), ("cliff", th.cliff), ("abyss", th.abyss) }) groundMat.SetShaderParameter(n, v);
+    groundMat.RenderPriority = 100; // drawn last, so that nothing is computed that a unit covers
     groundMat.SetShaderParameter("sun_color", Hex(th.sun));
     groundMat.SetShaderParameter("sun_dir", new Vector3(17, 34, 12).Normalized());
     // in tiles, so that only what the camera sees is drawn. Only cliffs throw a shadow

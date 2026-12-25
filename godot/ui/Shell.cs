@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cinderfront.Core;
+using Godot;
+using static System.Math;
+
+namespace Cinderfront;
+
+/// <summary>
+/// Everything around a match: starting and ending it, the main loop, story dialogue. The pages of the menu are in Shell.Menu.cs,
+/// Shell.Arena.cs, Shell.Tests.cs and Codex.cs.
+/// </summary>
+public sealed partial class Shell : Node {
+  public View view = null!;
+  public Hud? hud;
+  public Session? ses;
+  public Mission? mis;
+  public bool Paused { get; private set; }
+  /// <summary>Moving the camera at the edge of the screen; endless money; game speed; the player's faction.</summary>
+  public bool edge = Settings.Get("edge", true), dev = Settings.Get("dev", false);
+  public double speed = 1;
+  public char fac = 's';
+  string level = Settings.Get("level", "normal");
+  bool demo;
+  double acc, endT, was;
+  readonly CanvasLayer over = new() { Layer = 1 }, top = new() { Layer = 5 };
+  readonly ColorRect fade = new() { Color = new Color("070504"), MouseFilter = Control.MouseFilterEnum.Ignore }, vignette = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+  readonly Label meter = Look.Label("", 13, Look.Brass2, Look.Bold);
+
+  public override void _Ready() {
+    Window w = GetWindow();
+    w.MinSize = new(1024, 640);
+    w.SizeChanged += Scale;
+    Scale();
+    Window.ModeEnum mode = Settings.Get("fullscreen", true) ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
+    if (!Lab.On) w.Mode = mode;
+    view = new View { gfx = Settings.Graphics(), shakeK = Settings.Get("shake", 1.0) };
+    AddChild(view);
+    AddChild(over);
+    AddChild(top);
+    vignette.Material = new ShaderMaterial { Shader = new Shader { Code = "shader_type canvas_item;\nvoid fragment(){float d=length((UV-vec2(.5,.45))*vec2(1.1,1.2));COLOR=vec4(0.,0.,0.,smoothstep(.42,.85,d)*.6);}" } };
+    vignette.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+    over.AddChild(vignette);
+    BuildMenu();
+    fade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+    top.AddChild(fade);
+    meter.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
+    meter.Visible = Settings.Get("meter", false);
+    top.AddChild(meter);
+    BuildTalk();
+    view.onCrash = (x, y, flesh) => {
+      var (v, p) = Heard.At(view, x, y);
+      Sound.Play(flesh ? "thud" : "crash", v * (demo ? .25 : 1), p);
+    };
+    Rate();
+    Demo();
+    Home();
+    Music.Play('x');
+    Reveal();
+  }
+  // Panels keep their size in relation to the screen, also on very large ones
+  void Scale() { Window w = GetWindow(); w.ContentScaleFactor = (float)Clamp(Min(w.Size.Y / 900.0, w.Size.X / 1500.0), .8, 3); }
+  void Rate() {
+    int cap = Settings.Get("rate", 0);
+    Engine.MaxFps = cap;
+    DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Enabled);
+  }
+  void Reveal() { Tween t = CreateTween(); t.TweenProperty(fade, "color:a", 0f, .5); }
+  void Hide(Action then) {
+    fade.MouseFilter = Control.MouseFilterEnum.Stop;
+    Tween t = CreateTween();
+    t.TweenProperty(fade, "color:a", 1f, .4);
+    t.TweenCallback(Callable.From(() => { fade.MouseFilter = Control.MouseFilterEnum.Ignore; then(); Reveal(); }));
+  }
+  public override void _Notification(int what) {
+    if (what == NotificationApplicationFocusOut && hud != null && ses?.result == null && !OS.HasFeature("editor") && !Lab.On) Pause(true);
+  }
+
+  // ---------- match ----------
+  // A battle between three computers runs behind the menu
+  sealed class Battle : Mission {
+    static readonly (string id, int n)[][] armies = [
+      [("s_gun", 9), ("s_tank", 2), ("s_burn", 3), ("s_walk", 2), ("s_catch", 1), ("s_hound", 3)], [("m_claw", 18), ("m_acid", 6), ("m_brute", 3), ("m_vat", 1), ("m_col", 1)],
+      [("r_auto", 9), ("r_tri", 4), ("r_thresh", 2), ("r_moloch", 1)],
+    ];
+    static readonly (double x, double y)[] camps = [(39, 60), (62, 60), (51, 41)];
+    public override bool Free => true;
+    public Battle() { map = Maps.Skirmish["cauldron"].o; players = [new() { faction = "s" }, new() { faction = "m" }, new() { faction = "r" }]; }
+    static void Fill(Sim s, int p, double share, double wide) {
+      foreach (var (id, n) in armies[p]) for (int i = 0; i < Ceiling(n * share); i++) s.Spawn(id, p, camps[p].x + (Tone.R() - .5) * wide, camps[p].y + (Tone.R() - .5) * wide);
+    }
+    public override void Setup(Session g) {
+      Sim s = g.sim;
+      for (int x = 54; x < 74; x++) for (int y = 52; y < 72; y++)
+        if (s.map.cliff[y * s.N + x] == 0 && Core.M.Hyp(x - 63, y - 62) < 9 + Sin(x) * 2) s.creep[y * s.N + x] = 2;
+      for (int p = 0; p < 3; p++) Fill(s, p, 1, 7);
+    }
+    public override void Tick(Session g) {
+      Sim s = g.sim;
+      if (s.tick % 100 != 5) return;
+      s.players[2].res[1] = 200;
+      for (int p = 0; p < 3; p++) {
+        List<Entity> us = s.Units(p, u => !u.sieged), foes = s.Units((p + 1 + s.tick / 100 % 2) % 3);
+        if (foes.Count > 0 && us.Count > 0) s.Command(us, Do.Attackmove, foes[0].x, foes[0].y);
+        if (us.Count < 9) Fill(s, p, .7, 6);
+      }
+    }
+  }
+  void Demo() {
+    hud?.QueueFree();
+    hud = null;
+    demo = true;
+    mis = null;
+    ses = new Session(new Battle(), 3);
+    view.reveal = true;
+    view.Show(ses.sim, 0);
+    (view.lookX, view.lookZ, view.zoom, view.zoomT) = (50, 54, 27, 27);
+    Look.Set('s');
+  }
+
+  public void Start(Mission m) => Hide(() => {
+    Close();
+    hud?.QueueFree();
+    mis = m;
+    fac = m.f;
+    demo = false;
+    Paused = false;
+    Voice.Load(fac);
+    Look.Set(fac);
+    lines.Clear();
+    talking = null;
+    talkBox.Visible = false;
+    ses = new Session(m, (uint)Time.GetTicksUsec(), level, Say, t => { Sound.Play("objective"); hud?.Toast("Objective complete: " + t.Split(" (")[0]); });
+    Develop();
+    int me = m.Watching ? 2 : 0; // in the arena the player only watches
+    view.reveal = m.Watching || m.Testing;
+    view.Show(ses.sim, me);
+    hud = new Hud(this, view, ses, me);
+    over.AddChild(hud);
+    var (x, y) = m is Arena a ? a.focus : m.Testing ? (44, 44) : ses.sim.Builds(0, b => b.def.hq) is [Entity b, ..] ? (b.x, b.y) : ses.sim.Units(0) is [Entity u, ..] ? (u.x, u.y) : (ses.sim.N / 2.0, ses.sim.N / 2.0);
+    (view.lookX, view.lookZ) = (x, y + 2);
+    view.zoomT = Clamp(Settings.Get("zoom", Hud.First), Hud.Closest, Hud.Farthest);
+    view.zoom = view.zoomT * 1.3;
+    hud.Refresh();
+    Music.Play(fac);
+    Music.heat = 0;
+    acc = endT = 0;
+    if (m.Watching) hud.Toast("The camera follows the fight. Move it yourself, or press Space to let it follow again.");
+  });
+  /// <summary>Developer mode only ever helps the person in front of the screen, and it can be switched in the middle of a match.</summary>
+  void Develop() { if (ses != null && !demo && mis is { Watching: false, Testing: false }) ses.sim.players[0].dev = dev; }
+
+  public void Pause(bool on) {
+    if (hud == null || ses!.result != null) return;
+    Paused = on;
+    if (!on) { Close(); return; }
+    Settings.Set("zoom", view.zoomT);
+    Look.Set(fac);
+    PauseMenu();
+  }
+  void Quit(Action then) => Hide(() => {
+    Mission m = mis!;
+    Paused = false;
+    talkBox.Visible = false;
+    Demo();
+    Music.Play('x');
+    if (was > 0) { speed = was; was = 0; } // the proving ground has a clock of its own
+    then();
+  });
+
+  // ---------- the loop ----------
+  public override void _Process(double real) {
+    double dt = Min(.1, real);
+    if (ses == null) return;
+    if (!Paused) {
+      acc = Min(acc + dt * speed, Rules.Dt * 5);
+      while (acc >= Rules.Dt) {
+        acc -= Rules.Dt;
+        ses.Step();
+        foreach (Ev e in ses.sim.events) {
+          view.Event(e);
+          hud?.Event(e);
+          Heard.Event(e, ses.sim, view, demo ? .25 : 1, hud?.pl ?? -1);
+          if (e.t == "shot" && !demo) Music.Heat(.012);
+        }
+        ses.sim.events.Clear();
+      }
+      if (hud != null) {
+        ulong a = Time.GetTicksUsec();
+        hud.Frame(dt);
+        view.hudTook += ((Time.GetTicksUsec() - a) / 1000.0 - view.hudTook) * .05;
+        TalkStep(dt);
+      } else {
+        view.lookX = 49 + Sin(view.time / 9) * 4;
+        view.lookZ = 53 + Cos(view.time / 12) * 3;
+      }
+      if (ses.result != null && !demo && (endT += dt) > 2.2) {
+        Paused = true;
+        Finish();
+      }
+    }
+    codex?.Frame(dt);
+    ulong b = Time.GetTicksUsec();
+    view.Frame(Paused ? 0 : dt, acc / Rules.Dt);
+    view.took += ((Time.GetTicksUsec() - b) / 1000.0 - view.took) * .05;
+    view.Pace(real);
+    if (meter.Visible) {
+      Vector2I size = GetWindow().Size;
+      double k = view.gfx.Scale;
+      meter.Text = $"{Engine.GetFramesPerSecond()} fps · {size.X * k:0} × {size.Y * k:0}";
+    }
+  }
+
+  // ---------- story dialogue ----------
+  sealed class Line { public string who = "", icon = "", text = ""; public double t, end; public int n = -1; }
+  readonly Queue<Line> lines = new();
+  Line? talking;
+  readonly PanelContainer talkBox = new() { Visible = false };
+  readonly Label talkWho = Look.Label("", 15, null, Look.Head);
+  readonly RichTextLabel talkText = Look.Rich("", 15, 330);
+  readonly Portrait talkFace = new(176);
+  /// <summary>Somebody in the story is speaking: the units keep quiet.</summary>
+  public bool Talking => talking != null;
+  void BuildTalk() {
+    talkBox.Theme = Look.Theme;
+    talkBox.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
+    talkBox.GrowVertical = Control.GrowDirection.Begin;
+    (talkBox.OffsetLeft, talkBox.OffsetBottom, talkBox.OffsetTop) = (12, -232, -330);
+    HBoxContainer h = talkBox.Add(new HBoxContainer().Gap(12));
+    AddChild(talkFace);
+    h.Add(new TextureRect { Texture = talkFace.GetTexture(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new(88, 88), SizeFlagsVertical = Control.SizeFlags.ShrinkBegin });
+    VBoxContainer v = h.Add(new VBoxContainer());
+    v.Add(talkWho);
+    talkText.CustomMinimumSize = new(330, 62);
+    v.Add(talkText);
+    talkBox.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true }) NextLine(); };
+    over.AddChild(talkBox);
+  }
+  void Say(string who, string icon, string text) {
+    lines.Enqueue(new Line { who = who, icon = icon, text = text });
+    Voice.Hush();
+    if (talking == null) NextLine();
+  }
+  void NextLine() {
+    Voice.Hush();
+    talking = lines.Count > 0 ? lines.Dequeue() : null;
+    talkBox.Visible = talking != null;
+    if (talking is not Line t) return;
+    talkWho.Text = t.who;
+    talkWho.AddThemeColorOverride("font_color", Look.Brass2);
+    talkText.Text = t.text;
+    talkFace.Set(t.icon, 0, true);
+    double spoken = Voice.Story(t.who, t.text);
+    t.end = Max(spoken + 1.2, t.text.Length / 38.0 + 3.2 + t.text.Length / 45.0);
+    Sound.Play("radio");
+    talkBox.MoveToFront();
+  }
+  void TalkStep(double dt) {
+    if (talking is not Line t) return;
+    t.t += dt;
+    talkText.VisibleCharacters = (int)(t.t * 38);
+    talkFace.Step(dt, Rgb.Hex(Data.Factions[t.icon[0]].color), talking: Voice.Speaking || t.t * 38 < t.text.Length ? 1 : 0);
+    if (t.t > t.end) NextLine();
+  }
+}

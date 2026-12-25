@@ -1,10 +1,10 @@
 // The ground of a map. Before the include: LEAN for plain surfaces
 #include "res://shaders/common.gdshaderinc"
 
-uniform sampler2D tile_a : filter_linear_mipmap_anisotropic, repeat_enable; // slope, brightness, height
-uniform sampler2D tile_b : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D tile_c : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D tile_g : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tile_a : filter_linear_mipmap, repeat_enable; // slope, brightness, height
+uniform sampler2D tile_b : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tile_c : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tile_g : filter_linear_mipmap, repeat_enable;
 uniform vec3 dark;
 uniform vec3 bright;
 uniform vec3 second;

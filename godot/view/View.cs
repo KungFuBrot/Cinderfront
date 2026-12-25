@@ -9,7 +9,7 @@ using static Cinderfront.Tone;
 namespace Cinderfront;
 
 /// <summary>Colours and surfaces of a landscape.</summary>
-public sealed record Theme(int fog, int sun, double sunI, int sky, int gnd, int rim, Vector3 a, Vector3 b, Vector3 c, Vector3 cliff, string[] tiles, Vector3 abyss, int dust);
+public sealed record Scenery(int fog, int sun, double sunI, int sky, int gnd, int rim, Vector3 a, Vector3 b, Vector3 c, Vector3 cliff, string[] tiles, Vector3 abyss, int dust);
 
 /// <summary>
 /// Draws a match. It only reads from the simulation and never changes it. This file holds the scene, the camera and the frame; the rest is
@@ -28,18 +28,15 @@ public sealed partial class View : Node3D {
   public double shakeK = 1;
   public Gfx gfx = Gfx.Preset("mid");
   public Camera3D cam = null!;
-  Theme th = null!;
+  Scenery th = null!;
   DirectionalLight3D sun = null!, rim = null!;
   Godot.Environment env = null!;
   Node3D world = null!;
-  ShaderMaterial unitMat = null!, fleshMat = null!, screenMat = null!;
+  ShaderMaterial unitMat = null!, fleshMat = null!, unitShade = null!, fleshShade = null!, screenMat = null!;
   readonly List<ShaderMaterial> mats = [];
   ColorRect screen = null!;
   readonly Dictionary<string, Batch> batches = [];
-  Image bonesImg = null!;
-  ImageTexture bonesTex = null!;
-  float[] bones = new float[1024 * 4 * 32];
-  int boneN;
+  Bones bones = null!;
   readonly Dictionary<int, State> states = [];
   Particles pAdd = null!, pSmoke = null!;
   Beams beams = null!;
@@ -62,7 +59,7 @@ public sealed partial class View : Node3D {
   public static Texture2D Tex(string n) => tex.TryGetValue(n, out Texture2D? t) ? t : tex[n] = ResourceLoader.Load<Texture2D>($"res://assets/textures/{n}.png");
 
   static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
-  static readonly Dictionary<string, Theme> Themes = new() {
+  static readonly Dictionary<string, Scenery> Themes = new() {
     // a, b: darkest and brightest ground; c: brightest tone of the second surface; tiles: ground, second surface, cliffs
     ["ash"] = new(0x1d120c, 0xffb070, 3.1, 0x8a6a58, 0x2a1710, 0x4a78b0, V(.022, .016, .013), V(.2, .142, .108), V(.215, .142, .1), V(.2, .14, .11), ["dirt", "plates", "rock"],
       V(1, .32, .06), 0xffa060),
@@ -132,12 +129,13 @@ public sealed partial class View : Node3D {
     sun.LightEnergy = (float)(th.sunI / PI);
     rim.LightColor = Hex(th.rim);
     MakeFow();
-    bonesImg = Image.CreateEmpty(1024, 32, false, Image.Format.Rgbaf);
-    bonesTex = ImageTexture.CreateFromImage(bonesImg);
-    bones = new float[1024 * 4 * 32];
+    bones = new Bones(32);
     string lean = gfx.surface > 0 ? "" : "_lean";
     unitMat = UnitMaterial("unit" + lean);
     fleshMat = UnitMaterial("flesh" + lean);
+    unitShade = new ShaderMaterial { Shader = Load("shade") };
+    fleshShade = new ShaderMaterial { Shader = Load("shade_flesh") };
+    foreach (ShaderMaterial m in new[] { unitShade, fleshShade }) m.SetShaderParameter("bones", bones.tex);
     MakeGround(lean);
     MakePlants();
     Fauna();
@@ -156,7 +154,7 @@ public sealed partial class View : Node3D {
   }
   ShaderMaterial UnitMaterial(string shader) {
     ShaderMaterial m = Make(shader, true);
-    m.SetShaderParameter("bones", bonesTex);
+    m.SetShaderParameter("bones", bones.tex);
     m.SetShaderParameter("wear_tex", Tex("wear"));
     return m;
   }
@@ -219,29 +217,40 @@ public sealed partial class View : Node3D {
     groundMat.Shader = Load("ground" + lean);
   }
   bool screenOff;
+  /// <summary>Milliseconds of the last pictures, for measuring.</summary>
+  public double took, hudTook;
+  /// <summary>
+  /// Automatic resolution: watches how long pictures take and draws fewer or more pixels. Half a second is measured at a time, and it only goes
+  /// up again after a while, so that it does not swing back and forth.
+  /// </summary>
+  public void Pace(double dt) {
+    if (gfx.resolution > 0) return;
+    paceT += dt;
+    paceN++;
+    if (paceT < .5) return;
+    double fps = paceN / paceT, want = Engine.MaxFps is > 0 and < 45 ? Engine.MaxFps * .9 : 34;
+    (paceT, paceN) = (0, 0);
+    double next = fps < want ? Max(.7, gfx.auto - .06) : fps > want * 1.3 && ++paceUp > 6 ? Min(1, gfx.auto + .05) : gfx.auto;
+    if (next == gfx.auto) return;
+    paceUp = 0;
+    gfx.auto = next;
+    GetViewport().Scaling3DScale = (float)next;
+  }
+  double paceT;
+  int paceN, paceUp;
   bool hideUnits;
 
   // ---------- drawing models ----------
   public Batch Get(string id) {
     if (batches.TryGetValue(id, out Batch? b)) return b;
     Model m = Model.Get(id);
-    return batches[id] = new Batch(m, world, m.flesh ? fleshMat : unitMat);
+    return batches[id] = new Batch(m, world, m.flesh ? fleshMat : unitMat, m.flesh ? fleshShade : unitShade);
   }
   /// <summary>Poses a model and puts it into the world. tilt: around its own axis; lx, lz: lean of the whole body in the world.</summary>
   public static Mat[] Solve(Batch b, double x, double y, double z, double yaw, double s, Pose? u = null, double tilt = 0, double lx = 0, double lz = 0)
     => b.M.rig.Solve(b.M.anim, u, x, y, z, yaw, s, tilt, lx, lz);
   public void Put(Batch b, Mat[] m, Rgb team, double cut = 999, double flash = 0, double mode = 0, double seed = 0) {
-    int first = boneN, need = (boneN + m.Length) * 12;
-    if (need > bones.Length) return; // far more than any battle has
-    float[][] rest = b.M.rig.rest;
-    for (int k = 0, o = boneN * 12; k < m.Length; k++, o += 12) { // relative to the resting pose
-      ref Mat q = ref m[k];
-      float[] r = rest[k];
-      bones[o] = q.a; bones[o + 1] = q.b; bones[o + 2] = q.c; bones[o + 3] = q.x - q.a * r[0] - q.b * r[1] - q.c * r[2];
-      bones[o + 4] = q.d; bones[o + 5] = q.e; bones[o + 6] = q.f; bones[o + 7] = q.y - q.d * r[0] - q.e * r[1] - q.f * r[2];
-      bones[o + 8] = q.g; bones[o + 9] = q.h; bones[o + 10] = q.i; bones[o + 11] = q.z - q.g * r[0] - q.h * r[1] - q.i * r[2];
-    }
-    boneN += m.Length;
+    if (bones.Add(b.M.rig, m) is not (>= 0 and int first)) return; // far more than any battle has
     teamArr[0] = team.r;
     teamArr[1] = team.g;
     teamArr[2] = team.b;
@@ -323,7 +332,6 @@ public sealed partial class View : Node3D {
     shake = Max(0, shake - dt * 1.7);
     AimCamera(dt);
     foreach (Batch b in batches.Values) b.n = 0;
-    boneN = 0;
     foreach (var p in statics) if (Near(p.x, p.z, p.r)) {
       Batch b = Get(p.m);
       Put(b, Solve(b, p.x, p.y, p.z, p.a, p.s), new(.6, .5, .4));
@@ -360,7 +368,7 @@ public sealed partial class View : Node3D {
     foreach (Batch b in batches.Values) b.Show(gfx.shadows > 0);
     rings.Show();
     domeSheet.Show();
-    ShowBones();
+    bones.Show();
     beams.Step(dt);
     pAdd.Step(dt);
     pSmoke.Step(dt);
@@ -372,13 +380,6 @@ public sealed partial class View : Node3D {
     }
     dustMat.SetShaderParameter("around", V(lookX, 0, lookZ));
     if (states.Count > sim.list.Count + 200) foreach (int id in states.Keys.Where(k => !sim.byId.ContainsKey(k)).ToArray()) states.Remove(id);
-  }
-  byte[] boneBytes = [];
-  void ShowBones() {
-    if (boneBytes.Length != bones.Length * 4) boneBytes = new byte[bones.Length * 4];
-    Buffer.BlockCopy(bones, 0, boneBytes, 0, boneN * 48);
-    bonesImg.SetData(1024, 32, false, Image.Format.Rgbaf, boneBytes);
-    bonesTex.Update(bonesImg);
   }
   // Pushed air, as circles on the screen
   void Bend(double dt) {
@@ -393,7 +394,7 @@ public sealed partial class View : Node3D {
       Vector2 p = cam.UnprojectPosition(V(q.x, q.y, q.z)) / size;
       w[n++] = new(p.X, p.Y, (float)(q.r * Density / size.Y * (1 - (1 - k) * (1 - k))), (float)(q.k * (1 - k) * shakeK));
     }
-    screen.Visible = (n > 0 || gfx.surface > 0) && !screenOff;
+    screen.Visible = (n > 0 || gfx.models > 2 || gfx.Scale < .95) && !screenOff;
     if (!screen.Visible) return;
     screenMat.SetShaderParameter("count", n);
     screenMat.SetShaderParameter("waves", w);

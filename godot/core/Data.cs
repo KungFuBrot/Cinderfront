@@ -74,6 +74,7 @@ public sealed class Def {
   [JsonIgnore] public string? withId;
   [JsonIgnore] public int withN;
   public bool Has(Tag t) => (tag & t) != 0;
+  public Def Copy() => (Def)MemberwiseClone();
   public double Price => cost[0] + cost[1];
   public void Ready() {
     F = f[0];

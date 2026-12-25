@@ -4,6 +4,7 @@
 
 uniform highp sampler2D bones : filter_nearest, repeat_disable;
 uniform sampler2D wear_tex : filter_linear_mipmap, repeat_enable; // red scratches, green dirt, blue cloth, alpha pores
+const vec4 AVERAGE = vec4(.513, .464, .404, .588); // of wear_tex
 uniform vec4 fires[4]; // the strongest fires nearby: place and reach
 uniform vec3 fire_colors[4];
 uniform vec3 sky_color : source_color = vec3(.5);
@@ -86,6 +87,10 @@ void fragment() {
 	vec2 f0 = face(local_pos, la), fx0 = face(lx, la), fy0 = face(ly, la);
 	float fine = mat.x < -.9 ? 4.6 : 1.7; // cloth is woven finely
 	vec4 w1 = textureGrad(wear_tex, f0 * .42, fx0 * .42, fy0 * .42), w2 = textureGrad(wear_tex, f0 * fine, fx0 * fine, fy0 * fine);
+	// a pattern finer than the pixels would only sparkle: from further away its average remains
+	float grain = max(length(lx), length(ly));
+	w1 = mix(w1, AVERAGE, smoothstep(.007, .02, grain));
+	w2 = mix(w2, AVERAGE, smoothstep(.0016, .0046, grain * fine / 1.7));
 #endif
 	// nobody at work: the lights go down
 	float nap = fx.z < .5 ? fx.z * 2.2 : 0.;
@@ -93,6 +98,7 @@ void fragment() {
 	float grime = w1.y * .6 + w2.y * .4, kind = -mat.x, clean = smoothstep(.2, .4, kind), worn = smoothstep(.84, .95, kind), metal = step(.3, mat.x);
 	// what is polished also stays clean
 	w1.y = mix(.5, w1.y, smoothstep(.3, .62, mat.y));
+	w1.x = mix(.5, w1.x, smoothstep(.3, .42, mat.y));
 	grime = mix(.5, grime, smoothstep(.25, .6, mat.y));
 	if (mat.z < 1.) c *= mix(mix(.66 + grime * .6, .86 + w2.w * .14 + grime * .2, 1. - metal), mix(.93 + w2.w * .12, .74 + grime * .3 + w2.z * .16, worn), clean);
 #ifdef FLESH
@@ -128,8 +134,9 @@ void fragment() {
 			: mix(w2.w * .5 + w1.w * .5 + vein_h, mix(w2.w * .22, w2.z * .22 + w1.w * .6, worn), clean));
 		vec3 qx = dFdx(VERTEX), qy = dFdy(VERTEX), r1 = cross(qy, NORMAL), r2 = cross(NORMAL, qx);
 		float dt = dot(qx, r1);
-		vec3 gd = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2) * .0125;
-		float gl = length(gd), gm = abs(dt) * .75;
+		// the closer the pixels, the more of it is to be seen; what lies between them would only be noise
+		vec3 gd = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2) * .0125 * smoothstep(.014, .003, grain);
+		float gl = length(gd), gm = abs(dt) * .5;
 		if (gl > gm) gd *= gm / gl;
 		if (mat.z < 1.) NORMAL = normalize(abs(dt) * NORMAL - gd);
 	}

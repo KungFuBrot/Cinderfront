@@ -40,6 +40,10 @@ export const MAT = {
   // found in the ruins: tyres, road signs, a car door, tarpaulin
   duster: [0x7d6543, -1, .95], tarp: [0x8a5a34, -1, .95], tyre: [0x1b1a1b, -.8, .92], sign: [0xc9951c, .3, .5], signr: [0x9c2f22, .3, .5],
   teal: [0x3f6f6a, .3, .55], steel: [0x7c7f84, .8, .42],
+  // what grows on the Mutants
+  sprig: [0x4f8a26, 0, .7, .03], sprig2: [0x8fb03a, 0, .7, .04], vine: [0x35521f, 0, .85], blossom: [0xf09ab8, 0, .6, .14], lily: [0xf3e9d2, 0, .6, .06],
+  honey: [0xffb028, 0, .25, .7], comb: [0xb27a2a, 0, .5], pond: [0x1f8f86, .1, .08, .22], coral: [0xe8604a, 0, .6, .12], jelly: [0x8fd8ff, 0, .2, .6],
+  glowC: [0x35e6c4, 0, .5, 1.5],
   // the Elites: enamelled armour, the pressure suit under it, a visor that lets no light in
   shellw: [0xb9c2cc, .32, .3], shelln: [0x243553, .4, .32], eva: [0xa9afb6, -1, .85], under: [0x1b212b, -.8, .7],
   mirror: [0x2f8fe0, .6, .1, .6], amber: [0xe0962a, .85, .14, .12],
@@ -204,7 +208,7 @@ export const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => lazy(
 );
 // Bent sheet metal: a sphere, open below. a: angle from the pole down to the edge, w: how thick. The last three numbers stretch it
 export const D = (m, r, a, w, ...t) => lazy(m, () => {
-  const k = [3, 6, 10][DETAIL], q = r - w, pr = [], arc = (i, R, s) => {
+  const k = [2, 4, 9][DETAIL], q = r - w, pr = [], arc = (i, R, s) => {
     const f = a * i / k;
     pr.push([R * Math.sin(f), R * Math.cos(f), s * Math.sin(f), s * Math.cos(f)]);
   };
@@ -212,7 +216,7 @@ export const D = (m, r, a, w, ...t) => lazy(m, () => {
   for (const R of [q, r]) pr.push([R * Math.sin(a), R * Math.cos(a), Math.cos(a), -Math.sin(a)]);
   for (let i = k; i >= 0; i--) arc(i, r, 1);
   pr[0][0] = pr.at(-1)[0] = 0;
-  return lathe(pr, [8, 16, 24][DETAIL]);
+  return lathe(pr, [6, 12, 22][DETAIL]);
 }, at(...t));
 // crystal
 export const O = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => lazy(
@@ -245,6 +249,7 @@ export const L = (m, r0, r1, a, b) => { // tapered limb from a to b: rounded end
     mid, { y: 'limb', r0, r1, l }
   );
 };
+export const fine = (...l) => l.flat(9).map(s => ({ ...s, fine: 1 })); // only there close up
 export const pair = f => [f(-1), f(1)].flat();
 export const gear = (m, r, n, w) => [
   C(m, r * .82, r * .82, w, 0, 0, 0, 0, 0, 0, 16),
@@ -374,7 +379,7 @@ export const loft = (m, axis, st, p = [0, 0, 0], t, o) => clay(
   m, { y: 'loft', axis: axis === 'y' ? 1 : 0, st }, turn(p, t), () => forged(st, axis === 'y'), o
 );
 function forged(st, tall) {
-  const n = [8, 16, 24][DETAIL], k = [1, 2, 4][DETAIL], pos = [], idx = [], rings = [], last = st.length - 1;
+  const n = [6, 11, 22][DETAIL], k = [1, 1, 3][DETAIL], pos = [], idx = [], rings = [], last = st.length - 1;
   const D = [1, 2, 3, 4].map(q => {
     const v = st.map(l => l[q] ?? 2),
       d = v.slice(1).map((y, i) => (y - v[i]) / (st[i + 1][0] - st[i][0]));

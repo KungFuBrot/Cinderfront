@@ -1749,7 +1749,7 @@
   "ab": [
    "recall"
   ],
-  "d": "Bred for war: faster, stronger, and all with the same face. Plasma rifle against ground and air.",
+  "d": "Bred for war and sealed into powered armour. Plasma rifle against ground and air.",
   "id": "e_guard",
   "f": "e",
   "kind": "u",
@@ -2003,7 +2003,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.5,
+    "cd": 1.91,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2015,7 +2015,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.6,
+    "cd": 2.03,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2027,7 +2027,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.7,
+    "cd": 2.16,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2039,7 +2039,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.55,
+    "cd": 1.97,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2051,7 +2051,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.65,
+    "cd": 2.1,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2063,7 +2063,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.75,
+    "cd": 2.22,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2075,7 +2075,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.6,
+    "cd": 2.03,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2087,7 +2087,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.7,
+    "cd": 2.16,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2099,7 +2099,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.5,
+    "cd": 1.91,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
@@ -2111,7 +2111,7 @@
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.75,
+    "cd": 2.22,
     "vs": "ga",
     "fx": "ebeam",
     "at": [

@@ -2,6 +2,7 @@
 import './models/robots.js';
 import './models/mutants.js';
 import './models/horror.js';
+import './models/garden.js';
 import './models/survivors.js';
 import './models/elites.js';
 import './models/details.js';

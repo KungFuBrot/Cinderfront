@@ -195,8 +195,8 @@
   "cd": 45,
   "en": 40,
   "t": 3,
-  "dmg": 520,
-  "d": "The great gun gathers light for 3 s, then it burns the strongest enemy under the mark: 520 damage, on the ground or in the air, and a third of that to everything next to it. The cruiser stands still meanwhile. Costs 40 aether.",
+  "dmg": 450,
+  "d": "The great gun gathers light for 3 s, then it burns the strongest enemy under the mark: 450 damage, on the ground or in the air, and a third of that to everything next to it. The cruiser stands still meanwhile. Costs 40 aether.",
   "id": "dawn"
  },
  {

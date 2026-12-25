@@ -350,7 +350,7 @@ export const UNITS = {
   e_guard: {
     n: 'Vanguard', hp: 240, ar: 1, sp: 2.8, r: .5, si: 10, cost: [140, 0], sup: 3, t: 22, tags: ['light', 'bio'], from: 'e_bar',
     w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, fx: 'plasma', v: 26 }], ab: ['recall'],
-    d: 'Bred for war: faster, stronger, and all with the same face. Plasma rifle against ground and air.',
+    d: 'Bred for war and sealed into powered armour. Plasma rifle against ground and air.',
   },
   e_rail: {
     n: 'Spectre', hp: 180, sp: 2.9, r: .45, si: 12, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'], from: 'e_bar',

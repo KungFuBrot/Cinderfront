@@ -157,7 +157,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           float nap=vFx.z<.5?vFx.z*2.2:0.;if(vMat.z>.9)diffuseColor.rgb*=1.-.8*nap;else diffuseColor.rgb*=1.-.12*nap;
           float gr=w1.y*.6+w2.y*.4,kind=-vMat.x,clean=smoothstep(.2,.4,kind),worn=smoothstep(.84,.95,kind),metal=step(.3,vMat.x);
           // what is polished also stays clean
-          w1.y=mix(.5,w1.y,smoothstep(.3,.62,vMat.y));gr=mix(.5,gr,smoothstep(.25,.6,vMat.y));
+          w1.y=mix(.5,w1.y,smoothstep(.3,.62,vMat.y));w1.x=mix(.5,w1.x,smoothstep(.3,.42,vMat.y));gr=mix(.5,gr,smoothstep(.25,.6,vMat.y));
           if(vMat.z<1.)diffuseColor.rgb*=mix(mix(.66+gr*.6,.86+w2.w*.14+gr*.2,1.-metal),mix(.93+w2.w*.12,.74+gr*.3+w2.z*.16,worn),clean);
           diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'max(0.,vMat.w)'});`
               + (b

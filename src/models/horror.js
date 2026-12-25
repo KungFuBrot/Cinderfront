@@ -331,7 +331,7 @@ for (const [i, id] of [
     'm_worker', 'm_claw', 'm_acid', 'm_burst', 'm_moth', 'm_veil', 'm_brute', 'm_shell', 'm_spore', 'm_col', 'm_vat', 'm_deep', 'm_brood',
   ].entries()) {
   const M = MODELS[id], old = M.anim, big = id === 'm_col' || id === 'm_deep' || id === 'm_vat' ? .35 : 1;
-  M.anim = (P, u) => {
+  M.anim = Object.assign((P, u) => {
     old(P, u);
     const n = Math.floor(u.t / 2.3 + i * .37), f = u.t / 2.3 + i * .37 - n,
       fit = hash(n * 3.1 + i) > .35 ? max0(1 - f * 3.4) * big : 0, B = P.torso || P.body, H = P.head;
@@ -346,5 +346,5 @@ for (const [i, id] of [
     }
     // slowly the head sinks to one side
     if (H) H.rx += max0(sin(u.t * .43 + i * 1.9) - .3) * .75 * (1 - u.mv * .7) * (hash(n + 9) > 0 ? 1 : .8) + nz(u.t, i) * .05;
-  };
+  }, { closure: { old, i, big } });
 }

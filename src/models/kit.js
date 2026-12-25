@@ -41,14 +41,14 @@ export function grows(id, parts, anim) {
     M.parts.push({ n, parent: M.parts.findIndex(q => q.n === parent), p, shapes });
     M.pose.push(M.P[n] = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 });
   }
-  M.anim = (P, u) => {
+  M.anim = Object.assign((P, u) => {
     old(P, u);
     for (const n in parts) {
       const k = Math.max(0, Math.min(1, (u.tier ?? 1) - parts[n][0] + 1));
       P[n].s = k < .02 ? .001 : k + sin(k * 3.14) * .12;
     }
     anim?.(P, u);
-  };
+  }, { closure: { old, parts, anim } });
 }
 // ---- animation helpers. u: {t time, w walk phase, mv 0..1 moving, a seconds since shot, wk working 0..1, sg siege 0..1, aim, hp 0..1}
 export const sin = Math.sin, abs = Math.abs,
@@ -107,7 +107,7 @@ export function biped(id, o) {
       armL: ['torso', [0, (o.ay || .32) * k, -(o.aw || .24) * k], ...o.armL],
       armR: ['torso', [0, (o.ay || .32) * k, (o.aw || .24) * k], ...o.armR], ...(o.extra || {}),
     },
-    (P, u) => {
+    Object.assign((P, u) => {
       const w = u.w * (o.pace || 5.2) / k, m = u.mv, br = sin(u.t * 2.1) * .02;
       P.legL.rz = sin(w) * .7 * m;
       P.legR.rz = -sin(w) * .7 * m;
@@ -127,7 +127,7 @@ export function biped(id, o) {
       if (!m && !o.hold) shift(P, u, k);
       o.anim?.(P, u);
       P.hip.y += br * .5 + stand(P) * k;
-    },
+    }, { closure: { o, k } }), // the exporter for Godot has to know what the function uses
     { h: 1.25 * k, ...o.opt }
   );
 }

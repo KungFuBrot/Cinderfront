@@ -47,7 +47,7 @@ export const thorn = (len, r) => d => {
 // lub-dub
 export const lub = (t, k = 0) => max0(sin(t * 3.4 - k)) ** 7 + .6 * max0(sin(t * 3.4 - k - 1.05)) ** 7;
 export const cb = (id, h, parts, anim, o) => def(
-  id, parts, (P, u) => { P.base.s = 1 + sin(u.t * 1.1) * .008; anim?.(P, u); },
+  id, parts, Object.assign((P, u) => { P.base.s = 1 + sin(u.t * 1.1) * .008; anim?.(P, u); }, { closure: { anim } }),
   { h, melt: .8, relief: ['crease', .03], ...o }
 );
 

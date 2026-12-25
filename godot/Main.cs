@@ -3,13 +3,15 @@ using Cinderfront.Core;
 
 namespace Cinderfront;
 
-public partial class Main : Node {
+/// <summary>The program: loads the data and shows the menu.</summary>
+public sealed partial class Main : Node {
   public override void _Ready() {
-    Data.Load(n => FileAccess.GetFileAsString($"res://data/{n}.json"));
-    Campaign.Load(n => FileAccess.GetFileAsString($"res://data/{n}.json"));
-    Session g = new(new Skirmish('s', 'r', "cauldron", "normal"), 1);
-    for (int i = 0; i < 200; i++) g.Step();
-    GD.Print($"tick {g.sim.tick}, {g.sim.list.Count} things, {RenderingServer.GetVideoAdapterName()}, {RenderingServer.GetCurrentRenderingMethod()}");
+    static string Read(string n) => FileAccess.GetFileAsString($"res://data/{n}.json");
+    Data.Load(Read);
+    Campaign.Load(Read);
+    Model.LoadAll();
+    string[] args = OS.GetCmdlineUserArgs();
+    if (args.Length > 0 && args[0] == "lab") { AddChild(new Lab(args)); return; }
     GetTree().Quit();
   }
 }

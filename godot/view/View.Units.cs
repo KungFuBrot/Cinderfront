@@ -1,0 +1,410 @@
+using System;
+using System.Collections.Generic;
+using Cinderfront.Core;
+using Godot;
+using static System.Math;
+using static Cinderfront.Tone;
+
+namespace Cinderfront;
+
+/// <summary>Units and buildings, every frame.</summary>
+public sealed partial class View {
+  static readonly Dictionary<string, bool> shops = [];
+  /// <summary>Buildings that sometimes have something to do and sometimes not. The rest (homes, towers, dynamos) never sleeps.</summary>
+  static bool IsShop(Def d) => shops.TryGetValue(d.id, out bool b) ? b
+    : shops[d.id] = !d.special && (Data.Trains(d.id).Count > 0 || d.up || d.gas || Data.Units.Exists(u => u.F == 'm' && Needs(u, d.id)));
+  static bool Needs(Def u, string id) => u.from == id || Array.IndexOf(u.req, id) >= 0;
+  // Is this building busy? Mutants work in their pods, so whatever the creature in the pod needs is busy
+  double AtWork(Entity e, State st) {
+    if (e.jobs.Count > 0) return 1;
+    if (e.def.gas) {
+      if (e.busy != 0) st.pumped = time;
+      return (e.def.auto ? Who(e.node)?.amt > 0 : time - st.pumped < 4) ? 1 : 0;
+    }
+    return e.def.F == 'm' && sim.list.Exists(p => p.uid != null && !p.dead && p.pl == e.pl && Needs(Data.All[p.uid], e.def.id)) ? 1 : 0;
+  }
+  readonly Pose pose = new();
+  readonly List<Entity> cores = [];
+  // Moves the model of one unit, building or resource to where it is now, and adds what belongs to it
+  void DrawEntity(Entity e, double dt) {
+    double x = e.px + (e.x - e.px) * alpha, z = e.py + (e.y - e.py) * alpha, T = time;
+    if (!states.TryGetValue(e.id, out State? st)) states[e.id] = st = new State { w = R() * 6, yaw = e.ang, seed = R(), x = x, z = z, born = T };
+    double g = GroundY(x, z);
+    if (e.kind == Kind.Node) {
+      if (e.t == "post") { DrawPost(e, st, x, g, z, dt); return; }
+      if (!Shows(e) || !Near(x, z) || e.cover != 0) return;
+      Batch n = Get(e.t);
+      Put(n, Solve(n, x, g, z, st.seed * 6, e.t == "ore" ? .75 + .45 * e.amt / e.max : 1), new(.5, .5, .5));
+      if (e.t == "gas" && Lit(x, z) && R() < dt * 4) pSmoke.Add(x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35);
+      return;
+    }
+    bool air = e.def.air, unit = e.Unit;
+    char f = e.def.F;
+    double ty = air ? Max(Rules.Level, g) + 3 : g;
+    st.y = st.y is double was && air ? was + (ty - was) * Min(1, dt * 3) : ty;
+    double y = st.y.Value, d = Min(1, Hyp(x - st.x, z - st.z));
+    st.x = x;
+    st.z = z;
+    if (e.sel && !Secret(e)) Ring(x, g, z, e.r * 1.25 + .1, e.pl == pl ? 0x5dff6a : sim.Hostile(pl, e.pl) ? 0xff4a3a : 0xffd84a);
+    if (!Shows(e) || !Near(x, z)) return;
+    Sway(e, st, d, air, dt);
+    st.fl = Max(0, st.fl - dt * 3.2);
+    double V = e.pl >= 0 ? sim.players[e.pl].en.volt : 1;
+    // machines in a workshop run down when there is nothing to do; what lives only gets calmer. The swarm shares one clock: every head turns at
+    // the same moment
+    bool shop = e.Building && IsShop(e.def);
+    if (f == 'r' && unit && V > .7) st.t = T;
+    else st.t = (st.t != 0 ? st.t : st.seed * 20) + dt * V * (shop ? (f == 'm' ? .55 : .16) + st.wk * (f == 'm' ? .75 : 1.04) : 1);
+    double since = (sim.tick + alpha - e.shotAt) * Rules.Dt, busy = unit ? sim.tick - e.work < 4 ? 1 : 0 : (sim.tick + e.id) % 5 != 0 ? st.bz : st.bz = AtWork(e, st);
+    st.wk += (busy - st.wk) * Min(1, dt * (unit ? 6 : 2.2));
+    double jet = e.def.w is { Length: > 0 } arms && arms[0].fx == "flame" ? arms[0].cd : 0; // seconds between two bursts of a flamethrower
+    if (jet > 0) st.fire = Clamp(st.fire + (since < jet * 1.35 ? dt * 9 : -dt * 5), 0, 1);
+    if (st.hv != 0 || st.hy != 0) { // blown off its feet
+      st.hy += st.hv * dt;
+      st.hv -= 17 * dt;
+      if (st.hy <= 0) {
+        if (st.hv < -3) pSmoke.Add(x, g + .15, z, 0, .4, 0, .7, .3, 1.2, .3, .24, .19, .5);
+        st.hy = st.hv = 0;
+      }
+    }
+    Pose u = pose;
+    Job? job = e.jobs.Count > 0 ? e.jobs[0] : null;
+    u.t = st.t;
+    u.wind = T + st.seed * 9;
+    u.w = st.w;
+    u.mv = st.mv;
+    u.a = since;
+    u.wk = st.wk;
+    u.sg = st.sg;
+    u.tw = st.tw;
+    u.sway = st.sw;
+    u.pitch = st.pi;
+    u.jolt = st.jo * (st.seed > .5 ? 1 : -1);
+    u.aim = e.aim;
+    u.shots = e.shots;
+    u.fire = st.fire;
+    u.brace = e.brace > sim.tick;
+    u.hot = e.hot;
+    u.eat = sim.tick - e.ate < 14 && e.ate > 0 ? 1 : 0;
+    u.belt = st.belt += dt * V * .22 * st.wk * (1 + (e.run?.n ?? 0) * .15);
+    u.dash = e.dash > sim.tick;
+    u.hp = e.hp / e.hpMax;
+    u.open = e.open > sim.tick ? 1 : 0;
+    u.cg = e.charge > 0 ? Min(1, e.charge / e.def.w![0].charge) : 0;
+    u.load = double.IsNaN(e.arm) ? 0 : Clamp((sim.tick - e.arm) / Max(1, e.Ready("sunfall") - e.arm), 0, 1);
+    u.G = null;
+    if (e.guns != null) {
+      u.G = new double[e.guns.Length];
+      for (int i = 0; i < u.G.Length; i++) u.G[i] = Max(0, e.def.guns![i].cd - e.guns[i]);
+    }
+    u.tier = e.def.hq ? Max(1, e.tier) + (job is { tier: > 0 } ? Min(.99, job.t / job.T) : 0) : 1;
+    u.made = e.def.cradle && job != null ? Min(1, job.t / job.T) : 0;
+    Batch b = Get(e.def.id);
+    Rgb C = Fx.Of(f);
+    bool org = f == 'm', asleep = false;
+    double sc = e.scale, cut = 999, hang = 0, age = T - st.born;
+    if (e.Building && e.prog < 1) {
+      if (f is 'r' or 'e') { // robots and elites get their buildings from above
+        double A = (sim.tick + alpha - e.born) * Rules.Dt;
+        int n = e.def.size;
+        if (f == 'r') {
+          double fall = A / Landing.Shot;
+          Kit(e.pl, e.prog, x, g, z, fall, n, Clamp((A - Landing.Shot - .25) / 1.4, 0, 1));
+          if (fall < 1) { Ring(x, g, z, n * .55 + (1 - fall) * 1.6, 0xff3a20); return; }
+          cut = g + .1 + b.M.h * Max(0, (A - Landing.Shot - .8) / (e.def.t - Landing.Shot - .8)) * 1.05;
+        } else {
+          asleep = true;
+          hang = Haul(e, b, x, g, z, A, n, dt);
+          if (hang < 0) return;
+        }
+        if (R() < dt * 6 && Lit(x, z)) {
+          double a = R() * 6.28, q = e.r * .9, X = x + Cos(a) * q, Z = z + Sin(a) * q, Y = f == 'r' ? cut : g + R() * b.M.h;
+          if (f == 'r') {
+            Spark(X, Y, Z, 3, C, 2, .09);
+            pAdd.Add(X, Y, Z, 0, 0, 0, .1, .5, .3, 1, .6, .4, 1, 0, 0, STAR);
+          } else pAdd.Add(X, Y, Z, 0, .8, 0, .5, .16, .02, C, 1);
+        }
+      } else {
+        if (org) sc *= .25 + .75 * Sqrt(e.prog) + Sin(T * 5) * .012;
+        else cut = g + .15 + b.M.h * e.prog * 1.05;
+        if (R() < dt * (e.uid != null ? 1.5 : 7) && Lit(x, z)) {
+          double a = R() * 6.28, r = e.r * .9;
+          if (org) Goo(x + Cos(a) * r, g + .25, z + Sin(a) * r, 2, 1.8, null, .1);
+          else Spark(x + Cos(a) * r, cut, z + Sin(a) * r, 3, new(1, .7, .35), 1.8, .09);
+        }
+      }
+    } else if (unit && org && age < .4 && e.born > sim.tick - 40) sc *= .3 + .7 * age / .4;
+    double ln = unit ? 1.15 : .22;
+    var (tx, tz) = unit && !air ? Tilt(e, st, b.M, x, z, dt) : (0, 0);
+    double leap = e.leap != null ? Sin(Min(1, e.leap.t) * PI) * 1.5 : 0;
+    Mat[] mats = Solve(b, unit ? x + st.jx : x, y + hang + st.hy + leap, unit ? z + st.jz : z, st.yaw, unit ? sc * b.M.Size : sc, u, st.bank, st.jx * ln + tx, st.jz * ln + tz);
+    double mind = 0; // a thought runs out from the core through all bodies
+    if (f == 'r' && unit && V > .7) foreach (Entity c in cores)
+      if (c.pl == e.pl) mind = Max(mind, 1 - Abs(((T * 13 - Hyp(c.x - x, c.y - z)) % 70 + 70) % 70 - 3) / 3);
+    double hurt = Max(Max(st.fl, mind * .1), Max(0, 1 - (sim.tick + alpha - e.hurtAt) * .16) * .16);
+    Put(b, mats, TeamCol(e.pl), cut, hurt + (e.stim > sim.tick ? .12 : 0) + (e.lift != 0 ? .5 * Max(0, 1 - (e.lift - sim.tick) / 44) : 0),
+      asleep ? 5 : e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh ? 0 : st.w * e.scale / (sc * b.M.Size)));
+    if (e.def.cradle && e.prog >= 1 && job != null) Assemble(e, job, x, g, z, dt);
+    if (e.mark is Laser m) {
+      double G = GroundY(m.x, m.y), k = Max(0, (m.at - sim.tick - alpha) / 60), X = m.x + Sin(T * 23) * .06, Z = m.y + Cos(T * 19) * .06, r = Data.Abilities["strike"].r;
+      Beam(x + Cos(e.aim) * 1.2, y + 1, z + Sin(e.aim) * 1.2, X, G + .05, Z, .025, new(1, .06, .05), .04, 1.6, RAY);
+      pAdd.Add(X, G + .08, Z, 0, 0, 0, .06, .55, .4, 1, .1, .08, 1, 0, 0, STAR);
+      Ring(m.x, G, m.y, r * (.25 + .75 * k), 0xff3020);
+      Ring(m.x, G, m.y, r, 0x701510);
+    }
+    Ambience(e, st, b, mats, x, g, z, sc, dt, jet, busy, V);
+  }
+  // Whoever stands on a slope is tilted by it: machines and beasts fully, people keep upright. Vehicles also nod when they start or brake and
+  // lean out of a curve, only what hovers leans into it
+  (double, double) Tilt(Entity e, State st, Model M, double x, double z, double dt) {
+    bool legs = M.rig.Has("legL");
+    double d = Max(.35, e.r * .8), k = legs ? .15 : 1, m = legs || M.org ? 0 : 1, h = e.def.id == "e_tank" ? -2 : 1, gx = (GroundY(x - d, z) - GroundY(x + d, z)) / (2 * d) * k,
+      gz = (GroundY(x, z - d) - GroundY(x, z + d)) / (2 * d) * k, q = Min(1, dt * 7), c = Cos(st.yaw), n = Sin(st.yaw), pi = st.pi * .06 * m, sw = st.sw * .05 * m * h;
+    if (double.IsNaN(st.gx)) { st.gx = gx; st.gz = gz; }
+    st.gx += (gx - st.gx) * q;
+    st.gz += (gz - st.gz) * q;
+    return (Clamp(st.gx, -.6, .6) - c * pi + n * sw, Clamp(st.gz, -.6, .6) - n * pi - c * sw);
+  }
+  // Weight: the body lags behind turns and starts, and swings back when it was struck
+  void Sway(Entity e, State st, double d, bool air, double dt) {
+    if (e.Unit) {
+      st.w += d / Max(.6, e.scale);
+      st.mv += ((e.move != 0 && d > .002 ? 1 : 0) - st.mv) * Min(1, dt * 9);
+      double da = e.ang - st.yaw;
+      while (da > PI) da -= Tau;
+      while (da < -PI) da += Tau;
+      st.yaw += da * Min(1, dt * 12);
+      double pull = Max(-1.2, Min(1.2, da * 1.6));
+      double kd = Min(.05, dt);
+      st.sv = st.sv + ((pull - st.sw) * 70 - st.sv * 7) * kd;
+      st.sw = st.sw + st.sv * kd;
+      // heavy ones press into their suspension for as long as they gather speed or brake
+      Mass? W = e.def.mass;
+      double v = W != null ? e.v / e.def.sp : 0;
+      st.vs = st.vs + (v - st.vs) * Min(1, dt * 3);
+      double go = W != null ? (v - st.vs) * 1.5 : (e.move != 0 ? 1 : 0) - st.mv;
+      st.pv = st.pv + ((go - st.pi) * 60 - st.pv * 6) * kd;
+      st.pi = st.pi + st.pv * kd;
+      st.bank = st.bank + ((air ? -da * .8 : 0) - st.bank) * Min(1, dt * 5);
+      st.sg = Max(0, Min(1, st.sg + (e.sieged ? dt : -dt) / 1.4));
+      if (W?.turret > 0) {
+        double ta = (double.IsNaN(e.yaw) ? e.ang : e.yaw) - st.yaw - st.tw;
+        st.tw = st.tw + Atan2(Sin(ta), Cos(ta)) * Min(1, dt * 14);
+      }
+    }
+    if (st.jv) {
+      // struck bodies swing back like on a spring
+      double j = Min(.05, dt);
+      st.jvx += (-st.jx * 170 - st.jvx * 13) * j;
+      st.jvz += (-st.jz * 170 - st.jvz * 13) * j;
+      st.jx += st.jvx * j;
+      st.jz += st.jvz * j;
+      st.jo = Max(0, st.jo - j * 5);
+      if (Abs(st.jx) + Abs(st.jz) + Abs(st.jvx) + Abs(st.jvz) < .01) {
+        st.jv = false;
+        st.jx = st.jz = st.jvx = st.jvz = 0;
+      }
+    }
+  }
+  // A welding spot: a blue-white point that throws sparks
+  void Weld(double x, double y, double z, Rgb? c = null) {
+    Rgb c0 = c ?? new Rgb(.7, .85, 1);
+    pAdd.Add(x, y, z, 0, 0, 0, .06, .35 + R() * .3, .3, c0, 1, 0, 0, STAR);
+    Spark(x, y, z, 2, new Rgb(1, .75, .4), 2, .07);
+    if (R() < .4) Glow(x, z, 1.6, c0, .4, .06);
+  }
+  // Fires, sparks, steam and light that belong to a building. on: how awake it is
+  void Signs(Model M, Mat[] mats, State st, double dt, double on = 1) {
+    double wk = st.wk, T = time;
+    bool Now(double n) => R() < dt * n;
+    foreach (Sign s in M.signs) {
+      Mat m = mats[M.rig.IndexOf(s.part)];
+      Vector3 p = m.At(s.x, s.y, s.z);
+      double x = p.X, y = p.Y, z = p.Z, a = s.a;
+      Rgb c = s.color is { } q ? new(q[0], q[1], q[2]) : new(1, 1, 1);
+      switch (s.kind) {
+        case "pool": Glow(x, z, a, c, s.last * on * (.88 + .12 * Sin(T * 7 + st.seed * 9) * Sin(T * 3.1)), .001); break;
+        case "fire":
+        case "forge":
+          if (Now(s.kind == "fire" || wk > .3 ? 17 : 1)) Lick(x + (R() - .5) * a * .3, y - .1, z + (R() - .5) * a * .3, a);
+          break;
+        case "weld":
+          if (wk > .5 && Sin(T * 2.3 + s.x * 9 + s.z * 5) > -.2 && Now(22)) Weld(x, y, z);
+          break;
+        case "arc": {
+          if (!Now(s.last * (on > .99 ? 1 : on * 1.3 - .2))) break;
+          Vector3 e = mats[M.rig.IndexOf(s.to!)].At(s.b, s.c, s.d);
+          Bolt(x, y, z, e.X, e.Y, e.Z, c, .16, 1.5, .1);
+          Flash(e.X, e.Y, e.Z, .3, c, .05);
+          break;
+        }
+        case "steam": // in puffs, like something that breathes out
+          if (Sin(T * 1.1 + s.x * 7 + st.seed * 20) > 1.02 - wk * .7 && Now(12))
+            pSmoke.Add(x, y, z, (R() - .5) * .5, 1.2, (R() - .5) * .5, 1.2 + R() * .6, a * .6, a * 4, .5, .48, .46, .32);
+          break;
+        case "mist":
+          if (Now(2.2 + wk * 2)) pSmoke.Add(x + (R() - .5) * a, y, z + (R() - .5) * a, .15, .55, 0, 2.4, a * .7, a * 2.4, c, .26);
+          break;
+        case "spores":
+          if (Now(5)) pAdd.Add(x + (R() - .5) * a, y, z + (R() - .5) * a, (R() - .5) * .7, .5 + R() * .4, (R() - .5) * .7, 2.2, .1, .05, .6, 1, .25, .9);
+          break;
+        case "motes":
+          if (Now(19 * on)) pAdd.Add(x + (R() - .5) * a * 2, y, z + (R() - .5) * a * 2, 0, 1 + R(), 0, 1.3, .05, .02, c, .9, 0, .8, STREAK);
+          break;
+        case "embers":
+          if (Now(20 * on)) pAdd.Add(x + (R() - .5) * a * 2, y, z + (R() - .5) * a * 2, (R() - .5) * .8, 1.4 + R(), (R() - .5) * .8, 1.2, .05, .02, 1, .5, .15, 1, 0, .8, STREAK);
+          break;
+        case "drip":
+          if (Now(1.6 + wk * 2)) pSmoke.Add(x, y, z, 0, -.2, 0, .7, .1, .07, .45, .9, .1, 1, 7, .4, GOO);
+          break;
+        case "bubble":
+          if (Now(3)) pSmoke.Add(x + (R() - .5) * a * 1.4, y, z + (R() - .5) * a * 1.4, 0, .15, 0, .6, .03, .1 + R() * .1, .5, .95, .12, 1, 0, 0, GOO);
+          break;
+        case "jet": {
+          double k = s.b > 0 ? m.Size > .3 ? wk : 0 : .3 + .2 * Sin(T * 2);
+          if (k > .1) pAdd.Add(x, y, z, 0, 0, 0, .05, a * (2 + R()) * (.6 + k), a, .35, .7, 1, k);
+          break;
+        }
+        case "cone":
+        case "scan": { // light that wanders over the ground
+          Vector3 w = m.At(s.x + 1, s.y, s.z) - p;
+          bool scan = s.kind == "scan";
+          double l = Or(Hyp(w.X, w.Z), 1), d = a * (scan ? .75 + .25 * Sin(T * 1.7) : 1), ex = x + w.X / l * d, ez = z + w.Z / l * d, ey = GroundY(ex, ez) + .06;
+          if (scan) {
+            Beam(x, y, z, ex, ey, ez, .03, new(1, .08, .03), .02, .9, RAY);
+            pAdd.Add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
+          } else {
+            Beam(x, y, z, ex, ey, ez, .3, c, .02, .16, RAY);
+            Glow(ex, ez, 1.5, c, .5, .001);
+          }
+          break;
+        }
+      }
+    }
+  }
+  // A building that has taken damage: first smoke, then fire, or whatever its makers bleed
+  void Wounds(Entity e, State st, Batch b, double x, double g, double z, double dt) {
+    double k = 1 - e.hp / e.hpMax;
+    char f = e.def.F;
+    double n = 1 + Floor(k * 3.6);
+    double H = b.M.h;
+    for (int i = 0; i < n; i++) {
+      double a = st.seed * 40 + i * 2.4;
+      double r = e.r * (.3 + i * .37 % .5);
+      double X = x + Cos(a) * r;
+      double Z = z + Sin(a) * r;
+      double Y = g + H * (.25 + i * .29 % .4);
+      if (f == 'm') {
+        if (R() < dt * 5) {
+          pSmoke.Add(X, Y, Z, (R() - .5) * 1.4, .6, (R() - .5) * 1.4, .7, .13, .07, i % 2 != 0 ? new Rgb(.45, .85, .1) : new Rgb(.32, .03, .04), 1, 9, .4,
+            GOO);
+        }
+        if (R() < dt * 1.5) pSmoke.Add(X, Y, Z, .2, .8, 0, 1.6, .3, 1.2, .16, .2, .07, .35);
+        continue;
+      }
+      if (R() < dt * 5) pSmoke.Add(X, Y + .4, Z, .3, 1.5, 0, 2.2, .35, 1.7, .07, .063, .06, .55);
+      if (k > .5 && R() < dt * 14) Lick(X + (R() - .5) * .3, Y, Z + (R() - .5) * .3, .45 + k * .4, f == 'e' ? new Rgb(.3, .6, 1) : null);
+      if (f != 's' && R() < dt * 1.2) Crackle(X, Y, Z, .45, 1, f == 'e' ? new Rgb(.5, .8, 1) : new Rgb(1, .3, .15), .16);
+    }
+    if (k > .5) {
+      Glow(x, z, e.r * 2.2, f == 'm' ? new Rgb(.4, .8, .12) : f == 'e' ? new Rgb(.35, .65, 1) : new Rgb(1, .4, .1), .3 + .12 * Sin(time * 11 + st.seed * 9),
+        .001);
+    }
+  }
+  // Smoke, damage, and the signs of everything that acts on a unit
+  void Ambience(Entity e, State st, Batch b, Mat[] mats, double x, double g, double z, double sc, double dt, double jet, double busy, double V) {
+    Sim s = sim;
+    double y = st.y ?? g;
+    double T = time;
+    Rgb C = Fx.Of(e.def.F);
+    if (!Lit(x, z)) {
+      st.jet = null;
+      return;
+    }
+    if (jet > 0) Flamer(b, mats, st, dt);
+    // mutants leave something behind wherever they go
+    if (e.def.F == 'm' && e.Unit && !e.def.worker && R() < dt * (.5 + st.mv * 1.6 + 2.2 * (1 - e.hp / e.hpMax))) {
+      pSmoke.Add(x + (R() - .5) * e.r, y + b.M.h * (.3 + R() * .3), z + (R() - .5) * e.r, 0, -.3, 0, .55, .05 + e.r * .03, .03, .3, .02, .03,
+        .95, 9, .2, GOO);
+    }
+    if (st.burn > T && R() < dt * 26) {
+      double a = R() * 6.28;
+      double r = R() * e.r * .8;
+      Lick(x + Cos(a) * r, y + R() * b.M.h * .7, z + Sin(a) * r, .7);
+    }
+    Model M = b.M;
+    if (M.smoke.Length > 0 && e.prog >= 1 && (st.smoke += dt * (e.Building ? (IsShop(e.def) ? .25 + st.wk * 11 : 1.8) : 3 + st.mv * 6 + Max(0, st.pi) * 30 + (e.stim > s.tick ? 14 : 0))) > 1) {
+      st.smoke = 0;
+      double[] q = M.smoke[(int)(R() * M.smoke.Length)];
+      double c = Cos(st.yaw);
+      double n = Sin(st.yaw);
+      double X = q[0] * sc;
+      double Z = q[2] * sc;
+      double k = e.Building ? .15 + st.wk * .03 : .18;
+      bool hb = e.Building;
+      pSmoke.Add(x + X * c - Z * n, y + q[1] * sc, z + X * n + Z * c, .35, hb ? 1.3 : 1.1, .1, hb ? 3.2 : 1.1, q[3] * 1.3, q[3] * (hb ? 6.5 : 4),
+        k, k * .9, k * .85, hb ? .4 : .5);
+    }
+    if (e.Building && e.prog >= 1) {
+      if (V > .5) Signs(M, mats, st, dt, IsShop(e.def) ? .22 + .78 * st.wk : 1);
+      if (e.hp < e.hpMax * .66) Wounds(e, st, b, x, g, z, dt);
+    }
+    if (e.rot > s.tick - 12 && R() < dt * 9) {
+      double a = R() * 6.28;
+      double r = e.r * 1.05;
+      pAdd.Add(x + Cos(a) * r, g + .2, z + Sin(a) * r, -Cos(a) * .4, .9, -Sin(a) * .4, 1, .2, .05, .5, 1, .2, .9);
+    }
+    if (V < .9 && e.def.F == 'r' && R() < dt * 1.6) Crackle(x, y + b.M.h * .5, z, .2 + e.r * .6, 1, new Rgb(1, .3, .15), .14);
+    if (e.def.eat && e.ate > s.tick - 12 && R() < dt * 30) {
+      double a = st.yaw + R() - .5;
+      double r = e.r * .9;
+      pSmoke.Add(x + Cos(a) * r, g + .3, z + Sin(a) * r, (R() - .5) * 2 - Cos(a), 2 + R() * 2, (R() - .5) * 2 - Sin(a), .6, .14, .1, .2, .24, .09,
+        1, 8, .3);
+    }
+    if (e.blind > s.tick && R() < dt * 9) {
+      pSmoke.Add(x + (R() - .5) * e.r, y + b.M.h * .75, z + (R() - .5) * e.r, 0, .15, 0, .9, .35, .8, .42, .4, .26, .5);
+    }
+    if (e.brace > s.tick) PutDome(x, y - .1, z, e.r * 1.5, Max(b.M.h * 1.05, e.r * 1.3), C, .55 + .15 * Sin(T * 9 + st.seed * 9) + st.fl * 2);
+    // the links of the swarm
+    if (e.def.F == 'r' && e.Unit && V > .7 && e.id % 4 == (s.tick >> 3) % 4 && R() < dt * 9) {
+      if (s.Near(e.x, e.y, 3.4, o => o.Unit && o.def.F == 'r' && o.pl == e.pl && o != e) is [Entity o, ..]) {
+        var q = PosOf(o);
+        Beam(x, y + b.M.h * .7, z, q.x, q.y + Model.Get(o.def.id).h * .7, q.z, .03, new Rgb(1, .05, .02), .3, .5, FLOW);
+      }
+    }
+    if (e.def.aura != 0) {
+      double r = e.def.aura * (1 + Sin(T * 2 + st.seed * 6) * .012);
+      PutDome(x, g, z, r, r * .72, new Rgb(.2, .55, 1), .6 + st.fl * 2);
+    }
+    if (e.lift != 0) {
+      Beam(x, g, z, x, g + 12, z, .3 + e.r * .6, new Rgb(.3, .62, 1), .05, .9, FLOW);
+      if (R() < dt * 50) {
+        double a = R() * 6.28;
+        pAdd.Add(x + Cos(a) * e.r, g + .1, z + Sin(a) * e.r, 0, 6, 0, .8, .06, .03, .5, .8, 1, 1, 0, .8, STREAK);
+      }
+    }
+    if (e.stun > s.tick) {
+      if (R() < dt * 12) Crackle(x, y + b.M.h * .5, z, .2 + e.r * .8, 1, new Rgb(.45, .75, 1), .16);
+      if (R() < dt * 8) Spark(x + (R() - .5) * e.r, y + b.M.h * R(), z + (R() - .5) * e.r, 3, new Rgb(.5, .8, 1), 1.6, .09);
+    }
+    if (e.dash > s.tick) pSmoke.Add(x, g + .2, z, 0, .4, 0, .8, .8, 2, .3, .25, .2, .4);
+    // heavy things raise dust behind them
+    if (e.Unit && !e.def.air && e.r > .55 && st.mv > .5 && R() < dt * 7 * e.r * (1 + Abs(st.pi) * 3)) {
+      double c = Cos(st.yaw);
+      double n = Sin(st.yaw);
+      double w = (R() < .5 ? -1 : 1) * e.r * .6;
+      pSmoke.Add(x - c * e.r * .8 - n * w, g + .12, z - n * e.r * .8 + c * w, -c * .6 + (R() - .5) * .5, .35, -n * .6 + (R() - .5) * .5,
+        1 + R() * .6, e.r * .25, e.r * (.9 + R() * .5), .27, .21, .165, .28);
+    }
+    if (e.snare > s.tick && R() < dt * 9) pAdd.Add(x + R() - .5, y + .2, z + R() - .5, 0, .3, 0, .4, .22, .05, 1, .7, .3, 1);
+    if (e.slow > s.tick && R() < dt * 5) pSmoke.Add(x, y + .5, z, 0, .4, 0, .8, .3, .7, .3, .6, .1, .4);
+    if (e.Unit && e.def.id == "s_worker" && busy > 0 && R() < dt * 14 && e.q.Count > 0 && e.q[0].t is Do.Repair or Do.Salvage) {
+      double q = e.r + .5;
+      Weld(x + Cos(st.yaw) * q, y + .5, z + Sin(st.yaw) * q, new Rgb(1, .75, .4));
+    }
+    if (e.Unit && e.load != 0) {
+      Rgb o = e.loadKind == 1 ? new Rgb(.6, .4, 1) : new Rgb(.4, .85, 1);
+      if (R() < dt * 12) pAdd.Add(x + Cos(st.yaw) * .35, y + .5, z + Sin(st.yaw) * .35, 0, .1, 0, .35, .3, .12, o, .8);
+    }
+  }
+}

@@ -1,0 +1,192 @@
+using System;
+
+namespace Cinderfront;
+
+/// <summary>What the animations are made of, and the few that are written by hand. The others are in Anims.g.cs.</summary>
+public static class Moves {
+  static double Sin(double x) => Math.Sin(x);
+  static double Cos(double x) => Math.Cos(x);
+  public static double Max0(double v) => Math.Max(0, v);
+  public static double Or(double a, double b) => a != 0 ? a : b;
+  public static double Ss(double v, double a, double b) { v = Math.Clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
+  /// <summary>One jerk that fades: 1 right after the shot, 0 after len seconds.</summary>
+  public static double Kick(double a, double len = .25) => a < len ? 1 - a / len : 0;
+  /// <summary>There and back within len seconds.</summary>
+  public static double Swing(double a, double len) => a < len ? Sin(a / len * Math.PI) : 0;
+  // Living things never move evenly: noise, sudden twitches, weight that swings after every turn, legs that shift while standing
+  public static double Nz(double t, double k) => (Sin(t * 1.31 + k) + Sin(t * 2.13 + k * 1.7) + Sin(t * .71 + k * 2.9)) / 3;
+  public static double Hash(double n) { double v = Sin(n * 91.7) * 4375.5; return (v - Math.Floor(v)) * 2 - 1; }
+  public static double Twitch(double t, double k, double len = 1.6) {
+    double q = t / len + k * 7.3, i = Math.Floor(q), f = Math.Min(1, (q - i) * 7), e = f * f * (3 - 2 * f);
+    return Hash(i + k * 13 - 1) * (1 - e) + Hash(i + k * 13) * e;
+  }
+  /// <summary>Heartbeat.</summary>
+  public static double Lub(double t, double k = 0) => Math.Pow(Max0(Sin(t * 3.4 - k)), 7) + .6 * Math.Pow(Max0(Sin(t * 3.4 - k - 1.05)), 7);
+
+  /// <summary>How far the hips have to come down so that the lower foot touches the ground.</summary>
+  public static double Stand(Rig P) {
+    double low = 9;
+    foreach (string s in Sides) {
+      double a = P["leg" + s].rz, b = a + P["shin" + s].rz;
+      foreach (double x in Soles) low = Math.Min(low, -.25 * Cos(a) + x * Sin(b) - .287 * Cos(b));
+    }
+    return -.537 - low;
+  }
+  static readonly string[] Sides = ["L", "R"], Arms = ["armL", "armR"], Legs = ["fl", "fr", "hl", "hr"], Limbs = ["armL", "armR", "arm3", "arm4", "fl", "fr", "wL2", "wR2"];
+  static readonly double[] Soles = [-.06, .14];
+  /// <summary>Whoever waits puts the weight on one leg, and after a while on the other.</summary>
+  public static void Shift(Rig P, Pose u, double k) {
+    double q = Max0(Math.Min(1, Sin(u.t * .33) * 3)), r = Max0(Math.Min(1, -Sin(u.t * .33) * 3));
+    P["hip"].z = (q - r) * .018 * k;
+    P["hip"].rx = (r - q) * .035;
+    P["torso"].rx = (q - r) * .04;
+    P["legL"].rz = q * .1;
+    P["shinL"].rz = -q * .2;
+    P["legR"].rz = r * .1;
+    P["shinR"].rz = -r * .2;
+  }
+  const double Turn = .7;
+  /// <summary>Two hands on a weapon: the left shoulder points forward, the eyes stay on the target. Lowered after a while without one.</summary>
+  public static void Ready(Rig P, Pose u, double back = .1, double lift = .12, double low = .38, double rest = 1.3) {
+    double f = Kick(u.a, .2), q = Max0(Math.Min(1, (u.a - rest) * 3)) * (1 - u.mv * .75);
+    Joint T = P["torso"], H = P["head"];
+    T.ry = T.ry * .4 - Turn;
+    H.ry = H.ry * (.3 + q) + Turn;
+    H.rz -= (1 - q) * .07 * (1 - u.mv);
+    H.rx = (1 - q) * .1;
+    foreach (string s in Arms) {
+      Joint A = P[s];
+      A.rz = A.rz * .12 + f * lift - q * low;
+      A.x = -f * back * Cos(Turn);
+      A.z = f * back * Sin(Turn);
+    }
+    T.rz += f * .05 - (1 - q) * .05;
+  }
+  public static void AimPose(Rig P, Pose u, double back = .08, double lift = .14) {
+    P["torso"].rz = -.1 * u.mv;
+    Ready(P, u, back, lift, .4, 1.6);
+  }
+  /// <summary>Breath, noise and swinging weight. Comes last: adds to whatever the pose already does.</summary>
+  public static void Alive(Rig P, Pose u, double breath = 1.9, double k = 1) {
+    double sw = u.sway, br = Sin(u.t * breath) + .3 * Sin(u.t * 4.1), calm = 1 - u.mv;
+    Joint B = P["body"];
+    B.rx += Nz(u.t * .9, 1) * .05 + sw * .22;
+    B.ry += Nz(u.t * .6, 4) * .06 * calm - sw * .18;
+    B.rz += Nz(u.t * .8, 7) * .03 + u.pitch * .3;
+    B.y += br * .012 * k;
+    B.s *= 1 + br * .012;
+    Joint? neck = P.Find("neck"), head = P.Find("head"), H = head ?? neck, bust = P.Find("bust"), tail = P.Find("tail"), sac = P.Find("sac"), jaw = P.Find("jaw");
+    if (H != null) {
+      H.ry += Twitch(u.t, 1) * .32 * (1 - u.mv * .6) + sw * .55;
+      H.rx += Twitch(u.t, 5, 2.3) * .22;
+      H.rz += Nz(u.t * 1.4, 2) * .07 - u.pitch * .4;
+    }
+    if (neck != null && head != null) { neck.rz += Nz(u.t * 1.1, 3) * .08; neck.rx += Nz(u.t * .9, 6) * .08; }
+    if (bust != null) { bust.rx += Nz(u.t * .8, 5) * .1 + sw * .2; bust.ry += Nz(u.t * .7, 8) * .15; }
+    if (tail != null) { tail.ry += Nz(u.t * 1.7, 9) * .25 - sw * 1.1; tail.rz += Nz(u.t * 1.2, 11) * .15; }
+    if (sac != null && sac != H) sac.s *= 1 + .06 * Sin(u.t * 3.1) + .04 * Sin(u.t * 5.7);
+    if (jaw != null) jaw.rz -= Max0(Twitch(u.t, 8, 1.1)) * .2;
+  }
+  /// <summary>Four legs: trot, gallop or walk.</summary>
+  public static void Pace(Rig P, Pose u, string gait, double sp, double amp, double lift = 1) {
+    double[] g = gait switch { "trot" => [0, Math.PI, Math.PI, 0], "gallop" => [0, .5, 2.9, 3.4], _ => [0, 3.1, 4.7, 1.6] };
+    for (int i = 0; i < 4; i++) {
+      double q = u.w * sp + g[i], m = u.mv, c = (u.t * .17 + i * .27) % 1, step = (1 - m) * (c < .05 ? Sin(c / .05 * Math.PI) : 0);
+      P[Legs[i]].rz = Sin(q) * amp * m + step * .3;
+      P[Legs[i] + "d"].rz = -Max0(Cos(q)) * lift * m * (i > 1 ? -.6 : 1) - step * .5;
+    }
+  }
+  /// <summary>Many small legs on both sides.</summary>
+  public static void Gait(Rig P, Pose u, double n, double sp, double amp = .4) {
+    for (int i = 0; i < n; i++) for (int s = -1; s < 2; s += 2) {
+      double p = u.w * sp + (i + (s > 0 ? 1 : 0)) * Math.PI + i * .4;
+      string k = $"l{i}{(s > 0 ? 'r' : 'l')}";
+      P[k].ry = Sin(p) * amp * u.mv * s;
+      P[k].rx = -Max0(Cos(p)) * .45 * s * u.mv;
+      P[k + "d"].rx = Max0(Cos(p)) * .3 * s * u.mv + Sin(u.t * 1.3 + i) * .02;
+    }
+  }
+  /// <summary>A flag. The wind does not care whether anybody works.</summary>
+  public static void Wave(Rig P, Pose u, double k = 1) {
+    double t = u.wind;
+    P["fl0"].ry = .5 + Sin(t * .7) * .3;
+    for (int i = 0; i < 3; i++) P["fl" + i].ry += Sin(t * 5.2 * k - i * 1.5) * (.16 + i * .12);
+    P["fl2"].rx = Sin(t * 3.1) * .1;
+  }
+  /// <summary>An arm without bones.</summary>
+  public static void Writhe(Rig P, string id, double n, double t, double k = 1, double amp = .16) {
+    for (int i = 0; i < n; i++) {
+      P[id + i].rx = Sin(t * 1.3 * k - i * .85) * amp + Nz(t * k, i) * amp * .5;
+      P[id + i].rz = Sin(t * 1.07 * k - i * .8 + 1.7) * amp;
+    }
+  }
+  /// <summary>A part that a building only has from a certain tier on.</summary>
+  public static void Grown(Joint p, double k) {
+    k = Math.Clamp(k, 0, 1);
+    p.s = k < .02 ? .001 : k + Sin(k * 3.14) * .12;
+  }
+  /// <summary>Mutants do not move the way animals do: now and then a fit runs through the whole body, and the head turns too far.</summary>
+  public static void Fit(Rig P, Pose u, double i, double big) {
+    double q = u.t / 2.3 + i * .37, n = Math.Floor(q), f = q - n, fit = Hash(n * 3.1 + i) > .35 ? Max0(1 - f * 3.4) * big : 0;
+    Joint? B = P.Find("torso") ?? P.Find("body"), H = P.Find("head");
+    if (fit > 0) {
+      double k = Math.Floor(u.t * 24);
+      B!.rx += Hash(k) * .13 * fit;
+      B.rz += Hash(k + 7) * .1 * fit;
+      if (H != null) { H.ry += Hash(k + 3) * .5 * fit; H.rz += Hash(k + 5) * .3 * fit; }
+      foreach (string a in Limbs) if (P.Find(a) is Joint j) j.rz += Hash(k + a[^1]) * .25 * fit;
+      if (P.Find("jaw") is Joint jaw) jaw.rz -= fit * .5;
+    }
+    // slowly the head sinks to one side
+    if (H != null) H.rx += Max0(Sin(u.t * .43 + i * 1.9) - .3) * .75 * (1 - u.mv * .7) * (Hash(n + 9) > 0 ? 1 : .8) + Nz(u.t, i) * .05;
+  }
+
+  // ---------- by hand ----------
+  public static void r_titan(Rig P, Pose u) {
+    double w = u.w * 1.75, m = u.mv, f = Kick(u.a, .5);
+    void Step(double q, string a, string b, string c) {
+      P[a].rz = Sin(q) * .42 * m;
+      P[b].rz = -Max0(Cos(q)) * .55 * m;
+      P[c].rz = -P[a].rz - P[b].rz;
+    }
+    Step(w, "thL", "shL", "ftL");
+    Step(w + Math.PI, "thR", "shR", "ftR");
+    P["hip"].y = Math.Abs(Cos(w)) * .16 * m - .1 * m + Sin(u.t * 1.3) * .015;
+    P["hip"].rx = Sin(w) * .05 * m;
+    P["torso"].ry = Sin(w) * .12 * m + (1 - m) * Sin(u.t * .5) * .06;
+    P["torso"].rz = -.05 - .05 * m + f * .06;
+    P["head"].ry = (1 - m) * Twitch(u.t, 4, 2.1) * .5;
+    P["crown"].ry = u.t * .9;
+    P["crown"].y = Sin(u.t * 1.7) * .05;
+    P["armL"].rz = Sin(w) * .16 * m + .05;
+    P["armR"].rz = -Sin(w) * .16 * m + .05;
+    P["foreL"].ry = -.12 + Twitch(u.t, 1, 2.3) * .16;
+    P["foreR"].ry = .1 + Twitch(u.t, 2, 2.6) * .14;
+    P["gat"].rx = u.t * (u.a < 2 ? 22 : 3);
+    P["pods"].rz = Twitch(u.t, 6, 3.1) * .06;
+  }
+  // A cube of eight: one half turns, then the next one
+  public static void r_tech(Rig P, Pose u) {
+    double q = u.t * (.45 + u.wk * .8), n = Math.Floor(q), f = Math.Min(1, (q - n) * 2.4), e = f * f * (3 - 2 * f);
+    int ax = (int)(n % 3);
+    P["cube"].y = Sin(u.t * 1.3) * .07;
+    P["cube"].ry = u.t * .35;
+    P["cube"].rz = .5;
+    for (int i = 0; i < 8; i++) {
+      bool side = (i >> ax & 1) != 0;
+      double a = side ? e * 1.5708 : 0, d = (side ? 1 : -1) * (.03 + Sin(e * 3.14) * .09);
+      Joint p = P["c" + i];
+      p.s = 1 + Sin(u.t * 2) * .02;
+      if (ax == 0) { p.rx = a; p.x = d; } else if (ax == 1) { p.ry = a; p.y = d; } else { p.rz = a; p.z = d; }
+    }
+    P["r"].ry = -u.t * (.6 + u.wk * 2);
+    P["r"].rx = Sin(u.t * .8) * .3;
+  }
+  public static void r_spire(Rig P, Pose u) {
+    double k = u.cg, f = Kick(u.a, .5);
+    for (int i = 0; i < 3; i++) P["c" + (i + 1)].s = Math.Max(.001, Math.Max(Math.Min(1, Max0(k * 3.6 - i) * 2), f * (1 + f * .25)));
+    P["gem"].y = Sin(u.t * 1.3) * .03;
+    P["gem"].ry = u.t * .7 + k * k * 9;
+    P["gem"].s = 1 + k * .7 + f * .9;
+  }
+}

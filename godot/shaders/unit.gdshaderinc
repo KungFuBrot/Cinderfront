@@ -1,0 +1,186 @@
+// Units, buildings, plants and stones. One mesh per model, all joints of all instances lie in one texture, three texels per joint.
+// Before the include: FLESH for living skin, LEAN for plain surfaces.
+#include "res://shaders/common.gdshaderinc"
+
+uniform highp sampler2D bones : filter_nearest, repeat_disable;
+uniform sampler2D wear_tex : filter_linear_mipmap_anisotropic, repeat_enable; // red scratches, green dirt, blue cloth, alpha pores
+uniform vec4 fires[4]; // the strongest fires nearby: place and reach
+uniform vec3 fire_colors[4];
+uniform vec3 sky_color : source_color = vec3(.5);
+uniform vec3 ground_color : source_color = vec3(.2);
+uniform float hemisphere = .48;
+
+varying flat vec4 fx; // height above which it is cut off, flash, mode, seed
+varying flat vec3 team;
+varying vec4 mat; // metal, or below zero cloth and skin; roughness; glow; team tint, or below zero a kind of light
+varying vec3 tint;
+varying vec3 world_pos;
+varying vec3 local_pos;
+varying vec3 local_normal;
+varying vec3 fire_light;
+
+mat4 joint(int i) {
+	ivec2 p = ivec2((i * 3) % 1024, (i * 3) / 1024);
+	vec4 a = texelFetch(bones, p, 0), b = texelFetch(bones, p + ivec2(1, 0), 0), c = texelFetch(bones, p + ivec2(2, 0), 0);
+	return mat4(vec4(a.x, b.x, c.x, 0.), vec4(a.y, b.y, c.y, 0.), vec4(a.z, b.z, c.z, 0.), vec4(a.w, b.w, c.w, 1.));
+}
+
+void vertex() {
+	// the instance transform does not hold a transform, but eight numbers, see Batch.Put
+	int base = int(MODEL_MATRIX[0].x + .5);
+	fx = vec4(MODEL_MATRIX[0].yz, MODEL_MATRIX[1].xy);
+	team = vec3(MODEL_MATRIX[1].z, MODEL_MATRIX[2].xy);
+	ivec4 b = ivec4(CUSTOM1 * 255. + .5);
+	mat = vec4(CUSTOM0.x * 2. - 1., CUSTOM0.y, CUSTOM0.z * 2.5, CUSTOM0.w * 6. - 5.);
+	tint = COLOR.rgb * COLOR.rgb;
+	local_pos = VERTEX;
+	local_normal = NORMAL;
+	mat4 S;
+	vec3 p = VERTEX;
+#ifdef FLESH
+	float wob = MODEL_MATRIX[2].z, w = max(wob, 1e-5);
+	S = joint(base + b.x) * CUSTOM2.x;
+	if (CUSTOM2.y > 0.) S += joint(base + b.y) * CUSTOM2.y;
+	if (CUSTOM2.z > 0.) S += joint(base + b.z) * CUSTOM2.z;
+	if (CUSTOM2.w > 0.) S += joint(base + b.w) * CUSTOM2.w;
+	S /= CUSTOM2.x + CUSTOM2.y + CUSTOM2.z + CUSTOM2.w;
+	// living skin is never still
+	p += NORMAL * (sin(time * 2.1 + fx.w * 40. + p.x * 3.1 / w * .03) + .6 * sin(time * 3.7 + p.y * 4.3 / w * .03 + fx.w * 17.)
+		+ .4 * sin(time * 5.3 + p.z * 5.1 / w * .03)) * wob * .5;
+#else
+	S = joint(base + b.x);
+#endif
+	world_pos = (S * vec4(p, 1.)).xyz;
+	vec3 n = normalize(mat3(S) * NORMAL);
+	fire_light = vec3(0.);
+	for (int i = 0; i < 4; i++) {
+		vec3 d = fires[i].xyz - world_pos;
+		float l = length(d), a = max(0., 1. - l / max(fires[i].w, .01));
+		fire_light += fire_colors[i] * a * a * (.3 + .7 * max(0., dot(n, d / max(l, .01))));
+	}
+	VERTEX = (VIEW_MATRIX * vec4(world_pos, 1.)).xyz;
+	NORMAL = mat3(VIEW_MATRIX) * n;
+}
+
+// The pattern is laid on from the side the surface faces, so it never smears along a wall
+vec2 face(vec3 v, vec3 a) { return a.y > max(a.x, a.z) ? v.xz : a.x > a.z ? v.zy : v.xy; }
+
+void fragment() {
+	float edge = fx.x - world_pos.y;
+	if (edge < 0.) discard;
+	vec2 px = floor(FRAGCOORD.xy);
+	// ghosts of buildings and cloaked units are only half there
+	if (fx.z > 1.5 && fx.z < 4.5 && mod(px.x + px.y, 2.) < .5) discard;
+	if (fx.z > 5.5 && (mod(px.x + px.y, 3.) > .5 || fract(world_pos.y * 7. - time * .7) < .3)) discard;
+	vec3 c = tint, lx = dFdx(local_pos), ly = dFdy(local_pos), la = abs(local_normal);
+	float track = 0.;
+	if (mat.w < -4.5) { // links of a track: forward on top, back below, down at the front
+		float q = (la.x > .72 ? -sign(local_normal.x) * local_pos.y : sign(local_normal.y) * local_pos.x) - fx.w;
+		q = fract(q * 6.5);
+		track = smoothstep(0., .1, q) * smoothstep(.62, .52, q);
+		c *= .45 + track * 1.5;
+	}
+#ifdef LEAN
+	vec4 w1 = vec4(.3, .5, .5, .5), w2 = vec4(.3, .5, .5, .5);
+#else
+	vec2 f0 = face(local_pos, la), fx0 = face(lx, la), fy0 = face(ly, la);
+	vec4 w1 = textureGrad(wear_tex, f0 * .42, fx0 * .42, fy0 * .42), w2 = textureGrad(wear_tex, f0 * 1.7, fx0 * 1.7, fy0 * 1.7);
+#endif
+	// nobody at work: the lights go down
+	float nap = fx.z < .5 ? fx.z * 2.2 : 0.;
+	c *= mat.z > .9 ? 1. - .8 * nap : 1. - .12 * nap;
+	float grime = w1.y * .6 + w2.y * .4, kind = -mat.x, clean = smoothstep(.2, .4, kind), worn = smoothstep(.65, .9, kind), metal = step(.3, mat.x);
+	// what is polished also stays clean
+	w1.y = mix(.5, w1.y, smoothstep(.3, .62, mat.y));
+	grime = mix(.5, grime, smoothstep(.25, .6, mat.y));
+	if (mat.z < 1.) c *= mix(mix(.66 + grime * .6, .86 + w2.w * .14 + grime * .2, 1. - metal), mix(.93 + w2.w * .12, .66 + grime * .3 + w2.z * .4, worn), clean);
+#ifdef FLESH
+	c *= mix(vec3(1.), team, smoothstep(.12, .6, mat.w));
+	float wet = mix(grime, .55, clean), vein = 0.;
+#ifndef LEAN
+	if (mat.z < 1. && metal < .5 && clean < 1.) {
+		vein = smoothstep(.05, .0, abs(vn(local_pos * 3.4 + local_pos.yzx * 1.3 + wet * .25) - .5)) * smoothstep(.42, .62, vn(local_pos.yzx * 2.3 + 7.)) * (1. - clean);
+		c = mix(c, c * vec3(.55, .12, .16), vein * .85);
+		c *= mix(vec3(.62, .5, .48), vec3(1.12, 1., .92), mix(wet, .75, clean));
+	}
+#endif
+#else
+	c *= mix(vec3(1.), team, max(0., mat.w));
+#endif
+	// seams between plates, scratches down to the bare metal
+	float seam = 0.;
+#ifndef LEAN
+	if (metal > .5 && mat.z < .9) {
+		vec3 cq = local_pos * vec3(5.2, 6.4, 5.2) + .31, cf = abs(fract(cq) - .5), ci = floor(cq);
+		float pw = fwidth(cq.x) + fwidth(cq.y) + fwidth(cq.z);
+		seam = (smoothstep(.47 - pw * .3, .5, cf.x) * step(.45, fract(sin(dot(ci.yz, vec2(12.9, 78.2))) * 437.5))
+			+ smoothstep(.47 - pw * .3, .5, cf.y) * step(.5, fract(sin(dot(ci.xz, vec2(39.3, 11.1))) * 437.5))) * smoothstep(.5, .12, pw);
+		seam = min(seam, 1.);
+		c = c * (1. - seam * .42) + smoothstep(.55, .85, w1.x) * vec3(.045, .045, .05);
+	}
+	{ // small dents, seams and pores: the surface is bent by the slope of the pattern, so it costs no geometry
+		float vein_h = 0.;
+#ifdef FLESH
+		vein_h = -vein * .3;
+#endif
+		float h = track * 1.6 + (metal > .5 ? w1.y * .2 + w2.x * .18 - w1.x * .15 - seam * .55
+			: mix(w2.w * .5 + w1.w * .5 + vein_h, mix(w2.w * .22, w2.z * .7 + w1.w * .5, worn), clean));
+		vec3 qx = dFdx(VERTEX), qy = dFdy(VERTEX), r1 = cross(qy, NORMAL), r2 = cross(NORMAL, qx);
+		float dt = dot(qx, r1);
+		vec3 gd = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2) * .0125;
+		float gl = length(gd), gm = abs(dt) * .75;
+		if (gl > gm) gd *= gm / gl;
+		if (mat.z < 1.) NORMAL = normalize(abs(dt) * NORMAL - gd);
+	}
+#endif
+	ROUGHNESS = clamp(mat.y + mix((.55 - w2.w) * .5 + (grime - .5) * .2 * clean, (w1.y - .5) * .4 - smoothstep(.55, .85, w1.x) * .2, metal), .16, 1.);
+#ifdef LEAN
+	METALLIC = 0.; // nothing is mirrored here, so metal has to live on plain light
+	c *= 1. + .35 * metal;
+#else
+	METALLIC = max(0., mat.x) * (1. - .75 * w1.y * w2.y);
+#endif
+	float lit = .85 + .15 * sin(time * 3. + fx.w * 6.), how = -mat.w;
+	if (how > .5) { // lights that live: blinking, flickering, running upwards, a bad screen
+		float ph = time + fx.w * 7.;
+		lit = how < 1.5 ? .05 + 1.5 * pow(max(0., sin(ph * 2.6 + floor(dot(local_pos, vec3(1.7, .9, 2.3)) * 1.2))), 10.)
+			: how < 2.5 ? .45 + 1.1 * vn(vec3(local_pos.x * 3. + ph * 2., ph * 5., local_pos.z * 3.))
+			: how < 3.5 ? .18 + 1.3 * pow(.5 + .5 * sin(local_pos.y * 4.5 - ph * 4.), 5.)
+			: (.35 + .9 * step(.35, fract(local_pos.y * 9. - ph * .6))) * (.55 + .6 * step(.5, vn(vec3(floor(ph * 7.) * 3.7, 1., floor(local_pos.x * 5.)))));
+	}
+	vec3 glow = c * mat.z * lit * (mat.z > .9 ? 1. - .7 * nap : 1.);
+	glow += (c * 3.5 + vec3(.12, .08, .05)) * fx.y + (c + .015) * fire_light;
+	if (fx.x < 900.) glow += team * 3. * smoothstep(.22, 0., edge);
+	// burnt out, ghost of a building, cloaked, not switched on yet
+	if (fx.z > .5 && fx.z < 1.5) {
+		glow *= 0.;
+		c = mix(vec3(dot(c, vec3(.33))), c, .4) * vec3(.17, .14, .12);
+	}
+	if (fx.z > 1.5 && fx.z < 3.5) glow += fx.z < 2.5 ? vec3(.05, .6, .15) : vec3(.8, .06, .02);
+	if (fx.z > 3.5 && fx.z < 4.5) {
+		c *= .2;
+		glow = vec3(.13, .46, .75) * (.45 + .55 * smoothstep(.45, .6, vn(vec3(local_pos.xy * 6., time * 1.3 + local_pos.z * 6.))));
+	}
+	float facing = clamp(dot(NORMAL, VIEW), 0., 1.);
+	if (fx.z > 5.5) { // only light: a plan of what is going to be there
+		c *= .02;
+		glow = team * (.12 + 1.5 * pow(1. - facing, 1.6) + 1.6 * smoothstep(.05, 0., abs(fract(world_pos.y * .3 - time * .4) - .5)));
+	} else if (fx.z > 4.5) {
+		glow *= .04;
+		c *= .6;
+		glow += vec3(.12, .4, .7) * smoothstep(.06, 0., abs(fract(local_pos.y * .33 - time * .35) - .5) * 2.);
+	}
+	// light along the silhouette, and through living skin
+	float rim = pow(1. - facing, 3.);
+	glow += (c * 1.1 + vec3(.02, .022, .03)) * rim * step(mat.z, 1.);
+#ifdef FLESH
+	glow += c * vec3(1., .3, .2) * pow(rim, .5) * .35 * (1. - worn) * step(mat.x, .3);
+#endif
+	// light from the sky above and the ground below
+	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz;
+	glow += c * (1. - METALLIC) * mix(ground_color, sky_color, up.y * .5 + .5) * hemisphere;
+	float s = seen(world_pos.xz);
+	ALBEDO = c * s;
+	SPECULAR = .5 * s;
+	EMISSION = glow * s;
+}

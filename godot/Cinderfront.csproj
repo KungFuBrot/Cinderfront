@@ -6,6 +6,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>Cinderfront</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <Optimize>true</Optimize>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>

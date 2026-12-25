@@ -5,7 +5,10 @@ using System.Linq;
 namespace Cinderfront.Core;
 
 public sealed class Result { public bool win; public string? why; /* arena: the side that has won, or -1 */ public int winner = -1; }
-public sealed class Objective { public string id = "", text = ""; public bool done; }
+/// <summary>bonus: not needed to win. failed: can no longer be reached.</summary>
+public sealed class Objective { public string id = "", text = ""; public bool done, bonus, failed; }
+/// <summary>Somebody wants an answer. Whoever does not give one within the time has chosen the first.</summary>
+public sealed class Question { public string who = "", icon = "", text = ""; public string[] answers = []; public Action<int> then = _ => { }; public double until; }
 
 /// <summary>What makes a match: map, players, how it starts and how it ends. One object per match, it may keep its own state.</summary>
 public abstract class Mission {
@@ -21,6 +24,8 @@ public abstract class Mission {
   // Free: a match without a story; Watching: two computers fight; Testing: the proving ground
   public abstract void Setup(Session g);
   public virtual void Tick(Session g) { }
+  /// <summary>The player has won: the last look at the bonus goals.</summary>
+  public virtual void Won(Session g) { }
   /// <summary>Where the player has to go next.</summary>
   public virtual (double x, double y)? Goal(Session g) => null;
 }
@@ -49,21 +54,38 @@ public sealed class Session {
     sim.Count();
   }
   public void Say((string who, string icon) v, string text) => onSay?.Invoke(v.who, v.icon, text);
-  public void Aim(string id, string text) {
+  public void Aim(string id, string text, bool bonus = false) {
     Objective? o = objectives.Find(o => o.id == id);
-    if (o == null) objectives.Add(new Objective { id = id, text = text }); else if (!o.done) o.text = text;
+    if (o == null) objectives.Add(new Objective { id = id, text = text, bonus = bonus }); else if (!o.done && !o.failed) o.text = text;
   }
   public void Done(string id) {
-    if (objectives.Find(o => o.id == id) is not { done: false } o) return;
+    if (objectives.Find(o => o.id == id) is not { done: false, failed: false } o) return;
     o.done = true;
     onDone?.Invoke(o.text);
   }
-  public void Win() => result ??= new Result { win = true };
+  public void Fail(string id) { if (objectives.Find(o => o.id == id) is { done: false } o) o.failed = true; }
+  /// <summary>What the player is being asked right now.</summary>
+  public Question? question;
+  public const double Think = 30;
+  public void Ask((string who, string icon) v, string text, string a, string b, Action<int> then) {
+    if (result == null) question = new Question { who = v.who, icon = v.icon, text = text, answers = [a, b], then = then, until = time + Think };
+  }
+  public void Answer(int i) {
+    if (question is not Question q) return;
+    question = null;
+    q.then(i);
+  }
+  public void Win() {
+    if (result != null) return;
+    mis.Won(this);
+    result = new Result { win = true };
+  }
   public void Lose(string why) => result ??= new Result { why = why };
   public void Step() {
     foreach (Ai a in ais) a.Update();
     sim.Step();
     time = sim.tick / 20.0;
+    if (question != null && time > question.until) Answer(0);
     if (sim.tick % 5 == 0 && result == null) mis.Tick(this);
   }
 }

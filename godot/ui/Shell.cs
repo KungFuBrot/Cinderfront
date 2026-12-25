@@ -51,6 +51,7 @@ public sealed partial class Shell : Node {
     meter.Visible = Settings.Get("meter", false);
     top.AddChild(meter);
     BuildTalk();
+    Settings.Remember();
     view.onCrash = (x, y, flesh) => {
       var (v, p) = Heard.At(view, x, y);
       Sound.Play(flesh ? "thud" : "crash", v * (demo ? .25 : 1), p);
@@ -135,6 +136,7 @@ public sealed partial class Shell : Node {
     Look.Set(fac);
     lines.Clear();
     talking = null;
+    if (asked != null) CloseQuestion();
     talkBox.Visible = false;
     ses = new Session(m, (uint)Time.GetTicksUsec(), level, Say, t => { Sound.Play("objective"); hud?.Toast("Objective complete: " + t.Split(" (")[0]); });
     Develop();
@@ -197,6 +199,7 @@ public sealed partial class Shell : Node {
         hud.Frame(dt);
         view.hudTook += ((Time.GetTicksUsec() - a) / 1000.0 - view.hudTook) * .05;
         TalkStep(dt);
+        AskStep();
       } else {
         view.lookX = 49 + Sin(view.time / 9) * 4;
         view.lookZ = 53 + Cos(view.time / 12) * 3;
@@ -219,7 +222,7 @@ public sealed partial class Shell : Node {
   }
 
   // ---------- story dialogue ----------
-  sealed class Line { public string who = "", icon = "", text = ""; public double t, end; public int n = -1; }
+  sealed class Line { public string who = "", icon = "", text = ""; public double t, end, speed = 38; }
   readonly Queue<Line> lines = new();
   Line? talking;
   readonly PanelContainer talkBox = new() { Visible = false };
@@ -227,7 +230,7 @@ public sealed partial class Shell : Node {
   readonly RichTextLabel talkText = Look.Rich("", 15, 330);
   readonly Portrait talkFace = new(176);
   /// <summary>Somebody in the story is speaking: the units keep quiet.</summary>
-  public bool Talking => talking != null;
+  public bool Talking => talking != null || asked != null;
   void BuildTalk() {
     talkBox.Theme = Look.Theme;
     talkBox.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
@@ -240,8 +243,51 @@ public sealed partial class Shell : Node {
     v.Add(talkWho);
     talkText.CustomMinimumSize = new(330, 62);
     v.Add(talkText);
+    v.Add(answers);
     talkBox.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true }) NextLine(); };
     over.AddChild(talkBox);
+  }
+  // ---------- questions ----------
+  readonly VBoxContainer answers = new VBoxContainer { Visible = false }.Gap(6);
+  readonly ProgressBar patience = new() { ShowPercentage = false, CustomMinimumSize = new(0, 5), MaxValue = 1, MouseFilter = Control.MouseFilterEnum.Ignore };
+  Question? asked;
+  // Shows what is being asked as soon as everybody has finished speaking. The clock of the question stands still until then
+  void AskStep() {
+    Question? q = ses!.question;
+    if (q == null) { if (asked != null) CloseQuestion(); return; }
+    if (talking != null || lines.Count > 0) { q.until = ses.time + Session.Think; return; }
+    if (asked != q) {
+      asked = q;
+      ShowLine(q.who, q.icon, q.text);
+      talkText.VisibleCharacters = -1;
+      Look.Clear(answers);
+      for (int i = 0; i < q.answers.Length; i++) {
+        int n = i;
+        Button b = answers.Add(Look.Btn($"{i + 1}   {q.answers[i]}", () => { ses!.Answer(n); CloseQuestion(); }, "Small"));
+        b.Alignment = HorizontalAlignment.Left;
+      }
+      answers.AddChild(patience.GetParent() == null ? patience : new Control());
+      answers.Visible = true;
+      Sound.Play("objective");
+    }
+    patience.Value = (q.until - ses.time) / Session.Think;
+    talkFace.Step(GetProcessDeltaTime(), Rgb.Hex(Data.Factions[q.icon[0]].color), talking: Voice.Speaking ? 1 : 0);
+  }
+  /// <summary>1 or 2 on the keyboard answers as well. Returns false if nobody is asking.</summary>
+  public bool AnswerKey(int n) {
+    if (asked == null || n < 1 || n > asked.answers.Length) return false;
+    Sound.Play("click");
+    ses!.Answer(n - 1);
+    CloseQuestion();
+    return true;
+  }
+  void CloseQuestion() {
+    asked = null;
+    answers.RemoveChild(patience);
+    answers.Visible = false;
+    Voice.Hush();
+    if (talking == null) NextLine();
+    talkBox.ResetSize();
   }
   void Say(string who, string icon, string text) {
     lines.Enqueue(new Line { who = who, icon = icon, text = text });
@@ -253,20 +299,28 @@ public sealed partial class Shell : Node {
     talking = lines.Count > 0 ? lines.Dequeue() : null;
     talkBox.Visible = talking != null;
     if (talking is not Line t) return;
-    talkWho.Text = t.who;
+    double spoken = ShowLine(t.who, t.icon, t.text);
+    t.end = spoken > 0 ? spoken + .7 : t.text.Length / 38.0 + 3.2 + t.text.Length / 45.0;
+    t.speed = spoken > 0 ? Max(38, t.text.Length / spoken * 1.15) : 38;
+  }
+  // Returns how many seconds are spoken
+  double ShowLine(string who, string icon, string text) {
+    talkWho.Text = who;
     talkWho.AddThemeColorOverride("font_color", Look.Brass2);
-    talkText.Text = t.text;
-    talkFace.Set(t.icon, 0, true);
-    double spoken = Voice.Story(t.text);
-    t.end = Max(spoken + 1.2, t.text.Length / 38.0 + 3.2 + t.text.Length / 45.0);
+    talkText.Text = text;
+    talkText.VisibleCharacters = 0;
+    talkFace.Set(icon, 0, true);
     Sound.Play("radio");
+    talkBox.Visible = true;
+    talkBox.ResetSize();
     talkBox.MoveToFront();
+    return Voice.Story(text);
   }
   void TalkStep(double dt) {
     if (talking is not Line t) return;
     t.t += dt;
-    talkText.VisibleCharacters = (int)(t.t * 38);
-    talkFace.Step(dt, Rgb.Hex(Data.Factions[t.icon[0]].color), talking: Voice.Speaking || t.t * 38 < t.text.Length ? 1 : 0);
+    talkText.VisibleCharacters = t.t * t.speed >= t.text.Length ? -1 : (int)(t.t * t.speed);
+    talkFace.Step(dt, Rgb.Hex(Data.Factions[t.icon[0]].color), talking: Voice.Speaking || (t.speed == 38 && t.t * 38 < t.text.Length) ? 1 : 0);
     if (t.t > t.end) NextLine();
   }
 }

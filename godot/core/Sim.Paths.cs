@@ -12,6 +12,16 @@ public sealed partial class Sim {
   readonly Queue<int> fieldAge = new();
   readonly int[][] ring = Enumerable.Range(0, 16).Select(_ => new int[256]).ToArray();
   readonly int[] ringN = new int[16];
+  // Closed cells, and what it costs extra to walk right beside one. Only worked out again when something was built or torn down
+  byte[] shut = [], tight = [];
+  int shutVer = -1;
+  void Walls() {
+    if (shutVer == ver) return;
+    shutVer = ver;
+    if (shut.Length == 0) { shut = new byte[N * N]; tight = new byte[N * N]; }
+    for (int i = 0; i < shut.Length; i++) shut[i] = map.cliff[i] != 0 || occ[i] != 0 ? (byte)1 : (byte)0;
+    for (int i = 0; i < tight.Length; i++) tight[i] = Shut(i + 1) || Shut(i - 1) || Shut(i + N) || Shut(i - N) ? (byte)3 : (byte)0;
+  }
   void ClearFields() { fields.Clear(); fieldAge.Clear(); }
 
   void Push(int slot, int k) {
@@ -22,7 +32,8 @@ public sealed partial class Sim {
   public ushort[] Field(double tx, double ty) {
     int c = Ci(Math.Max(1, Math.Min(N - 2, tx)), Math.Max(1, Math.Min(N - 2, ty)));
     if (fields.TryGetValue(c, out ushort[]? hit)) return hit;
-    byte[] cliff = map.cliff;
+    Walls();
+    byte[] cliff = map.cliff, wall = shut, close = tight;
     ushort[] D = new ushort[N * N];
     Array.Fill(D, Far);
     Array.Clear(ringN);
@@ -48,9 +59,9 @@ public sealed partial class Sim {
         if (D[k] != d) continue;
         for (int i = 0; i < 8; i++) {
           int ox = OX[i], oy = OY[i] * N, n = k + oy + ox;
-          if (n < 0 || n >= N * N || cliff[n] != 0 || occ[n] != 0) continue;
-          if (i > 3 && (Shut(k + ox) || Shut(k + oy))) continue;
-          int v = d + OW[i] + (Shut(n + 1) || Shut(n - 1) || Shut(n + N) || Shut(n - N) ? 3 : 0);
+          if ((uint)n >= (uint)wall.Length || wall[n] != 0) continue;
+          if (i > 3 && (wall[k + ox] != 0 || wall[k + oy] != 0)) continue;
+          int v = d + OW[i] + close[n];
           if (v < D[n]) { D[n] = (ushort)v; Push(v & 15, n); }
         }
       }

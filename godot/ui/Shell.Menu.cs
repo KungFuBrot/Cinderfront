@@ -127,6 +127,7 @@ public sealed partial class Shell {
     Cards(p, ' ', Missions);
     Buttons(p).Add(Look.Btn("Back", Home));
   }
+  static string Stars(string id) { int all = Settings.Get("goals_" + id, 0), n = Math.Min(all, Settings.Stars(id)); return new string('★', n) + new string('☆', all - n); }
   void Missions(char f) {
     Look.Set(f);
     VBoxContainer p = Page(CampaignPage);
@@ -140,7 +141,7 @@ public sealed partial class Shell {
       b.Disabled = !open;
       Color k = open ? Colors.White : new Color(1, 1, 1, .45f);
       foreach (var (t, x, y, s, c, font) in new[] {
-        (m.n.ToString(), 24f, 14f, 34, Look.Accent, Look.Head), (m.title, 76f, 13f, 19, Look.Ink, Look.Head), (m.place, 76f, 40f, 14, Look.Dim, Look.Body), (won ? "Completed" : open ? "" : "Locked", 580f, 26f, 15, Look.Accent, Look.Bold),
+        (m.n.ToString(), 24f, 14f, 34, Look.Accent, Look.Head), (m.title, 76f, 13f, 19, Look.Ink, Look.Head), (m.place, 76f, 40f, 14, Look.Dim, Look.Body), (won ? "Completed  " + Stars(m.id) : open ? "" : "Locked", 540f, 26f, 15, Look.Accent, Look.Bold),
       }) { Label l = b.Add(Look.Label(t, s, c * k, font)); l.Position = new(x, y); l.MouseFilter = Control.MouseFilterEnum.Ignore; }
       before = m.id;
     }
@@ -158,16 +159,19 @@ public sealed partial class Shell {
     h.Add(Look.Btn("Begin mission", () => Start(Campaign.Get(id)), "Main"));
     h.Add(Look.Btn("Back", () => Missions(m.f)));
   }
+  // Paragraphs appear one after the other, each when the narrator begins to read it
   void Story(VBoxContainer p, string[] text) {
-    double late = 0;
+    double late = .3;
     foreach (string t in text) {
       RichTextLabel r = p.Add(Look.Rich(t, 19, 700));
       r.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
       r.Modulate = Colors.Transparent;
       Tween w = r.CreateTween();
       w.TweenInterval(late);
+      double spoken = Voice.Length(t);
+      if (spoken > 0) w.TweenCallback(Callable.From(() => Voice.Story(t)));
       w.TweenProperty(r, "modulate:a", 1f, .7);
-      late += .45;
+      late += spoken > 0 ? spoken + .6 : .45;
     }
   }
 
@@ -220,7 +224,8 @@ public sealed partial class Shell {
     Result r = ses!.result!;
     Player me = ses.sim.players[0];
     bool story = !mis!.Free;
-    if (r.win && story) Settings.Win(mis.id);
+    List<Objective> extra = ses.objectives.FindAll(o => o.bonus);
+    if (r.win && story) { Settings.Set("goals_" + mis.id, extra.Count); Settings.Win(mis.id, extra.Count(o => o.done)); }
     VBoxContainer p = Page(null, false, .5f);
     Head(p, r.win ? "Victory" : "Defeat", r.win ? "" : r.why ?? "");
     if (r.win) Story(p, mis.after);
@@ -228,6 +233,7 @@ public sealed partial class Shell {
     g.AddThemeConstantOverride("h_separation", 34);
     foreach (string v in new[] { Look.Clock(ses.time), $"{Math.Round(me.stats.mined)}", $"{me.stats.kills}", $"{me.stats.lost}" }) g.Add(Look.Label(v, 30, Look.Accent, Look.Head));
     foreach (string v in new[] { "Time", "Gathered", "Destroyed", "Lost" }) g.Add(Look.Label(v, 15, Look.Dim));
+    foreach (Objective o in r.win ? extra : []) p.Add(Look.Label((o.done ? "★  " : "☆  ") + o.text, 16, o.done ? Look.Brass2 : Look.Dim));
     HBoxContainer h = Buttons(p);
     List<string> all = Campaign.Ids.Where(i => Campaign.Get(i).f == mis.f).ToList();
     int next = all.IndexOf(mis.id) + 1;
@@ -267,6 +273,7 @@ public sealed partial class Shell {
     Field(g, "Sound effects", Slider(Sound.volume, v => { Sound.volume = v; Settings.Set("sfx", v); Sound.Play("click"); }));
     Field(g, "Music", Slider(Music.volume, v => { Music.volume = v; Settings.Set("music", v); }));
     Field(g, "Unit voices", Look.Pick([("normal", "Now and then"), ("rare", "Rare"), ("off", "Off")], Voice.mode, Voice.Set));
+    Field(g, "Story voices", Switch(Voice.tales, v => { Voice.tales = v; Settings.Set("tales", v); if (!v) Voice.Hush(); }));
     right.Add(Look.Label("Game", 20, Look.Brass2, Look.Head));
     g = Form(right);
     Field(g, "Screen shake", Look.Pick([(1.0, "Full"), (.4, "Light"), (0.0, "Off")], view.shakeK, v => { view.shakeK = v; Settings.Set("shake", v); }));
@@ -295,6 +302,8 @@ public sealed partial class Shell {
     Part(0, "Keyboard", Keys(("Letter keys", "The command grid at the bottom right"), ("Shift", "Queue orders and see the whole plan, train five"), ("Ctrl or Alt + number", "Create a group"), ("Shift + number", "Add to a group"),
       ("Number, twice", "Select group, jump to it"), ("F1 / F2", "Idle worker / whole army"), ("Tab", "Next unit type in the selection"), ("Space, Backspace", "Last event, main building"), ("Esc", "Cancel, pause")));
     Part(0, "First minutes", "Keep training workers and send them to the ore. Build supply before you run out. Put three workers on every aether well (Robots only need a tap). Then add military buildings and scout.");
+    Part(0, "Missions", "A star marks a bonus goal: you do not need it to win, but the list of missions remembers it. Small bright circles on the map are places where something is to be found. Now and then somebody asks you "
+      + "a question. Answer with a click or with 1 and 2; whoever says nothing for half a minute has chosen the first answer. Later missions remember what you decided.");
     Part(1, "Factions differ", "<b>Survivors</b> stay on the building site. Right-click a wreck with a Scavenger to get it running again, or to strip it for ore. Handlers tame small mutants with a net. Only they can put up towers "
       + "and hidden traps anywhere on the map.<br><b>Mutants</b> turn into the building, and need overgrown ground. Choose a creature at the Motherheart: its pod sprouts at the rally point if that is overgrown. More land means more "
       + "pods at once, and whoever eats the dead grows.<br><b>Robots</b> need no supply, only energy. Threshers eat plants and corpses by themselves, taps and dynamos do the rest. Assembly lines get faster the longer they build the "

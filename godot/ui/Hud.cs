@@ -201,6 +201,7 @@ public sealed partial class Hud : Control {
     bool ctrl = k.CtrlPressed || k.AltPressed || k.MetaPressed;
     if (c is >= Key.Key0 and <= Key.Key9) {
       int n = (int)(c - Key.Key0);
+      if (!ctrl && !k.ShiftPressed && game.AnswerKey(n)) return true;
       if (ctrl) groups[n] = [.. sel];
       else if (k.ShiftPressed) groups[n] = groups.GetValueOrDefault(n, []).Union(sel).ToList();
       else {

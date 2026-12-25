@@ -129,6 +129,11 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         break;
       }
       case "vsync": DisplayServer.WindowSetVsyncMode(Enum.Parse<DisplayServer.VSyncMode>(a[0])); if (a.Length > 1) Engine.MaxFps = (int)D(a[1]); GD.Print($"fps - {DisplayServer.WindowGetVsyncMode()} {Engine.MaxFps} {DisplayServer.ScreenGetRefreshRate()}"); break;
+      case "ask": shell.ses!.Ask(("Osric Vahl", "s_ship"), "Uncouple the third wagon, and I will have ore and aether dropped for you. The train will be lighter, too. Nobody needs to know what was in it.", "Uncouple it", "It stays on the train", i => GD.Print($"fps - answer {i}")); break;
+      case "skip": for (int i = 0; i < 12; i++) typeof(Shell).GetMethod("NextLine", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(shell, []); break;
+      case "done": shell.ses!.Done(a[0]); break;
+      case "failed": shell.ses!.Fail(a[0]); break;
+      case "win": shell.ses!.Win(); break;
       case "say": GD.Print($"tick {sim!.tick}, player {string.Join(" ", sim.players.Select(q => $"{q.f}:{sim.Units(q.id).Count}u{sim.Builds(q.id).Count}b"))}, ore {sim.players[0].res[0]:0}, result {shell.ses!.result?.win}"); break;
       default: GD.PrintErr("unknown step " + step); break;
     }

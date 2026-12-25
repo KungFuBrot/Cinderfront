@@ -49,7 +49,7 @@ public sealed partial class Hud {
     Button menu = Look.Btn("≡", () => game.Pause(true), "Small");
     menu.AddThemeFontSizeOverride("font_size", 20);
     this.Add(Place(menu, -52, 10, -12, 46, 1, 0, 1, 0));
-    this.Add(Place(Bb(goals, 14), 14, 12, 344, 200, 0, 0, 0, 0));
+    this.Add(Place(Bb(goals, 14), 14, 12, 404, 330, 0, 0, 0, 0));
     toasts.Alignment = BoxContainer.AlignmentMode.End;
     toasts.MouseFilter = MouseFilterEnum.Ignore;
     this.Add(Place(toasts, -300, -430, 300, -226, .5f, 1, .5f, 1));
@@ -266,8 +266,10 @@ public sealed partial class Hud {
     idle.QueueRedraw();
     teams.QueueRedraw();
     goals.Visible = lab == null;
-    Say(goals, $"[font_size=15][color=#{Look.Brass2.ToHtml(false)}][b]Objectives[/b][/color][/font_size]\n" + string.Join("\n", ses.objectives.Select(o => o.done
-      ? Look.Tint(Look.Accent, "◆ ") + Look.Tint(Look.Dim, $"[s]{o.text}[/s]") : Look.Tint(Look.Brass2, "◇ ") + o.text)));
+    Say(goals, $"[font_size=15][color=#{Look.Brass2.ToHtml(false)}][b]Objectives[/b][/color][/font_size]\n" + string.Join("\n", ses.objectives.Where(o => !o.bonus).Select(o => o.done
+      ? Look.Tint(Look.Accent, "◆ ") + Look.Tint(Look.Dim, $"[s]{o.text}[/s]") : Look.Tint(Look.Brass2, "◇ ") + o.text))
+      + (ses.objectives.Exists(o => o.bonus) ? $"\n[font_size=6] [/font_size]\n" + string.Join("\n", ses.objectives.Where(o => o.bonus).Select(o => o.done ? Look.Tint(Look.Accent, "★ ") + Look.Tint(Look.Dim, o.text)
+        : o.failed ? Look.Tint(Look.Dim, $"☆ [s]{o.text}[/s]") : Look.Tint(Look.Brass2, "☆ ") + o.text)) : ""));
     About();
   }
   void Chip(float x, float y, float s, string? img, string? glyph, double k, Color c, bool act, Action<InputEventMouseButton> go) => chips.Add((new Rect2(x, y, s, s), img, glyph, k, c, act, go));

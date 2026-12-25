@@ -222,7 +222,7 @@ export const works = {
     if (z.k === 'cargo') return true;
     if (z.k === 'bulwark') {
       const k = min(1, (z.end - T) * DT * 2);
-      this.bubble(z.x, g, z.y, z.r, BLUE, .06, .8 * k, z.r, .62);
+      this.bubble(z.x, g, z.y, z.r, BLUE, .06, .8 * k, 1, .62);
       if (R() < dt * 9) {
         const a = R() * 6.28;
         this.pAdd.add(z.x + cos(a) * z.r, g + .1, z.y + sin(a) * z.r, 0, 1.4, 0, .9, .12, .03, .5, .8, 1, 1);

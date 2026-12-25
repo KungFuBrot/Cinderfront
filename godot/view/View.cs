@@ -325,6 +325,7 @@ public sealed partial class View : Node3D {
     if (sim == null) return;
     this.alpha = alpha;
     time += dt;
+    pAdd.frozen = pSmoke.frozen = beams.frozen = dt == 0;
     wide = Max(1, GetViewport().GetVisibleRect().Size.Aspect() / 1.6);
     if ((fowT += dt) > .07) { fowT = 0; UpdateFow(false); }
     if (time > treadT || time < treadT - 2) { treadT = time + 1; Tread(); }

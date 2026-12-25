@@ -182,9 +182,148 @@
   ]
  },
  {
-  "id": "s3",
+  "id": "s4",
   "f": "s",
   "n": 3,
+  "title": "Everybody Brings Something",
+  "place": "The gate of Shaft Zero",
+  "brief": [
+   "The train has reached Varn, and with it the plans of Shaft Zero. The way down leads through a gate that was built to keep tanks out.",
+   "Behind the ridge sit three settlements that have not spoken to each other for years: Hedda's derrick, the mast of Pater Lorenz, the howitzer of Sergeant Dorn.",
+   "None of them has enough to break a gate. Marta takes the bus and goes to ask what they would be able to spare."
+  ],
+  "after": [
+   "The gate lies on the ground. Old Bertha stands on top of it and boils over.",
+   "They have written the names of all who gave something on her side, in chalk. There are more names than there is tank.",
+   "\"Now down,\" says Marta."
+  ],
+  "map": {
+   "N": 132,
+   "seed": 64,
+   "theme": "ash",
+   "scatter": 10,
+   "wrecks": 7,
+   "plateaus": [
+    [
+     110,
+     24,
+     20,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     98,
+     37,
+     88,
+     47,
+     9
+    ]
+   ],
+   "chasms": [
+    [
+     66,
+     26,
+     8
+    ],
+    [
+     112,
+     66,
+     7
+    ],
+    [
+     24,
+     74,
+     6
+    ]
+   ],
+   "mesas": [
+    [
+     44,
+     40,
+     4
+    ],
+    [
+     92,
+     84,
+     4
+    ]
+   ],
+   "posts": [
+    {
+     "id": "x_rig",
+     "x": 32,
+     "y": 60
+    },
+    {
+     "id": "x_mast",
+     "x": 84,
+     "y": 110
+    },
+    {
+     "id": "x_gun",
+     "x": 66,
+     "y": 70
+    }
+   ],
+   "bases": [
+    {
+     "x": 20,
+     "y": 112,
+     "a": 2.356194490192345
+    },
+    {
+     "x": 112,
+     "y": 22,
+     "a": -0.7853981633974483
+    },
+    {
+     "x": 52,
+     "y": 100,
+     "a": 1.5707963267948966,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 30,
+     "y": 84,
+     "a": 3.141592653589793,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 110,
+     "y": 108,
+     "a": 0.7853981633974483,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "s",
+    "tier": 2,
+    "res": [
+     700,
+     250
+    ]
+   },
+   {
+    "faction": "r",
+    "tier": 3,
+    "res": [
+     500,
+     400
+    ],
+    "income": 0.8
+   }
+  ]
+ },
+ {
+  "id": "s3",
+  "f": "s",
+  "n": 4,
   "title": "Heart of the Smelter",
   "place": "Shaft Zero",
   "brief": [
@@ -569,9 +708,129 @@
   ]
  },
  {
-  "id": "m3",
+  "id": "m4",
   "f": "m",
   "n": 3,
+  "title": "What Sleeps Below",
+  "place": "The flooded shafts",
+  "brief": [
+   "The forest is back on the Slagfield. At night, when it is quiet, it hums, and it hums in a rhythm that nobody has taught it.",
+   "Below the deepest level of the mine lies a cave that is older than the mountain. The miners broke into it on a Tuesday. They poured water on it on the Wednesday.",
+   "Three shafts lead down. All of them are flooded. Jonas puts his ear to the ground, and something says his name."
+  ],
+  "after": [
+   "The Deep One lies in the harbour basin with its eyes just above the water. Birds sit on it.",
+   "\"What does it want?\" the Overgrown ask. \"Company,\" says Jonas. He sits down on the shore and tells it about bread."
+  ],
+  "map": {
+   "N": 128,
+   "seed": 77,
+   "theme": "rot",
+   "scatter": 10,
+   "wrecks": 6,
+   "flora": 1.2,
+   "plateaus": [
+    [
+     104,
+     26,
+     14,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     95,
+     35,
+     86,
+     43,
+     8
+    ]
+   ],
+   "chasms": [
+    [
+     72,
+     18,
+     6
+    ],
+    [
+     36,
+     34,
+     5
+    ],
+    [
+     84,
+     62,
+     6
+    ],
+    [
+     20,
+     96,
+     6
+    ]
+   ],
+   "bases": [
+    {
+     "x": 20,
+     "y": 20,
+     "a": 3.9269908169872414
+    },
+    {
+     "x": 106,
+     "y": 24,
+     "a": -0.7853981633974483
+    },
+    {
+     "x": 102,
+     "y": 104,
+     "a": 0.7853981633974483
+    },
+    {
+     "x": 24,
+     "y": 72,
+     "a": 3.141592653589793,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 62,
+     "y": 44,
+     "a": -1.5707963267948966,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "m",
+    "tier": 2,
+    "res": [
+     600,
+     300
+    ]
+   },
+   {
+    "faction": "s",
+    "tier": 2,
+    "res": [
+     400,
+     150
+    ]
+   },
+   {
+    "faction": "r",
+    "tier": 2,
+    "res": [
+     400,
+     150
+    ]
+   }
+  ]
+ },
+ {
+  "id": "m3",
+  "f": "m",
+  "n": 4,
   "title": "What You Took",
   "place": "The edge of the last forest",
   "brief": [
@@ -946,9 +1205,160 @@
   ]
  },
  {
-  "id": "r3",
+  "id": "r4",
   "f": "r",
   "n": 3,
+  "title": "A Face",
+  "place": "Between the archive and the fence of Varn",
+  "brief": [
+   "Look after them, until they can do it themselves. CUSTODIAN has read the sentence several million times. It contains a question that no camera can answer.",
+   "Somebody would have to go there and ask. Somebody they can look in the eye.",
+   "In the old Foundry there is enough steel for one body. The current for it has to come from three stations that nobody has switched on since the war."
+  ],
+  "after": [
+   "The Titan sits in front of the fence until it gets dark, with its knees drawn up. The children have hung laundry on its left foot.",
+   "\"What did they say?\" asks Unit Seven. \"That they do not know,\" says CUSTODIAN. \"But they were not afraid when they said it.\""
+  ],
+  "map": {
+   "N": 132,
+   "seed": 83,
+   "theme": "aether",
+   "scatter": 10,
+   "wrecks": 6,
+   "plateaus": [
+    [
+     112,
+     20,
+     13,
+     2
+    ],
+    [
+     66,
+     54,
+     8,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     105,
+     28,
+     96,
+     38,
+     9
+    ],
+    [
+     62,
+     57,
+     53,
+     66,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     42,
+     88,
+     6
+    ],
+    [
+     88,
+     72,
+     7
+    ],
+    [
+     74,
+     24,
+     6
+    ]
+   ],
+   "posts": [
+    {
+     "id": "x_mast",
+     "x": 36,
+     "y": 62
+    },
+    {
+     "id": "x_rig",
+     "x": 62,
+     "y": 100
+    },
+    {
+     "id": "x_gun",
+     "x": 66,
+     "y": 54
+    }
+   ],
+   "bases": [
+    {
+     "x": 20,
+     "y": 112,
+     "a": 2.356194490192345
+    },
+    {
+     "x": 114,
+     "y": 20,
+     "a": -0.7853981633974483
+    },
+    {
+     "x": 106,
+     "y": 106,
+     "a": 0.7853981633974483
+    },
+    {
+     "x": 22,
+     "y": 78,
+     "a": 3.141592653589793,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 56,
+     "y": 120,
+     "a": 1.5707963267948966,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 108,
+     "y": 72,
+     "a": 0.0,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "r",
+    "tier": 2,
+    "res": [
+     700,
+     300
+    ]
+   },
+   {
+    "faction": "s",
+    "tier": 2,
+    "res": [
+     300,
+     100
+    ]
+   },
+   {
+    "faction": "m",
+    "tier": 2,
+    "res": [
+     500,
+     250
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r3",
+  "f": "r",
+  "n": 4,
   "title": "The Second Page",
   "place": "The main switch of Varn",
   "brief": [
@@ -1314,9 +1724,142 @@
   ]
  },
  {
-  "id": "e3",
+  "id": "e4",
   "f": "e",
   "n": 3,
+  "title": "Nine Hundred Beds",
+  "place": "The old shipyard",
+  "brief": [
+   "The sleepers are awake. They stand in the open in blankets and learn to walk. Then the ground trembles, and a mile further on there is no hill any more.",
+   "The machine has dug up a weapon that Osric Vahl drew and never built. At least that is what he told his sister.",
+   "In the old shipyard lies the keel of the ship with which it all began. If anything can silence that silo, it is she. Celeste Vahl has not been on board for eleven years."
+  ],
+  "after": [
+   "The silo is a hole with a rim of glass. The flagship hangs above it, and for the first time in eleven years her lights are on in every cabin.",
+   "Nine hundred beds. In the evening the sleepers move in. Celeste Vahl gives her cabin to a boy who snores."
+  ],
+  "map": {
+   "N": 132,
+   "seed": 101,
+   "theme": "ash",
+   "scatter": 10,
+   "wrecks": 7,
+   "plateaus": [
+    [
+     110,
+     24,
+     17,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     99,
+     35,
+     89,
+     45,
+     9
+    ]
+   ],
+   "chasms": [
+    [
+     66,
+     34,
+     7
+    ],
+    [
+     30,
+     84,
+     5
+    ],
+    [
+     92,
+     92,
+     7
+    ]
+   ],
+   "mesas": [
+    [
+     44,
+     58,
+     4
+    ]
+   ],
+   "posts": [
+    {
+     "id": "x_mast",
+     "x": 40,
+     "y": 72
+    },
+    {
+     "id": "x_gun",
+     "x": 74,
+     "y": 62
+    },
+    {
+     "id": "x_rig",
+     "x": 70,
+     "y": 108
+    }
+   ],
+   "bases": [
+    {
+     "x": 20,
+     "y": 112,
+     "a": 2.356194490192345
+    },
+    {
+     "x": 112,
+     "y": 22,
+     "a": -0.7853981633974483
+    },
+    {
+     "x": 52,
+     "y": 98,
+     "a": 1.5707963267948966,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 22,
+     "y": 72,
+     "a": 3.141592653589793,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 108,
+     "y": 104,
+     "a": 0.7853981633974483,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "e",
+    "tier": 2,
+    "res": [
+     700,
+     300
+    ]
+   },
+   {
+    "faction": "r",
+    "tier": 3,
+    "res": [
+     500,
+     500
+    ],
+    "income": 0.8
+   }
+  ]
+ },
+ {
+  "id": "e3",
+  "f": "e",
+  "n": 4,
   "title": "The Third Page",
   "place": "Above Shaft Zero",
   "brief": [

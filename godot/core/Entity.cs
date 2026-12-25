@@ -123,6 +123,8 @@ public sealed class Player {
   public string name = "";
   public double[] res = [0, 0];
   public double income, sup, cap, land, rush, dmgTaken;
+  /// <summary>Missions: supply beyond the usual limit.</summary>
+  public double extra;
   public int atk, arm;
   public HashSet<string> busy = [], know = [];
   public Dictionary<string, int> have = [];

@@ -35,7 +35,7 @@ public sealed partial class View {
   }
   // Firelight on the ground, and the strongest four also fall on units and buildings
   void Glow(double x, double z, double r, Rgb c, double i, double d, double y = 1) {
-    if (glows.Count < 130) glows.Add(new Pool { x = x, z = z, r = r, c = c, i = i, d = d, y = y, t = 0 });
+    if (glows.Count < 130 && !beams.frozen) glows.Add(new Pool { x = x, z = z, r = r, c = c, i = i, d = d, y = y, t = 0 });
   }
   void DrawProj(double alpha) {
     foreach (var p in sim.proj) {

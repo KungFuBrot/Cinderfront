@@ -12,13 +12,24 @@ Data.Load(folder);
 Campaign.Load(n => File.ReadAllText(Path.Combine(folder, n + ".json")));
 
 if (args.Length > 0 && args[0] == "map") return Map(args[1], args.Length > 2 ? int.Parse(args[2]) : 3);
+if (args.Length > 0 && args[0] == "walk") { // walk <mission> <unit> x y tox toy: can it get there?
+  double A(int i) => double.Parse(args[i]);
+  Mission wm = Campaign.Get(args[1]);
+  Sim ws = new(new Terrain(wm.map), wm.players);
+  Entity u = ws.Spawn(args[2], 0, A(3), A(4));
+  ws.Vision();
+  ws.Command([u.id], new Order { t = Do.Attackmove, x = A(5), y = A(6) });
+  for (int i = 0; i < 2400; i++) { ws.Step(); ws.events.Clear(); if (i % 200 == 0) Console.WriteLine($"{i / 20} s: {u.x:0.0},{u.y:0.0} orders {u.q.Count}"); }
+  return 0;
+}
+if (args.Length > 0 && args[0] == "play") return Play(args[1], args.Length > 2 ? uint.Parse(args[2]) : 7, args.Contains("-v"), args.Contains("-b"));
 if (args.Length > 0 && args[0] == "duel") return Duel(args[1][0], args[2][0], args[3], uint.Parse(args[4]), args.Length > 5 ? double.Parse(args[5]) : 25);
 return args.Length > 0 && args[0] == "trace" ? Trace(args[1..]) : 0;
 
 // Draws a map with letters and checks it: # cliff, ~ chasm, : high ground, digits bases, letters outposts
 static int Map(string id, int k) {
   Stopwatch w = Stopwatch.StartNew();
-  Terrain m = new(Maps.Skirmish[id].o);
+  Terrain m = new(Maps.Skirmish.TryGetValue(id, out var sk) ? sk.o : Campaign.Get(id).map);
   long ms = w.ElapsedMilliseconds;
   int N = m.N;
   char At(int x, int y) {
@@ -39,6 +50,64 @@ static int Map(string id, int k) {
   for (int i = 0; i < m.bases.Count; i += 2) for (int j = -2; j <= 2; j++) for (int q = -2; q <= 2; q++)
     if (m.cliff[(int)(m.bases[i].y + j) * N + (int)(m.bases[i].x + q)] != 0) { Console.WriteLine($"  no room for the house at base {i}"); j = 9; break; }
   Console.WriteLine($"  way from start to start: {f[(int)m.bases[0].y * N + (int)m.bases[0].x]}");
+  return 0;
+}
+// Plays a mission with a computer in the player's seat: it runs the base, goes where the mission points, and looks for the bonus goals if -b
+static int Play(string id, uint seed, bool talk, bool bonus) {
+  Mission mis = Campaign.Get(id);
+  Session g = new(mis, seed, "normal", talk ? (who, _, text) => Console.WriteLine($"    {who}: {text}") : null, talk ? t => Console.WriteLine($"  [x] {t}") : null);
+  Sim s = g.sim;
+  bool home = s.Builds(0, b => b.def.hq).Count > 0 && s.Units(0, u => u.def.worker).Count > 0;
+  Ai bot = home ? new(s, 0, new AiLevel { workers = 40, first = id[1] == '2' && id != "m2" ? 9999 : 200, wave = 30, raid = 1e9, target = id == "r4" ? (s.map.bases[2].x, s.map.bases[2].y) : null, passive = id == "r4" }) : new(s, 0);
+  int due = 1200;
+  double worst = 0;
+  Stopwatch w = Stopwatch.StartNew();
+  while (g.result == null && s.tick < 45 * 1200) {
+    double t0 = w.Elapsed.TotalMilliseconds;
+    (double x, double y)? G = mis.Goal(g);
+    bool save = id is "m2" or "m4" && s.tick > due && G != null && s.players[0].res[0] < 100; // hold the money for the next spire
+    if (home) { if (!save) bot.Update(); } else if (s.tick % 7 == 0) bot.Micro();
+    if (s.tick % 20 == 0) foreach (Entity c in s.Builds(0, b => b.def.cradle && b.prog >= 1 && b.jobs.Count == 0)) s.Train(c.id, Data.Trains(c.def.id)[0].id, true);
+    g.Step();
+    s.events.Clear();
+    worst = Math.Max(worst, w.Elapsed.TotalMilliseconds - t0);
+    if (talk && s.tick == 20) Console.WriteLine($"  supply at the start {s.players[0].sup} of {s.players[0].cap}");
+    if (talk && s.tick % 1200 == 0) { Entity? big = s.Units(0, u => u.def.only).FirstOrDefault(); Console.WriteLine($"  {g.time / 60:0} min: ore {s.players[0].res[0]:0} {s.players[0].res[1]:0}, supply {s.players[0].sup}, foes {string.Join("/", s.players.Skip(1).Select(q => q.sup))}, works {string.Join(" ", s.Builds(0, b => b.def.cradle).Select(b => b.def.id + " " + b.hp + (b.jobs.Count > 0 ? $" {b.jobs[0].t:0}/{b.jobs[0].T}" : "")))} {(big != null ? $"{big.def.id} at {big.x:0},{big.y:0} hp {big.hp:0} {(big.q.Count > 0 ? big.q[0].t + $" {big.q[0].x:0},{big.q[0].y:0}" : "")}" : "")}"); }
+    List<Entity> own = s.Units(0, u => !u.def.worker && !(home && u.def.id == "r_thresh"));
+    if (own.Count == 0) continue;
+    if (id == "r4" && s.tick % 60 == 0 && own.Find(u => u.def.only) is Entity titan && G is var (tx, ty)) s.Command([titan.id], new Order { t = Do.Move, x = tx, y = ty });
+    Marker? find = bonus ? s.markers.FirstOrDefault(m => m.r == 1.1) : null;
+    if (!home && s.tick % 40 == 0) { // no base: fight forward together, rest until healed, then step onto the goal
+      bool foes = own.Exists(u => s.Near(u.x, u.y, 11, e => e.pl == 1 && !e.def.inert).Count > 0), rest = own.Count(u => u.hp < u.hpMax * .75) > own.Count * .3 && (mis.f != 'r' || own.Exists(u => u.def.heal != null));
+      if (!foes && rest) {
+        s.Command(own, Do.Stop);
+        foreach (Entity u in own) if (u.hp < u.hpMax * .75 && u.Can("recall") && u.lift == 0) s.UseAbility([u.id], "recall");
+      } else if (find != null) s.Command(own, Do.Attackmove, find.x, find.y);
+      else if (G is var (x, y)) s.Command(own, Do.Attackmove, x, y);
+    } else if (home && s.tick % 200 == 0 && s.tick > 1200) {
+      if (find != null && own.Count > 8) s.Command(own.Take(8), Do.Move, find.x, find.y);
+      // where the computer would not go by itself: circles, outposts, the way of the Titan
+      bool special = s.markers.Exists(m => m.r > 3 && m.r < 5) || id[1] == '4';
+      if (G is var (x, y) && special && (own.Count > 14 || s.markers.Exists(m => m.r == 4))) s.Command(own.Skip(find != null ? 8 : 0), Do.Attackmove, x, y);
+    }
+    if (id is "m2" or "m4" && s.tick > due && s.tick % 20 == 0 && G is var (gx, gy)) { // spread the overgrowth along the walking path
+      Player p = s.players[0];
+      Array.Fill(p.seen, (byte)1);
+      if (p.res[0] < 100 || s.Units(0, u => u.q.Exists(o => o.def == "m_sup")).Count > 0 || s.creep[s.Ci(gx, gy)] != 0) continue;
+      ushort[] F = s.Field(gx, gy);
+      Entity? hand = s.Units(0, u => u.def.worker && !u.q.Exists(o => o.t == Do.Build)).FirstOrDefault();
+      (double x, double y)? best = null;
+      int bd = int.MaxValue;
+      foreach (Entity b in s.Builds(0, b => b.def.creep > 0 && b.prog >= 1)) for (double a = 0; a < 6.28; a += .4) {
+        double X = Math.Round(b.x + Math.Cos(a) * 9), Y = Math.Round(b.y + Math.Sin(a) * 9);
+        int c = s.Ci(Math.Clamp(X, 1, s.N - 2), Math.Clamp(Y, 1, s.N - 2));
+        if (F[c] < bd && s.CanPlace(0, "m_sup", X, Y) == null) { bd = F[c]; best = (X, Y); }
+      }
+      if (hand != null && best is var (bx, by) && s.OrderBuild(hand.id, "m_sup", bx, by)) due = s.tick + 300;
+    }
+  }
+  string end = g.result == null ? "TIMEOUT" : g.result.win ? "WIN" : "LOSE " + g.result.why;
+  Console.WriteLine($"{id} {end} at {g.time / 60:0.0} min, lost {s.players[0].stats.lost}, {w.Elapsed.TotalSeconds:0} s, slowest {worst:0} ms | {string.Join("; ", g.objectives.Select(o => (o.done ? "[x] " : o.failed ? "[-] " : "[ ] ") + (o.bonus ? "* " : "") + o.text))}");
   return 0;
 }
 // Computer against computer, prints who wins and how fast the rules run

@@ -16,7 +16,9 @@ Open this folder in the Godot editor and press F5. Without the editor: `dotnet b
 | `shaders/` | Units, ground, particles, beams |
 | `ui/` | Menus, panels, orders, codex, sound |
 | `tools/` | Node scripts that write `data/`, `assets/` and `view/Anims.g.cs` from the browser version |
-| `tests/` | Plays matches with the browser version and with these rules, and compares both number by number: `dotnet build -c Release`, then `./cmp.sh duel s m cauldron 1 4000 100` |
+| `tests/` | Plays matches with the browser version and with these rules, and compares both number by number: `dotnet build -c Release`, then `./cmp.sh duel s m cauldron 1 4000 100`. `tests.dll play s1` lets a bot play a mission, `tests.dll map scar` draws a map |
+
+The missions are in `core/Campaign*.cs`, their texts and maps in `data/missions.json`. After changing what somebody says, run `../tools/story.py` to record it again.
 
 All units of one kind are one draw call. Their joints lie in a texture that the shader reads (`Batch` and `Bones` in `view/Models.cs`, `shaders/unit.gdshaderinc`).
 

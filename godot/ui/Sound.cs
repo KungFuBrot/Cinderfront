@@ -208,6 +208,8 @@ public static class Voice {
   static string on = "", seen = "";
   static double until, seenAt = -99;
   public static string mode = Settings.Get("voice", "normal");
+  /// <summary>Are the lines of the story spoken?</summary>
+  public static bool tales = Settings.Get("tales", true);
   static double Now => Time.GetTicksMsec() / 1000.0;
   public static async void Start(Node at) {
     at.AddChild(player);
@@ -254,9 +256,12 @@ public static class Voice {
   public static void Order(string id, bool attack) {
     if (Tone.R() < pauses[mode].share && !Say(id, attack ? "a" : "o") && attack) Say(id, "o");
   }
+  /// <summary>Seconds a line of the story takes, 0 if there is no recording of it.</summary>
+  public static double Length(string text) => storyTape != null && tales && Sound.volume >= .02 && story.TryGetValue(text, out double[]? l) ? l[1] : 0;
   /// <summary>A line of the story. Returns how many seconds it takes, 0 if there is no recording of it.</summary>
   public static double Story(string text) {
-    if (storyTape == null || Sound.volume < .02 || !story.TryGetValue(text, out double[]? l)) return 0;
+    if (Length(text) == 0) return 0;
+    double[] l = story[text];
     Speak("story", Sound.Line(storyTape, l[0], l[1]));
     return l[1];
   }

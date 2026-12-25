@@ -85,6 +85,8 @@ public sealed class Particles(Node3D scene, int max, bool light, Material mat, F
   int n;
   /// <summary>Fewer of them on weak machines, 0 to 1.</summary>
   public double keep = 1;
+  /// <summary>While the game is paused nothing new appears.</summary>
+  public bool frozen;
   static readonly ArrayMesh Quad = MakeQuad();
   static ArrayMesh MakeQuad() {
     Godot.Collections.Array a = [];
@@ -102,7 +104,7 @@ public sealed class Particles(Node3D scene, int max, bool light, Material mat, F
   /// </summary>
   public void Add(double x, double y, double z, double vx, double vy, double vz, double life, double s0, double s1, Rgb c, double a, double grav = 0, double drag = .8,
       int kind = -1, double late = 0, double turn = double.NaN) {
-    if (n >= max || (keep < 1 && life > .15 && Tone.R() > keep)) return; // what only lights up for a moment always stays
+    if (frozen || n >= max || (keep < 1 && life > .15 && Tone.R() > keep)) return; // what only lights up for a moment always stays
     if (kind < 0) kind = light ? Tone.GLOW : grav > 5 && s0 < .4 ? Tone.CHUNK : Tone.SMOKE;
     bool any = double.IsNaN(turn);
     d[n++] = new Bit {
@@ -157,6 +159,7 @@ public sealed class Particles(Node3D scene, int max, bool light, Material mat, F
 public sealed class Beams(Node3D scene, Material mat, int max) {
   struct Ray { public Vector3 a, b; public float w, d, i, s, t; public int k; public bool seen; public Rgb c; }
   readonly List<Ray> l = [];
+  public bool frozen;
   readonly Sheet sheet = new(scene, Strip(), mat, max, 4);
   static ArrayMesh Strip() {
     Godot.Collections.Array a = [];
@@ -168,7 +171,7 @@ public sealed class Beams(Node3D scene, Material mat, int max) {
     return m;
   }
   public void Add(Vector3 a, Vector3 b, double w, Rgb c, double d, double i, int k) {
-    if (l.Count < max) l.Add(new Ray { a = a, b = b, w = (float)w, c = c, d = (float)d, i = (float)i, k = k, s = (float)Tone.R() });
+    if (l.Count < max && !frozen) l.Add(new Ray { a = a, b = b, w = (float)w, c = c, d = (float)d, i = (float)i, k = k, s = (float)Tone.R() });
   }
   public void Clear() => l.Clear();
   public void Step(double dt) {

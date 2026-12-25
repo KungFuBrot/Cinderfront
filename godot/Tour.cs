@@ -16,6 +16,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
   readonly Dictionary<string, string> o = args.Where(a => a.Contains('=')).Select(a => a.Split('=', 2)).ToDictionary(a => a[0], a => a[1]);
   readonly Queue<string> todo = new();
   Shell shell = null!;
+  readonly AudioEffectCapture ear = new() { BufferLength = 8 };
   double wait = .5, slowest, sum, gpu, cpu, code;
   int frames;
   public override void _Ready() {
@@ -24,6 +25,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
     foreach (string s in o.GetValueOrDefault("do", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) todo.Enqueue(s.Trim());
     RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
     AddChild(shell = new Shell());
+    AudioServer.AddBusEffect(0, ear);
   }
   static double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
   public override void _Process(double dt) {
@@ -80,6 +82,27 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "gfx": shell.view.SetGfx(Gfx.Preset(a[0])); break;
       case "hide": shell.view.Hide(a[0]); break;
       case "nohud": shell.hud!.Visible = a[0] != "on"; break;
+      case "listen": { // how loud it was since the last time
+        int n = ear.GetFramesAvailable();
+        double l = 0, r = 0, peak = 0;
+        foreach (Vector2 q in n > 0 ? ear.GetBuffer(n) : []) { l += q.X * q.X; r += q.Y * q.Y; peak = Math.Max(peak, Math.Max(Math.Abs(q.X), Math.Abs(q.Y))); }
+        GD.Print($"fps - {a.FirstOrDefault()}: {n / 44100.0:0.00} s, left {Math.Sqrt(l / Math.Max(1, n)):0.0000}, right {Math.Sqrt(r / Math.Max(1, n)):0.0000}, peak {peak:0.00}");
+        break;
+      }
+      case "sound": Sound.Play(a[0], a.Length > 1 ? D(a[1]) : 1, a.Length > 2 ? D(a[2]) : 0); break;
+      case "voice": GD.Print($"fps - voice {a[0]} {a[1]}: {Voice.Say(a[0], a[1], true)}"); break;
+      case "load": Voice.Load(a[0][0]); break;
+      case "heat": Music.Heat(D(a[0])); break;
+      case "seek": GD.Print($"fps - music at {Music.Seek(D(a[0])):0.00} s"); break;
+      case "music": Music.volume = D(a[0]); break;
+      case "sel": GD.Print($"fps - {a.FirstOrDefault()}: " + string.Join(", ", sim!.list.Where(e => e.sel).Take(4).Select(e => $"{e.def?.id ?? e.t} hp {e.hp:0} orders [{string.Join(" ", e.q.Select(q => q.t + (q.def != null ? ":" + q.def : "")))}] jobs [{string.Join(" ", e.jobs.Select(j => j.u ?? j.up ?? j.ab ?? "tier" + j.tier))}]")) + $", {sim.list.Count(e => e.sel)} selected, paused {shell.Paused}"); break;
+      case "at": { // clicks on a place of the map: at:20,20,right
+        if (shell.view.Screen(D(a[0]), shell.view.GroundY(D(a[0]), D(a[1])), D(a[1])) is not Vector2 q) break;
+        float k = GetWindow().ContentScaleFactor;
+        todo.Enqueue($"click:{(q.X * k).ToString(CultureInfo.InvariantCulture)},{(q.Y * k).ToString(CultureInfo.InvariantCulture)}{(a.Length > 2 ? "," + string.Join(",", a.Skip(2)) : "")}");
+        for (int i = 0; i < todo.Count - 1; i++) todo.Enqueue(todo.Dequeue());
+        break;
+      }
       case "say": GD.Print($"tick {sim!.tick}, player {string.Join(" ", sim.players.Select(q => $"{q.f}:{sim.Units(q.id).Count}u{sim.Builds(q.id).Count}b"))}, ore {sim.players[0].res[0]:0}, result {shell.ses!.result?.win}"); break;
       default: GD.PrintErr("unknown step " + step); break;
     }

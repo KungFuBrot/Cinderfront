@@ -39,6 +39,8 @@ public sealed partial class Shell : Node {
     AddChild(view);
     AddChild(over);
     AddChild(top);
+    Sound.Start(this);
+    Voice.Start(this);
     vignette.Material = new ShaderMaterial { Shader = new Shader { Code = "shader_type canvas_item;\nvoid fragment(){float d=length((UV-vec2(.5,.45))*vec2(1.1,1.2));COLOR=vec4(0.,0.,0.,smoothstep(.42,.85,d)*.6);}" } };
     vignette.SetAnchorsPreset(Control.LayoutPreset.FullRect);
     over.AddChild(vignette);
@@ -172,6 +174,7 @@ public sealed partial class Shell : Node {
   // ---------- the loop ----------
   public override void _Process(double real) {
     double dt = Min(.1, real);
+    Sound.Step(dt);
     if (ses == null) return;
     if (!Paused) {
       acc = Min(acc + dt * speed, Rules.Dt * 5);
@@ -251,7 +254,7 @@ public sealed partial class Shell : Node {
     talkWho.AddThemeColorOverride("font_color", Look.Brass2);
     talkText.Text = t.text;
     talkFace.Set(t.icon, 0, true);
-    double spoken = Voice.Story(t.who, t.text);
+    double spoken = Voice.Story(t.text);
     t.end = Max(spoken + 1.2, t.text.Length / 38.0 + 3.2 + t.text.Length / 45.0);
     Sound.Play("radio");
     talkBox.MoveToFront();

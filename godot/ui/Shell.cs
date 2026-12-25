@@ -255,7 +255,7 @@ public sealed partial class Shell : Node {
   void AskStep() {
     Question? q = ses!.question;
     if (q == null) { if (asked != null) CloseQuestion(); return; }
-    if (talking != null || lines.Count > 0) { q.until = ses.time + Session.Think; return; }
+    if (asked != q && (talking != null || lines.Count > 0)) { q.until = ses.time + Session.Think; return; }
     if (asked != q) {
       asked = q;
       ShowLine(q.who, q.icon, q.text);
@@ -291,8 +291,8 @@ public sealed partial class Shell : Node {
   }
   void Say(string who, string icon, string text) {
     lines.Enqueue(new Line { who = who, icon = icon, text = text });
-    Voice.Hush();
-    if (talking == null) NextLine();
+    if (!Voice.Speaking) Voice.Hush(); // units fall silent, but whoever tells the story may finish
+    if (talking == null && asked == null) NextLine(); // a question stays open until it is answered
   }
   void NextLine() {
     Voice.Hush();

@@ -680,6 +680,31 @@ export const ON = {
     }
     this.shakeAt(e.x, e.y, 2.5);
   },
+  dawn(e) {
+    const c = FXCOL, u = this.sim.byId.get(e.id), st = this.st.get(e.id), a = Math.atan2(e.y - e.y0, e.x - e.x0), k = u?.scale || 1;
+    if (!this.lit(e.x, e.y) && !this.lit(e.x0, e.y0)) return;
+    const g = this.groundY(e.x, e.y), yaw = st?.yaw ?? a, x = e.x0 + Math.cos(yaw) * 4.4 * k, z = e.y0 + Math.sin(yaw) * 4.4 * k,
+      y = (st?.y ?? this.groundY(e.x0, e.y0) + 4) + 1.35 * k, Y = e.tair ? g + 4.2 : g + .5;
+    this.beam(x, y, z, e.x, Y, e.y, .42, [.45, .75, 1], .75, 3);
+    this.beam(x, y, z, e.x, Y, e.y, .95, [.12, .42, 1], .95, 1, FLOW);
+    for (let i = 0; i < 4; i++) this.after(i * .1, () => this.bolt(x, y, z, e.x, Y, e.y, [.35, .7, 1], .3, 1.6, .28));
+    this.flash(x, y, z, 6, BLUE, .25);
+    this.crackle(x, y, z, 1.8, 6, BLUE, .4);
+    this.bubble(e.x, e.tair ? Y - 1 : g, e.y, e.r * 2, [.55, .8, 1], .8, 2.2);
+    this.shock(e.x, Y, e.y, e.r * 4, .7, 1.2);
+    this.boom(e.x, Y, e.y, 3, c.e);
+    this.boom(e.x, Y - .2, e.y, 2, [1, .6, .3]);
+    this.crackle(e.x, Y, e.y, 2.4, 8, BLUE, .6);
+    this.spark(e.x, Y, e.y, 40, [.6, .85, 1], 9, .14);
+    this.glow(e.x, e.y, 12, BLUE, .9, .8, 3);
+    this.shakeAt(e.x, e.y, 1.1);
+    if (st) this.shove(st, -Math.cos(yaw), -Math.sin(yaw), 3);
+    if (e.tair) return;
+    for (const [q, d] of [[1.4, .4], [2.2, .8]]) this.wave(e.x, g, e.y, e.r * q, [.6, .8, 1], d, 1);
+    this.dust(e.x, g, e.y, 4);
+    this.burnt(e.x, e.y, 2.4);
+    this.chunks(e.x, g + .3, e.y, 18, 8, [.1, .085, .075], .22);
+  },
   rod(e) {
     const c = FXCOL;
     if (!this.lit(e.x, e.y)) return;

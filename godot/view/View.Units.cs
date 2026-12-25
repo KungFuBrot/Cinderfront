@@ -90,7 +90,7 @@ public sealed partial class View {
     u.dash = e.dash > sim.tick;
     u.hp = e.hp / e.hpMax;
     u.open = e.open > sim.tick ? 1 : 0;
-    u.cg = e.charge > 0 ? Min(1, e.charge / e.def.w![0].charge) : 0;
+    u.cg = e.mark is { to: not 0 } ? Gathered(e) : e.charge > 0 ? Min(1, e.charge / e.def.w![0].charge) : 0;
     u.load = double.IsNaN(e.arm) ? 0 : Clamp((sim.tick - e.arm) / Max(1, e.Ready("sunfall") - e.arm), 0, 1);
     u.G = null;
     if (e.guns != null) {
@@ -145,7 +145,8 @@ public sealed partial class View {
     Put(b, mats, TeamCol(e.pl), cut, hurt + (e.stim > sim.tick ? .12 : 0) + (e.lift != 0 ? .5 * Max(0, 1 - (e.lift - sim.tick) / 44) : 0),
       asleep ? 5 : e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh ? 0 : st.w * e.scale / (sc * b.M.Size)));
     if (e.def.cradle && e.prog >= 1 && job != null) Assemble(e, job, x, g, z, dt);
-    if (e.mark is Laser m) {
+    if (e.mark is { to: not 0 }) Daybreak(e, st, x, y, z, dt);
+    else if (e.mark is Laser m) {
       double G = GroundY(m.x, m.y), k = Max(0, (m.at - sim.tick - alpha) / 60), X = m.x + Sin(T * 23) * .06, Z = m.y + Cos(T * 19) * .06, r = Data.Abilities["strike"].r;
       Beam(x + Cos(e.aim) * 1.2, y + 1, z + Sin(e.aim) * 1.2, X, G + .05, Z, .025, new(1, .06, .05), .04, 1.6, RAY);
       pAdd.Add(X, G + .08, Z, 0, 0, 0, .06, .55, .4, 1, .1, .08, 1, 0, 0, STAR);
@@ -153,6 +154,24 @@ public sealed partial class View {
       Ring(m.x, G, m.y, r, 0x701510);
     }
     Ambience(e, st, b, mats, x, g, z, sc, dt, jet, busy, V);
+  }
+  // The great gun of the flagship: how much light it has gathered, and what that looks like
+  public double Gathered(Entity e) => Clamp(1 - (e.mark!.at - sim.tick - alpha) / (Data.Abilities["dawn"].t * Rules.Tick), 0, 1);
+  void Daybreak(Entity e, State st, double x, double y, double z, double dt) {
+    Laser m = e.mark!;
+    double k = Gathered(e), X = x + Cos(st.yaw) * 4.4 * e.scale, Z = z + Sin(st.yaw) * 4.4 * e.scale, Y = y + 1.35 * e.scale, g = GroundY(m.x, m.y), r0 = Data.Abilities["dawn"].r;
+    // light runs together between the prongs
+    for (double l = dt * (40 + 90 * k) + R(); l >= 1; l--) {
+      double a = R() * 6.28, b = R() * 3.14, r = 1.1 + R() * 1.6, dx = Cos(a) * Sin(b), dy = Cos(b), dz = Sin(a) * Sin(b), v = r / .42;
+      pAdd.Add(X + dx * r, Y + dy * r, Z + dz * r, -dx * v, -dy * v, -dz * v, .4, .12, .05, .35, .7, 1, 1, 0, 0, STREAK);
+    }
+    pAdd.Add(X, Y, Z, 0, 0, 0, .07, .8 + k * 2.6, .6 + k * 2, .2, .55, 1, .5 + .5 * k, 0, 0, STAR);
+    if (R() < dt * 14 * k) Crackle(X, Y, Z, .5 + k * .7, 2, new(.3, .65, 1), .16);
+    Glow(X, Z, 3 + k * 5, new(.2, .5, 1), .3 + k * .5, .08, 2);
+    // everybody can see who it is meant for
+    Beam(X, Y, Z, m.x, ((states.TryGetValue(m.to, out State? t) ? t.y : null) ?? g) + .6, m.y, .02 + k * .02, new(.2, .6, 1), .04, .5 + k, RAY);
+    Ring(m.x, g, m.y, r0 * (2.6 - 1.6 * k + Sin(time * 20) * .04 * k), 0x58b0ff);
+    Ring(m.x, g, m.y, r0, 0x1f4f80);
   }
   // Whoever stands on a slope is tilted by it: machines and beasts fully, people keep upright. Vehicles also nod when they start or brake and
   // lean out of a curve, only what hovers leans into it

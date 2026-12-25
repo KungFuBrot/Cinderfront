@@ -380,14 +380,22 @@ export const UNITS = {
   e_dread: {
     n: 'Battle Cruiser', hp: 2290, ar: 4, sp: 1.5, r: 2.8, si: 14, cost: [820, 645], sup: 16, t: 110, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 'e_dock', air: 1,
-    w: [{ dmg: 50, rg: 10, cd: 2.4, vs: 'ga', spl: 1.8, bonus: { building: 30 }, fx: 'nova' }],
+    w: [{ dmg: 16, rg: 8.5, cd: .75, vs: 'ga', fx: 'ebeam' }],
     guns: [
-      { dmg: 11, rg: 7, cd: .6, vs: 'ga', fx: 'plasma', v: 28, at: [1.35, 2.3, .54] },
-      { dmg: 11, rg: 7, cd: .65, vs: 'ga', fx: 'plasma', v: 28, at: [1.35, 2.3, -.54] },
-      { dmg: 13, rg: 7.5, cd: 1.1, vs: 'ga', fx: 'ebeam', at: [.05, 1.9, 1.64] },
-      { dmg: 13, rg: 7.5, cd: 1.2, vs: 'ga', fx: 'ebeam', at: [.05, 1.9, -1.64] },
+      { dmg: 13, rg: 7.5, cd: 1.91, vs: 'ga', fx: 'ebeam', at: [1.94, 1.99, -.41] },
+      { dmg: 13, rg: 7.5, cd: 2.03, vs: 'ga', fx: 'ebeam', at: [1.94, 1.99, .41] },
+      { dmg: 13, rg: 7.5, cd: 2.16, vs: 'ga', fx: 'ebeam', at: [.76, 2.17, -.7] },
+      { dmg: 13, rg: 7.5, cd: 1.97, vs: 'ga', fx: 'ebeam', at: [.76, 2.17, .7] },
+      { dmg: 13, rg: 7.5, cd: 2.1, vs: 'ga', fx: 'ebeam', at: [-.35, 2.23, -.86] },
+      { dmg: 13, rg: 7.5, cd: 2.22, vs: 'ga', fx: 'ebeam', at: [-.35, 2.23, .86] },
+      { dmg: 13, rg: 7.5, cd: 2.03, vs: 'ga', fx: 'ebeam', at: [-1.9, 2.15, -2.36] },
+      { dmg: 13, rg: 7.5, cd: 2.16, vs: 'ga', fx: 'ebeam', at: [-1.9, 2.15, 2.36] },
+      { dmg: 13, rg: 7.5, cd: 1.91, vs: 'ga', fx: 'ebeam', at: [-.82, .49, -.94] },
+      { dmg: 13, rg: 7.5, cd: 2.22, vs: 'ga', fx: 'ebeam', at: [-.82, .49, .94] },
     ],
-    ab: ['bombs', 'ion', 'recall'], d: 'Super unit, only one at a time. Flagship of the fleet. Where its shadow falls, the battle is over.',
+    ab: ['dawn', 'ion', 'recall'],
+    d: 'Super unit, only one at a time. Flagship of the fleet: a dozen small lasers that find their own targets, and one great gun in the '
+      + 'bow that has to gather light first.',
   },
 };
 
@@ -691,6 +699,11 @@ export const ABILITIES = {
   recall: {
     n: 'Recall', type: 'self', cd: 30,
     d: 'Back to orbit within 2 s. The unit heals up there and lands again at the rally point of the Flagship.',
+  },
+  dawn: {
+    n: 'Daybreak Cannon', type: 'point', rg: 12, r: 1.6, cd: 45, en: 40, t: 3, dmg: 450,
+    d: 'The great gun gathers light for 3 s, then it burns the strongest enemy under the mark: 450 damage, on the ground or in the air, '
+      + 'and a third of that to everything next to it. The cruiser stands still meanwhile. Costs 40 aether.',
   },
   ion: {
     n: 'Ion Pulse', type: 'point', rg: 7.5, r: 2.4, cd: 26,

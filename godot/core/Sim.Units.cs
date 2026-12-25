@@ -33,7 +33,10 @@ public sealed partial class Sim {
     }
     Player p = players[u.pl];
     if (p.still) return;
-    if (u.mark != null && T >= u.mark.at) Rod(u);
+    if (u.mark != null) {
+      if (u.mark.to != 0 && byId.TryGetValue(u.mark.to, out Entity? e)) (u.mark.x, u.mark.y, u.mark.air) = (e.x, e.y, e.def.air);
+      if (T >= u.mark.at) Rod(u);
+    }
     if (u.lift > 0 && T >= u.lift) {
       double back = Math.Max(Orbit.Stay, (1 - u.hp / u.hpMax) / Orbit.Heal);
       orbit.Add(new InOrbit {

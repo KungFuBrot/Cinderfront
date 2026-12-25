@@ -149,6 +149,7 @@ public sealed class Codex {
     if (d.unit) l.Add(("walk", d.air ? "Fly" : "Move"));
     if (d.w != null) l.Add(("attack", "Attack"));
     if (d.ab?.Contains("sunfall") == true) l.Add(("work", "Load"));
+    if (d.ab?.Contains("dawn") == true) l.Add(("work", "Charge"));
     if (d.eat) l.Add(("work", "Devour"));
     if (d.siege != null) l.Add(("siege", "Siege mode"));
     if (d.hq) l.AddRange([("tier2", "Tier II"), ("tier3", "Tier III")]);

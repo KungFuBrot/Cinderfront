@@ -119,7 +119,7 @@ public sealed partial class Portrait : SubViewport {
     u.brace = e != null && e.brace > s!.tick;
     u.eat = o?.mode == "work" ? 1 : 0;
     u.load = o != null ? o.mode == "work" ? u.t * .12 % 1.25 : 1 : e != null && !double.IsNaN(e.arm) ? Min(1, (s!.tick - e.arm) / Max(1, e.Ready("sunfall") - e.arm)) : 0;
-    u.cg = w is not { charge: > 0 } ? 0 : hit ? Max(0, 1 - (w.cd - at) / w.charge) : (e?.charge ?? 0) / w.charge;
+    u.cg = o?.mode == "work" && d?.ab?.Contains("dawn") == true ? u.t * .3 % 1.15 % 1 : w is not { charge: > 0 } ? 0 : hit ? Max(0, 1 - (w.cd - at) / w.charge) : (e?.charge ?? 0) / w.charge;
     u.tier = tier;
     u.made = u.t * .07 % 1;
     u.hp = e != null ? e.hp / e.hpMax : 1;

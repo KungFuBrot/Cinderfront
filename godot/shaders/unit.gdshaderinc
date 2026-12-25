@@ -84,16 +84,17 @@ void fragment() {
 	vec4 w1 = vec4(.3, .5, .5, .5), w2 = vec4(.3, .5, .5, .5);
 #else
 	vec2 f0 = face(local_pos, la), fx0 = face(lx, la), fy0 = face(ly, la);
-	vec4 w1 = textureGrad(wear_tex, f0 * .42, fx0 * .42, fy0 * .42), w2 = textureGrad(wear_tex, f0 * 1.7, fx0 * 1.7, fy0 * 1.7);
+	float fine = mat.x < -.9 ? 4.6 : 1.7; // cloth is woven finely
+	vec4 w1 = textureGrad(wear_tex, f0 * .42, fx0 * .42, fy0 * .42), w2 = textureGrad(wear_tex, f0 * fine, fx0 * fine, fy0 * fine);
 #endif
 	// nobody at work: the lights go down
 	float nap = fx.z < .5 ? fx.z * 2.2 : 0.;
 	c *= mat.z > .9 ? 1. - .8 * nap : 1. - .12 * nap;
-	float grime = w1.y * .6 + w2.y * .4, kind = -mat.x, clean = smoothstep(.2, .4, kind), worn = smoothstep(.65, .9, kind), metal = step(.3, mat.x);
+	float grime = w1.y * .6 + w2.y * .4, kind = -mat.x, clean = smoothstep(.2, .4, kind), worn = smoothstep(.84, .95, kind), metal = step(.3, mat.x);
 	// what is polished also stays clean
 	w1.y = mix(.5, w1.y, smoothstep(.3, .62, mat.y));
 	grime = mix(.5, grime, smoothstep(.25, .6, mat.y));
-	if (mat.z < 1.) c *= mix(mix(.66 + grime * .6, .86 + w2.w * .14 + grime * .2, 1. - metal), mix(.93 + w2.w * .12, .66 + grime * .3 + w2.z * .4, worn), clean);
+	if (mat.z < 1.) c *= mix(mix(.66 + grime * .6, .86 + w2.w * .14 + grime * .2, 1. - metal), mix(.93 + w2.w * .12, .74 + grime * .3 + w2.z * .16, worn), clean);
 #ifdef FLESH
 	c *= mix(vec3(1.), team, smoothstep(.12, .6, mat.w));
 	float wet = mix(grime, .55, clean), vein = 0.;
@@ -124,7 +125,7 @@ void fragment() {
 		vein_h = -vein * .3;
 #endif
 		float h = track * 1.6 + (metal > .5 ? w1.y * .2 + w2.x * .18 - w1.x * .15 - seam * .55
-			: mix(w2.w * .5 + w1.w * .5 + vein_h, mix(w2.w * .22, w2.z * .7 + w1.w * .5, worn), clean));
+			: mix(w2.w * .5 + w1.w * .5 + vein_h, mix(w2.w * .22, w2.z * .22 + w1.w * .6, worn), clean));
 		vec3 qx = dFdx(VERTEX), qy = dFdy(VERTEX), r1 = cross(qy, NORMAL), r2 = cross(NORMAL, qx);
 		float dt = dot(qx, r1);
 		vec3 gd = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2) * .0125;
@@ -174,7 +175,7 @@ void fragment() {
 	float rim = pow(1. - facing, 3.);
 	glow += (c * 1.1 + vec3(.02, .022, .03)) * rim * step(mat.z, 1.);
 #ifdef FLESH
-	glow += c * vec3(1., .3, .2) * pow(rim, .5) * .35 * (1. - worn) * step(mat.x, .3);
+	glow += c * vec3(1., .3, .2) * pow(rim, .5) * .35 * (1. - smoothstep(.65, .9, -mat.x)) * step(mat.x, .3);
 #endif
 	// light from the sky above and the ground below
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz;

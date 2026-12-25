@@ -81,7 +81,7 @@ export const units = {
       jolt: (st.jo || 0) * (st.seed > .5 ? 1 : -1), aim: e.aim || 0, shots: e.shots || 0, fire: st.fire || 0, brace: e.brace > s.tick,
       hot: e.hot || 0, eat: s.tick - (e.ate ?? -99) < 14 ? 1 : 0,
       belt: (st.belt = (st.belt || 0) + dt * V * .22 * st.wk * (1 + (e.run?.n || 0) * .15)), dash: e.dash > s.tick, hp: e.hp / e.hpMax,
-      open: e.open > s.tick, cg: e.charge ? Math.min(1, e.charge / e.def.w[0].charge) : 0,
+      open: e.open > s.tick, cg: e.mark?.to ? this.gather(e, st) : e.charge ? Math.min(1, e.charge / e.def.w[0].charge) : 0,
       load: e.arm === undefined || e.arm === null
         ? 0
         : Math.max(0, Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))),
@@ -140,7 +140,8 @@ export const units = {
       (e.def.f === 'r' ? 0 : st.seed) + (b.bones ? 0 : st.w * e.scale / (sc * size(b.M)))
     );
     if (e.def.cradle && e.prog >= 1 && e.q[0]) this.assemble(e, x, g, z, dt);
-    if (e.mark) {
+    if (e.mark?.to) this.daybreak(e, st, x, z, dt, ring);
+    else if (e.mark) {
       const m = e.mark, G = this.groundY(m.x, m.y), k = Math.max(0, (m.at - s.tick - alpha) / 60),
         X = m.x + Math.sin(T * 23) * .06, Z = m.y + Math.cos(T * 19) * .06;
       this.beam(x + Math.cos(e.aim) * 1.2, st.y + 1, z + Math.sin(e.aim) * 1.2, X, G + .05, Z, .025, [1, .06, .05], .04, 1.6, RAY);
@@ -149,6 +150,24 @@ export const units = {
       ring(m.x, G, m.y, ABILITIES.strike.r, 0x701510);
     }
     this.ambience(e, st, b, mats, x, g, z, sc, dt, { jet, busy, V });
+  },
+  // The great gun of the flagship: how much light it has gathered, and what that looks like
+  gather(e) { return Math.max(0, Math.min(1, 1 - (e.mark.at - this.sim.tick - this.alpha) / (ABILITIES.dawn.t * 20))); },
+  daybreak(e, st, x, z, dt, ring) {
+    const k = this.gather(e), c = Math.cos(st.yaw), n = Math.sin(st.yaw), X = x + c * 4.4 * e.scale, Z = z + n * 4.4 * e.scale, Y = st.y + 1.35 * e.scale,
+      m = e.mark, t = this.st.get(m.to), g = this.groundY(m.x, m.y), T = this.time;
+    // light runs together between the prongs
+    for (let i = R() < (dt * (40 + 90 * k)) % 1 ? 1 : 0, l = Math.floor(dt * (40 + 90 * k)) + i; l > 0; l--) {
+      const a = R() * 6.28, b = R() * 3.14, r = 1.1 + R() * 1.6, dx = Math.cos(a) * Math.sin(b), dy = Math.cos(b), dz = Math.sin(a) * Math.sin(b), v = r / .42;
+      this.pAdd.add(X + dx * r, Y + dy * r, Z + dz * r, -dx * v, -dy * v, -dz * v, .4, .12, .05, .35, .7, 1, 1, 0, 0, STREAK);
+    }
+    this.pAdd.add(X, Y, Z, 0, 0, 0, .07, .8 + k * 2.6, .6 + k * 2, .2, .55, 1, .5 + .5 * k, 0, 0, STAR);
+    if (R() < dt * 14 * k) this.crackle(X, Y, Z, .5 + k * .7, 2, [.3, .65, 1], .16);
+    this.glow(X, Z, 3 + k * 5, [.2, .5, 1], .3 + k * .5, .08, 2);
+    // everybody can see who it is meant for
+    this.beam(X, Y, Z, m.x, (t?.y ?? g) + .6, m.y, .02 + k * .02, [.2, .6, 1], .04, .5 + k, RAY);
+    ring(m.x, g, m.y, ABILITIES.dawn.r * (2.6 - 1.6 * k + Math.sin(T * 20) * .04 * k), 0x58b0ff);
+    ring(m.x, g, m.y, ABILITIES.dawn.r, 0x1f4f80);
   },
   // Whoever stands on a slope is tilted by it: machines and beasts fully, people keep upright. Vehicles also nod when they start or brake
   // and lean out of a curve, only what hovers leans into it

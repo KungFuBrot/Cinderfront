@@ -7,7 +7,7 @@ const HIT = {
 };
 const CAST = {
   pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
-  detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance',
+  detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance', dawn: 'charge',
   ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', overtime: 'steam', tunnel: 'collapse',
   thunder: 'cannon',
   bloom: 'spore', frenzy: 'cast_m', grasp: 'collapse', surge: 'zap', cargo: 'rocket', blackout: 'storm', survey: 'cast_e', bulwark: 'shield',
@@ -60,7 +60,8 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
     play('lance', ...at(e.x, e.y));
     play('boom', ...at(e.x, e.y));
     play('collapse', ...at(e.x, e.y));
-  } else if (e.t === 'post') {
+  } else if (e.t === 'dawn') for (const n of ['verdict', 'lance', 'boom']) play(n, ...at(e.x, e.y));
+  else if (e.t === 'post') {
     play(e.own < 0 ? 'clang' : 'siege', ...at(e.x, e.y));
     if (e.own === me) play('objective');
   } else if (e.t === 'marked' && e.pl === me) play('alarm');

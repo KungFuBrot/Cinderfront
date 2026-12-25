@@ -39,6 +39,7 @@ public sealed partial class View {
       case "snap": OnSnap(e); break;
       case "sunfall": OnSunfall(e); break;
       case "rod": OnRod(e); break;
+      case "dawn": OnDawn(e); break;
       case "trained": OnTrained(e); break;
       case "built": OnBuilt(e); break;
       case "die": Die(e); break;
@@ -755,6 +756,31 @@ public sealed partial class View {
       }
     }
     ShakeAt(e.x, e.y, 2.5);
+  }
+  void OnDawn(Ev e) {
+    if (!Lit(e.x, e.y) && !Lit(e.x0, e.y0)) return;
+    State? st = states.GetValueOrDefault(e.id);
+    double k = Who(e.id)?.scale ?? 1, g = GroundY(e.x, e.y), yaw = st?.yaw ?? Atan2(e.y - e.y0, e.x - e.x0), x = e.x0 + Cos(yaw) * 4.4 * k, z = e.y0 + Sin(yaw) * 4.4 * k;
+    double y = (st?.y ?? GroundY(e.x0, e.y0) + 4) + 1.35 * k, Y = e.tair ? g + 4.2 : g + .5;
+    Beam(x, y, z, e.x, Y, e.y, .42, new Rgb(.45, .75, 1), .75, 3);
+    Beam(x, y, z, e.x, Y, e.y, .95, new Rgb(.12, .42, 1), .95, 1, FLOW);
+    for (int i = 0; i < 4; i++) After(i * .1, () => Bolt(x, y, z, e.x, Y, e.y, new Rgb(.35, .7, 1), .3, 1.6, .28));
+    Flash(x, y, z, 6, BLUE, .25);
+    Crackle(x, y, z, 1.8, 6, BLUE, .4);
+    Bubble(e.x, e.tair ? Y - 1 : g, e.y, e.r * 2, new Rgb(.55, .8, 1), .8, 2.2);
+    Shock(e.x, Y, e.y, e.r * 4, .7, 1.2);
+    Boom(e.x, Y, e.y, 3, Fx.e);
+    Boom(e.x, Y - .2, e.y, 2, new Rgb(1, .6, .3));
+    Crackle(e.x, Y, e.y, 2.4, 8, BLUE, .6);
+    Spark(e.x, Y, e.y, 40, new Rgb(.6, .85, 1), 9, .14);
+    Glow(e.x, e.y, 12, BLUE, .9, .8, 3);
+    ShakeAt(e.x, e.y, 1.1);
+    Shove(st, -Cos(yaw), -Sin(yaw), 3);
+    if (e.tair) return;
+    foreach (var (q, d) in new[] { (1.4, .4), (2.2, .8) }) Wave(e.x, g, e.y, e.r * q, new Rgb(.6, .8, 1), d, 1);
+    Dust(e.x, g, e.y, 4);
+    Burnt(e.x, e.y, 2.4);
+    Chunks(e.x, g + .3, e.y, 18, 8, new Rgb(.1, .085, .075), .22);
   }
   void OnRod(Ev e) {
     if (!Lit(e.x, e.y)) return;

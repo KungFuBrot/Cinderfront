@@ -342,6 +342,18 @@ public sealed partial class Sim {
         foreach (Player q in players) if (Hostile(u.pl, q.id)) Say(new Ev { t = "marked", pl = q.id, x = x, y = y });
         break;
       }
+      case "dawn": {
+        Entity? e = Near(x, y, A.r, e => e.kind != Kind.Node && Hostile(u.pl, e.pl) && !e.def.inert && Sees(u.pl, e)).Best((a, b) => b.hp - a.hp);
+        if (e == null) {
+          u.ab[ab] = T + 10;
+          p.res[1] += A.en;
+          break;
+        }
+        u.mark = new Laser { x = e.x, y = e.y, at = T + A.t * Rules.Tick, to = e.id, z = new Zone() };
+        u.aim = M.Atan2(e.y - u.y, e.x - u.x);
+        foreach (Player q in players) if (Hostile(u.pl, q.id)) Say(new Ev { t = "marked", pl = q.id, x = e.x, y = e.y });
+        break;
+      }
       case "ion":
         foreach (Entity e in Near(x, y, A.r, e => Hostile(u.pl, e.pl) && !e.def.inert))
           if (e.kind == Kind.Building || e.def.Has(Tag.Mech)) e.stun = T + (e.def.Has(Tag.Massive) ? 45 : 80); else e.slow = T + 80;

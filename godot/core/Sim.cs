@@ -402,9 +402,22 @@ public sealed partial class Sim {
     zones.Add(new Zone { k = "fallout", x = n.x, y = n.y, r = n.r * .85, end = tick + A.fallout!.t * Rules.Tick, dps = A.fallout.dps, pl = n.pl, all = true });
   }
 
+  // The great gun of the flagship has gathered enough light
+  void Dawn(Entity u, Laser m) {
+    Ability A = Data.Abilities["dawn"];
+    u.mark = null;
+    if (byId.TryGetValue(m.to, out Entity? t)) m.air = t.def.air;
+    Say(new Ev { t = "dawn", id = u.id, x0 = u.x, y0 = u.y, x = m.x, y = m.y, r = A.r, tair = m.air, pl = u.pl });
+    foreach (Entity e in Near(m.x, m.y, A.r, e => e.kind != Kind.Node && !e.def.inert && Hostile(u.pl, e.pl) && e.def.air == m.air)) {
+      double d = A.dmg * (e == t ? 1 : .35);
+      Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = d, fx = "nova" });
+      Damage(e, d, u.id, u.pl);
+    }
+  }
   // A Spectre held the laser long enough
   void Rod(Entity u) {
     Laser m = u.mark!;
+    if (m.to != 0) { Dawn(u, m); return; }
     Ability A = Data.Abilities["strike"];
     u.mark = null;
     Say(new Ev { t = "rod", x = m.x, y = m.y, r = A.r, pl = u.pl });

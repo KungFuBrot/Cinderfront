@@ -37,6 +37,12 @@ export const MAT = {
   capr: [0x7c422a, 0, .5, .02], capv: [0x4b3373, 0, .45, .1], redrock: [0x5b4033, 0, .95],
   mossrock: [0x6b6d58, 0, .95], crete: [0x4f4a45, .05, .95], bus: [0x9a6d22, .32, .7], paint: [0x8f8a80, .32, .7],
   granite: [0x7a7268, .05, .9], hull: [0x8f979f, .28, .45], hull2: [0x24304a, .28, .45], ore: [0x6fb6c9, .7, .25, .25],
+  // found in the ruins: tyres, road signs, a car door, tarpaulin
+  duster: [0x7d6543, -1, .95], tarp: [0x8a5a34, -1, .95], tyre: [0x1b1a1b, -.8, .92], sign: [0xc9951c, .3, .5], signr: [0x9c2f22, .3, .5],
+  teal: [0x3f6f6a, .3, .55], steel: [0x7c7f84, .8, .42],
+  // the Elites: enamelled armour, the pressure suit under it, a visor that lets no light in
+  shellw: [0xb9c2cc, .32, .3], shelln: [0x243553, .4, .32], eva: [0xa9afb6, -1, .85], under: [0x1b212b, -.8, .7],
+  mirror: [0x2f8fe0, .6, .1, .6], amber: [0xe0962a, .85, .14, .12],
   team: [0xb8b8b8, .35, .45, .04, 1], glowO: [0xff7a1e, 0, .5, 1.9], glowG: [0x93e030, 0, .5, 1.15], glowB: [0x46a8f0, 0, .5, 1.7],
   glowV: [0xb06cff, 0, .5, 2.2], aether: [0x9b6cff, .1, .3, 1.1],
   // Lights that live: the last number below zero says how. -1 blinks, -2 flickers like fire, -3 runs upwards, -4 is a bad screen.
@@ -196,6 +202,18 @@ export const R = (m, r, w, x, y, z, rx, ry, rz, n = 20) => lazy(
   m, () => new THREE.TorusGeometry(r, w, [3, 7, 10][DETAIL], Math.round((r < .15 ? 12 : n) * [r > .4 ? .75 : .5, 1.2, 1.8][DETAIL])),
   at(x, y, z, rx, ry, rz), { y: 'ring', r, w }
 );
+// Bent sheet metal: a sphere, open below. a: angle from the pole down to the edge, w: how thick. The last three numbers stretch it
+export const D = (m, r, a, w, ...t) => lazy(m, () => {
+  const k = [3, 6, 10][DETAIL], q = r - w, pr = [], arc = (i, R, s) => {
+    const f = a * i / k;
+    pr.push([R * Math.sin(f), R * Math.cos(f), s * Math.sin(f), s * Math.cos(f)]);
+  };
+  for (let i = 0; i <= k; i++) arc(i, q, -1);
+  for (const R of [q, r]) pr.push([R * Math.sin(a), R * Math.cos(a), Math.cos(a), -Math.sin(a)]);
+  for (let i = k; i >= 0; i--) arc(i, r, 1);
+  pr[0][0] = pr.at(-1)[0] = 0;
+  return lathe(pr, [8, 16, 24][DETAIL]);
+}, at(...t));
 // crystal
 export const O = (m, r, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => lazy(
   m, () => MAT[m][3] || m === 'ore' ? new THREE.OctahedronGeometry(r) : gem(r), at(x, y, z, 0, ry, 0, sx, sy, sz)
@@ -351,10 +369,48 @@ export const M = (m, r0, belly, r1, a, b, o) => {
   return { ...s, ...o };
 };
 // Outline drawn along x (up and down edge) or y (front and back edge): [position, edge, edge, half width, roundness 2 = ellipse, 4 = nearly
-// a box]
+// a box]. In skin and cloth it melts into its neighbours, in metal it is a smooth piece of armour
 export const loft = (m, axis, st, p = [0, 0, 0], t, o) => clay(
-  m, { y: 'loft', axis: axis === 'y' ? 1 : 0, st }, turn(p, t), () => ball(.05), o
+  m, { y: 'loft', axis: axis === 'y' ? 1 : 0, st }, turn(p, t), () => forged(st, axis === 'y'), o
 );
+function forged(st, tall) {
+  const n = [8, 16, 24][DETAIL], k = [1, 2, 4][DETAIL], pos = [], idx = [], rings = [], last = st.length - 1;
+  const D = [1, 2, 3, 4].map(q => {
+    const v = st.map(l => l[q] ?? 2),
+      d = v.slice(1).map((y, i) => (y - v[i]) / (st[i + 1][0] - st[i][0]));
+    return { v, m: v.map((_, i) => (!i ? d[0] : i === last ? d[last - 1] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]))) };
+  });
+  for (let i = 0; i < last; i++) for (let j = i ? 1 : 0; j <= k; j++) {
+    const H = st[i + 1][0] - st[i][0], t = j / k, a = t * t, b = a * t;
+    rings.push([st[i][0] + H * t, ...D.map(({ v, m }) =>
+      v[i] * (2 * b - 3 * a + 1) + m[i] * H * (b - 2 * a + t) + v[i + 1] * (3 * a - 2 * b) + m[i + 1] * H * (b - a))]);
+  }
+  const at = ([a, up, lo, w, e], j) => {
+    const f = j / n * Math.PI * 2, c = Math.cos(f), q = Math.sin(f), r = v => Math.sign(v) * Math.abs(v) ** (2 / e),
+      u = (up + lo) / 2 + (up - lo) / 2 * r(c), z = w * r(q);
+    return tall ? [u, a, z] : [a, u, z];
+  };
+  for (const l of rings) for (let j = 0; j < n; j++) pos.push(...at(l, j));
+  for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) {
+    const a = i * n + j, b = i * n + (j + 1) % n;
+    idx.push(...(tall ? [a, a + n, b, b, a + n, b + n] : [a, b, a + n, b, b + n, a + n]));
+  }
+  // both ends are closed by corners of their own, so that their edge stays an edge
+  for (const l of [rings[0], rings.at(-1)]) {
+    const o = pos.length / 3, end = l !== rings[0], m = (l[1] + l[2]) / 2;
+    for (let j = 0; j < n; j++) pos.push(...at(l, j));
+    pos.push(...(tall ? [m, l[0], 0] : [l[0], m, 0]));
+    for (let j = 0; j < n; j++) {
+      const a = o + j, b = o + (j + 1) % n;
+      idx.push(...(end === tall ? [o + n, b, a] : [o + n, a, b]));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 // A row of limbs through points [x, y, z, radius]
 export const chain = (m, l, o) => l.slice(1).map((b, i) => ({ ...L(m, l[i][3], b[3], l[i], b), ...o }));
 export const cut = (w, s) => ({ ...s, cut: w }); // takes away instead of adding, with an edge as soft as w

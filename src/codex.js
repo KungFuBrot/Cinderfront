@@ -223,6 +223,7 @@ export class Codex {
     if (u) l.push(['walk', d.air ? 'Fly' : 'Move']);
     if (d.w) l.push(['attack', 'Attack']);
     if (d.ab?.includes('sunfall')) l.push(['work', 'Load']);
+    if (d.ab?.includes('dawn')) l.push(['work', 'Charge']);
     if (d.eat) l.push(['work', 'Devour']);
     if (d.siege) l.push(['siege', 'Siege mode']);
     if (d.hq) l.push(['tier2', 'Tier II'], ['tier3', 'Tier III']);

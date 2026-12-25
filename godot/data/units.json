@@ -1992,75 +1992,141 @@
   "air": 1,
   "w": [
    {
-    "dmg": 50,
-    "rg": 10,
-    "cd": 2.4,
+    "dmg": 16,
+    "rg": 8.5,
+    "cd": 0.75,
     "vs": "ga",
-    "spl": 1.8,
-    "bonus": {
-     "building": 30
-    },
-    "fx": "nova"
+    "fx": "ebeam"
    }
   ],
   "guns": [
    {
-    "dmg": 11,
-    "rg": 7,
-    "cd": 0.6,
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.5,
     "vs": "ga",
-    "fx": "plasma",
-    "v": 28,
+    "fx": "ebeam",
     "at": [
-     1.35,
-     2.3,
-     0.54
-    ]
-   },
-   {
-    "dmg": 11,
-    "rg": 7,
-    "cd": 0.65,
-    "vs": "ga",
-    "fx": "plasma",
-    "v": 28,
-    "at": [
-     1.35,
-     2.3,
-     -0.54
+     1.94,
+     1.99,
+     -0.41
     ]
    },
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.1,
+    "cd": 1.6,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
-     0.05,
-     1.9,
-     1.64
+     1.94,
+     1.99,
+     0.41
     ]
    },
    {
     "dmg": 13,
     "rg": 7.5,
-    "cd": 1.2,
+    "cd": 1.7,
     "vs": "ga",
     "fx": "ebeam",
     "at": [
-     0.05,
-     1.9,
-     -1.64
+     0.76,
+     2.17,
+     -0.7
+    ]
+   },
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.55,
+    "vs": "ga",
+    "fx": "ebeam",
+    "at": [
+     0.76,
+     2.17,
+     0.7
+    ]
+   },
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.65,
+    "vs": "ga",
+    "fx": "ebeam",
+    "at": [
+     -0.35,
+     2.23,
+     -0.86
+    ]
+   },
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.75,
+    "vs": "ga",
+    "fx": "ebeam",
+    "at": [
+     -0.35,
+     2.23,
+     0.86
+    ]
+   },
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.6,
+    "vs": "ga",
+    "fx": "ebeam",
+    "at": [
+     -1.9,
+     2.15,
+     -2.36
+    ]
+   },
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.7,
+    "vs": "ga",
+    "fx": "ebeam",
+    "at": [
+     -1.9,
+     2.15,
+     2.36
+    ]
+   },
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.5,
+    "vs": "ga",
+    "fx": "ebeam",
+    "at": [
+     -0.82,
+     0.49,
+     -0.94
+    ]
+   },
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.75,
+    "vs": "ga",
+    "fx": "ebeam",
+    "at": [
+     -0.82,
+     0.49,
+     0.94
     ]
    }
   ],
   "ab": [
-   "bombs",
+   "dawn",
    "ion",
    "recall"
   ],
-  "d": "Super unit, only one at a time. Flagship of the fleet. Where its shadow falls, the battle is over.",
+  "d": "Super unit, only one at a time. Flagship of the fleet: a dozen small lasers that find their own targets, and one great gun in the bow that has to gather light first.",
   "id": "e_dread",
   "f": "e",
   "kind": "u",

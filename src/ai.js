@@ -788,6 +788,9 @@ export class AI {
         if (e) { use(e.x, e.y); }
       } else if (ab === 'swarm') {
         if (foes(u, 6, e => !e.def.air).length > 1) s.ability(id, ab);
+      } else if (ab === 'dawn') {
+        const e = s.players[pl].res[1] > 60 && foes(u, 13, e => !e.def.inert && e.hp > 300 && (e.kind === 'u' || e.def.w)).sort((a, b) => b.hp - a.hp)[0];
+        if (e) { use(e.x, e.y); }
       } else if (ab === 'ion') {
         const c = foes(u, 9, e => e.kind === 'b' && e.def.w || has(e.def, 'mech') && e.def.sup > 1);
         if (c.length > 1) { use(c[0].x, c[0].y); }

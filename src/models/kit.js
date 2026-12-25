@@ -374,7 +374,7 @@ export const wash = (m, x, y, z, w, h) => B(m, w, h, .02, x, y - h / 2, z);
 // Everything money could buy before the war: white ceramic, gold trim, blue light, and nothing ever touches the ground if it can hover
 export const trim = (r, x, y, z, w = .02, rx = 1.57, rz = 0) => R('gold', r, w, x, y, z, rx, 0, rz, 26);
 export const engine = (x, y, z, r) => [
-  C('navy', r, r * 1.15, r * 2.2, x, y, z, 0, 0, 1.57, 18), trim(r * 1.16, x - r * .95, y, z, r * .1, 0, 1.57),
+  C('navy', r, r * 1.15, r * 2.2, x, y, z, 0, 0, 1.57, 18), R('gold', r * 1.13, r * .09, x - r * .95, y, z, 0, 1.57),
   S('glowB', r * .85, x - r * 1.15, y, z, .4, 1, 1),
 ];
 export const ports = (n, x0, dx, y, z) => Array.from({ length: n }, (_, i) => B('glowB', dx * .5, .025, .02, x0 + i * dx, y, z));

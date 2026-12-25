@@ -151,14 +151,14 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           #ifdef LEAN
           vec4 w1=vec4(.3,.5,.5,.5),w2=vec4(.3,.5,.5,.5);
           #else
-          vec4 w1=wear(la,.42),w2=wear(la,1.7);
+          vec4 w1=wear(la,.42),w2=wear(la,vMat.x<-.9?4.6:1.7); // cloth is woven finely
           #endif
           // nobody at work: the lights go down
           float nap=vFx.z<.5?vFx.z*2.2:0.;if(vMat.z>.9)diffuseColor.rgb*=1.-.8*nap;else diffuseColor.rgb*=1.-.12*nap;
-          float gr=w1.y*.6+w2.y*.4,kind=-vMat.x,clean=smoothstep(.2,.4,kind),worn=smoothstep(.65,.9,kind),metal=step(.3,vMat.x);
+          float gr=w1.y*.6+w2.y*.4,kind=-vMat.x,clean=smoothstep(.2,.4,kind),worn=smoothstep(.84,.95,kind),metal=step(.3,vMat.x);
           // what is polished also stays clean
           w1.y=mix(.5,w1.y,smoothstep(.3,.62,vMat.y));gr=mix(.5,gr,smoothstep(.25,.6,vMat.y));
-          if(vMat.z<1.)diffuseColor.rgb*=mix(mix(.66+gr*.6,.86+w2.w*.14+gr*.2,1.-metal),mix(.93+w2.w*.12,.66+gr*.3+w2.z*.4,worn),clean);
+          if(vMat.z<1.)diffuseColor.rgb*=mix(mix(.66+gr*.6,.86+w2.w*.14+gr*.2,1.-metal),mix(.93+w2.w*.12,.74+gr*.3+w2.z*.16,worn),clean);
           diffuseColor.rgb*=mix(vec3(1.),vTeam,${b ? 'smoothstep(.12,.6,vMat.w)' : 'max(0.,vMat.w)'});`
               + (b
                 ? `
@@ -190,7 +190,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
             `
           #ifndef LEAN
           { // small dents, seams and pores: the surface is bent by the slope of the pattern, so it costs no geometry
-          float hgt=trk*1.6+(metal>.5?w1.y*.2+w2.x*.18-w1.x*.15-pnl*.55:mix(w2.w*.5+w1.w*.5${b ? '-vein*.3' : ''},mix(w2.w*.22,w2.z*.7+w1.w*.5,worn),clean));
+          float hgt=trk*1.6+(metal>.5?w1.y*.2+w2.x*.18-w1.x*.15-pnl*.55:mix(w2.w*.5+w1.w*.5${b ? '-vein*.3' : ''},mix(w2.w*.22,w2.z*.22+w1.w*.6,worn),clean));
           vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1);
           vec3 gd=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*.0125; float gl=length(gd),gm=abs(dt)*.75;
           if(gl>gm)gd*=gm/gl; if(vMat.z<1.)normal=normalize(abs(dt)*normal-gd); }
@@ -241,7 +241,7 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
             '#include <opaque_fragment>',
             `float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
             outgoingLight+=(diffuseColor.rgb*1.1+vec3(.02,.022,.03))*rim*step(vMat.z,1.);
-            ${b ? 'outgoingLight+=diffuseColor.rgb*vec3(1.,.3,.2)*pow(rim,.5)*.35*(1.-worn)*step(vMat.x,.3);' : ''}
+            ${b ? 'outgoingLight+=diffuseColor.rgb*vec3(1.,.3,.2)*pow(rim,.5)*.35*(1.-smoothstep(.65,.9,-vMat.x))*step(vMat.x,.3);' : ''}
             // light along the silhouette, and through living skin
 #include <opaque_fragment>\n` + FOW
           );

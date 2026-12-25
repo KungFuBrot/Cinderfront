@@ -281,7 +281,7 @@ public static class Heard {
     ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["spore"] = "spore", ["glob"] = "splash", ["rocket"] = "pop", ["plasma"] = "zap",
   }, cast = new() {
     ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
-    ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["ion"] = "storm", ["swarm"] = "claw",
+    ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
     ["allguns"] = "siege", ["scream"] = "storm", ["dominate"] = "sweep", ["overtime"] = "steam", ["tunnel"] = "collapse", ["thunder"] = "cannon", ["bloom"] = "spore", ["frenzy"] = "cast_m",
     ["grasp"] = "collapse", ["surge"] = "zap", ["cargo"] = "rocket", ["blackout"] = "storm", ["survey"] = "cast_e", ["bulwark"] = "shield",
   };
@@ -328,6 +328,7 @@ public static class Heard {
         break;
       }
       case "rod": Here("lance", "boom", "collapse"); break;
+      case "dawn": Here("verdict", "lance", "boom"); break;
       case "post":
         Here(e.own < 0 ? "clang" : "siege");
         if (e.own == me && me >= 0) Sound.Play("objective");

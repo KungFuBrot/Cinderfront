@@ -408,9 +408,22 @@ export class Sim {
     this.zones.push({ k: 'fallout', x: n.x, y: n.y, r: n.r * .85, end: T + A.fallout.t * TICK, dps: A.fallout.dps, pl: n.pl, all: 1 });
   }
 
+  // The great gun of the flagship has gathered enough light
+  dawn(u, m) {
+    const A = ABILITIES.dawn, t = this.byId.get(m.to);
+    u.mark = null;
+    if (t) m.air = !!t.def.air;
+    this.ev('dawn', { id: u.id, x0: u.x, y0: u.y, x: m.x, y: m.y, r: A.r, tair: !!m.air, pl: u.pl });
+    for (const e of this.near(m.x, m.y, A.r, e => e.kind !== 'n' && !e.def.inert && this.hostile(u.pl, e.pl) && !!e.def.air === !!m.air)) {
+      const d = A.dmg * (e === t ? 1 : .35);
+      this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d, fx: 'nova' });
+      this.damage(e, d, u.id, u.pl);
+    }
+  }
   // A Spectre held the laser long enough
   rod(u) {
     const m = u.mark, A = ABILITIES.strike;
+    if (m.to) return this.dawn(u, m);
     u.mark = null;
     this.ev('rod', { x: m.x, y: m.y, r: A.r, pl: u.pl });
     for (const e of this.near(m.x, m.y, A.r, e => e.kind !== 'n' && !e.def.inert && !e.def.air)) {
@@ -474,7 +487,11 @@ export class Sim {
       return;
     }
     if (this.players[u.pl].still) return;
-    if (u.mark && T >= u.mark.at) this.rod(u);
+    if (u.mark) {
+      const e = u.mark.to && this.byId.get(u.mark.to);
+      if (e) { u.mark.x = e.x; u.mark.y = e.y; u.mark.air = !!e.def.air; }
+      if (T >= u.mark.at) this.rod(u);
+    }
     if (u.lift && T >= u.lift) {
       const back = Math.max(ORBIT.stay, (1 - u.hp / u.hpMax) / ORBIT.heal);
       this.orbit.push({

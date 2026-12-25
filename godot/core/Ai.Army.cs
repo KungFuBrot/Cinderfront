@@ -342,6 +342,12 @@ public partial class Ai {
           break;
         }
         case "swarm": if (Foes(u, 6, Ground).Count > 1) Now(); break;
+        case "dawn": {
+          if (!(p.res[1] > 60)) break;
+          Entity? e = Foes(u, 13, e => !e.def.inert && e.hp > 300 && (e.kind == Kind.Unit || e.def.w != null)).Best((a, b) => b.hp - a.hp);
+          if (e != null) Use(e);
+          break;
+        }
         case "ion": {
           List<Entity> c = Foes(u, 9, e => e.kind == Kind.Building && e.def.w != null || e.def.Has(Tag.Mech) && e.def.sup > 1);
           if (c.Count > 1) Use(c[0]);

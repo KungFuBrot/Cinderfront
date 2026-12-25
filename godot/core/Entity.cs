@@ -25,7 +25,7 @@ public sealed class Rally { public double x, y; public int id; }
 public sealed class Leap { public double t, x0, y0, x, y; }
 public sealed class Fly { public double x, y; public int n; }
 public sealed class Fab { public int n; public double at; }
-public sealed class Laser { public double x, y, at; public Zone z = null!; }
+public sealed class Laser { public double x, y, at; public int to; public bool air; public Zone z = null!; }
 public sealed class Run { public string u = ""; public int n; }
 
 /// <summary>

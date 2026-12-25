@@ -81,9 +81,10 @@ function dist(p, X, Y, Z) {
   return Math.max(d, T.a0 - a, a - T.a1) * p.q;
 }
 
+// creases of cloth: long, slanting, and only here and there
 const fold = (x, y, z) => {
-  const a = Math.sin(x * 11 + z * 7 + 1.7 * Math.sin(y * 9)), b = Math.sin(y * 46 + a * 1.9 + Math.sin(z * 17) * 1.3 + Math.sin(x * 19));
-  return (1 - Math.abs(b)) * (.55 + .45 * Math.sin(x * 13 - y * 5 + z * 9)) - .35;
+  const a = Math.sin(x * 9 + z * 7 + 1.7 * Math.sin(y * 7)), b = Math.sin(y * 24 + (x + z) * 13 + a * 2.2 + Math.sin(z * 15 - x * 8) * 1.2);
+  return (1 - Math.abs(b)) ** 2 * Math.max(0, .25 + .75 * Math.sin(x * 11 - y * 6 + z * 8 + a)) * 1.2 - .25;
 };
 const lock = (x, y, z) =>
   Math.sin(z * 120 + 2.2 * Math.sin(x * 21 + y * 13)) * .5 + Math.sin(z * 61 + x * 24 + 1.8 * Math.sin(y * 29)) * .5;
@@ -242,11 +243,12 @@ const LAYER = {
   greyhair: 'hair', redhair: 'hair', fur: 'fur',
 };
 for (const m of [
-    'denim', 'olive', 'wool', 'cloth', 'canvas', 'leather', 'suit', 'cloak', 'scarf', 'boot', 'glove', 'sole', 'weave', 'weave2',
+    'denim', 'olive', 'wool', 'cloth', 'canvas', 'leather', 'suit', 'cloak', 'scarf', 'boot', 'glove', 'sole', 'weave', 'weave2', 'duster',
+    'tarp', 'eva', 'under',
   ]) LAYER[m] = m;
 for (const m of ['toad', 'toadb', 'husk', 'pus']) LAYER[m] = 'toad'; // caught, not worn
 const WORN = {
-  wart: ['toad'], fold: ['denim', 'olive', 'wool', 'cloth', 'canvas', 'cloak', 'scarf'], lock: ['hair', 'beard'], tuft: ['fur'],
+  wart: ['toad'], fold: ['denim', 'olive', 'wool', 'cloth', 'canvas', 'cloak', 'scarf', 'duster', 'tarp'], lock: ['hair', 'beard'], tuft: ['fur'],
 };
 
 // parts: skeleton with shapes ({g: recipe, m: material, d: description}); bake: turns leftover hard shapes into one geometry

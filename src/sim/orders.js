@@ -312,6 +312,18 @@ export const orders = {
       this.zones.push(u.mark.z);
       u.aim = Math.atan2(y - u.y, x - u.x);
       for (const q of this.players) if (this.hostile(u.pl, q.id)) this.ev('marked', { pl: q.id, x, y });
+    } else if (ab === 'dawn') {
+      const e = this.near(x, y, A.r, e => e.kind !== 'n' && this.hostile(u.pl, e.pl) && !e.def.inert && this.sees(u.pl, e)).sort(
+        (a, b) => b.hp - a.hp
+      )[0];
+      if (!e) {
+        u.ab[ab] = T + 10;
+        p.res[1] += A.en;
+      } else {
+        u.mark = { x: e.x, y: e.y, at: T + A.t * TICK, to: e.id, z: { end: 0 } };
+        u.aim = Math.atan2(e.y - u.y, e.x - u.x);
+        for (const q of this.players) if (this.hostile(u.pl, q.id)) this.ev('marked', { pl: q.id, x: e.x, y: e.y });
+      }
     } else if (ab === 'ion') for (const e of this.near(x, y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.inert)) {
       if (e.kind === 'b' || has(e.def, 'mech')) e.stun = T + (has(e.def, 'massive') ? 45 : 80);
       else e.slow = T + 80;

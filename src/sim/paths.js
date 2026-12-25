@@ -128,7 +128,7 @@ export const paths = {
     const T = this.tick, full = this.speed(u), brake = full / W.stop, up = full / W.acc * DT, a = Math.atan2(cy, cx);
     this.face(u, a, W.turn);
     const on = Math.cos(a - u.ang), next = u.q[1]?.t;
-    let want = full * (W.glide ? Math.max(.3, on) : Math.max(0, on) ** 1.5);
+    let want = full * (W.glide ? Math.max(.3, on) : Math.max(0, on) * Math.sqrt(Math.max(0, on)));
     // nobody brakes for a stop that is only a corner of the way
     if (next !== 'move' && next !== 'amove' && next !== 'patrol') want = Math.min(want, Math.sqrt(2 * brake * Math.max(0, left)) + .3);
     // turning and starting is progress too, see jam()

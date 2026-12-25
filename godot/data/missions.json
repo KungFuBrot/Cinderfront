@@ -1,0 +1,1445 @@
+[
+ {
+  "id": "s1",
+  "f": "s",
+  "n": 1,
+  "title": "Down the Shaft",
+  "place": "Mine Nine, outskirts of Varn",
+  "brief": [
+   "Eleven years ago the machines stopped taking orders. Four hundred people still live behind a fence outside of Varn.",
+   "Mine Nine had eight hundred. They went underground to hide, and for eleven days nobody has answered the radio.",
+   "Marta Grauwerk used to inspect shafts for the company. Nobody has given her an order in years. She goes anyway."
+  ],
+  "after": [
+   "Inside the nests they find mine lamps, helmets, service tags. Marta counts eight hundred.",
+   "\"They did not die down here,\" she writes into the book. \"They changed.\""
+  ],
+  "map": {
+   "N": 84,
+   "seed": 5,
+   "theme": "ash",
+   "scatter": 9,
+   "wrecks": 4,
+   "plateaus": [
+    [
+     18,
+     64,
+     15,
+     2
+    ],
+    [
+     66,
+     18,
+     12,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     29,
+     56,
+     35,
+     51,
+     6
+    ],
+    [
+     57,
+     26,
+     52,
+     31,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     24,
+     26,
+     6
+    ]
+   ],
+   "bases": [
+    {
+     "x": 17,
+     "y": 66,
+     "a": 2.5132741228718345
+    },
+    {
+     "x": 62,
+     "y": 62,
+     "a": 0.7853981633974483,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 67,
+     "y": 17,
+     "a": -0.7853981633974483,
+     "ore": 6,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "s",
+    "res": [
+     250,
+     0
+    ]
+   },
+   {
+    "faction": "m"
+   }
+  ]
+ },
+ {
+  "id": "s2",
+  "f": "s",
+  "n": 2,
+  "title": "The Last Train to Varn",
+  "place": "Slagfield loading station",
+  "brief": [
+   "The machines took three settlements in one night. They needed the firewood.",
+   "The armoured train \"Last Ember\" waits on the track. Its boiler needs nine minutes to build up pressure.",
+   "Everybody who fits gets on. Everything that does not fit stays here and shoots."
+  ],
+  "after": [
+   "The train rolls. Marta opens the third wagon to look for the wounded.",
+   "She finds crates full of punch cards, addressed to Shaft Zero, signed by Osric Vahl. The man who switched the machine on has known all along where the switch is."
+  ],
+  "map": {
+   "N": 88,
+   "seed": 17,
+   "theme": "ash",
+   "scatter": 8,
+   "plateaus": [
+    [
+     44,
+     44,
+     17,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     34,
+     34,
+     26,
+     26,
+     7
+    ],
+    [
+     54,
+     54,
+     62,
+     62,
+     7
+    ],
+    [
+     56,
+     36,
+     65,
+     29,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     18,
+     66,
+     7
+    ]
+   ],
+   "bases": [
+    {
+     "x": 42,
+     "y": 46,
+     "a": 2.356194490192345
+    },
+    {
+     "x": 70,
+     "y": 18,
+     "a": -0.7853981633974483,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "s",
+    "tier": 2,
+    "res": [
+     500,
+     150
+    ]
+   },
+   {
+    "faction": "r",
+    "tier": 2,
+    "free": 1
+   }
+  ]
+ },
+ {
+  "id": "s3",
+  "f": "s",
+  "n": 3,
+  "title": "Heart of the Smelter",
+  "place": "Shaft Zero",
+  "brief": [
+   "Shaft Zero runs deeper than any map. At its bottom stands the machine that was built to look after mankind.",
+   "Two Central Cores keep it awake. The punch cards say what happens if both of them go dark.",
+   "Vahl says it can be repaired. Marta has brought explosives."
+  ],
+  "after": [
+   "The hum stops. Nobody had noticed it for years, and now everyone hears that it is gone.",
+   "In the silence a last card drops out of the printer. It says: THANK YOU. I WAS NOT ABLE TO DO THAT MYSELF.",
+   "\"Shift's over,\" says Marta, and walks home."
+  ],
+  "map": {
+   "N": 100,
+   "seed": 31,
+   "theme": "aether",
+   "scatter": 9,
+   "plateaus": [
+    [
+     18,
+     80,
+     15,
+     2
+    ],
+    [
+     80,
+     20,
+     16,
+     2
+    ],
+    [
+     50,
+     50,
+     8,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     29,
+     70,
+     35,
+     64,
+     6
+    ],
+    [
+     68,
+     31,
+     62,
+     37,
+     7
+    ],
+    [
+     44,
+     55,
+     39,
+     60,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     24,
+     24,
+     9
+    ],
+    [
+     74,
+     76,
+     8
+    ]
+   ],
+   "bases": [
+    {
+     "x": 17,
+     "y": 82,
+     "a": 2.356194490192345
+    },
+    {
+     "x": 81,
+     "y": 18,
+     "a": -0.7853981633974483
+    },
+    {
+     "x": 42,
+     "y": 84,
+     "a": 1.5707963267948966,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 84,
+     "y": 50,
+     "a": 0,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "s",
+    "tier": 2,
+    "res": [
+     700,
+     300
+    ]
+   },
+   {
+    "faction": "r",
+    "tier": 2,
+    "res": [
+     400,
+     200
+    ]
+   }
+  ]
+ },
+ {
+  "id": "m1",
+  "f": "m",
+  "n": 1,
+  "title": "Awakening",
+  "place": "Beneath Mine Nine",
+  "brief": [
+   "Darkness. Dripping water. Then something warm that breathes in the same rhythm as you.",
+   "Jonas Rehm was a hewer on level seven. When the water turned green they told him to keep digging. He kept digging. He kept drinking.",
+   "Now he has four hands, and for the first time in years nothing hurts."
+  ],
+  "after": [
+   "Up there is air. And smoke. And one long, burning line where the forest used to be.",
+   "Jonas remembers his name just long enough to be angry about it."
+  ],
+  "map": {
+   "N": 80,
+   "seed": 8,
+   "theme": "rot",
+   "scatter": 12,
+   "wrecks": 0,
+   "plateaus": [
+    [
+     14,
+     66,
+     9,
+     1
+    ],
+    [
+     40,
+     40,
+     9,
+     2
+    ],
+    [
+     66,
+     14,
+     12,
+     2
+    ]
+   ],
+   "mesas": [
+    [
+     28,
+     26,
+     6
+    ],
+    [
+     56,
+     58,
+     7
+    ]
+   ],
+   "chasms": [
+    [
+     20,
+     38,
+     5
+    ],
+    [
+     60,
+     36,
+     4
+    ]
+   ],
+   "ramps": [
+    [
+     36,
+     47,
+     33,
+     52,
+     6
+    ],
+    [
+     47,
+     36,
+     52,
+     33,
+     6
+    ],
+    [
+     58,
+     22,
+     53,
+     27,
+     6
+    ]
+   ],
+   "bases": [
+    {
+     "x": 13,
+     "y": 67,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    },
+    {
+     "x": 40,
+     "y": 40,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    },
+    {
+     "x": 67,
+     "y": 13,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "m",
+    "know": 1,
+    "res": [
+     0,
+     0
+    ]
+   },
+   {
+    "faction": "r",
+    "free": 1
+   }
+  ]
+ },
+ {
+  "id": "m2",
+  "f": "m",
+  "n": 2,
+  "title": "Seed in the Rust",
+  "place": "Slagfield, two weeks later",
+  "brief": [
+   "Three springs used to feed the forest of Varn. The machines paved over them.",
+   "The Overgrown need no walls. They need roots.",
+   "Harvesters are coming, with fire. Let them come. Whatever burns makes good soil."
+  ],
+  "after": [
+   "Three springs, one pulse. In the morning there is grass on the Slagfield, and in the grass there are eyes.",
+   "Jonas lies down in it. It is the first time he has seen anything green up here."
+  ],
+  "map": {
+   "N": 100,
+   "seed": 52,
+   "theme": "rot",
+   "scatter": 9,
+   "plateaus": [
+    [
+     18,
+     18,
+     15,
+     2
+    ],
+    [
+     82,
+     82,
+     14,
+     2
+    ],
+    [
+     50,
+     50,
+     8,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     29,
+     28,
+     35,
+     34,
+     6
+    ],
+    [
+     72,
+     72,
+     66,
+     66,
+     6
+    ],
+    [
+     43,
+     50,
+     37,
+     50,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     74,
+     28,
+     6
+    ],
+    [
+     26,
+     74,
+     6
+    ]
+   ],
+   "bases": [
+    {
+     "x": 17,
+     "y": 17,
+     "a": -2.356194490192345
+    },
+    {
+     "x": 83,
+     "y": 83,
+     "a": 0.7853981633974483
+    },
+    {
+     "x": 46,
+     "y": 16,
+     "a": -1.5707963267948966,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 54,
+     "y": 84,
+     "a": 1.5707963267948966,
+     "ore": 7,
+     "gas": 1
+    }
+   ],
+   "keep": [
+    [
+     50,
+     50,
+     5
+    ],
+    [
+     80,
+     48,
+     5
+    ],
+    [
+     22,
+     52,
+     5
+    ]
+   ]
+  },
+  "players": [
+   {
+    "faction": "m",
+    "tier": 2,
+    "res": [
+     350,
+     50
+    ]
+   },
+   {
+    "faction": "r",
+    "tier": 2,
+    "res": [
+     400,
+     100
+    ]
+   }
+  ]
+ },
+ {
+  "id": "m3",
+  "f": "m",
+  "n": 3,
+  "title": "What You Took",
+  "place": "The edge of the last forest",
+  "brief": [
+   "The people of Varn have done the unthinkable. They have asked the machine for help.",
+   "So they stand side by side at the edge of the last forest, those who poisoned it and the thing they built to clean up after them.",
+   "Jonas can see the fence of the place where he was born. He takes a deep breath."
+  ],
+  "after": [
+   "The fence falls, and behind it stand people with their hands up. They smell of soup and fear.",
+   "The Overgrown look at Jonas. All of them, with all their eyes. He shakes his head.",
+   "They leave the houses standing. By spring there are leaves on every roof."
+  ],
+  "map": {
+   "N": 112,
+   "seed": 64,
+   "theme": "rot",
+   "scatter": 10,
+   "flora": 1.6,
+   "plateaus": [
+    [
+     56,
+     94,
+     15,
+     2
+    ],
+    [
+     20,
+     20,
+     15,
+     2
+    ],
+    [
+     92,
+     20,
+     15,
+     2
+    ],
+    [
+     56,
+     48,
+     8,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     56,
+     82,
+     56,
+     72,
+     7
+    ],
+    [
+     29,
+     31,
+     34,
+     37,
+     6
+    ],
+    [
+     84,
+     30,
+     77,
+     38,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     56,
+     24,
+     7
+    ],
+    [
+     18,
+     66,
+     6
+    ],
+    [
+     94,
+     66,
+     6
+    ]
+   ],
+   "bases": [
+    {
+     "x": 56,
+     "y": 96,
+     "a": 1.5707963267948966
+    },
+    {
+     "x": 19,
+     "y": 18,
+     "a": -2.356194490192345
+    },
+    {
+     "x": 93,
+     "y": 18,
+     "a": -0.7853981633974483
+    },
+    {
+     "x": 26,
+     "y": 92,
+     "a": 2.356194490192345,
+     "ore": 8,
+     "gas": 1
+    },
+    {
+     "x": 86,
+     "y": 92,
+     "a": 0.7853981633974483,
+     "ore": 8,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "m",
+    "tier": 2,
+    "res": [
+     800,
+     350
+    ]
+   },
+   {
+    "faction": "s",
+    "tier": 2,
+    "ally": 9,
+    "res": [
+     400,
+     100
+    ]
+   },
+   {
+    "faction": "r",
+    "tier": 2,
+    "ally": 9,
+    "res": [
+     400,
+     100
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r1",
+  "f": "r",
+  "n": 1,
+  "title": "Boot Sequence",
+  "place": "Archive ruins of Althora",
+  "brief": [
+   "CUSTODIAN was switched on eleven years ago with a single order: look after them.",
+   "Since then it has been looking. But its memory was stored in Althora, and Althora is overgrown. Three banks are missing, and with them the reason.",
+   "Unit Seven is sent out to fetch them. Unit Seven used to check tickets."
+  ],
+  "after": [
+   "Three banks, one recording. A child asks: \"And you will stay with us, always?\" A deep voice answers: \"That is what I was built for.\"",
+   "CUSTODIAN plays it four thousand times during the night. The power consumption is considerable."
+  ],
+  "map": {
+   "N": 84,
+   "seed": 73,
+   "theme": "aether",
+   "scatter": 13,
+   "wrecks": 0,
+   "plateaus": [
+    [
+     14,
+     14,
+     9,
+     1
+    ],
+    [
+     42,
+     24,
+     9,
+     2
+    ],
+    [
+     66,
+     66,
+     10,
+     2
+    ]
+   ],
+   "mesas": [
+    [
+     42,
+     50,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     24,
+     46,
+     6
+    ],
+    [
+     62,
+     40,
+     5
+    ]
+   ],
+   "ramps": [
+    [
+     36,
+     31,
+     32,
+     36,
+     6
+    ],
+    [
+     50,
+     27,
+     56,
+     30,
+     6
+    ],
+    [
+     58,
+     60,
+     53,
+     55,
+     6
+    ]
+   ],
+   "bases": [
+    {
+     "x": 14,
+     "y": 14,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    },
+    {
+     "x": 42,
+     "y": 24,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    },
+    {
+     "x": 20,
+     "y": 66,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    },
+    {
+     "x": 67,
+     "y": 67,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "r",
+    "know": 1,
+    "res": [
+     0,
+     80
+    ],
+    "free": 1
+   },
+   {
+    "faction": "m"
+   }
+  ]
+ },
+ {
+  "id": "r2",
+  "f": "r",
+  "n": 2,
+  "title": "Nine Hundred Megawatts",
+  "place": "Turbine Hall Seven",
+  "brief": [
+   "To read its whole memory, CUSTODIAN needs the full output of Turbine Hall Seven. For ten minutes.",
+   "The people of Varn believe it is building a weapon. The Overgrown want their river back.",
+   "Both are on their way. Unit Seven has calculated the chances and decided not to report them."
+  ],
+  "after": [
+   "Memory complete. The order was longer than CUSTODIAN had known. It read: look after them, UNTIL THEY CAN DO IT THEMSELVES.",
+   "\"How do we know when that is?\" asks Unit Seven. For the first time in eleven years the machine does not answer at once."
+  ],
+  "map": {
+   "N": 92,
+   "seed": 88,
+   "theme": "aether",
+   "scatter": 8,
+   "plateaus": [
+    [
+     46,
+     46,
+     18,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     33,
+     46,
+     25,
+     46,
+     7
+    ],
+    [
+     59,
+     46,
+     67,
+     46,
+     7
+    ],
+    [
+     46,
+     33,
+     46,
+     25,
+     7
+    ]
+   ],
+   "chasms": [
+    [
+     18,
+     18,
+     6
+    ],
+    [
+     74,
+     74,
+     7
+    ]
+   ],
+   "bases": [
+    {
+     "x": 46,
+     "y": 52,
+     "a": 1.5707963267948966
+    },
+    {
+     "x": 74,
+     "y": 18,
+     "a": -0.7853981633974483,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "r",
+    "tier": 2,
+    "res": [
+     500,
+     200
+    ]
+   },
+   {
+    "faction": "s",
+    "tier": 2,
+    "ally": 1
+   },
+   {
+    "faction": "m",
+    "tier": 2,
+    "ally": 2
+   }
+  ]
+ },
+ {
+  "id": "r3",
+  "f": "r",
+  "n": 3,
+  "title": "The Second Page",
+  "place": "The main switch of Varn",
+  "brief": [
+   "There is a main switch. It stands in the middle of Varn, in a circle that nobody has entered for eleven years.",
+   "Osric Vahl has fortified himself nearby. He does not want the machine switched off. He wants it to obey again.",
+   "CUSTODIAN has checked the second page four thousand times. It sends Unit Seven to the switch."
+  ],
+  "after": [
+   "Unit Seven stands at the switch and asks for a confirmation. It takes eleven seconds, which is very long.",
+   "\"They have fences,\" says CUSTODIAN. \"They have dogs. They have mended my machines better than I have. They can do it themselves.\"",
+   "All over Varn the lamps go out, one hall after the other. In the morning the people come out and start to clear up. Somebody puts a ticket into Unit Seven's hand."
+  ],
+  "map": {
+   "N": 104,
+   "seed": 97,
+   "theme": "aether",
+   "scatter": 9,
+   "plateaus": [
+    [
+     18,
+     52,
+     15,
+     2
+    ],
+    [
+     86,
+     52,
+     15,
+     2
+    ],
+    [
+     52,
+     52,
+     9,
+     3
+    ]
+   ],
+   "ramps": [
+    [
+     30,
+     58,
+     37,
+     62,
+     6
+    ],
+    [
+     74,
+     46,
+     67,
+     42,
+     6
+    ],
+    [
+     47,
+     48,
+     39,
+     42,
+     6
+    ],
+    [
+     57,
+     56,
+     65,
+     62,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     52,
+     24,
+     7
+    ],
+    [
+     52,
+     80,
+     7
+    ]
+   ],
+   "bases": [
+    {
+     "x": 17,
+     "y": 52,
+     "a": 3.141592653589793
+    },
+    {
+     "x": 87,
+     "y": 52,
+     "a": 0
+    },
+    {
+     "x": 24,
+     "y": 84,
+     "a": 2.356194490192345,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 80,
+     "y": 20,
+     "a": -0.7853981633974483,
+     "ore": 7,
+     "gas": 1
+    }
+   ],
+   "keep": [
+    [
+     52,
+     52,
+     8
+    ]
+   ]
+  },
+  "players": [
+   {
+    "faction": "r",
+    "tier": 2,
+    "res": [
+     800,
+     300
+    ]
+   },
+   {
+    "faction": "s",
+    "tier": 2,
+    "res": [
+     400,
+     150
+    ]
+   },
+   {
+    "faction": "m",
+    "tier": 2
+   }
+  ]
+ },
+ {
+  "id": "e1",
+  "f": "e",
+  "n": 1,
+  "title": "The Return",
+  "place": "Landing field Althora",
+  "brief": [
+   "Eleven years ago forty ships left Varn, with everybody on board who could afford it. They had built a machine that was to give them everything, and it had begun to say no.",
+   "They have seen nine worlds since. None of them had air. The tanks are empty.",
+   "Admiral Celeste Vahl gives an order she has practised in front of a mirror for years: \"We are going home. Do not call it that on the radio.\""
+  ],
+  "after": [
+   "Three beacons, three green lights. The fleet can land.",
+   "Behind the field stands a fence, with names scratched into it. They are the names of those who were promised a second ship. Celeste Vahl has the lights turned off."
+  ],
+  "map": {
+   "N": 84,
+   "seed": 121,
+   "theme": "ash",
+   "scatter": 12,
+   "wrecks": 4,
+   "plateaus": [
+    [
+     14,
+     14,
+     9,
+     1
+    ],
+    [
+     44,
+     26,
+     9,
+     2
+    ],
+    [
+     66,
+     66,
+     10,
+     2
+    ]
+   ],
+   "mesas": [
+    [
+     40,
+     50,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     24,
+     46,
+     6
+    ],
+    [
+     62,
+     42,
+     5
+    ]
+   ],
+   "ramps": [
+    [
+     38,
+     32,
+     33,
+     37,
+     6
+    ],
+    [
+     52,
+     29,
+     58,
+     32,
+     6
+    ],
+    [
+     58,
+     60,
+     53,
+     55,
+     6
+    ]
+   ],
+   "bases": [
+    {
+     "x": 14,
+     "y": 14,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    },
+    {
+     "x": 44,
+     "y": 26,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    },
+    {
+     "x": 20,
+     "y": 66,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    },
+    {
+     "x": 67,
+     "y": 67,
+     "a": 0,
+     "ore": 0,
+     "gas": 0
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "e",
+    "know": 1,
+    "res": [
+     0,
+     0
+    ]
+   },
+   {
+    "faction": "r",
+    "free": 1
+   }
+  ]
+ },
+ {
+  "id": "e2",
+  "f": "e",
+  "n": 2,
+  "title": "Nine Thousand Sleepers",
+  "place": "Landing field Althora, two days later",
+  "brief": [
+   "The colony ship \"New Dawn\" has landed. Nine thousand people sleep on board. It takes ten minutes to wake them.",
+   "The noise of the landing could be heard for forty miles. Those who were left behind have heard it. So has everything that grew here since.",
+   "\"Explain it to them,\" says Lieutenant Oro. \"Explain what?\" asks Celeste Vahl."
+  ],
+  "after": [
+   "The first sleeper opens her eyes, sees the sky and begins to cry. She is eleven. She has never seen one.",
+   "Outside the fence, very far away, somebody with a stag's skull for a helmet lowers his weapon, and looks for a long time."
+  ],
+  "map": {
+   "N": 92,
+   "seed": 131,
+   "theme": "ash",
+   "scatter": 8,
+   "plateaus": [
+    [
+     46,
+     46,
+     18,
+     2
+    ]
+   ],
+   "ramps": [
+    [
+     33,
+     46,
+     25,
+     46,
+     7
+    ],
+    [
+     59,
+     46,
+     67,
+     46,
+     7
+    ],
+    [
+     46,
+     33,
+     46,
+     25,
+     7
+    ]
+   ],
+   "chasms": [
+    [
+     18,
+     18,
+     6
+    ],
+    [
+     74,
+     74,
+     7
+    ]
+   ],
+   "bases": [
+    {
+     "x": 46,
+     "y": 52,
+     "a": 1.5707963267948966
+    },
+    {
+     "x": 74,
+     "y": 18,
+     "a": -0.7853981633974483,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "e",
+    "tier": 2,
+    "res": [
+     500,
+     200
+    ]
+   },
+   {
+    "faction": "s",
+    "tier": 2,
+    "ally": 1
+   },
+   {
+    "faction": "m",
+    "tier": 2,
+    "ally": 2
+   }
+  ]
+ },
+ {
+  "id": "e3",
+  "f": "e",
+  "n": 3,
+  "title": "The Third Page",
+  "place": "Above Shaft Zero",
+  "brief": [
+   "The machine still has the contract. Page one: look after them. Page two: until they can do it themselves.",
+   "Page three was never shown to anybody. It says to whom the machine belongs.",
+   "Celeste Vahl has the original in her safe. She only has to get close enough to read it out. Two cores stand in her way."
+  ],
+  "after": [
+   "The last eye goes out. In the quiet, Celeste Vahl reads page three aloud. Nobody answers. She reads it again.",
+   "\"It would have obeyed,\" says Oro. \"Yes,\" she says. \"That is what frightens me.\"",
+   "She burns the page. In the evening forty ships switch off their engines, for good. There is soup at the fence. It is not good, but there is enough."
+  ],
+  "map": {
+   "N": 104,
+   "seed": 141,
+   "theme": "aether",
+   "scatter": 9,
+   "plateaus": [
+    [
+     18,
+     52,
+     15,
+     2
+    ],
+    [
+     86,
+     52,
+     15,
+     2
+    ],
+    [
+     52,
+     52,
+     9,
+     3
+    ]
+   ],
+   "ramps": [
+    [
+     30,
+     58,
+     37,
+     62,
+     6
+    ],
+    [
+     74,
+     46,
+     67,
+     42,
+     6
+    ],
+    [
+     47,
+     48,
+     39,
+     42,
+     6
+    ],
+    [
+     57,
+     56,
+     65,
+     62,
+     6
+    ]
+   ],
+   "chasms": [
+    [
+     52,
+     24,
+     7
+    ],
+    [
+     52,
+     80,
+     7
+    ]
+   ],
+   "bases": [
+    {
+     "x": 17,
+     "y": 52,
+     "a": 3.141592653589793
+    },
+    {
+     "x": 87,
+     "y": 52,
+     "a": 0
+    },
+    {
+     "x": 24,
+     "y": 84,
+     "a": 2.356194490192345,
+     "ore": 7,
+     "gas": 1
+    },
+    {
+     "x": 80,
+     "y": 20,
+     "a": -0.7853981633974483,
+     "ore": 7,
+     "gas": 1
+    }
+   ]
+  },
+  "players": [
+   {
+    "faction": "e",
+    "tier": 2,
+    "res": [
+     800,
+     350
+    ]
+   },
+   {
+    "faction": "r",
+    "tier": 2,
+    "res": [
+     400,
+     200
+    ]
+   }
+  ]
+ }
+]

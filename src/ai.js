@@ -448,7 +448,7 @@ export class AI {
     const from = this.front || this.home;
     if (known.length) return known.sort((a, b) => this.dist(a, from) - this.dist(b, from))[0];
     const all = s.list.filter(e => e.kind !== 'n' && s.hostile(this.pl, e.pl) && !s.players[e.pl].wild && !e.def.inert);
-    return all.sort((a, b) => (a.kind > b.kind ? 1 : -1))[0] || { x: s.N / 2, y: s.N / 2 };
+    return all.sort((a, b) => (a.kind > b.kind) - (a.kind < b.kind))[0] || { x: s.N / 2, y: s.N / 2 };
   }
 
   rallyPoint() {

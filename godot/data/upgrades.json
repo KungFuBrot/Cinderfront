@@ -1,0 +1,48 @@
+{
+ "atk": {
+  "n": {
+   "s": "Better Powder",
+   "m": "Sharper Teeth",
+   "r": "Target Tables",
+   "e": "Plasma Coils"
+  },
+  "d": "+10% damage per level",
+  "max": 3
+ },
+ "arm": {
+  "n": {
+   "s": "Welded Plates",
+   "m": "Horned Hide",
+   "r": "Tempered Steel",
+   "e": "Ceramic Weave"
+  },
+  "d": "+1 armour per level",
+  "max": 3
+ },
+ "look": {
+  "s": [
+   "",
+   "A fence, a stove and a flag",
+   "Second floor, winches, a proper smithy",
+   "The great gun Old Thunder on the roof"
+  ],
+  "m": [
+   "",
+   "A heart, and what it feeds on",
+   "It has grown ribs",
+   "It has grown a crown, and it is awake"
+  ],
+  "r": [
+   "",
+   "One core, thinking",
+   "Second ring, twice the thoughts",
+   "Third ring. It has stopped asking"
+  ],
+  "e": [
+   "",
+   "A ship that has landed",
+   "Wings unfolded, the hangar open",
+   "Full power, and a line to the fleet"
+  ]
+ }
+}

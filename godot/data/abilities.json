@@ -1,0 +1,434 @@
+[
+ {
+  "n": "Overpressure",
+  "type": "self",
+  "cd": 14,
+  "hp": 20,
+  "d": "+50% speed and fire rate for 6 s. Costs 20 health.",
+  "id": "stim"
+ },
+ {
+  "n": "Steam Vent",
+  "type": "self",
+  "r": 2.8,
+  "cd": 16,
+  "dmg": 36,
+  "d": "36 damage to all ground enemies around the suit and slows them for 3 s.",
+  "id": "vent"
+ },
+ {
+  "n": "Taming Net",
+  "type": "point",
+  "rg": 7,
+  "r": 1.7,
+  "cd": 14,
+  "d": "Slows all enemies in the area for 4 s. Small mutants below 60% health change sides for good, wild ones always.",
+  "id": "net"
+ },
+ {
+  "n": "Chain Snare",
+  "type": "point",
+  "rg": 8,
+  "r": 1.9,
+  "cd": 15,
+  "d": "Slows all enemies in the area to a crawl for 5 s, aircraft included.",
+  "id": "snare"
+ },
+ {
+  "n": "Siege Mode",
+  "type": "self",
+  "cd": 2.5,
+  "d": "Braces the tank and runs out the great gun: range 12 and splash damage, but it cannot move or hit anything right next to it.",
+  "off": {
+   "n": "Tank Mode",
+   "d": "Pulls in the supports. The tank can drive again."
+  },
+  "id": "siege"
+ },
+ {
+  "n": "Carpet Bombing",
+  "type": "point",
+  "rg": 5,
+  "r": 2.6,
+  "cd": 28,
+  "dps": 85,
+  "d": "135 damage to all ground targets in the area.",
+  "id": "bombs"
+ },
+ {
+  "n": "Missile Barrage",
+  "type": "point",
+  "rg": 8,
+  "r": 2.7,
+  "cd": 28,
+  "en": 20,
+  "dps": 85,
+  "d": "135 damage to all ground targets in the area. Costs 20 energy.",
+  "id": "barrage"
+ },
+ {
+  "n": "Leap",
+  "type": "point",
+  "rg": 5,
+  "cd": 10,
+  "each": 1,
+  "d": "Jumps up to 5 cells, straight into the enemy line.",
+  "id": "leap"
+ },
+ {
+  "n": "Acid Pool",
+  "type": "point",
+  "rg": 6.5,
+  "r": 1.7,
+  "cd": 18,
+  "dps": 22,
+  "d": "Leaves a pool: 22 damage/s to ground targets for 5 s.",
+  "id": "pool"
+ },
+ {
+  "n": "Detonate",
+  "type": "self",
+  "cd": 1,
+  "d": "Bursts immediately, right where it stands.",
+  "id": "detonate"
+ },
+ {
+  "n": "Ground Slam",
+  "type": "self",
+  "r": 2.6,
+  "cd": 16,
+  "dmg": 30,
+  "d": "30 damage to all ground enemies around it, and hurls them away.",
+  "id": "hurl"
+ },
+ {
+  "n": "Spore Cloud",
+  "type": "point",
+  "rg": 8,
+  "r": 2.6,
+  "cd": 18,
+  "dps": 18,
+  "d": "18 damage/s and slow for 6 s.",
+  "id": "spores"
+ },
+ {
+  "n": "Drop Leeches",
+  "type": "self",
+  "cd": 20,
+  "d": "Drops 4 leeches that live for 16 s.",
+  "id": "brood"
+ },
+ {
+  "n": "Stampede",
+  "type": "self",
+  "cd": 18,
+  "d": "Double speed for 3 s, trampling every ground enemy in the way.",
+  "id": "stampede"
+ },
+ {
+  "n": "Everything We Have",
+  "type": "self",
+  "cd": 38,
+  "d": "All guns fire three times as fast for 5 s.",
+  "id": "allguns"
+ },
+ {
+  "n": "Dominate",
+  "type": "point",
+  "rg": 9,
+  "r": 1.4,
+  "cd": 40,
+  "d": "Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units.",
+  "id": "dominate"
+ },
+ {
+  "n": "Silent Scream",
+  "type": "self",
+  "r": 6.5,
+  "cd": 32,
+  "d": "A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed.",
+  "id": "scream"
+ },
+ {
+  "n": "Swarm Rush",
+  "type": "self",
+  "cd": 15,
+  "d": "Double speed for 2.5 s.",
+  "id": "swarm"
+ },
+ {
+  "n": "Directive: Hunt",
+  "type": "self",
+  "cd": 12,
+  "set": 1,
+  "d": "Every machine moves 20% faster until the mind decides otherwise.",
+  "id": "hunt"
+ },
+ {
+  "n": "Directive: Burn",
+  "type": "self",
+  "cd": 12,
+  "set": 1,
+  "d": "Every machine fires 18% faster until the mind decides otherwise.",
+  "id": "burn"
+ },
+ {
+  "n": "Directive: Endure",
+  "type": "self",
+  "cd": 12,
+  "set": 1,
+  "d": "Every machine gains 2 armour until the mind decides otherwise.",
+  "id": "endure"
+ },
+ {
+  "n": "Recall",
+  "type": "self",
+  "cd": 30,
+  "d": "Back to orbit within 2 s. The unit heals up there and lands again at the rally point of the Flagship.",
+  "id": "recall"
+ },
+ {
+  "n": "Ion Pulse",
+  "type": "point",
+  "rg": 7.5,
+  "r": 2.4,
+  "cd": 26,
+  "d": "Switches off machines and buildings in the area for 4 s, everything else is slowed.",
+  "id": "ion"
+ },
+ {
+  "n": "Vanish",
+  "type": "self",
+  "cd": 26,
+  "en": 15,
+  "t": 14,
+  "d": "The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers from five. A shot gives it away for a moment. Costs 15 aether.",
+  "id": "cloak"
+ },
+ {
+  "n": "Dead Eye",
+  "type": "point",
+  "rg": 11,
+  "r": 0.9,
+  "cd": 20,
+  "en": 25,
+  "dmg": 185,
+  "d": "One perfect shot at the strongest enemy under the mark: 185 damage, and armour does not count. Costs 25 aether.",
+  "id": "snipe"
+ },
+ {
+  "n": "Mark for the Fleet",
+  "type": "point",
+  "rg": 10,
+  "r": 3.2,
+  "cd": 90,
+  "en": 90,
+  "t": 3,
+  "dmg": 240,
+  "d": "Holds a laser on the ground for 3 s. If the Spectre lives that long, the fleet drops a rod of tungsten there: 240 damage to every enemy below, half of that to friends. Costs 90 aether.",
+  "id": "strike"
+ },
+ {
+  "n": "Atomic Strike",
+  "type": "point",
+  "r": 7,
+  "cd": 150,
+  "first": 90,
+  "en": 300,
+  "ore": 200,
+  "t": 11,
+  "dmg": 720,
+  "wreck": 1.1,
+  "ash": 80,
+  "fallout": {
+   "t": 18,
+   "dps": 20
+  },
+  "d": "Fires the warhead at any place you have explored. It falls for 11 s, and everybody sees where. Up to 720 damage, buildings included, friend or foe. The fallout hurts everything that lives there for 18 s; machines do not mind. Costs 200 ore and 300 energy.",
+  "id": "sunfall"
+ },
+ {
+  "n": "Scorch",
+  "type": "self",
+  "r": 3.6,
+  "cd": 20,
+  "d": "Burns everything that grows around it, overgrowth included, and turns the plants into energy. Nothing grows there for a minute.",
+  "id": "scorch"
+ },
+ {
+  "n": "Lock Joints",
+  "type": "self",
+  "cd": 16,
+  "d": "Takes half damage for 5 s, but cannot take a step.",
+  "id": "brace"
+ },
+ {
+  "n": "Sear",
+  "type": "point",
+  "rg": 8,
+  "r": 1,
+  "cd": 18,
+  "en": 15,
+  "dmg": 70,
+  "d": "Burns a line of 8 cells into the ground: 70 damage to everything on it. Costs 15 energy.",
+  "id": "sear"
+ },
+ {
+  "n": "Field Assembly",
+  "type": "self",
+  "cd": 26,
+  "en": 40,
+  "d": "Puts 3 Automatons on the field within 4 s, if there is supply for them. Costs 40 energy.",
+  "id": "assemble"
+ },
+ {
+  "f": "s",
+  "tier": 1,
+  "n": "Overtime",
+  "type": "self",
+  "cd": 100,
+  "t": 20,
+  "d": "For 20 s everybody works harder: houses train 60% faster, and Scavengers run.",
+  "id": "overtime"
+ },
+ {
+  "f": "s",
+  "tier": 2,
+  "n": "Tunnel Crew",
+  "type": "point",
+  "r": 2,
+  "cd": 120,
+  "t": 45,
+  "who": [
+   "s_gun",
+   "s_gun",
+   "s_gun",
+   "s_burn"
+  ],
+  "d": "Old miners know every shaft. Three Riveters and a Boilerbreaker dig themselves out at any place you can see and stay for 45 s.",
+  "id": "tunnel"
+ },
+ {
+  "f": "s",
+  "tier": 3,
+  "n": "Old Thunder",
+  "type": "point",
+  "r": 3.4,
+  "cd": 150,
+  "shells": 6,
+  "dmg": 95,
+  "d": "The great gun on the roof of the Bastion fires six shells at a place you can see. 95 damage each, to everything that hugs the ground.",
+  "id": "thunder"
+ },
+ {
+  "f": "m",
+  "tier": 1,
+  "n": "Seedfall",
+  "type": "point",
+  "r": 5,
+  "cd": 90,
+  "t": 90,
+  "d": "Overgrows a place you can see, for 90 s: room for pods, speed and healing for your creatures, decay for foreign buildings.",
+  "id": "bloom"
+ },
+ {
+  "f": "m",
+  "tier": 2,
+  "n": "Blood Call",
+  "type": "point",
+  "r": 5.5,
+  "cd": 110,
+  "t": 8,
+  "heal": 0.3,
+  "d": "Your creatures in the area heal 30% of their health at once, and run and bite 50% faster for 8 s.",
+  "id": "frenzy"
+ },
+ {
+  "f": "m",
+  "tier": 3,
+  "n": "The Ground Opens",
+  "type": "point",
+  "r": 3.6,
+  "cd": 150,
+  "t": 5,
+  "dps": 28,
+  "d": "Roots break out of the ground at a place you can see. They hold every enemy that stands there for 5 s, and squeeze: 28 damage/s.",
+  "id": "grasp"
+ },
+ {
+  "f": "r",
+  "tier": 1,
+  "n": "Reserve Cells",
+  "type": "self",
+  "cd": 100,
+  "gain": 110,
+  "d": "Taps the emergency store of the core: 110 energy at once.",
+  "id": "surge"
+ },
+ {
+  "f": "r",
+  "tier": 2,
+  "n": "Swarm Slug",
+  "type": "point",
+  "r": 2.2,
+  "cd": 120,
+  "t": 45,
+  "dmg": 45,
+  "who": [
+   "r_mite",
+   "r_mite",
+   "r_mite",
+   "r_mite",
+   "r_mite",
+   "r_mite"
+  ],
+  "d": "The foundry in orbit fires a slug at a place you can see: 45 damage where it lands, and six Mites climb out and stay for 45 s.",
+  "id": "cargo"
+ },
+ {
+  "f": "r",
+  "tier": 3,
+  "n": "Blackout",
+  "type": "point",
+  "r": 4.8,
+  "cd": 150,
+  "t": 6,
+  "d": "Switches off everything hostile at a place you can see: machines, towers and buildings stand still for 6 s, the living see only half as far.",
+  "id": "blackout"
+ },
+ {
+  "f": "e",
+  "tier": 1,
+  "n": "Eye in Orbit",
+  "type": "point",
+  "r": 9,
+  "cd": 75,
+  "t": 14,
+  "blind": 1,
+  "d": "A satellite looks at any place on the map for 14 s. Traps and cloaked units cannot hide from it.",
+  "id": "survey"
+ },
+ {
+  "f": "e",
+  "tier": 2,
+  "n": "Orbital Lance",
+  "type": "point",
+  "r": 2.2,
+  "cd": 60,
+  "en": 50,
+  "dps": 100,
+  "d": "The fleet burns a place you can see for 3 s: 100 damage/s, buildings included. Costs 50 aether.",
+  "id": "lance"
+ },
+ {
+  "f": "e",
+  "tier": 3,
+  "n": "Bulwark",
+  "type": "point",
+  "r": 5,
+  "cd": 150,
+  "t": 8,
+  "d": "A shield from orbit covers a place you can see: everything of yours that stands there now takes 70% less damage for 8 s.",
+  "id": "bulwark"
+ }
+]

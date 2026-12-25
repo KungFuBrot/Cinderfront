@@ -13,7 +13,7 @@ Main buildings can be raised to three tiers. Every tier opens better units and b
 
 Each faction can build one super unit at a time, in works of its own where you can watch it being put together: a tank with everybody's guns and two squeezed toads on it, a tentacled thing that takes over minds, a giant mech, or a battle cruiser.
 
-Story missions for every faction, skirmish against the AI on maps with outposts to fight over (a radio mast, a howitzer, a derrick), an arena where two AIs fight with armies you pick, a proving ground where you can try out and measure every unit and building, a codex of everything you can build, and an intro film that tells how it all came about.
+Story missions for every faction, one against one with a friend (Windows version, same network or internet), skirmish against the AI on maps with outposts to fight over (a radio mast, a howitzer, a derrick), an arena where two AIs fight with armies you pick, a proving ground where you can try out and measure every unit and building, a codex of everything you can build, and an intro film that tells how it all came about.
 
 ## Play
 

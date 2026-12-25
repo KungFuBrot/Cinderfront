@@ -12,13 +12,16 @@ Open this folder in the Godot editor and press F5. Without the editor: `dotnet b
 | --- | --- |
 | `core/` | The rules: simulation, computer player, missions, maps. Plain C# without Godot, twenty ticks per second, the same result for the same seed on every machine |
 | `data/` | Units, buildings, abilities, texts |
+| `net/` | Two players: `Link.cs` the line (UDP, finding each other, STUN), `Lockstep.cs` keeps both matches in step, `Room.cs` the table where they meet. Plain C# without Godot |
 | `view/` | Draws a match and never changes it. `View.cs` is the frame, the other parts are named after what they draw |
 | `shaders/` | Units, ground, particles, beams |
 | `ui/` | Menus, panels, orders, codex, sound |
 | `tools/` | Node scripts that write `data/`, `assets/` and `view/Anims.g.cs` from the browser version |
-| `tests/` | Plays matches with the browser version and with these rules, and compares both number by number: `dotnet build -c Release`, then `./cmp.sh duel s m cauldron 1 4000 100`. `tests.dll play s1` lets a bot play a mission, `tests.dll map scar` draws a map |
+| `tests/` | Plays matches with the browser version and with these rules, and compares both number by number: `dotnet build -c Release`, then `./cmp.sh duel s m cauldron 1 4000 100`. `tests.dll play s1` lets a bot play a mission, `tests.dll map scar` draws a map, `tests.dll net` plays two players against each other over bad lines, `tests.dll net outside` asks the address services on the internet |
 
 The missions are in `core/Campaign*.cs`, their texts and maps in `data/missions.json`. After changing what somebody says, run `../tools/story.py` to record it again.
+
+Against a friend both machines compute the same match, and only commands travel (`core/Act.cs`). So everything in `core/` has to give the same result on every machine: no `Math.Sin`, no clock, no chance except `Sim.Rand()`, and `ui/` gives its commands through `Hud.Give` only. Once a second both compare a checksum.
 
 All units of one kind are one draw call. Their joints lie in a texture that the shader reads (`Batch` and `Bones` in `view/Models.cs`, `shaders/unit.gdshaderinc`).
 

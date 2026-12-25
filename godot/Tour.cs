@@ -24,7 +24,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
     GetWindow().Size = new Vector2I(int.Parse(o.GetValueOrDefault("w", "1500")), int.Parse(o.GetValueOrDefault("h", "900")));
     foreach (string s in o.GetValueOrDefault("do", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) todo.Enqueue(s.Trim());
     RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
-    AddChild(shell = new Shell());
+    AddChild(shell = new Shell { only = System.Net.IPAddress.Loopback });
     AudioServer.AddBusEffect(0, ear);
   }
   static double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
@@ -135,10 +135,33 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "story": GD.Print($"fps - {shell.ses!.time:0.0} s: speaking {Voice.Speaking}, {typeof(Shell).GetField("talkWho", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(shell) switch { Label l => l.Text, _ => "" }}"); break;
       case "done": shell.ses!.Done(a[0]); break;
       case "failed": shell.ses!.Fail(a[0]); break;
+      // two programs on this machine: one opens a game, the other joins
+      case "line": shell.badLine = new Net.BadLine(D(a[0]), D(a[1]), D(a[2])); break;
+      case "join": if (shell.room!.Games().FirstOrDefault().game is Net.Link.Found g) { shell.room.Join(g); Call("TablePage"); } else GD.PrintErr("ERROR no game found"); break;
+      case "side": shell.room!.Choose(a[0][0]); break;
+      case "ready": shell.room!.SetReady(true); break;
+      case "codeout": System.IO.File.WriteAllText($"{o["out"]}/{a[0]}.txt", shell.room!.Code()); break;
+      case "codein": GD.Print($"fps - code: {shell.room!.Take(System.IO.File.ReadAllText($"{o["out"]}/{a[0]}.txt")) ?? "taken"}"); break;
+      case "both": // two computer players on both machines, for a match in which a lot happens
+        shell.prepare = q => { for (int i = 0; i < 2; i++) { q.ais.Add(new Ai(q.sim, i, "hard")); q.sim.players[i].res = [3000, 3000]; } shell.speed = a.Length > 0 ? D(a[0]) : 1; };
+        break;
+      case "order": { // everybody marches over there, as if clicked
+        Entity[] us = sim!.Units(shell.hud!.pl, u => !u.def.worker).ToArray();
+        Act act = new() { what = Ask.Order, order = Do.Attackmove, ids = us.Select(u => u.id).ToArray(), x = D(a[0]), y = D(a[1]) };
+        if (shell.Wire is Net.Lockstep l) l.Give(act); else sim.Run(shell.hud.pl, act);
+        break;
+      }
+      case "wire": {
+        Net.Lockstep? l = shell.Wire;
+        GD.Print($"fps - {a.FirstOrDefault()} together {shell.room?.Together}, tick {sim?.tick}, broken {l?.Broken}, ahead {l?.Delay}, waits {l?.Waits}, ping {shell.room?.link.Ping * 1000:0} ms, {string.Join(" ", sim!.players.Select(q => $"{q.f}{sim.Units(q.id).Count}+{sim.Builds(q.id).Count}"))}, "
+          + $"result {shell.ses!.result?.win} {shell.ses.result?.why}");
+        break;
+      }
       case "win": shell.ses!.Win(); break;
       case "say": GD.Print($"tick {sim!.tick}, player {string.Join(" ", sim.players.Select(q => $"{q.f}:{sim.Units(q.id).Count}u{sim.Builds(q.id).Count}b"))}, ore {sim.players[0].res[0]:0}, result {shell.ses!.result?.win}"); break;
       default: GD.PrintErr("unknown step " + step); break;
     }
   }
+  void Call(string n) => typeof(Shell).GetMethod(n, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(shell, []);
   static void Move(Vector2 at) { Input.WarpMouse(at); Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at }); }
 }

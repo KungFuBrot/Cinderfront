@@ -1,7 +1,7 @@
 """Speaks tools/lines.json with the free Kokoro model and writes voice/<faction>.mp3 plus voice/<faction>.json.
 
 Only needed when lines change: python tools/voices.py <faction s|m|r|e> <kokoro.onnx> <voices.bin>
-Needs: pip install kokoro-onnx soundfile scipy (on this PC everything is ready in C:/Education/Tools/kokoro). In the json every unit lists [start, length] per line, in seconds.
+Needs: pip install kokoro-onnx soundfile scipy. In the json every unit lists [start, length] per line, in seconds.
 """
 import json, sys, pathlib
 import numpy as np, soundfile as sf

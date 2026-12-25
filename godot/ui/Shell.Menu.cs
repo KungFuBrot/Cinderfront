@@ -31,6 +31,7 @@ public sealed partial class Shell {
   /// <summary>Opens an empty page. solid: how much of the field shines through on the right.</summary>
   VBoxContainer Page(Action? back, bool wide = false, float solid = .25f, bool middle = true) {
     codex = null;
+    spot = Spot.None;
     this.back = back;
     Voice.Hush();
     Look.Clear(scroll);
@@ -43,7 +44,7 @@ public sealed partial class Shell {
     scroll.ScrollVertical = 0;
     return m.Add(new VBoxContainer { Alignment = middle ? BoxContainer.AlignmentMode.Center : BoxContainer.AlignmentMode.Begin }.Gap(10));
   }
-  void Close() { menu.Visible = false; codex = null; back = null; Look.Clear(scroll); }
+  void Close() { menu.Visible = false; spot = Spot.None; codex = null; back = null; Look.Clear(scroll); }
   public override void _UnhandledKeyInput(InputEvent e) {
     if (!menu.Visible || e is not InputEventKey { Pressed: true, Echo: false } k) return;
     if (codex?.Key(k) == true) { GetViewport().SetInputAsHandled(); return; }
@@ -85,7 +86,7 @@ public sealed partial class Shell {
       + "Pick a side.", 18, 560, new Color("d3c3a6"))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
     p.Add(new Control { CustomMinimumSize = new(0, 14) });
     foreach (var (n, go) in new (string, Action)[] {
-      ("Campaign", CampaignPage), ("Skirmish", () => SkirmishPage()), ("Arena", ArenaPage), ("Proving ground", ProvingPage), ("Codex", () => CodexPage()),
+      ("Campaign", CampaignPage), ("Skirmish", () => SkirmishPage()), ("Two players", DuelPage), ("Arena", ArenaPage), ("Proving ground", ProvingPage), ("Codex", () => CodexPage()),
       ("Intro video", () => OS.ShellOpen("https://kungfubrot.github.io/Cinderfront/film/intro.webm")), ("How to play", Help), ("Settings", SettingsPage), ("Exit", () => GetTree().Quit()),
     }) p.Add(Look.Btn(n, go, n == "Campaign" ? "Main" : "", 300)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
   }
@@ -204,23 +205,42 @@ public sealed partial class Shell {
   public void OpenCodex(char f, string? id) => CodexPage(f, id);
 
   void PauseMenu() {
-    VBoxContainer p = Page(() => Pause(false), false, .8f);
+    VBoxContainer p = Page(() => Pause(false), false, mis is Duel ? .05f : .8f);
+    if (mis is Duel) { DuelMenu(p); return; }
     Head(p, "Paused", $"{mis!.title}, {mis.place}");
     foreach (var (n, go) in new (string, Action)[] {
       ("Resume", () => Pause(false)), ("Codex", () => CodexPage()), ("How to play", Help), ("Settings", SettingsPage), ("Restart", Again),
       (mis.Watching ? "End the fight" : mis.Testing ? "Leave the field" : "Leave battle", Leave),
     }) p.Add(Look.Btn(n, go, n == "Resume" ? "Main" : "", 300)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
   }
+  // Nobody can stop the clock of the other one
+  void DuelMenu(VBoxContainer p) {
+    Head(p, $"Against {room?.friend}", "The battle goes on meanwhile.");
+    foreach (var (n, go) in new (string, Action)[] { ("Back to the battle", () => Pause(false)), ("Codex", () => CodexPage()), ("How to play", Help), ("Settings", SettingsPage) })
+      p.Add(Look.Btn(n, go, n[0] == 'B' ? "Main" : "", 300)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+    Button b = null!;
+    b = p.Add(Look.Btn("Give up", () => { if (b.Text == "Give up") b.Text = "Give up: are you sure?"; else Leave(); }, "", 300));
+    b.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+  }
   // Every match gets a new mission object, because it keeps its own state
   Mission Fresh() => mis switch { Arena a => new Arena(a.sides[0], a.sides[1], ar.map), Proving q => new Proving(q.f), Skirmish => new Skirmish(sk.f, sk.foe, sk.map, level), _ => Campaign.Get(mis!.id) };
   void Again() => Start(Fresh());
   void Leave() {
     Mission m = mis!;
+    if (m is Duel) { room?.Leave(); Quit(TablePage); return; }
     Quit(() => { if (m.Watching) ArenaPage(); else if (m.Testing) ProvingPage(); else if (m.Free) SkirmishPage(); else Missions(m.f); });
   }
 
+  // The match in four numbers
+  void Count(VBoxContainer p, Player me) {
+    GridContainer g = p.Add(new GridContainer { Columns = 4 });
+    g.AddThemeConstantOverride("h_separation", 34);
+    foreach (string v in new[] { Look.Clock(ses!.time), $"{Math.Round(me.stats.mined)}", $"{me.stats.kills}", $"{me.stats.lost}" }) g.Add(Look.Label(v, 30, Look.Accent, Look.Head));
+    foreach (string v in new[] { "Time", "Gathered", "Destroyed", "Lost" }) g.Add(Look.Label(v, 15, Look.Dim));
+  }
   void Finish() {
     if (mis is Arena a) { FinishArena(a); return; }
+    if (mis is Duel d) { FinishDuel(d); return; }
     Result r = ses!.result!;
     Player me = ses.sim.players[0];
     bool story = !mis!.Free;
@@ -229,10 +249,7 @@ public sealed partial class Shell {
     VBoxContainer p = Page(null, false, .5f);
     Head(p, r.win ? "Victory" : "Defeat", r.win ? "" : r.why ?? "");
     if (r.win) Story(p, mis.after);
-    GridContainer g = p.Add(new GridContainer { Columns = 4 });
-    g.AddThemeConstantOverride("h_separation", 34);
-    foreach (string v in new[] { Look.Clock(ses.time), $"{Math.Round(me.stats.mined)}", $"{me.stats.kills}", $"{me.stats.lost}" }) g.Add(Look.Label(v, 30, Look.Accent, Look.Head));
-    foreach (string v in new[] { "Time", "Gathered", "Destroyed", "Lost" }) g.Add(Look.Label(v, 15, Look.Dim));
+    Count(p, me);
     foreach (Objective o in r.win ? extra : []) p.Add(Look.Label((o.done ? "★  " : "☆  ") + o.text, 16, o.done ? Look.Brass2 : Look.Dim));
     HBoxContainer h = Buttons(p);
     List<string> all = Campaign.Ids.Where(i => Campaign.Get(i).f == mis.f).ToList();
@@ -318,6 +335,8 @@ public sealed partial class Shell {
     Part(2, "Fire and weight", "Without orders your units spread their fire. Right-click an enemy to put all guns on it. Tanks, giants and big ships need time to get going, to turn and to stop, so move them early.");
     Part(2, "Abilities", "What a unit can do besides shooting has to be researched once: Survivors in the Tinker Shop, Robots in the Logic Core, Elites in the Uplink, Mutants in the building that unlocked the creature. A small lock "
       + "marks what nobody knows yet. On the proving ground everything is known from the start.");
+    Part(2, "Two players", "One opens a game, the other sees it under \"Two players\" if both are in the same network. Over the internet you swap two codes, the invitation and the answer. The battle never stops: the menu "
+      + "opens in front of it, and whoever leaves has given up.");
     Buttons(p).Add(Look.Btn("Back", Return, "Main"));
   }
 }

@@ -1,7 +1,7 @@
 """The trial scene of the CGI film in three shots. blender -b -P tools/cgi/shots.py -- <work folder> <a|b|c> [first last step] [scale samples]
 Frames that exist already are skipped, so a stopped run can go on. The work folder holds blast/ (see blast.py)."""
 import bpy, math, os, pathlib, random, sys, time
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent) if '__file__' in globals() else 'C:/Education/GitHub/Cinderfront/tools/cgi')
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent) if '__file__' in globals() else 'tools/cgi')
 from mathutils import Vector, noise
 import kit, forge, hall, sentinel, yard
 from kit import area, camera, fire, finish, fresh

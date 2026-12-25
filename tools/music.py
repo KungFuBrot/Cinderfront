@@ -1,6 +1,6 @@
 """The score. One tune runs through everything: a fifth up, a half step more, and back down. Every faction plays it in its own way.
 
-python tools/music.py <s|m|r|e|x> [folder]   (needs numpy, scipy, soundfile; ready on this PC in C:/Education/Tools/kokoro/venv)
+python tools/music.py <s|m|r|e|x> [folder]   (needs numpy, scipy, soundfile)
 Writes music/<piece>.mp3 (calm: while you build) and music/<piece>2.mp3 (battle, laid on top of it), both of the same length, endless.
 x is the menu, it has no battle. Five parts of eight bars: A theme, B faction, A theme with company, C quiet, D everybody.
 """

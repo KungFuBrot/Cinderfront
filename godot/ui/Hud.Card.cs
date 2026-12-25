@@ -30,6 +30,7 @@ public sealed partial class Hud {
     else if (same.Count > 0) HouseCards(C, d, same);
     return C;
   }
+  static int[] Ids(List<Entity> l) => [.. l.Select(e => e.id)];
   string Gone(Def b) => $"Requires: {sim.Lacks(pl, b)}";
   Action<bool> Wait(string t, string ab = "", string def = "") => _ => mode = new Mode { t = t, ab = ab, def = def };
 
@@ -47,8 +48,8 @@ public sealed partial class Hud {
       return;
     }
     C[5] = new Cmd { glyph = "attack", n = "Attack move", d = "Move and attack everything on the way. Then click a target.", act = mode?.t == "amove", run = Wait("amove") };
-    C[6] = new Cmd { glyph = "stop", n = "Stop", d = "Cancel all orders.", run = _ => sim.Command(us, new Order { t = Do.Stop }) };
-    C[7] = new Cmd { glyph = "hold", n = "Hold position", d = "Do not move, only fight what is in range.", run = _ => sim.Command(us, new Order { t = Do.Hold }) };
+    C[6] = new Cmd { glyph = "stop", n = "Stop", d = "Cancel all orders.", run = _ => Order(us, Do.Stop) };
+    C[7] = new Cmd { glyph = "hold", n = "Hold position", d = "Do not move, only fight what is in range.", run = _ => Order(us, Do.Hold) };
     C[8] = new Cmd { glyph = "patrol", n = "Patrol", d = "Walk back and forth between two points.", act = mode?.t == "patrol", run = Wait("patrol") };
     if (d.worker) {
       C[0] = new Cmd { glyph = "build", n = "Build", d = "Opens the build menu.", run = _ => page = "build" };
@@ -80,7 +81,7 @@ public sealed partial class Hud {
             if (ab == "siege") Voice.Say(d.id, dug ? "y" : "x", true);
             if (ab == "cloak") Voice.Say(d.id, "c", true);
           }
-          sim.UseAbility((ab == "siege" && !dug ? same.FindAll(u => !u.sieged) : same).ConvertAll(u => u.id), ab);
+          Give(new Act { what = Ask.Use, ids = Ids(ab == "siege" && !dug ? same.FindAll(u => !u.sieged) : same), s = ab });
           Sound.Play("order");
         },
       };
@@ -91,7 +92,7 @@ public sealed partial class Hud {
     Entity b = same.MinBy(x => x.jobs.Count)!;
     Player p = P;
     if (same.TrueForAll(x => x.prog < 1)) {
-      C[14] = new Cmd { glyph = "cancel", n = "Cancel construction", d = "Refunds 75% of the cost.", run = _ => sim.Cancel(same[0].id) };
+      C[14] = new Cmd { glyph = "cancel", n = "Cancel construction", d = "Refunds 75% of the cost.", run = _ => Give(new Act { what = Ask.Cancel, ids = [same[0].id], n = -1 }) };
       return;
     }
     bool pods = p.f == 'm' && !d.cradle, full = pods && sim.Pods(pl).Count >= sim.Slots(pl);
@@ -104,10 +105,7 @@ public sealed partial class Hud {
         d = u.d + (u.w != null ? "<br>" + Look.Arms(u) : "")
           + (u.ab != null ? $"<br>Ability: {string.Join(", ", u.ab.Select(a => Data.Abilities[a].n + (p.know.Contains(a) ? "" : " (not researched)")))}" : "") + line,
         off = !ok || full || one, why = one ? "You can only have one at a time" : ok ? "No room for another pod: spread the overgrowth" : Gone(u),
-        run = many => {
-          for (int k = 0; k < (many ? 5 : 1); k++)
-            if (same.Where(x => x.prog >= 1 && !x.dead).MinBy(x => x.jobs.Count) is not Entity t || !sim.Train(t.id, u.id)) break;
-        },
+        run = many => Give(new Act { what = Ask.Train, ids = Ids(same), s = u.id, n = many ? 5 : 1 }),
       };
     }
     List<Def> list = Data.Trains(d.id);
@@ -136,7 +134,7 @@ public sealed partial class Hud {
         glyph = ab, ab = ab, n = A.n, cost = A.ore > 0 ? [A.ore, A.en] : null, act = on || mode?.ab == ab, cd = Max(0, left / (Max(.01, span) * Rules.Tick)), off = left > 0 || on,
         d = A.d + $"<br><small>{(left > 0 && A.first > 0 ? $"Ready in {Ceiling(left / Rules.Tick)} s" : $"Cooldown {Look.Num(A.cd)} s")}</small>", why = on ? "This directive is in force" : "Not ready yet",
         run = _ => {
-          if (A.type == "self") { sim.UseAbility(same.ConvertAll(x => x.id), ab); Sound.Play("order"); }
+          if (A.type == "self") { Give(new Act { what = Ask.Use, ids = Ids(same), s = ab }); Sound.Play("order"); }
           else if (A.en == 0 || Afford([A.ore, A.en])) mode = new Mode { t = "ability", ab = ab };
         },
       };
@@ -152,16 +150,12 @@ public sealed partial class Hud {
         d = $"{Data.TierLook[p.f][next]}. +{Tier.Hp[next] - Tier.Hp[next - 1]} health."
           + (p.tier < next ? $"<br>Opens: {string.Join(", ", opens)}.<br>Favour: <strong>{A.n}</strong>. {A.d}" : "") + $"<br><small>Takes {Tier.T[next]} s, and nobody is trained here meanwhile.</small>",
         off = !ok || rises, why = rises ? "Already in progress" : $"Requires: {Data.All[need].n}",
-        run = _ => { if ((same.Find(x => Sim.NextTier(x) == next && x.jobs.Count == 0) ?? same.Find(x => Sim.NextTier(x) == next)) is Entity x) sim.Raise(x.id); },
+        run = _ => Give(new Act { what = Ask.Raise, ids = Ids(same), n = next }),
       };
     }
     if (d.line) C[10] = new Cmd {
       glyph = "loop", n = "Keep the line running", d = "Builds the same machine again and again, as long as ore and energy last.", act = b.loop != null,
-      run = _ => {
-        bool on = b.loop == null;
-        foreach (Entity x in same) x.loop = on ? (x.jobs.Count > 0 ? x.jobs[0].u : null) ?? x.run?.u : null;
-        if (on && same.TrueForAll(x => x.loop == null)) Err("Build one first, then the line repeats it");
-      },
+      run = _ => Give(new Act { what = Ask.Loop, ids = Ids(same), n = b.loop == null ? 1 : 0 }),
     };
     string hq = Data.All[Data.Factions[p.f].hq].n;
     if (d.up) {
@@ -171,7 +165,7 @@ public sealed partial class Hud {
         bool most = l >= U.max;
         C[k++] = new Cmd {
           glyph = key, n = $"{U.n[p.f.ToString()]} {new string('I', Min(3, l + 1))}", cost = most ? null : Data.UpCost(l), d = U.d, off = most || p.busy.Contains(key) || p.tier <= l,
-          why = most ? "Fully upgraded" : p.busy.Contains(key) ? "Already in progress" : $"Requires: {hq} {Rules.Roman[Min(3, l + 1)]}", run = _ => sim.Research(b.id, key),
+          why = most ? "Fully upgraded" : p.busy.Contains(key) ? "Already in progress" : $"Requires: {hq} {Rules.Roman[Min(3, l + 1)]}", run = _ => Give(new Act { what = Ask.Research, ids = [b.id], s = key }),
         };
       }
     }
@@ -181,11 +175,11 @@ public sealed partial class Hud {
       bool done = p.know.Contains(l.ab), shut = p.tier < l.tier, busy = p.busy.Contains(l.ab);
       C[at++] = new Cmd {
         glyph = l.ab, n = A.n, cost = done ? null : l.cost, tick = done, d = $"For: {string.Join(", ", l.who.Select(u => u.n))}.<br>{A.d}" + (done ? "" : $"<br><small>Takes {l.t} s</small>"),
-        off = done || busy || shut, locked = shut && !done, why = done ? "Researched" : busy ? "Already in progress" : $"Requires: {hq} {Rules.Roman[l.tier]}", run = _ => sim.Study(b.id, l.ab),
+        off = done || busy || shut, locked = shut && !done, why = done ? "Researched" : busy ? "Already in progress" : $"Requires: {hq} {Rules.Roman[l.tier]}", run = _ => Give(new Act { what = Ask.Study, ids = [b.id], s = l.ab }),
       };
     }
     if (b.jobs.Count > 0 || same.Exists(x => x.jobs.Count > 0))
-      C[14] = new Cmd { glyph = "cancel", n = "Cancel last", d = "Refunds the full cost.", run = _ => { if (same.MaxBy(x => x.jobs.Count) is Entity x) sim.Cancel(x.id); } };
+      C[14] = new Cmd { glyph = "cancel", n = "Cancel last", d = "Refunds the full cost.", run = _ => Give(new Act { what = Ask.Cancel, ids = Ids(same), n = -1 }) };
   }
 
   void PressCard(int i, bool shift) {

@@ -1,7 +1,7 @@
-"""Sound of the scene in the hall and at the gate: python tools/cgi/sound.py <work folder>   (runs in C:/Education/Tools/kokoro/venv) -> scene.wav
+"""Sound of the scene in the hall and at the gate: python tools/cgi/sound.py <work folder>   (needs kokoro-onnx; the variable KOKORO names the folder of the model) -> scene.wav
 
 The times follow the frames in shots.py, 24 per second. filmsound.py puts the scene into the whole film."""
-import json, pathlib, sys
+import json, os, pathlib, sys
 from functools import lru_cache
 import numpy as np, soundfile as sf
 from scipy.signal import fftconvolve, resample
@@ -15,7 +15,7 @@ from band import SR, TAU, boom, bowed, bp, brass, choir, cymbal, drum, env, grow
 A, B, C, CUT, END = 0, 138 / 24, 206 / 24, 318 / 24, 17.25  # move() shifts them
 TURN = 98  # the frame in which the mind makes up its own
 at = lambda shot, f: shot + (f - 1) / 24
-KOKORO = pathlib.Path('C:/Education/Tools/kokoro')
+KOKORO = pathlib.Path(os.environ.get('KOKORO', 'kokoro'))
 
 
 def move(t):

@@ -11,6 +11,7 @@ string folder = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "
 Data.Load(folder);
 Campaign.Load(n => File.ReadAllText(Path.Combine(folder, n + ".json")));
 
+if (args.Length > 0 && args[0] == "net") return NetTest.Run(args[1..]);
 if (args.Length > 0 && args[0] == "map") return Map(args[1], args.Length > 2 ? int.Parse(args[2]) : 3);
 if (args.Length > 0 && args[0] == "walk") { // walk <mission> <unit> x y tox toy: can it get there?
   double A(int i) => double.Parse(args[i]);

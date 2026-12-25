@@ -4,7 +4,8 @@ using System.Linq;
 
 namespace Cinderfront.Core;
 
-public sealed class Result { public bool win; public string? why; /* arena: the side that has won, or -1 */ public int winner = -1; }
+/// <summary>off: broken off, nobody has won.</summary>
+public sealed class Result { public bool win, off; public string? why; /* arena: the side that has won, or -1 */ public int winner = -1; }
 /// <summary>bonus: not needed to win. failed: can no longer be reached.</summary>
 public sealed class Objective { public string id = "", text = ""; public bool done, bonus, failed; }
 /// <summary>Somebody wants an answer. Whoever does not give one within the time has chosen the first.</summary>

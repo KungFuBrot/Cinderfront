@@ -12,6 +12,14 @@ public sealed partial class Hud {
   const int Yellow = 0xffd84a, Green = 0x5dff6a, Red = 0xff4030, Cyan = 0x66ccff;
   static double Hyp(double x, double y) => Sqrt(x * x + y * y);
   void Err(string t) => sim.Err(pl, t);
+  /// <summary>Every command goes through here: at once, or, against a friend, over the line and a moment later on both machines.</summary>
+  bool Give(Act a) {
+    if (game.Wire is not Net.Lockstep l) return sim.Run(pl, a);
+    l.Give(a);
+    return true;
+  }
+  bool Order(IEnumerable<int> us, Do t, bool q = false, double x = 0, double y = 0, int id = 0, string how = "")
+    => Give(new Act { what = Ask.Order, order = t, ids = us.ToArray(), target = id, s = how, x = x, y = y, queue = q });
   bool Afford(double[] c) {
     if (P.res[0] < c[0]) { Err("Not enough ore"); return false; }
     if (P.res[1] < c[1]) { Err($"Not enough {Data.Factions[P.f].second}"); return false; }
@@ -34,7 +42,7 @@ public sealed partial class Hud {
     if (how == "fix" && !Data.Drivable(d)) { Err("Too far gone: this one can only be stripped"); return; }
     if (how == "fix" && !Afford(c)) return;
     how ??= Data.Drivable(d) && P.res[0] >= c[0] && P.res[1] >= c[1] ? "fix" : "strip";
-    sim.Command(how == "fix" ? w.Take(1) : w, new Order { t = Do.Salvage, id = r.id, how = how }, q);
+    Order(how == "fix" ? w.Take(1) : w, Do.Salvage, q, id: r.id, how: how);
     Done(r.x, r.y, Yellow);
     Speak(false);
   }
@@ -49,7 +57,7 @@ public sealed partial class Hud {
       g = sim.Beside(t, es[0].x, es[0].y);
       t = null;
       if (us.Exists(i => sim.Holds(sim.Get(i)!))) {
-        sim.Command(us, new Order { t = Do.Attackmove, x = g.x, y = g.y }, q);
+        Order(us, Do.Attackmove, q, g.x, g.y);
         Done(g.x, g.y, 0xffc040);
         Speak(false, true);
         return;
@@ -59,13 +67,13 @@ public sealed partial class Hud {
     bool node = t?.kind == Kind.Node, well = t is { Building: true } && t.def.gas;
     if (us.Count == 0) {
       var (x, y) = node ? (t!.x, t.y) : g;
-      foreach (Entity b in es) if (Data.Trains(b.def.id).Count > 0) sim.SetRally(b.id, x, y, node || well ? t!.id : 0);
+      Give(new Act { what = Ask.Rally, ids = es.Where(b => Data.Trains(b.def.id).Count > 0).Select(b => b.id).ToArray(), x = x, y = y, target = node || well ? t!.id : 0 });
       Done(x, y, Yellow);
       return;
     }
     Sound.Play("order");
     if (t != null && sim.Hostile(pl, t.pl) && !t.def.inert) {
-      sim.Command(us, new Order { t = Do.Attack, id = t.id }, q);
+      Order(us, Do.Attack, q, id: t.id);
       view.Mark(t.x, t.y, Red);
       Speak(false, true);
       return;
@@ -73,20 +81,20 @@ public sealed partial class Hud {
     if (node || (well && t!.pl == pl && t.prog >= 1)) {
       if (node && t!.t == "gas") { Err($"Build this first: {Data.All[Data.Factions[P.f].gas].n}"); return; }
       if (well && t!.def.auto) { Err("The tap works on its own"); return; }
-      sim.Command(us, new Order { t = Do.Gather, id = t!.id }, q);
+      Order(us, Do.Gather, q, id: t!.id);
       view.Mark(t.x, t.y, Green);
       return;
     }
     if (t != null && t.pl == pl && P.f == 's' && (t.hp < t.hpMax || t.prog < 1) && (t.Building || t.def.Has(Tag.Mech))) {
       List<int> w = us.FindAll(i => sim.Get(i)!.def.worker && i != t.id);
       if (w.Count > 0) {
-        sim.Command(w, new Order { t = Do.Repair, id = t.id }, q);
+        Order(w, Do.Repair, q, id: t.id);
         view.Mark(t.x, t.y, Yellow);
         return;
       }
     }
-    if (t is { Unit: true } && t.pl == pl && !us.Contains(t.id)) { sim.Command(us, new Order { t = Do.Follow, id = t.id }, q); return; }
-    sim.Command(us, new Order { t = Do.Move, x = g.x, y = g.y }, q);
+    if (t is { Unit: true } && t.pl == pl && !us.Contains(t.id)) { Order(us, Do.Follow, q, id: t.id); return; }
+    Order(us, Do.Move, q, g.x, g.y);
     view.Mark(g.x, g.y, Green);
     Speak(false);
   }
@@ -108,7 +116,7 @@ public sealed partial class Hud {
         int Jobs(Entity e) => e.q.Count(o => o.t == Do.Build) + (e.q is [{ t: Do.Repair } o, ..] && sim.Get(o.id)?.prog < 1 ? 1 : 0);
         Entity? w = Mine().Where(e => e.def.worker).OrderBy(Jobs).ThenBy(e => Hyp(e.x - x, e.y - y)).FirstOrDefault();
         if (w == null) { mode = null; return; }
-        if (!Afford(d.cost) || !sim.OrderBuild(w.id, d.id, x, y, q)) return;
+        if (!Afford(d.cost) || !Give(new Act { what = Ask.Build, ids = [w.id], s = d.id, x = x, y = y, queue = q })) return;
         Sound.Play("order");
         if (!q) { mode = null; page = ""; }
         return;
@@ -119,7 +127,7 @@ public sealed partial class Hud {
         if (!q) mode = null;
         return;
       case "ability":
-        sim.UseAbility(us, m.ab, g.x, g.y, q);
+        Give(new Act { what = Ask.Use, ids = [.. us], s = m.ab, x = g.x, y = g.y, queue = q });
         if (!game.Talking) {
           if (m.ab == "snipe") Voice.Say("e_rail", "n", true);
           if (m.ab == "strike") Voice.Say("e_rail", "k", true);
@@ -129,17 +137,18 @@ public sealed partial class Hud {
         if (!q) mode = null;
         return;
       case "favour":
-        if (!sim.Special(pl, m.ab, g.x, g.y)) return;
+        if (!Data.Abilities[m.ab].blind && !view.Lit(g.x, g.y)) { Err("You have to see the target"); return; }
+        if (!Give(new Act { what = Ask.Favour, s = m.ab, x = g.x, y = g.y })) return;
         Done(g.x, g.y, Cyan);
         mode = null;
         return;
     }
     if (t?.t == "post" && us.Count > 0) g = sim.Beside(t, sim.Get(us[0])!.x, sim.Get(us[0])!.y);
     bool attack = m.t == "amove";
-    if (attack && t != null && sim.Hostile(pl, t.pl)) sim.Command(us, new Order { t = Do.Attack, id = t.id }, q);
+    if (attack && t != null && sim.Hostile(pl, t.pl)) Order(us, Do.Attack, q, id: t.id);
     else if (m.t == "repair") {
-      if (t != null && t.pl == pl) sim.Command(us, new Order { t = Do.Repair, id = t.id }, q);
-    } else sim.Command(us, new Order { t = attack ? Do.Attackmove : Do.Patrol, x = g.x, y = g.y }, q);
+      if (t != null && t.pl == pl) Order(us, Do.Repair, q, id: t.id);
+    } else Order(us, attack ? Do.Attackmove : Do.Patrol, q, g.x, g.y);
     Done(g.x, g.y, attack ? Red : Green);
     Speak(false, attack);
     if (!q) mode = null;
@@ -165,7 +174,7 @@ public sealed partial class Hud {
     Sound.Play("click");
     if (mode?.ab == A.id) { mode = null; return; }
     if (A.type == "self" || P.tier < A.tier || P.Ready(A.id) > sim.tick || P.res[1] < A.en) {
-      if (sim.Special(pl, A.id)) Sound.Play("order");
+      if (Give(new Act { what = Ask.Favour, s = A.id })) Sound.Play("order");
       return;
     }
     mode = new Mode { t = "favour", ab = A.id };

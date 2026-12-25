@@ -3,7 +3,7 @@
 blender -b --factory-startup -P tools/cgi/story.py -- <work folder> <shot> [first last step width samples]
 Needs <work>/models (export.mjs), <work>/burst (blast.py ... burst). Frames that exist already are skipped."""
 import bpy, math, os, pathlib, random, sys, time
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent) if '__file__' in globals() else 'C:/Education/GitHub/Cinderfront/tools/cgi')
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent) if '__file__' in globals() else 'tools/cgi')
 from mathutils import Vector
 import cast, folk, forge, hall, kit, sentinel, stage
 from cast import Figure, curve, curves_for, put

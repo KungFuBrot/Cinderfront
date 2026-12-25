@@ -52,6 +52,8 @@ public static class Look {
     Theme.SetStylebox("disabled", "Small", small);
     Theme.SetStylebox("disabled", "Flat", none);
     Btn("OptionButton", field, field, Body, 15);
+    foreach (string s in new[] { "normal", "focus", "read_only" }) Theme.SetStylebox(s, "LineEdit", field);
+    foreach (string c in new[] { "font_color", "font_uneditable_color", "caret_color" }) Theme.SetColor(c, "LineEdit", Ink);
     Theme.SetStylebox("panel", "PanelContainer", panel);
     Theme.SetStylebox("panel", "PopupMenu", field);
     Theme.SetStylebox("hover", "PopupMenu", pressed);
@@ -147,6 +149,13 @@ public static class Look {
     if (width > 0) b.CustomMinimumSize = new(width, 0);
     b.Pressed += () => { Sound.Play("click"); go(); };
     return b;
+  }
+  /// <summary>A line to write in.</summary>
+  public static LineEdit Edit(string t, string hint, Action<string> set, int most, float width = 260) {
+    LineEdit e = new() { Text = t, PlaceholderText = hint, MaxLength = most, CustomMinimumSize = new(width, 0), ContextMenuEnabled = true };
+    e.TextChanged += v => set(v);
+    e.TextSubmitted += _ => e.ReleaseFocus();
+    return e;
   }
   /// <summary>A list to choose from.</summary>
   public static OptionButton Pick<T>(IEnumerable<(T key, string name)> list, T now, Action<T> set, float width = 260) {

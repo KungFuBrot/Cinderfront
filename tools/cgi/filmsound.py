@@ -1,4 +1,4 @@
-"""Sound of the whole CGI film: python tools/cgi/filmsound.py <work folder>   (runs in C:/Education/Tools/kokoro/venv) -> film.wav, lines.json
+"""Sound of the whole CGI film: python tools/cgi/filmsound.py <work folder>   (needs kokoro-onnx; the variable KOKORO names the folder of the model) -> film.wav, lines.json
 
 CHAPTERS is the order of the film; cut.py follows it as well (order.json). A chapter is a shot of story.py, story2.py or shots.py with its number
 of frames, or 'black'. Everything is placed relative to the shot it belongs to."""

@@ -24,6 +24,9 @@ public sealed partial class Shell : Node {
   string level = Settings.Get("level", "normal");
   bool demo;
   double acc, endT, was;
+  /// <summary>A match against a friend goes on behind the menu.</summary>
+  bool Still => Paused && (mis is not Duel || endT > End);
+  const double End = 2.2;
   readonly CanvasLayer over = new() { Layer = 1 }, top = new() { Layer = 5 };
   readonly ColorRect fade = new() { Color = new Color("070504"), MouseFilter = Control.MouseFilterEnum.Ignore }, vignette = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
   readonly Label meter = Look.Label("", 13, Look.Brass2, Look.Bold);
@@ -51,6 +54,11 @@ public sealed partial class Shell : Node {
     meter.Visible = Settings.Get("meter", false);
     top.AddChild(meter);
     BuildTalk();
+    patient.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop, Control.LayoutPresetMode.Minsize, 90);
+    patient.GrowHorizontal = Control.GrowDirection.Both;
+    patient.AddThemeConstantOverride("outline_size", 6);
+    patient.AddThemeColorOverride("font_outline_color", Colors.Black);
+    top.AddChild(patient);
     Settings.Remember();
     view.onCrash = (x, y, flesh) => {
       var (v, p) = Heard.At(view, x, y);
@@ -80,7 +88,7 @@ public sealed partial class Shell : Node {
     t.TweenCallback(Callable.From(() => { fade.MouseFilter = Control.MouseFilterEnum.Ignore; then(); Reveal(); }));
   }
   public override void _Notification(int what) {
-    if (what == NotificationApplicationFocusOut && hud != null && ses?.result == null && !OS.HasFeature("editor") && !Lab.On) Pause(true);
+    if (what == NotificationApplicationFocusOut && hud != null && ses?.result == null && mis is not Duel && !OS.HasFeature("editor") && !Lab.On) Pause(true);
   }
 
   // ---------- match ----------
@@ -126,6 +134,7 @@ public sealed partial class Shell : Node {
   }
 
   public void Start(Mission m) => Hide(() => {
+    if (m is Duel && room == null) { Home(); return; } // left while the curtain was falling
     Close();
     hud?.QueueFree();
     mis = m;
@@ -138,14 +147,15 @@ public sealed partial class Shell : Node {
     talking = null;
     if (asked != null) CloseQuestion();
     talkBox.Visible = false;
-    ses = new Session(m, (uint)Time.GetTicksUsec(), level, Say, t => { Sound.Play("objective"); hud?.Toast("Objective complete: " + t.Split(" (")[0]); });
+    ses = new Session(m, m is Duel d ? d.deal.Seed : (uint)Time.GetTicksUsec(), level, Say, t => { Sound.Play("objective"); hud?.Toast("Objective complete: " + t.Split(" (")[0]); });
     Develop();
-    int me = m.Watching ? 2 : 0; // in the arena the player only watches
+    if (m is Duel) { room!.Begin(ses); (speed, stood) = (1, 0); prepare?.Invoke(ses); }
+    int me = m.Watching ? 2 : (m as Duel)?.me ?? 0; // in the arena the player only watches
     view.reveal = m.Watching || m.Testing;
     view.Show(ses.sim, me);
     hud = new Hud(this, view, ses, me);
     over.AddChild(hud);
-    var (x, y) = m is Arena a ? a.focus : m.Testing ? (44, 44) : ses.sim.Builds(0, b => b.def.hq) is [Entity b, ..] ? (b.x, b.y) : ses.sim.Units(0) is [Entity u, ..] ? (u.x, u.y) : (ses.sim.N / 2.0, ses.sim.N / 2.0);
+    var (x, y) = m is Arena a ? a.focus : m.Testing ? (44, 44) : ses.sim.Builds(me, b => b.def.hq) is [Entity b, ..] ? (b.x, b.y) : ses.sim.Units(0) is [Entity u, ..] ? (u.x, u.y) : (ses.sim.N / 2.0, ses.sim.N / 2.0);
     (view.lookX, view.lookZ) = (x, y + 2);
     view.zoomT = Clamp(Settings.Get("zoom", Hud.First), Hud.Closest, Hud.Farthest);
     view.zoom = view.zoomT * 1.3;
@@ -156,7 +166,7 @@ public sealed partial class Shell : Node {
     if (m.Watching) hud.Toast("The camera follows the fight. Move it yourself, or press Space to let it follow again.");
   });
   /// <summary>Developer mode only ever helps the person in front of the screen, and it can be switched in the middle of a match.</summary>
-  void Develop() { if (ses != null && !demo && mis is { Watching: false, Testing: false }) ses.sim.players[0].dev = dev; }
+  void Develop() { if (ses != null && !demo && mis is { Watching: false, Testing: false } and not Duel) ses.sim.players[0].dev = dev; }
 
   public void Pause(bool on) {
     if (hud == null || ses!.result != null) return;
@@ -180,12 +190,14 @@ public sealed partial class Shell : Node {
   public override void _Process(double real) {
     double dt = Min(.1, real);
     Sound.Step(dt);
+    NetStep();
     if (ses == null) return;
-    if (!Paused) {
-      acc = Min(acc + dt * speed, Rules.Dt * 5);
+    if (!Still) {
+      acc = Min(acc + dt * speed * (Wire?.Rate(Clock, Max(0, room!.link.Ping) / 2) ?? 1), Rules.Dt * 5);
       while (acc >= Rules.Dt) {
+        if (mis is Duel && !Turn(dt)) { acc = Rules.Dt; break; } // the other one is not that far yet
         acc -= Rules.Dt;
-        ses.Step();
+        if (Wire is Net.Lockstep l) l.Step(); else ses.Step();
         foreach (Ev e in ses.sim.events) {
           view.Event(e);
           hud?.Event(e);
@@ -204,14 +216,14 @@ public sealed partial class Shell : Node {
         view.lookX = 49 + Sin(view.time / 9) * 4;
         view.lookZ = 53 + Cos(view.time / 12) * 3;
       }
-      if (ses.result != null && !demo && (endT += dt) > 2.2) {
+      if (ses.result != null && !demo && (endT += dt) > End) {
         Paused = true;
         Finish();
       }
     }
     codex?.Frame(dt);
     ulong b = Time.GetTicksUsec();
-    view.Frame(Paused ? 0 : dt, acc / Rules.Dt);
+    view.Frame(Still ? 0 : dt, acc / Rules.Dt);
     view.took += ((Time.GetTicksUsec() - b) / 1000.0 - view.took) * .05;
     view.Pace(real);
     if (meter.Visible) {

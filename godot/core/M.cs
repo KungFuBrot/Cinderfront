@@ -96,6 +96,7 @@ public static class M {
 /// <summary>Random numbers from a seed, the same on every machine.</summary>
 public sealed class Rng(uint seed) {
   uint a = seed;
+  public uint State => a;
   public double Next() {
     a += 0x6d2b79f5;
     uint t = (a ^ (a >> 15)) * (1 | a);

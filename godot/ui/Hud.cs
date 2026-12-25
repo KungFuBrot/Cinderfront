@@ -218,7 +218,7 @@ public sealed partial class Hud : Control {
       case Key.Escape:
         if (mode != null) mode = null;
         else if (page != "") page = "";
-        else if (Ents() is [Entity { kind: Kind.Building } b, ..] && b.pl == pl && (b.jobs.Count > 0 || b.prog < 1)) sim.Cancel(b.id);
+        else if (Ents() is [Entity { kind: Kind.Building } b, ..] && b.pl == pl && (b.jobs.Count > 0 || b.prog < 1)) Give(new Act { what = Ask.Cancel, ids = [b.id], n = -1 });
         else Select([]);
         return true;
       case Key.F1: Idle(); return true;
@@ -265,6 +265,7 @@ public sealed partial class Hud : Control {
       if (m.Y < 8) dy--;
       if (m.Y > Size.Y - 8) dy++;
     }
+    if (game.Paused) dx = dy = 0; // against a friend the battle goes on behind the menu
     if (dx != 0 || dy != 0 || pan != null || mapDrag) follow = false;
     if (follow && ses.mis is Arena a) { // the camera goes where the blows fall
       view.lookX += (a.focus.x - view.lookX) * Min(1, dt * .9);

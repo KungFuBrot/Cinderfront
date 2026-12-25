@@ -200,20 +200,23 @@ public sealed partial class Hud {
         if (sim.Get(e.id) is Entity w) Spot(w.x, w.y);
         break;
       case "cast" when Data.Abilities[e.ab!].tier > 1 && sim.Hostile(pl, e.pl) && sim.Near(e.x, e.y, 7, o => o.pl == pl).Count > 0:
-        Toast($"{Data.Factions[sim.players[e.pl].f].name}: {Data.Abilities[e.ab!].n}!", "warn");
+        Toast($"{Who(e.pl)}: {Data.Abilities[e.ab!].n}!", "warn");
         Spot(e.x, e.y, alarm);
         break;
     }
   }
+  // People are called by their names, everybody else by his faction
+  string Who(int i) => ses.mis is Duel && !sim.players[i].wild ? sim.players[i].name : Data.Factions[sim.players[i].f].name;
   void Outpost(Ev e) {
-    string n = sim.byId[e.id].def.n, foe = Data.Factions[sim.players[e.by].f].name;
+    string n = sim.byId[e.id].def.n, foe = Who(e.by);
+    bool one = ses.mis is Duel && !sim.players[e.by].wild;
     int was = e.t == "raid" ? e.pl : e.was;
     bool Ours(int i) => i >= 0 && !sim.Hostile(pl, i);
     if (e.t == "post" && e.own == pl) Toast($"{n} taken");
     else if (Ours(was)) {
-      Warn(e.t == "raid" ? $"{foe} are taking the {n}!" : $"{n} lost!");
+      Warn(e.t == "raid" ? $"{foe} {(one ? "is" : "are")} taking the {n}!" : $"{n} lost!");
       Spot(e.x, e.y, alarm);
-    } else if (e.t == "post" && e.own >= 0 && !Ours(e.own)) Toast($"{foe} have taken {("AEIOU".Contains(n[0]) ? "an" : "a")} {n}");
+    } else if (e.t == "post" && e.own >= 0 && !Ours(e.own)) Toast($"{foe} {(one ? "has" : "have")} taken {("AEIOU".Contains(n[0]) ? "an" : "a")} {n}");
     else return;
     lastSpot = (e.x, e.y);
   }
@@ -292,7 +295,7 @@ public sealed partial class Hud {
     if (e == null) { Say(about, $"\n\n[center][font_size=18][i]{Look.Tint(new Color("8f7f64"), P.watch ? "You are watching. Click a unit to see how it is doing." : Data.Factions[P.f].motto)}[/i][/font_size][/center]"); return; }
     if (e.t == "post") {
       Weapon? w = e.def.w?[0];
-      Say(about, H(e.def.n) + (e.own == pl ? "Yours" : e.own >= 0 ? $"Held by {Data.Factions[sim.players[e.own].f].name}" : "Belongs to nobody") + (e.cap is > 0 and < 1 ? "\n" + Bar(e.cap) : "")
+      Say(about, H(e.def.n) + (e.own == pl ? "Yours" : e.own >= 0 ? $"Held by {Who(e.own)}" : "Belongs to nobody") + (e.cap is > 0 and < 1 ? "\n" + Bar(e.cap) : "")
         + "\n" + Look.Tint(Look.Text, e.def.d) + (w != null ? St($"⚔ {w.dmg} · ◎ {w.min} to {w.rg}") : "")
         + (e.own == pl ? "" : St($"Keep soldiers next to it for {Post.Take + (e.own >= 0 ? Post.Lose : 0)} s to take it")));
       return;
@@ -335,7 +338,7 @@ public sealed partial class Hud {
       for (int i = 0; i < Min(8, e.jobs.Count); i++) {
         Job j = e.jobs[i];
         int k = i, id = e.id;
-        Chip(i * 57, 52, 50, j.u, j.u != null ? null : j.tier > 0 ? "tier" + j.tier : j.up ?? j.ab, j.t / j.T, Look.Accent, false, _ => { sim.Cancel(id, k); Sound.Play("click"); });
+        Chip(i * 57, 52, 50, j.u, j.u != null ? null : j.tier > 0 ? "tier" + j.tier : j.up ?? j.ab, j.t / j.T, Look.Accent, false, _ => { Give(new Act { what = Ask.Cancel, ids = [id], n = k }); Sound.Play("click"); });
       }
     } else x += Look.Tint(Look.Text, d.d);
     if (w != null) x += St($"⚔ {(w.n > 1 ? w.n + "×" : "")}{Round(w.dmg * (1 + .1 * (o?.atk ?? 0)))} · ◎ {(w.rg < 1 ? "melee" : Look.Num(w.rg))} · ⛨ {d.ar + (o?.arm ?? 0)}");

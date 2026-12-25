@@ -1,13 +1,13 @@
-"""The sound of the intro film. python tools/film.py <folder> voice|mix   (runs in C:/Education/Tools/kokoro/venv; mix score = only the music)
+"""The sound of the intro film. python tools/film.py <folder> voice|mix   (needs kokoro-onnx; the variable KOKORO names the folder of the model; mix score = only the music)
 
 voice: speaks tools/film.json and writes <folder>/times.json, which tells tools/film.html how long every scene lasts.
 mix:   adds the music and the effects that tools/film.html has written down (heard.json) and writes <folder>/film.wav.
 """
-import json, pathlib, sys
+import json, os, pathlib, sys
 import numpy as np, soundfile as sf
 
 ROOT, OUT = pathlib.Path(__file__).resolve().parent.parent, pathlib.Path(sys.argv[1])
-SR, KOKORO = 44100, pathlib.Path('C:/Education/Tools/kokoro')
+SR, KOKORO = 44100, pathlib.Path(os.environ.get('KOKORO', 'kokoro'))
 film = json.loads((ROOT / 'tools/film.json').read_text('utf8'))
 BAR = 240 / film['bpm']
 

@@ -209,7 +209,7 @@ public sealed partial class Sim {
     // on their way, or up there
     foreach (Drop d in drops) players[d.pl].sup += Data.All[d.def].sup;
     foreach (InOrbit d in orbit) players[d.pl].sup += Data.All[d.def].sup;
-    foreach (Player p in players) p.cap = p.open ? 999 : (p.f == 'r' ? Rules.MaxSupply : Math.Min(Rules.MaxSupply, p.cap)) + p.extra;
+    foreach (Player p in players) p.cap = p.open ? 999 : p.f == 'r' ? Rules.MaxSupply : Math.Min(Rules.MaxSupply, p.cap);
   }
 
   // ---------- one tick ----------

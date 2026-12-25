@@ -117,7 +117,7 @@ public abstract class Story : Mission {
   protected static void Gift(Session g, double ore, double aether = 0) { g.sim.players[0].res[0] += ore; g.sim.players[0].res[1] += aether; }
   /// <summary>Opens the last tier, so that the works of the super unit can be used, and makes room for it.</summary>
   protected static void Top(Session g) {
-    g.sim.players[0].extra = 16;
+    g.sim.players[0].room = true;
     g.sim.players[0].start = 3;
     foreach (Entity b in g.sim.Builds(0, b => b.def.hq)) b.tier = 3;
   }

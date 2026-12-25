@@ -30,7 +30,7 @@ public static class Sound {
   /// <summary>Everything that plays hangs below this node.</summary>
   public static Node home = null!;
   static int next;
-  static double duck;
+  static double duck, quiet;
   static double vol = Settings.Get("sfx", .7);
   public static double volume { get => vol; set { vol = value; Level(); } }
   static float Db(double v) => v < .001 ? -80 : (float)(Math.Log10(v) * 20);
@@ -133,8 +133,11 @@ public static class Sound {
   /// <summary>Every frame: a heavy blow pushes everything else aside for a moment, that is what makes it feel loud.</summary>
   public static void Step(double dt) {
     duck *= Math.Exp(-dt / .2);
-    AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Small"), Db(1 - duck * .9));
-    Music.Step(dt, 1 - duck * .75);
+    Voice.Step();
+    quiet += ((Voice.Speaking ? 1 : 0) - quiet) * Math.Min(1, dt * 4); // whoever tells the story is not talked over
+    AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Small"), Db((1 - duck * .9) * (1 - quiet * .35)));
+    AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Heavy"), Db(1 - quiet * .3));
+    Music.Step(dt, (1 - duck * .75) * (1 - quiet * .5));
   }
 }
 
@@ -204,19 +207,20 @@ public static class Voice {
   static readonly Dictionary<string, int> last = [];
   static readonly AudioStreamPlayer player = new() { Bus = "Voice" };
   static Dictionary<string, double[]> story = [];
-  static short[]? storyTape;
+  static AudioStreamMP3? storyTape; // half an hour, so it is played from the file and not cut into pieces
+  static double storyEnd;
   static string on = "", seen = "";
   static double until, seenAt = -99;
   public static string mode = Settings.Get("voice", "normal");
   /// <summary>Are the lines of the story spoken?</summary>
   public static bool tales = Settings.Get("tales", true);
   static double Now => Time.GetTicksMsec() / 1000.0;
-  public static async void Start(Node at) {
+  public static void Start(Node at) {
     at.AddChild(player);
     player.Finished += () => on = "";
     if (!FileAccess.FileExists("res://assets/sound/story.json")) return;
     story = Sound.Json("story.json").Deserialize<Dictionary<string, double[]>>()!;
-    storyTape = await Sound.Tape("story.tape");
+    storyTape = new AudioStreamMP3 { Data = FileAccess.GetFileAsBytes("res://assets/sound/story.tape") };
   }
   public static void Set(string m) { mode = m; Settings.Set("voice", m); if (m == "off") Hush(); }
   public static async void Load(char f) {
@@ -230,11 +234,13 @@ public static class Voice {
   public static double Talking(string id) => on == id && player.Playing ? 1 : 0;
   /// <summary>Somebody of the story is speaking.</summary>
   public static bool Speaking => on == "story" && player.Playing;
-  static void Speak(string who, AudioStreamWav s) {
+  /// <summary>Every frame: a line of the story ends where the next one begins on the tape.</summary>
+  public static void Step() { if (Speaking && player.GetPlaybackPosition() > storyEnd) Hush(); }
+  static void Speak(string who, AudioStream s, double from = 0) {
     on = who;
     player.Stream = s;
     player.VolumeDb = (float)(Math.Log10(Math.Max(.001, Sound.volume)) * 20) + 1;
-    player.Play();
+    player.Play((float)from);
   }
   /// <summary>must: a line the player asked for, such as siege mode. It only waits for the current line to end.</summary>
   public static bool Say(string id, string kind, bool must = false) {
@@ -262,7 +268,8 @@ public static class Voice {
   public static double Story(string text) {
     if (Length(text) == 0) return 0;
     double[] l = story[text];
-    Speak("story", Sound.Line(storyTape, l[0], l[1]));
+    Speak("story", storyTape!, l[0]);
+    storyEnd = l[0] + l[1] + .06;
     return l[1];
   }
 }

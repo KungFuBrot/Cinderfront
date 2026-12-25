@@ -156,7 +156,7 @@ sealed class R4 : Story {
     foreach (var (id, x, y) in new[] {
       ("s_hq", 0, 0), ("s_sup", 5, -6), ("s_sup", 0, -8), ("s_sup", 7, 0), ("s_bar", -3, 7), ("s_tech", 6, 6), ("s_tur", -9, 2), ("s_tur", -8, 8), ("s_tur", -3, 12),
     }) Put(g, 1, id, v.x + x, v.y + y);
-    Squad(g, 1, "s_gun:12 s_burn:3 s_catch:2", v.x - 7, v.y + 8, true);
+    Squad(g, 1, "s_gun:8 s_burn:2 s_catch:1", v.x - 7, v.y + 8, true);
     Squad(g, 1, "s_tank:1", v.x - 5, v.y + 5, true);
     fence = s.FreeSpot(v.x - 14, v.y + 14);
     s.Base(2, m, 9);
@@ -209,14 +209,14 @@ sealed class R4 : Story {
         g.Aim("walk", "Lead the Titan to the circle at the fence of Varn");
         g.Aim("whole", "The Titan must survive");
         s.markers.Add(new Marker { x = fence.x, y = fence.y, r = 4, c = 0x66ccff });
-        Until(g, "gentle", "Harm no more than ten people on the way", () => s.players[1].stats.lost <= 10);
+        Until(g, "gentle", "Harm no more than five people on the way", () => s.players[1].stats.lost <= 5);
         g.Say(Cust, "It is high up here. Nobody told me that one can fall.");
         g.Say(Seven, "They will shoot at you.");
         g.Say(Cust, "Yes. I would like us not to shoot back too much. Lead me there, Unit Seven.");
       } else if (works.dead) { g.Lose("The Foundry has gone out. The drawings are burnt."); return; }
     }
     if (walks && !Told("there")) {
-      if (s.players[1].stats.lost > 10) g.Fail("gentle");
+      if (s.players[1].stats.lost > 5) g.Fail("gentle");
       Entity? titan = s.Units(0, u => u.def.id == "r_titan").FirstOrDefault();
       if (titan == null) { g.Lose("The body lies in the slag. Behind the fence they are cheering."); return; }
       Once("there", M.Hyp(titan.x - fence.x, titan.y - fence.y) < 4.5, () => {

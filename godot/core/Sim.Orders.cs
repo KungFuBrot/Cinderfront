@@ -117,7 +117,7 @@ public sealed partial class Sim {
     if (!May(b.pl, d)) return No($"Requires: {Lacks(b.pl, d)}");
     if (d.only && Taken(b.pl, uid)) return No($"Only one {d.n} at a time");
     if (pod ? Pods(b.pl).Count >= Slots(b.pl) : b.jobs.Count >= 5) return No(pod ? "No room for another pod: spread the overgrowth" : "Queue is full");
-    if (p.sup + SupplyOf(d) > p.cap)
+    if (p.sup + SupplyOf(d) > p.cap && !(d.only && p.room))
       return No(p.cap >= Rules.MaxSupply ? "Supply limit reached" : $"More supply needed: {Data.All[Data.Factions[p.f].supply].n}");
     if (!Pay(b.pl, d.cost, quiet)) return false;
     if (pod) return Sprout(b, d);

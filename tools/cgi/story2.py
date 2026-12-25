@@ -394,12 +394,11 @@ def bertha(s, c, last=130):
         l.energy, l.color, l.spot_size, l.spot_blend, l.shadow_soft_size, l.volume_factor = 0, (1, .82, .58), .62, .5, .08, .3
         o = bpy.data.objects.new('head', l)
         c.objects.link(o)
-        for f in (1, 34, last):
-            x = -5.2 + max(0, f - 34) / (last - 34) * 8.8
-            o.location = (x + 3.55, q * 1.05, 1.5)
-            o.keyframe_insert('location', frame=f)
-        o.rotation_euler = (Vector((1, q * -.03, -.06))).to_track_quat('-Z', 'Y').to_euler()
-        for f, e in ((1, 0), (28, 0), (29, 1700), (31, 200), (34, 2300), (last, 1500)):
+        fc = curves_for(o, 'head')  # straight lines like the tank itself: a light that lags behind ends up inside of it
+        for i, v in enumerate(([-1.45, -1.45, 7.35], [q, q, q], [1.8, 1.8, 1.8])):
+            curve(fc, 'location', i, [1, 34, last], v)
+        o.rotation_euler = (Vector((1, q * -.03, -.12))).to_track_quat('-Z', 'Y').to_euler()
+        for f, e in ((1, 0), (28, 0), (29, 700), (31, 90), (34, 900), (last, 600)):
             l.energy = e
             l.keyframe_insert('energy', frame=f)
     key(area(c, (17, 7, 6), (3, 0, 1.5), 5, 520, (1, .5, .24), 'dusk'), [(1, 520, (1, .5, .24))])

@@ -427,7 +427,7 @@ def field(s, c, last, seed, warm=(.5, .2, .07), fogd=.010, n=5, wide=60, above=F
 
     def shine(x, y, z, size, power, i):
         l = area(c, (x, y, z), (x, y, 0), size, 0, (1, .36, .08), 'flame', 'DISK')
-        l.data.use_shadow = False
+        l.data.use_shadow, l.data.volume_factor = False, 0  # it lights one half of the smoke only, with a straight edge
         flicker(l, last, power * .6, power * 1.4, (1, .36, .08), i, 3)
 
     for i in range(n):

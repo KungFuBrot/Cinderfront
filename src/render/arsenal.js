@@ -14,15 +14,15 @@ export const arsenal = {
     );
     switch (fx) {
       case 'mg': // a burst of four, see the sound of the same name
-        this.glow(x, z, 2.4, [1, .5, .18], .4, .3);
+        this.glow(x, z, 2, [1, .5, .18], .28, .3);
         for (let i = 0; i < 4; i++) this.after(i * .082, () => {
           const ex = X + (R() - .5) * .5, ey = Y + (R() - .5) * .4, ez = Z + (R() - .5) * .5;
-          this.flash(x, y, z, .75 + R() * .4, [1, .7, .34], .045);
-          this.pAdd.add(x + C * .14, y, z + N * .14, 0, 0, 0, .045, .95, .6, 1, .74, .36, 1, 0, 0, STAR);
-          this.beam(x, y, z, ex, ey, ez, .034, [1, .76, .38], .055, 2.7, TRACE);
+          this.flash(x, y, z, .45 + R() * .3, [1, .62, .24], .045);
+          this.pAdd.add(x + C * .14, y, z + N * .14, 0, 0, 0, .045, .75, .45, 1, .66, .28, .9, 0, 0, STAR);
+          this.beam(x, y, z, ex, ey, ez, .022, [1, .64, .26], .055, 1.9, TRACE);
           this.spark(ex, ey, ez, 3, [1, .75, .4], 3, .09);
           this.pSmoke.add(ex, ey, ez, 0, .5, 0, .4, .1, .5, .32, .28, .24, .45);
-          shell(.055);
+          shell(.045);
           if (i === 3) this.pSmoke.add(x, y, z, C, .7, N, .8, .12, .6, .42, .4, .38, .35);
         });
         break;

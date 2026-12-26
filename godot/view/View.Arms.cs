@@ -21,17 +21,17 @@ public sealed partial class View {
       pSmoke.Add(x - C * .4, y, z - N * .4, -N * (1 + R()) * v, 1.7 + R(), C * (1 + R()) * v, .7, s, s, .8, .55, .2, 1, 12, .3, CHUNK);
     switch (fx) {
       case "mg": // a burst of four, see the sound of the same name
-        Glow(x, z, 2.4, new Rgb(1, .5, .18), .4, .3);
+        Glow(x, z, 2, new Rgb(1, .5, .18), .22, .3);
         for (int k = 0; k < 4; k++) {
           int i = k;
           After(i * .082, () => {
             double ex = X + (R() - .5) * .5, ey = Y + (R() - .5) * .4, ez = Z + (R() - .5) * .5;
-            Flash(x, y, z, .75 + R() * .4, new Rgb(1, .7, .34), .045);
-            pAdd.Add(x + C * .14, y, z + N * .14, 0, 0, 0, .045, .95, .6, 1, .74, .36, 1, 0, 0, STAR);
-            Beam(x, y, z, ex, ey, ez, .034, new Rgb(1, .76, .38), .055, 2.7, TRACE);
+            Flash(x, y, z, .34 + R() * .22, new Rgb(1, .55, .16), .045);
+            pAdd.Add(x + C * .14, y, z + N * .14, 0, 0, 0, .045, .6, .35, 1, .6, .2, .8, 0, 0, STAR);
+            Beam(x, y, z, ex, ey, ez, .017, new Rgb(1, .55, .16), .05, 1.1, TRACE);
             Spark(ex, ey, ez, 3, new Rgb(1, .75, .4), 3, .09);
             pSmoke.Add(ex, ey, ez, 0, .5, 0, .4, .1, .5, .32, .28, .24, .45);
-            Case(.055);
+            Case(.045);
             if (i == 3) pSmoke.Add(x, y, z, C, .7, N, .8, .12, .6, .42, .4, .38, .35);
           });
         }

@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Cinderfront"
 config/description="A dark real-time strategy game"
-config/version="1.4.0"
+config/version="1.4.1"
 run/main_scene="res://main.tscn"
 config/icon="res://icon.svg"
 config/use_custom_user_dir=true

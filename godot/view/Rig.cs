@@ -67,6 +67,9 @@ public sealed class Rig {
   public readonly float[][] rest;
   public readonly Joint[] joints;
   readonly Dictionary<string, int> index = [];
+  /// <summary>Points under the feet of whoever walks, each seen from its joint, and how much of a leap is spent in the air.</summary>
+  public (int joint, float x, float y, float z)[] feet = [];
+  public float light;
   /// <summary>Joints in the world after Solve.</summary>
   public readonly Mat[] mats;
   public int Count => joints.Length;
@@ -115,6 +118,17 @@ public sealed class Rig {
       double[] p = pivot[i];
       Mat m = Mat.Of(p[0] + a.x, p[1] + a.y, p[2] + a.z, a.rx, a.ry, a.rz, a.s);
       mats[i] = parent[i] < 0 ? root * m : mats[parent[i]] * m;
+    }
+    if (u != null && feet.Length > 0) { // the lowest foot stands on the ground, whatever the rest of the body does
+      float a = root.b, c = root.e, d = root.h, low = 9;
+      foreach (var (k, px, py, pz) in feet) {
+        ref Mat e = ref mats[k];
+        low = MathF.Min(low, (e.a * px + e.b * py + e.c * pz + e.x - root.x) * a + (e.d * px + e.e * py + e.f * pz + e.y - root.y) * c
+          + (e.g * px + e.h * py + e.i * pz + e.z - root.z) * d);
+      }
+      low /= a * a + c * c + d * d;
+      if (low > 0) low *= 1 - light;
+      for (int i = 0; i < mats.Length; i++) { mats[i].x -= a * low; mats[i].y -= c * low; mats[i].z -= d * low; }
     }
     return mats;
   }

@@ -20,6 +20,7 @@ import './models/plants.js';
 import './models/landmarks.js';
 import './models/wildlife.js';
 import { MODELS } from './models/kit.js';
+import { SOLES } from './models/soles.js';
 
 export { MODELS };
 
@@ -41,4 +42,11 @@ const SIZE = {
 for (const [id, [sc, was = 1.15]] of Object.entries(SIZE)) {
   const M = MODELS[id], k = sc / was, f = v => v?.map(n => n * k);
   Object.assign(M, { sc, grow: k, h: M.h * k, muzzle: f(M.muzzle), siegeMuzzle: f(M.siegeMuzzle), smoke: M.smoke?.map(f) });
+}
+// Whoever walks stands on the lowest of these points, see solve() in render.js. light: so much of a leap is spent in the air
+const LIGHT = { s_hound: .5, m_claw: .5, m_acid: 1 };
+for (const id in SOLES) {
+  const M = MODELS[id];
+  M.light = LIGHT[id] || 0;
+  M.feet = SOLES[id].flatMap(([n, ...l]) => l.map(p => [M.parts.findIndex(q => q.n === n), ...p]));
 }

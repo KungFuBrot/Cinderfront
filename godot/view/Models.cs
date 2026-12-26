@@ -22,8 +22,8 @@ public sealed class Model {
   public double h, sc, grow = 1, wob;
   public bool flesh, org;
   public double[]? muzzle, siegeMuzzle;
-  /// <summary>Fires from both sides in turn.</summary>
-  public bool side;
+  /// <summary>Fires from both sides in turn: 1 from there, 2 from anywhere along the hull.</summary>
+  public int side;
   public double[][] smoke = [];
   public Sign[] signs = [];
   /// <summary>Where the flame of a burner comes out: joint and place.</summary>
@@ -138,7 +138,7 @@ public sealed class Model {
       Model M = new() {
         id = m.GetProperty("id").GetString()!, h = m.GetProperty("h").GetDouble(), sc = m.GetProperty("sc").GetDouble(), grow = m.GetProperty("grow").GetDouble(),
         wob = m.GetProperty("wob").GetDouble(), flesh = m.GetProperty("flesh").GetBoolean(), org = m.GetProperty("org").GetBoolean(),
-        muzzle = Nums(m.GetProperty("muzzle")), siegeMuzzle = Nums(m.GetProperty("siegeMuzzle")), side = m.GetProperty("side").GetDouble() != 0,
+        muzzle = Nums(m.GetProperty("muzzle")), siegeMuzzle = Nums(m.GetProperty("siegeMuzzle")), side = m.GetProperty("side").GetInt32(),
         rig = new Rig(Array.ConvertAll(parts, p => p.GetProperty("n").GetString()!), Array.ConvertAll(parts, p => p.GetProperty("parent").GetInt32()),
           Array.ConvertAll(parts, p => Nums(p.GetProperty("p"))!)),
         verts = Array.ConvertAll(Nums(m.GetProperty("verts"))!, x => (int)x),
@@ -152,6 +152,8 @@ public sealed class Model {
         return new Sign(e[0].GetString()!, e[1].GetString()!, At(2), At(3), At(4), At(5), At(6), At(7), At(8),
           e.GetArrayLength() > 5 && e[5].ValueKind == JsonValueKind.String ? e[5].GetString() : null, color, At(e.GetArrayLength() - 1));
       });
+      M.rig.feet = Array.ConvertAll([.. m.GetProperty("feet").EnumerateArray()], e => (e[0].GetInt32(), e[1].GetSingle(), e[2].GetSingle(), e[3].GetSingle()));
+      M.rig.light = m.GetProperty("light").GetSingle();
       if (Anims.Of.TryGetValue(M.id, out var anim)) M.anim = anim;
       all[M.id] = M;
     }
@@ -160,6 +162,8 @@ public sealed class Model {
 
 /// <summary>The joints of everything that is drawn in one frame, as a texture for the shader: three texels each, the rows of a matrix.</summary>
 public sealed class Bones {
+  /// <summary>Texels in a row: whole joints only, so that none runs over the edge. bones.gdshaderinc counts on it.</summary>
+  const int Wide = 341 * 3;
   readonly int rows;
   readonly float[] data;
   readonly byte[] bytes;
@@ -168,9 +172,9 @@ public sealed class Bones {
   int n;
   public Bones(int rows) {
     this.rows = rows;
-    data = new float[1024 * 4 * rows];
+    data = new float[Wide * 4 * rows];
     bytes = new byte[data.Length * 4];
-    img = Image.CreateEmpty(1024, rows, false, Image.Format.Rgbaf);
+    img = Image.CreateEmpty(Wide, rows, false, Image.Format.Rgbaf);
     tex = ImageTexture.CreateFromImage(img);
   }
   /// <summary>Puts a posed skeleton in and returns where it starts, -1 if there is no room left.</summary>
@@ -189,7 +193,7 @@ public sealed class Bones {
   }
   public void Show() {
     Buffer.BlockCopy(data, 0, bytes, 0, n * 48);
-    img.SetData(1024, rows, false, Image.Format.Rgbaf, bytes);
+    img.SetData(Wide, rows, false, Image.Format.Rgbaf, bytes);
     tex.Update(img);
     n = 0;
   }

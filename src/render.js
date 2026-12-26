@@ -437,6 +437,17 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
       );
       mats[i].multiplyMatrices(p.parent < 0 ? tm : mats[p.parent], tm2);
     }
+    if (u && M.feet) { // the lowest foot stands on the ground, whatever the rest of the body does
+      const [, , , , a, c, d, , , , , , X, Y, Z] = tm.elements, q = a * a + c * c + d * d;
+      let low = 9;
+      for (const [k, px, py, pz] of M.feet) {
+        const e = mats[k].elements;
+        low = Math.min(low, ((e[0] * px + e[4] * py + e[8] * pz + e[12] - X) * a + (e[1] * px + e[5] * py + e[9] * pz + e[13] - Y) * c
+          + (e[2] * px + e[6] * py + e[10] * pz + e[14] - Z) * d) / q);
+      }
+      if (low > 0) low *= 1 - M.light;
+      for (const { elements: e } of mats) { e[12] -= a * low; e[13] -= c * low; e[14] -= d * low; }
+    }
     return mats;
   }
 

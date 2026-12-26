@@ -21,7 +21,7 @@ export const ON = {
     const u = s.byId.get(e.id), to = s.byId.get(e.to), M = u && MODELS[u.def.id], st = u && this.st.get(e.id),
       a = Math.atan2(e.ty - e.y, e.tx - e.x), k = u?.scale || 1;
     const mz = (e.mz && e.mz.map(n => n * (M.grow || 1))) || (u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0]),
-      side = M?.side ? (R() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side ? R() * 2 - .8 : 1),
+      side = M?.side ? (R() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side === 2 ? R() * 2 - .8 : 1),
       oz = mz[2] * side * k;
     const x = e.x + ox * Math.cos(a) - oz * Math.sin(a), z = e.y + ox * Math.sin(a) + oz * Math.cos(a),
       y = (st?.y ?? this.groundY(e.x, e.y)) + mz[1] * k, tr = to?.r || .4, ts2 = to && this.st.get(e.to),

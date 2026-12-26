@@ -101,11 +101,11 @@ def(
     }),
   },
   (P, u) => {
-    pace(P, u, 'trot', 8, .6, .7);
+    pace(P, u, 'trot', 7, .6, 1.2, 1);
     const d = u.wk * sin(u.t * 13);
     P.fl.rz += d * .7;
     P.fr.rz -= d * .7;
-    P.body.rz = -u.wk * .18 + sin(u.w * 8) * .05 * u.mv;
+    P.body.rz = -u.wk * .18 + sin(u.w * 7) * .05 * u.mv;
     P.head.rz = sin(u.t * 9) * .06 - swing(u.a, .3) * .5;
     alive(P, u);
   },
@@ -170,13 +170,13 @@ def(
     }),
   },
   (P, u) => {
-    const p = u.w * 5.6;
-    pace(P, u, 'gallop', 5.6, .85, .9);
-    P.body.y = abs(sin(p * .5)) * .14 * u.mv;
-    P.body.rz = sin(p + .8) * .2 * u.mv;
-    P.head.rz = -sin(p + .8) * .12 * u.mv - swing(u.a, .3) * .5;
+    const p = u.w * 3.7;
+    pace(P, u, 'gallop', 3.7, .85);
+    P.body.rz = -sin(p + .1) * .16 * u.mv;
+    P.head.rz = sin(p + .1) * .1 * u.mv - swing(u.a, .3) * .5;
     P.jaw.rz = -.1 - (u.a < .5 ? abs(sin(u.a * 14)) * .6 : 0);
     P.tail.ry = sin(u.t * 3 + u.w * 2) * .3;
+    P.tail.rz = -.42 - .13 * u.mv; // carried above the ground
     P.tail2.ry = sin(u.t * 3 + u.w * 2 - 1) * .6;
     alive(P, u, { breath: 3 });
   },
@@ -290,7 +290,7 @@ const bareFoot = (m, k = 1) => put(
 );
 biped('m_burst', {
   // legs that can carry the belly
-  k: 1, wide: .17, aw: .27, ay: .47, hy: .6, pace: 5,
+  k: 1, wide: .17, aw: .27, ay: .47, hy: .6, pace: 4,
   leg: [...thigh('shroud', { b: 1.3 }), L('husk', .07, .065, [0, -.24, 0], [0, -.27, 0])],
   shin: [...bareFoot('husk', 1.06), M('husk', .068, .024, .045, [0, 0, 0], [-.012, -.2, 0])],
   hip: [
@@ -337,7 +337,7 @@ biped('m_burst', {
   armL: arm('husk', -1, [.06, -.16, -.17], [.27, -.23, -.16], { b: 1.3 }),
   armR: arm('husk', 1, [.06, -.16, .17], [.27, -.21, .16], { b: 1.3 }),
   anim: (P, u) => {
-    const w = u.w * 5;
+    const w = u.w * 4;
     P.torso.rx = sin(w) * .16 * u.mv + nz(u.t, 2) * .08;
     P.torso.s = 1 + sin(u.t * 4.4) * .03 + sin(u.t * 9.7) * .015;
     P.head.rx = nz(u.t * 1.6, 4) * .5;
@@ -501,7 +501,7 @@ const fists = (s, k = 1) => [
   paint(.8, .05, E('bruise', [.52, -.55, s * .02], [.06, .08, .1])),
 ];
 biped('m_brute', {
-  k: 1.7, wide: .15, aw: .27, ay: .4, hy: .44, hx: .1, pace: 5.2, leg: thigh('shroud', { b: 1.95, l: 1.7 }),
+  k: 1.7, wide: .15, aw: .27, ay: .4, hy: .44, hx: .1, pace: 4.2, leg: thigh('shroud', { b: 1.95, l: 1.7 }),
   shin: [
     loft('shroud', 'y', [[-.14, .1, -.13, .12], [-.06, .115, -.13, .12], [.04, .1, -.1, .1]]),
     M('husk', .1, .02, .075, [0, -.08, 0], [0, -.34, 0]), M('husk', .05, .045, .03, [-.06, -.06, 0], [-.06, -.26, 0]),
@@ -550,7 +550,7 @@ biped('m_brute', {
   ],
   extra: { arm3: ['torso', [.06, .34, -.4], ...fists(-1, .8)], arm4: ['torso', [.06, .34, .4], ...fists(1, .8)] },
   anim: (P, u) => {
-    const w = u.w * 5.2 / 1.7, f = u.a < .7 ? Math.max(0, sin(Math.min(1, u.a / .28) * Math.PI)) : 0, k = u.shots % 3;
+    const w = u.w * 4.2 / 1.7, f = u.a < .7 ? Math.max(0, sin(Math.min(1, u.a / .28) * Math.PI)) : 0, k = u.shots % 3;
     P.armR.rz += k !== 1 ? f * 1.7 : 0;
     P.armL.rz += k !== 0 ? f * 1.4 : 0;
     P.arm3.rz = sin(w + 1) * .3 * u.mv + f * .9 + nz(u.t, 3) * .1;
@@ -630,10 +630,9 @@ def(
     }),
   },
   (P, u) => {
-    pace(P, u, 'walk', 3.4, .5, .7);
+    pace(P, u, 'walk', 4.5, .52);
     const f = swing(u.a, .5);
-    P.body.y = abs(sin(u.w * 3.4)) * .05 * u.mv;
-    P.body.rx = sin(u.w * 3.4) * .04 * u.mv;
+    P.body.rx = sin(u.w * 4.5) * .04 * u.mv;
     P.head.rz = -.12 - .1 * u.mv + f * .9;
     P.body.rz = -f * .1;
     alive(P, u, { breath: 1.4, k: 1.6 });
@@ -731,13 +730,12 @@ def(
     ],
     aL: ['head', [-.02, .1, -.06], ...antler(-1)], aR: ['head', [-.02, .1, .06], ...antler(1)],
     ...quad({
-      f: [.3, -.12, .14], h: [-.4, -.06, .15], up: .36, lo: .56, r: .055, rh: 1.15, kf: -.05, kh: .14, m: 'gaunt', foot: hoof('gaunt'),
+      f: [.3, -.08, .14], h: [-.4, -.077, .15], up: .36, lo: .56, r: .055, rh: 1.15, kf: -.05, kh: .14, m: 'gaunt', foot: hoof('gaunt'),
     }),
   },
   (P, u) => {
-    pace(P, u, 'trot', 3.6, .55, .9);
+    pace(P, u, 'trot', 3.3, .5);
     const f = kick(u.a, .5);
-    P.body.y = abs(sin(u.w * 3.6)) * .06 * u.mv;
     P.neck.rz = .05 - .2 * u.mv - f * .55 + sin(u.t * .8) * .05;
     P.head.rz = -.05 + f * .3;
     P.sac.s = 1 + sin(u.t * 2.2) * .1 + f * .5;
@@ -829,9 +827,8 @@ def(
     }),
   },
   (P, u) => {
-    pace(P, u, 'walk', 2.2, .4, .5);
-    const f = swing(u.a, .55), w = u.w * 2.2;
-    P.body.y = abs(sin(w)) * .07 * u.mv + sin(u.t * 1.2) * .02;
+    pace(P, u, 'walk', 2.15, .42);
+    const f = swing(u.a, .55), w = u.w * 2.15;
     P.body.rx = sin(w) * .05 * u.mv;
     P.head.rz = -.05 + f * .7 - u.mv * .1;
     P.t1.rz = nz(u.t * .8, 2) * .3 + f * .7;
@@ -919,10 +916,10 @@ def(
     }),
   },
   (P, u) => {
-    pace(P, u, 'walk', 2.6, .42, .5);
+    pace(P, u, 'walk', 5, .55, 1.2, 1);
     const pre = u.a > 1.7 ? 1 : 0, f = kick(u.a, .6);
-    P.body.y = -f * .16 + abs(sin(u.w * 2.6)) * .04 * u.mv;
-    P.body.rx = sin(u.w * 2.6) * .045 * u.mv;
+    P.body.y = -f * .16;
+    P.body.rx = sin(u.w * 5) * .045 * u.mv;
     P.neck.x = -f * .22;
     P.neck.rz = sin(u.t * .9) * .08 + f * .2;
     P.sac.s = 1 + sin(u.t * 5) * .14 + sin(u.t * 8.3) * .08 + pre * .35 - f * .5;
@@ -1135,7 +1132,7 @@ def(
     P.head.rz = .05 + m * .08 + f * .12;
     alive(P, u, { breath: .8, k: 3 });
   },
-  { h: 4.2, muzzle: [1.6, 1, 0], fine: .66, melt: .75, relief: ['crease', .02] }
+  { h: 4.2, muzzle: [1.1, 3, 0], fine: .66, melt: .75, relief: ['crease', .02] }
 );
 def(
   'm_brood',

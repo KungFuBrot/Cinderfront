@@ -1,7 +1,7 @@
 // Translates the animation functions of the models from JavaScript to C#: view/Anims.g.cs
 // node --expose-internals godot/tools/anims.cjs
 const A = require('internal/deps/acorn/acorn/dist/acorn'), fs = require('fs'), path = require('path');
-const LIB = new Set(['sin', 'abs', 'kick', 'swing', 'nz', 'hash', 'twitch', 'max0', 'ca', 'sa', 'ss', 'stand', 'shift', 'ready', 'alive', 'pace', 'gait', 'aimPose', 'wave', 'lub', 'clamp', 'lerp', 'gallop', 'flap', 'wing', 'breathe', 'writhe', 'or']);
+const LIB = new Set(['sin', 'abs', 'kick', 'swing', 'nz', 'hash', 'twitch', 'max0', 'ca', 'sa', 'ss', 'stand', 'shift', 'ready', 'alive', 'pace', 'gait', 'reach', 'raise', 'aimPose', 'wave', 'lub', 'clamp', 'lerp', 'gallop', 'flap', 'wing', 'breathe', 'writhe', 'or']);
 // too clever for the translator, written by hand in view/Moves.cs
 const HAND = new Set(['r_tech', 'r_titan', 'r_spire']);
 (async () => {

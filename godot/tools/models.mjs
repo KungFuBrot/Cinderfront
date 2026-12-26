@@ -64,7 +64,7 @@ else {
   const strip = v => JSON.parse(JSON.stringify(v ?? null));
   const all = Object.values(MODELS).map(M => (info[M.id] ? {
     id: M.id, parts: M.parts.map(p => ({ n: p.n, parent: p.parent, p: p.p })), h: M.h, sc: M.sc || 0, grow: M.grow || 1, flesh: !!M.flesh, org: !!M.org, wob: info[M.id].k * .3,
-    muzzle: strip(M.muzzle), siegeMuzzle: strip(M.siegeMuzzle), side: M.side || 0, smoke: strip(M.smoke), signs: strip(M.signs), nozzle: strip(M.nozzle), hover: M.hover || 0, gas: M.gas || 0,
+    muzzle: strip(M.muzzle), siegeMuzzle: strip(M.siegeMuzzle), side: M.side || 0, feet: M.feet || [], light: M.light || 0, smoke: strip(M.smoke), signs: strip(M.signs), nozzle: strip(M.nozzle), hover: M.hover || 0, gas: M.gas || 0,
     verts: info[M.id].n,
   } : old.find(o => o.id === M.id))).filter(Boolean);
   fs.writeFileSync(file, '[\n' + all.map(m => JSON.stringify(m)).join(',\n') + '\n]\n');

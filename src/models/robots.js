@@ -3,7 +3,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { C, ringOf, sh, ca, sa, T, B, S, L, pair, R, place, O } from '../shapes.js';
 import {
   def, tread, optic, hose, spike, sin, twitch, swing, biped, rLeg, rShin, autoTorso, autoHead, kick, threshHull, abs, triHead, row, missile,
-  pod, max0, wield, ready
+  pod, wield, ready, reach, raise
 } from './kit.js';
 
 const saw = (r, w = .05) => [
@@ -79,19 +79,19 @@ biped('r_auto', {
       P.torso.rz = -.14;
     }
   },
-  opt: { h: 1.5, muzzle: [.78, .85, .22] },
+  opt: { h: 1.5, muzzle: [.8, .95, .26] },
 });
 def(
   'r_thresh',
   {
-    hull: ['', [0, .34, 0], ...threshHull(), B('team', .36, .02, .3, .22, .585, 0, 0, 0, -.12)],
+    hull: ['', [0, .22, 0], ...threshHull(), B('team', .36, .02, .3, .22, .585, 0, 0, 0, -.12)],
     hop: [
       'hull', [-.42, .34, 0], T('char', [.44, .5], [.66, .7], .4, 0, .14, 0), B('glowO', .5, .04, .5, 0, .34, 0),
       ...[-.2, 0, .2].map(x => B('gun', .05, .06, .72, x, .37, 0)),
       ...pair(s => [C('gun', .06, .075, .5, -.26, .4, s * .24), S('glowR', .035, -.26, .66, s * .24)]),
     ],
     arm: [
-      'hull', [.45, .1, 0],
+      'hull', [.45, .3, 0],
       ...pair(s => [L('gun', .08, .06, [0, .06, s * .44], [.46, -.04, s * .62]), T('plate', [.3, .05], [.16, .04], .16, .2, .1, s * .56)]),
     ],
     drum: [
@@ -112,7 +112,7 @@ def(
     P.hull.rz = kick(u.a, .3) * .04;
     P.hop.s = 1 + sin(u.t * 9) * .008 * (1 + run);
   },
-  { h: 1.3, muzzle: [1, .5, 0], smoke: [[-.7, 1.3, .24, .13], [-.7, 1.3, -.24, .13]] }
+  { h: 1.3, muzzle: [1, .5, 0], smoke: [[-.7, 1.18, .24, .13], [-.7, 1.18, -.24, .13]] }
 );
 def(
   'r_weld',
@@ -179,20 +179,19 @@ def(
     eye: ['head', [.5, .02, 0], C('char', .15, .19, .16, 0, 0, 0, 0, 0, -1.57, 8), S('glowR', .11, .08, 0, 0, .6, 1, 1)],
   },
   (P, u) => {
-    const w = u.w * 2.6, m = u.mv, f = kick(u.a, .45);
+    // two feet stand, the third one steps. Hip and knee together move the foot by x and y
+    const w = u.w * 5.4, m = u.mv, f = kick(u.a, .45);
     for (let i = 0; i < 3; i++) {
-      const p = w + i * 2.0944, up = Math.max(0, ca(p));
-      P[`l${i}`].rz = sin(p) * .26 * m;
-      P[`l${i}`].y = up * .16 * m;
-      P[`l${i}d`].rz = -sin(p) * .14 * m - up * .12 * m;
+      const p = w + i * 2.0944, x = reach(p, .667) * .35 * m, y = raise(p, .667) * .22 * m, c = ca(i * 2.0944);
+      P[`l${i}`].rz = -x * .31 + y * 1.66 / c;
+      P[`l${i}d`].rz = x * .785 - y * 1.26 / c;
     }
-    P.hip.y = sin(w * 3) * .035 * m + sin(u.t * 1.6) * .015;
     P.hip.rx = sin(w) * .05 * m;
     P.head.ry = (1 - m) * twitch(u.t, 4, 1.9) * .5 * (u.a > 2 ? 1 : 0);
     P.head.rz = f * .05 - .06;
     P.eye.s = 1 + f * .25 + (u.hot || 0) * .06;
   },
-  { h: 2.1, muzzle: [.75, 1.8, 0] }
+  { h: 2.1, muzzle: [.83, 2.01, 0] }
 );
 // A hunter drone. Nobody sits in it, so it has no front window and no front: a slab full of missiles between four fans, and eyes on every
 // side
@@ -240,9 +239,9 @@ def(
     ],
     bay: [
       'body', [-.12, -.13, 0],
-      ...pair(s => [.14, .3].flatMap(z => [0, .14].map(y => [
+      ...pair(s => [.14, .3].flatMap(z => [B('char', .12, .32, .025, -.1, -.02, s * z), ...[0, .14].flatMap(y => [
         ...missile(-.06, -.02 - y, s * z, 1.15), B('char', .2, .03, .03, -.1, .03 - y, s * z),
-      ]))),
+      ])])),
     ],
   },
   (P, u) => {
@@ -255,7 +254,7 @@ def(
     P.cam.rz = -.25 + twitch(u.t, 7, 1.2) * .3;
     P.bay.s = u.a < .9 ? .02 : 1;
   },
-  { h: 1.3, muzzle: [.2, .2, .3], side: 1, smoke: [[-.72, .55, .86, .06], [-.72, .55, -.86, .06]] }
+  { h: 1.3, muzzle: [.2, .3, .25], side: 1, smoke: [[-.72, .55, .86, .06], [-.72, .55, -.86, .06]] }
 );
 // What the foundry in orbit fires at a marked spot: a slug with four plates that fold open on the ground. One cell wide, scaled to the
 // building
@@ -297,26 +296,26 @@ def(
   'r_moloch',
   {
     hull: [
-      '', [0, .52, 0], ...tread(-1, 3.1, .66, .44), ...tread(1, 3.1, .66, .44), T('gun', [3, 1.5], [2.3, 1.2], .6, 0, .28, 0),
+      '', [0, .33, 0], ...tread(-1, 3.1, .66, .44), ...tread(1, 3.1, .66, .44), T('gun', [3, 1.5], [2.3, 1.2], .6, 0, .28, 0),
       T('plate', [1.5, 1.4], [1, .9], .7, -.6, .88, 0), T('plate', [1.1, 1.3], [.4, .8], .6, .75, .66, 0, 0, 0, -.2, -.2),
       ...pair(s => [
         T('plate', [2.4, .1], [1.8, .05], .44, -.1, .5, s * .82, s * .35),
         ...[-1, -.5, 0, .5].map(x => spike(.08, [x, .5, s * .85], [x - .12, .8, s * 1.34])),
-        B('team', .9, .3, .03, -.6, .86, s * .6, s * .35), B('glowR', .05, .05, .3, 1.2, .8, s * .24),
+        B('team', .9, .3, .03, -.6, .86, s * .6, s * .35), B('glowR', .05, .05, .3, .93, .8, s * .24),
         C('gun', .15, .2, 1, -1.05, 1.5, s * .36, 0, 0, .12, 8), S('glowO', .1, -1.11, 2, s * .36, 1, .5, 1),
       ]),
       B('glowO', .06, .3, .9, 1.32, .34, 0), ...[-.3, -.1, .1, .3].map(z => spike(.06, [1.36, .56, z * 1.3], [1.5, .2, z * 1.3])),
       B('char', .1, .7, 1, -1.36, .7, 0),
     ],
     d1: [
-      'hull', [1.66, .06, 0], C('char', .22, .22, 1.5, 0, 0, 0, 1.57, 0, 0, 10),
+      'hull', [1.66, .24, 0], C('char', .22, .22, 1.5, 0, 0, 0, 1.57, 0, 0, 10),
       ...[-.62, -.31, 0, .31, .62].flatMap((z, k) => ringOf(5, a => {
         const q = a + k * .5;
         return [L('blade', .1, .008, [ca(q) * .16, sa(q) * .16, z], [ca(q + .4) * .5, sa(q + .4) * .5, z])];
       })),
     ],
     d2: [
-      'hull', [1.46, .54, 0], C('char', .16, .16, 1.4, 0, 0, 0, 1.57, 0, 0, 10),
+      'hull', [1.46, .72, 0], C('char', .16, .16, 1.4, 0, 0, 0, 1.57, 0, 0, 10),
       ...[-.5, -.17, .17, .5].flatMap((z, k) => ringOf(4, a => {
         const q = a + k * .5;
         return [L('blade', .08, .008, [ca(q) * .1, sa(q) * .1, z], [ca(q - .4) * .34, sa(q - .4) * .34, z])];
@@ -346,7 +345,7 @@ def(
     P.tur.ry = -(u.tw || 0) + (u.a > 4 ? twitch(u.t, 6, 2.6) * .4 : 0);
     P.crane.ry = sin(u.t * .7) * .1;
   },
-  { h: 2.9, muzzle: [.1, 2.3, .55], side: 1, smoke: [[-1.12, 2.7, -.36, .26], [-1.12, 2.7, .36, .26]] }
+  { h: 2.9, muzzle: [0, 2.05, .5], side: 1, smoke: [[-1.12, 2.51, -.36, .26], [-1.12, 2.51, .36, .26]] }
 );
 
 // Super unit of the Robots: a body for the mind itself, with a weapon in every place where a weapon fits
@@ -450,16 +449,15 @@ def(
     ],
   },
   (P, u) => {
-    const w = u.w * 1.75, m = u.mv, f = kick(u.a, .5),
+    const w = u.w * 2.3, m = u.mv, f = kick(u.a, .5),
       step = (q, a, b, c) => {
-        P[a].rz = sin(q) * .42 * m;
-        P[b].rz = -max0(ca(q)) * .55 * m;
+        P[a].rz = reach(q, .58) * .45 * m;
+        P[b].rz = -raise(q, .58) * .7 * m;
         P[c].rz = -P[a].rz - P[b].rz;
         P[a].y = 0;
       };
     step(w, 'thL', 'shL', 'ftL');
     step(w + Math.PI, 'thR', 'shR', 'ftR');
-    P.hip.y = abs(ca(w)) * .16 * m - .1 * m + sin(u.t * 1.3) * .015;
     P.hip.rx = sin(w) * .05 * m;
     P.torso.ry = sin(w) * .12 * m + (1 - m) * sin(u.t * .5) * .06;
     P.torso.rz = -.05 - .05 * m + f * .06;

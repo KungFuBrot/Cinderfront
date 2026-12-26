@@ -23,7 +23,7 @@ The missions are in `core/Campaign*.cs`, their texts and maps in `data/missions.
 
 Against a friend both machines compute the same match, and only commands travel (`core/Act.cs`). So everything in `core/` has to give the same result on every machine: no `Math.Sin`, no clock, no chance except `Sim.Rand()`, and `ui/` gives its commands through `Hud.Give` only. Once a second both compare a checksum.
 
-All units of one kind are one draw call. Their joints lie in a texture that the shader reads (`Batch` and `Bones` in `view/Models.cs`, `shaders/unit.gdshaderinc`).
+All units of one kind are one draw call. Their joints lie in a texture that the shader reads (`Batch` and `Bones` in `view/Models.cs`, `shaders/bones.gdshaderinc`). A row holds whole joints only: what lies outside of a texture is read differently by every graphics chip.
 
 `Lab.cs` and `Tour.cs` are for development: they show a match without a player, or play the whole program from a list of steps, take pictures and measure the frame rate.
 

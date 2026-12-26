@@ -87,13 +87,18 @@ public static class Moves {
     if (sac != null && sac != H) sac.s *= 1 + .06 * Sin(u.t * 3.1) + .04 * Sin(u.t * 5.7);
     if (jaw != null) jaw.rz -= Max0(Twitch(u.t, 8, 1.1)) * .2;
   }
-  /// <summary>Four legs: trot, gallop or walk.</summary>
-  public static void Pace(Rig P, Pose u, string gait, double sp, double amp, double lift = 1) {
-    double[] g = gait switch { "trot" => [0, Math.PI, Math.PI, 0], "gallop" => [0, .5, 2.9, 3.4], _ => [0, 3.1, 4.7, 1.6] };
+  static double Part(double q) => q / 6.28318531 - Math.Floor(q / 6.28318531);
+  /// <summary>How a foot walks: for a part of the step, the duty, it stands still while the body passes over it, then it swings forward. 1 in front, -1 behind.</summary>
+  public static double Reach(double q, double duty) => Part(q) is var f && f < duty ? 1 - 2 * f / duty : -Cos((f - duty) / (1 - duty) * 3.14159265);
+  /// <summary>How far it is lifted meanwhile: 0 on the ground, 1 at its highest.</summary>
+  public static double Raise(double q, double duty) => Part(q) is var f && f < duty ? 0 : Sin((f - duty) / (1 - duty) * 3.14159265);
+  /// <summary>Four legs: trot, gallop or walk. The duty, and where in the step each leg is.</summary>
+  public static void Pace(Rig P, Pose u, string gait, double sp, double amp, double fold = 1.8, double knee = .8) {
+    double[] g = gait switch { "trot" => [.5, 0, .5, .5, 0], "gallop" => [.38, 0, .08, .46, .54], _ => [.56, 0, .5, .25, .75] };
     for (int i = 0; i < 4; i++) {
-      double q = u.w * sp + g[i], m = u.mv, c = (u.t * .17 + i * .27) % 1, step = (1 - m) * (c < .05 ? Sin(c / .05 * Math.PI) : 0);
-      P[Legs[i]].rz = Sin(q) * amp * m + step * .3;
-      P[Legs[i] + "d"].rz = -Max0(Cos(q)) * lift * m * (i > 1 ? -.6 : 1) - step * .5;
+      double q = u.w * sp + g[i + 1] * 6.28318531, m = u.mv, c = (u.t * .17 + i * .27) % 1, step = (1 - m) * (c < .05 ? Sin(c / .05 * Math.PI) : 0);
+      P[Legs[i]].rz = (Reach(q, g[0]) * amp + Raise(q, g[0]) * knee) * m + step * .3;
+      P[Legs[i] + "d"].rz = -Raise(q, g[0]) * fold * m - step * .5;
     }
   }
   /// <summary>Many small legs on both sides.</summary>
@@ -101,9 +106,9 @@ public static class Moves {
     for (int i = 0; i < n; i++) for (int s = -1; s < 2; s += 2) {
       double p = u.w * sp + (i + (s > 0 ? 1 : 0)) * Math.PI + i * .4;
       string k = $"l{i}{(s > 0 ? 'r' : 'l')}";
-      P[k].ry = Sin(p) * amp * u.mv * s;
-      P[k].rx = -Max0(Cos(p)) * .45 * s * u.mv;
-      P[k + "d"].rx = Max0(Cos(p)) * .3 * s * u.mv + Sin(u.t * 1.3 + i) * .02;
+      P[k].ry = Reach(p, .5) * amp * u.mv * s;
+      P[k].rx = -Raise(p, .5) * .45 * s * u.mv;
+      P[k + "d"].rx = Raise(p, .5) * .3 * s * u.mv + Sin(u.t * 1.3 + i) * .02;
     }
   }
   /// <summary>A flag. The wind does not care whether anybody works.</summary>
@@ -143,15 +148,14 @@ public static class Moves {
 
   // ---------- by hand ----------
   public static void r_titan(Rig P, Pose u) {
-    double w = u.w * 1.75, m = u.mv, f = Kick(u.a, .5);
+    double w = u.w * 2.3, m = u.mv, f = Kick(u.a, .5);
     void Step(double q, string a, string b, string c) {
-      P[a].rz = Sin(q) * .42 * m;
-      P[b].rz = -Max0(Cos(q)) * .55 * m;
+      P[a].rz = Reach(q, .58) * .45 * m;
+      P[b].rz = -Raise(q, .58) * .7 * m;
       P[c].rz = -P[a].rz - P[b].rz;
     }
     Step(w, "thL", "shL", "ftL");
     Step(w + Math.PI, "thR", "shR", "ftR");
-    P["hip"].y = Math.Abs(Cos(w)) * .16 * m - .1 * m + Sin(u.t * 1.3) * .015;
     P["hip"].rx = Sin(w) * .05 * m;
     P["torso"].ry = Sin(w) * .12 * m + (1 - m) * Sin(u.t * .5) * .06;
     P["torso"].rz = -.05 - .05 * m + f * .06;

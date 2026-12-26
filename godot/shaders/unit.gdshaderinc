@@ -2,7 +2,7 @@
 // Before the include: FLESH for living skin, LEAN for plain surfaces.
 #include "res://shaders/common.gdshaderinc"
 
-uniform highp sampler2D bones : filter_nearest, repeat_disable;
+#include "res://shaders/bones.gdshaderinc"
 uniform sampler2D wear_tex : filter_linear_mipmap, repeat_enable; // red scratches, green dirt, blue cloth, alpha pores
 const vec4 AVERAGE = vec4(.513, .464, .404, .588); // of wear_tex
 uniform vec4 fires[4]; // the strongest fires nearby: place and reach
@@ -19,12 +19,6 @@ varying vec3 world_pos;
 varying vec3 local_pos;
 varying vec3 local_normal;
 varying vec3 fire_light;
-
-mat4 joint(int i) {
-	ivec2 p = ivec2((i * 3) % 1024, (i * 3) / 1024);
-	vec4 a = texelFetch(bones, p, 0), b = texelFetch(bones, p + ivec2(1, 0), 0), c = texelFetch(bones, p + ivec2(2, 0), 0);
-	return mat4(vec4(a.x, b.x, c.x, 0.), vec4(a.y, b.y, c.y, 0.), vec4(a.z, b.z, c.z, 0.), vec4(a.w, b.w, c.w, 1.));
-}
 
 void vertex() {
 	// the instance transform does not hold a transform, but eight numbers, see Batch.Put

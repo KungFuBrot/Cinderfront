@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { fine, L, S, ca, R, sh, T, B, D, X, put, pair, C, M, E, loft, chain, ringOf, sa, place, at } from '../shapes.js';
 import { head, arm, thigh, shin, hips, jacket, collar, sleeve } from '../people.js';
-import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, twitch } from './kit.js';
+import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, twitch, reach, raise } from './kit.js';
 
 // Many-legged crawlers: n leg pairs, each upper + lower segment
 const legParts = (n, o) => {
@@ -20,9 +20,9 @@ const legParts = (n, o) => {
 const gait = (P, u, n, sp, amp = .4) => {
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
     const p = u.w * sp + (i + (s > 0 ? 1 : 0)) * Math.PI + i * .4, k = `l${i}${s > 0 ? 'r' : 'l'}`;
-    P[k].ry = -sin(p) * amp * u.mv * s * -1;
-    P[k].rx = -Math.max(0, ca(p)) * .45 * s * u.mv;
-    P[k + 'd'].rx = Math.max(0, ca(p)) * .3 * s * u.mv + sin(u.t * 1.3 + i) * .02;
+    P[k].ry = reach(p, .5) * amp * u.mv * s;
+    P[k].rx = -raise(p, .5) * .45 * s * u.mv;
+    P[k + 'd'].rx = raise(p, .5) * .3 * s * u.mv + sin(u.t * 1.3 + i) * .02;
   }
 };
 // Bred, not born: tall, flawless, and only two faces among them, one for the men and one for the women. Few ever see them: outside of the
@@ -229,7 +229,7 @@ const vanguard = (id, f) => biped(id, {
   torso: [...put([...eChest(1.06, f), ...ePack()], 0, 0, 0, 1.12)], hold: 1, head: helmet({ k: 1.12 }),
   armL: [...pauldron(-1, 1.12), ...eArm(-1, [.1, -.225, .09], [.29, -.17, .33], 1.05)],
   armR: [...pauldron(1, 1.12), ...eArm(1, [-.06, -.22, .06], [.08, -.165, -.12], 1.05), ...wield(plasmaRifle, 0, .06, -.06)],
-  anim: aimPose, opt: { h: 1.75, muzzle: [.78, .98, .22], ...PERSON },
+  anim: aimPose, opt: { h: 1.75, muzzle: [.73, 1.35, .28], ...PERSON },
 });
 vanguard('e_guard', 0);
 // Spectre: whoever sees one has already been seen. A suit of woven muscle that bends light, a mask with three lenses, a rifle as long as
@@ -237,7 +237,7 @@ vanguard('e_guard', 0);
 const seam = l => l.slice(1).map((b, i) => L('glowB', .0045, .0045, l[i], b));
 const fibre = (l, r = .012) => l.slice(1).map((b, i) => M('weave', r, r * .9, r * .8, l[i], b)); // strands of the suit, laid over the muscles
 const spectre = (id, f) => biped(id, {
-  k: f ? 1.18 : 1.22, wide: .088, aw: f ? .205 : .222, ay: .325, hy: .455, pace: 5.6,
+  k: f ? 1.18 : 1.22, wide: .088, aw: f ? .205 : .222, ay: .325, hy: .455, pace: 4.7,
   leg: [
     ...thigh('weave2', { b: f ? 1.0 : 1.04, l: 1.18 }),
     ...pair(s => fibre([[.045, .0, s * .045], [.062, -.12, s * .055], [.035, -.27, s * .035]], .015)),
@@ -333,12 +333,12 @@ const spectre = (id, f) => biped(id, {
       0, .06, .02
     ),
   ],
-  hold: 1, anim: (P, u) => aimPose(P, u, .16, .16), opt: { h: 1.65, muzzle: [1.4, .94, .2], ...PERSON },
+  hold: 1, anim: (P, u) => aimPose(P, u, .16, .16), opt: { h: 1.65, muzzle: [1.38, 1.35, .23], ...PERSON },
 });
 spectre('e_rail', 1);
 // Carries the dome on the back, and could carry the others too. The head sits low between plates as thick as a door
 const bearer = (id, f) => biped(id, {
-  k: 1.42, wide: .122, aw: .335, ay: .35, hy: .45, pace: 4.8, leg: put(eLegs(1.27), 0, 0, 0, 1.1), shin: put(eBoots(1.27), 0, 0, 0, 1.1),
+  k: 1.42, wide: .122, aw: .335, ay: .35, hy: .45, pace: 4.5, leg: put(eLegs(1.27), 0, 0, 0, 1.1), shin: put(eBoots(1.27), 0, 0, 0, 1.1),
   hip: put(eBelt, 0, 0, 0, 1.4),
   torso: [
     ...put([
@@ -387,7 +387,7 @@ const bearer = (id, f) => biped(id, {
     P.orb.rx = u.t;
     P.orb.s = 1 + sin(u.t * 4) * .08 + kick(u.a, .3) * .4;
   },
-  opt: { h: 2.2, muzzle: [.85, 1.08, .22], ...PERSON },
+  opt: { h: 2.2, muzzle: [.72, 1.53, .3], ...PERSON },
 });
 bearer('e_aegis', 0);
 def(
@@ -422,7 +422,7 @@ def(
     P.gun.x = -f * .26;
     P.tur.ry = -(u.tw || 0) + (u.a > 3 ? sin(u.t * .5) * .25 : 0);
   },
-  { h: 1.3, muzzle: [1.55, .85, 0] }
+  { h: 1.3, muzzle: [1.43, 1.05, 0] }
 );
 def(
   'e_wing',
@@ -443,7 +443,7 @@ def(
     P.body.rz = -.12 * u.mv + kick(u.a, .2) * .03;
     P.body.rx = sin(u.t * 1.3) * .07;
   },
-  { h: 1, muzzle: [.7, .4, .82], side: 1 }
+  { h: 1, muzzle: [.84, .43, .94], side: 1 }
 );
 def(
   'e_frig',
@@ -466,7 +466,7 @@ def(
     P.body.rx = sin(u.t * .8) * .03;
     P.body.rz = -.05 * u.mv + kick(u.a, .2) * .015;
   },
-  { h: 1.7, muzzle: [.85, .8, .16], side: 1 }
+  { h: 1.7, muzzle: [.85, .8, .16], side: 2 }
 );
 // Super unit of the Elites: the flagship. Built for the space between the stars, down here it covers half a village. In front a fork as wide
 // as a street with the great gun between its prongs, behind it a hull full of small ones
@@ -598,7 +598,6 @@ def(
   (P, u) => {
     gait(P, u, 2, 9, .7);
     const f = swing(u.a, .3);
-    P.body.y = abs(sin(u.w * 9)) * .04 * u.mv;
     P.body.rz = f * .3;
     P.bL.rz = f * 1.1 + .12 * sin(u.t * 3);
     P.bR.rz = f * 1.1 - .12 * sin(u.t * 3);

@@ -61,8 +61,8 @@ public sealed partial class View {
     double a = Atan2(e.ty - e.y, e.tx - e.x);
     double k = Or(u?.scale, 1);
     double[] mz = e.mz != null ? Array.ConvertAll(e.mz, n => n * (M?.grow ?? 1)) : (u?.sieged == true ? M?.siegeMuzzle : null) ?? M?.muzzle ?? [.4, (M?.h ?? 1) * .6, 0];
-    double side = M?.side == true ? (R() < .5 ? -1 : 1) : 1;
-    double ox = mz[0] * k * (M?.side == true ? R() * 2 - .8 : 1);
+    double side = M?.side > 0 ? (R() < .5 ? -1 : 1) : 1;
+    double ox = mz[0] * k * (M?.side == 2 ? R() * 2 - .8 : 1);
     double oz = mz[2] * side * k;
     double x = e.x + ox * Cos(a) - oz * Sin(a);
     double z = e.y + ox * Sin(a) + oz * Cos(a);

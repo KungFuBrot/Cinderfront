@@ -108,11 +108,12 @@ export function biped(id, o) {
       armR: ['torso', [0, (o.ay || .32) * k, (o.aw || .24) * k], ...o.armR], ...(o.extra || {}),
     },
     Object.assign((P, u) => {
-      const w = u.w * (o.pace || 5.2) / k, m = u.mv, br = sin(u.t * 2.1) * .02;
-      P.legL.rz = sin(w) * .7 * m;
-      P.legR.rz = -sin(w) * .7 * m;
-      P.shinL.rz = -Math.max(0, ca(w)) * 1.05 * m;
-      P.shinR.rz = -Math.max(0, -ca(w)) * 1.05 * m;
+      const w = u.w * (o.pace || 4.9) / k, m = u.mv, br = sin(u.t * 2.1) * .02;
+      // the left foot stands while w runs from 1.57 to 4.71. Who swings a leg forward lifts the knee and folds the shank
+      for (const [n, q] of [['L', w - 1.5708], ['R', w + 1.5708]]) {
+        P[`leg${n}`].rz = (reach(q, .5) * .6 + raise(q, .5) * .45) * m;
+        P[`shin${n}`].rz = -raise(q, .5) * 1.8 * m;
+      }
       // the weight moves over the leg that stands, the hips turn with the step and the shoulders against it
       P.hip.z = ca(w) * .022 * k * m;
       P.hip.rx = -ca(w) * .045 * m;
@@ -189,7 +190,7 @@ export const threshHull = (e = 'glowR') => [
   ...tread(-.5, 1.3, .44, .28), ...tread(.5, 1.3, .44, .28), T('gun', [1.35, .74], [.95, .56], .34, -.04, .16, 0),
   T('plate', [.5, .7], [.2, .4], .3, .34, .42, 0, 0, 0, -.18, -.1),
   ...pair(s => [
-    B(e, .03, .035, .17, .56, .4, s * .14), T('plate', [.9, .07], [.6, .04], .2, -.08, .32, s * .4, s * .3),
+    B(e, .03, .035, .17, .5, .4, s * .14), T('plate', [.9, .07], [.6, .04], .2, -.08, .32, s * .4, s * .3),
     spike(.05, [.1, .3, s * .42], [.02, .5, s * .72]), spike(.05, [-.3, .3, s * .42], [-.4, .5, s * .72]),
   ]),
 ];
@@ -261,11 +262,19 @@ export function quad(o) {
   }
   return out;
 }
-const GAIT = { trot: [0, 1, 1, 0].map(x => x * Math.PI), gallop: [0, .5, 2.9, 3.4], walk: [0, 3.1, 4.7, 1.6] };
-export const pace = (P, u, g, sp, amp, lift = 1) => ['fl', 'fr', 'hl', 'hr'].forEach((n, i) => {
-  const q = u.w * sp + GAIT[g][i], m = u.mv, c = (u.t * .17 + i * .27) % 1, step = (1 - m) * (c < .05 ? sin(c / .05 * Math.PI) : 0);
-  P[n].rz = sin(q) * amp * m + step * .3;
-  P[n + 'd'].rz = -Math.max(0, ca(q)) * lift * m * (i > 1 ? -.6 : 1) - step * .5;
+// How a foot walks: for a part of the step, the duty, it stands still while the body passes over it, then it swings forward, lifted.
+// q: where in the step, a whole one is 2 pi. reach: 1 in front, -1 behind; raise: 0 on the ground, 1 at its highest
+const part = q => q / 6.28318531 - Math.floor(q / 6.28318531);
+export const reach = (q, duty) => (part(q) < duty ? 1 - 2 * part(q) / duty : -ca((part(q) - duty) / (1 - duty) * 3.14159265)),
+  raise = (q, duty) => (part(q) < duty ? 0 : sin((part(q) - duty) / (1 - duty) * 3.14159265));
+// Four legs: the duty, and where in the step each leg is. So that no foot slides, sp has to be duty * 3.14 / (sin(amp) * height of the
+// hip * size)
+const GAIT = { trot: [.5, 0, .5, .5, 0], gallop: [.38, 0, .08, .46, .54], walk: [.56, 0, .5, .25, .75] };
+export const pace = (P, u, g, sp, amp, fold = 1.8, knee = .8) => ['fl', 'fr', 'hl', 'hr'].forEach((n, i) => {
+  const [duty, ...at] = GAIT[g], q = u.w * sp + at[i] * 6.28318531, m = u.mv, c = (u.t * .17 + i * .27) % 1,
+    step = (1 - m) * (c < .05 ? sin(c / .05 * Math.PI) : 0);
+  P[n].rz = (reach(q, duty) * amp + raise(q, duty) * knee) * m + step * .3;
+  P[n + 'd'].rz = -raise(q, duty) * fold * m - step * .5;
 });
 // Toes one by one, each with its claw
 export const paw = (n, r = 0, len = 0, mat) => (fr, s, x, y, R, m2) => {

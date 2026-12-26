@@ -3,7 +3,7 @@ import { clamp, L, B, S, R, pair, C, D, loft, T, X, chain, put, place, paint, E,
 import { thigh, shin, hips, jacket, collar, head, sleeve, arm } from '../people.js';
 import {
   biped, spike, sin, swing, PERSON, abs, kick, skull, quad, paw, def, both, ribs, bristles, orb, optic, pace, alive, BEAST, hose, twitch,
-  pod, threshHull, bags, tread, wash, PRESS, nz, wield, ready, max0
+  pod, threshHull, bags, tread, wash, PRESS, nz, wield, ready, max0, reach, raise
 } from './kit.js';
 
 // People, and whatever they found: robot steel, mutant bone, planks, rope. No two pieces were made for each other.
@@ -177,7 +177,7 @@ const scavenger = (id, look, coat, hat) => biped(id, {
   armR: [...sleeve(coat, 1, [-.06, -.19, .06], [.1, -.145, -.05], { b: 1.0 }), ...sportPad(1, 'paint', .9), ...wield(rifle)],
   hold: 1,
   anim: (P, u) => { ready(P, u); },
-  opt: { muzzle: [.82, .88, .22], h: 1.4, ...PERSON },
+  opt: { muzzle: [.83, 1.11, .26], h: 1.4, ...PERSON },
 });
 scavenger(
   's_gun', { f: 1, hair: 'redhair', cut: 'braid', jaw: .84, nose: .8, brow: .55, lips: 1.25, b: .95 }, 'leather',
@@ -193,7 +193,7 @@ const brace = [
     ...[-.07, -.17].map(y => R('leather', .082, .011, -.004, y, 0, 1.57)),
   ];
 const boiler = (id, look, coat, skinny) => biped(id, {
-  k: 1.32, wide: .098, aw: .29, ay: .36, pace: 5.4, hy: .455, leg: brace, shin: braceB,
+  k: 1.32, wide: .098, aw: .29, ay: .36, pace: 4.6, hy: .455, leg: brace, shin: braceB,
   hip: [
     ...hips('denim', { b: 1.32 }), X('leather', [.15, -.13, 0], [.004, .17, .13], .012, [0, 0, .06]),
     R('leather', .17, .02, 0, .065, 0, 1.57), C('brass', .045, .045, .02, .175, .065, 0, 0, 0, 1.57, 18),
@@ -246,7 +246,7 @@ const boiler = (id, look, coat, skinny) => biped(id, {
     C('gun', .06, .055, .46, .42, -.36, 0, 0, 0, 1.57, 18), L('steel', .038, .034, [.62, -.36, 0], [.84, -.36, 0]),
     ...[.66, .71, .76, .81].map(x => R('copper', .046, .007, x, -.36, 0, 0, 1.57)), C('rust', .078, .046, .1, .87, -.36, 0, 0, 0, -1.57, 18),
     R('rust', .074, .009, .92, -.36, 0, 0, 1.57), S('glowO', .035, .92, -.36, 0),
-    chain('char', [[.08, -.08, .2, .02], [.24, -.16, .22, .02], [.34, -.29, .1, .02]]), ...[.3, .5].map(x => R('leather', .064, .012, x, -.36, 0, 0, 1.57)),
+    chain('char', [[.08, -.035, -.06, .02], [.2, -.15, -.08, .02], [.33, -.3, -.04, .02]]), ...[.3, .5].map(x => R('leather', .064, .012, x, -.36, 0, 0, 1.57)),
     L('copper', .016, .016, [.3, -.425, 0], [.62, -.42, 0]),
   ].flat(9),
   anim: (P, u) => {
@@ -256,7 +256,7 @@ const boiler = (id, look, coat, skinny) => biped(id, {
     P.torso.rz += f * (.06 + sin(u.t * 23) * .012);
     P.armL.rz += f * .7;
   },
-  opt: { h: 1.8, muzzle: [1.2, .75, .38], nozzle: ['armR', .94, -.36, 0], ...PERSON },
+  opt: { h: 1.8, muzzle: [1.1, 1.05, .46], nozzle: ['armR', .94, -.36, 0], ...PERSON },
 });
 boiler('s_burn', { hair: 'redhair', cut: 'none', jaw: 1.1, brow: 1.25, nose: .9, k: 1.18 }, 'wool', 1.42);
 const wideHat = [
@@ -308,7 +308,7 @@ const handler = (id, look, hat) => biped(id, {
   ],
   hold: 1,
   anim: (P, u) => { ready(P, u, { lift: .28, low: .45, rest: 1.5 }); },
-  opt: { h: 1.45, muzzle: [.62, .8, .22], ...PERSON },
+  opt: { h: 1.45, muzzle: [.51, 1.09, .26], ...PERSON },
 });
 handler('s_catch', { f: 1, hair: 'chest', cut: 'long', jaw: .86, nose: .82, brow: .6, lips: 1.15, b: .96 }, wideHat);
 // Dog: one leg, the jaw and an eye are steel
@@ -377,10 +377,9 @@ def(
     ...dogLegs,
   },
   (P, u) => {
-    const p = u.w * 5;
-    pace(P, u, 'gallop', 5, .8, .85);
-    P.body.rz = sin(p + .5) * .13 * u.mv;
-    P.body.y = abs(sin(p * .5)) * .1 * u.mv;
+    const p = u.w * 3.2;
+    pace(P, u, 'gallop', 3.2, .8);
+    P.body.rz = -sin(p + .1) * .12 * u.mv;
     P.neck.rz = .1 - u.mv * .3 - swing(u.a, .3) * .5;
     P.jaw.rz = -.12 - (u.a < .5 ? abs(sin(u.a * 14)) * .6 : abs(sin(u.t * 6)) * .16);
     P.tail.ry = sin(u.t * 7) * .4;
@@ -459,10 +458,10 @@ def(
     ...bearLegs,
   },
   (P, u) => {
-    pace(P, u, 'walk', 3.2, .5, .7);
+    pace(P, u, 'walk', 4.2, .5);
     const f = kick(u.a, .5);
-    P.body.y = abs(sin(u.w * 3.2)) * .06 * u.mv - f * .04;
-    P.body.rx = sin(u.w * 3.2) * .06 * u.mv;
+    P.body.y = -f * .04;
+    P.body.rx = sin(u.w * 4.2) * .06 * u.mv;
     P.body.rz = f * .07;
     P.rack.rz = f * .16;
     P.rack.x = -f * .08;
@@ -470,7 +469,7 @@ def(
     P.jaw.rz = -.1 - f * .5 - abs(sin(u.t * 1.6)) * .1;
     alive(P, u, { breath: 1.4, k: 1.8 });
   },
-  { h: 1.9, muzzle: [.3, 1.6, .26], side: 1, flesh: true, ...BEAST, relief: ['tuft', .014] }
+  { h: 1.9, muzzle: [.24, 1.9, .26], side: 1, flesh: true, ...BEAST, relief: ['tuft', .014] }
 );
 // Stilt Hunter: a rider in a saddle on two Tripod legs. The harpoon is a tusk, the rest is rope and scaffolding
 const stilt = s => [
@@ -512,7 +511,7 @@ const strider = (id, look, coat) => def(
       ...put(sleeve(coat, -1, [.04, -.2, -.03], [.24, -.12, .04], { hand: 'glove' }), 0, .32, -.215),
       L('iron', .018, .018, [.3, -.1, -.17], [.3, .24, -.17]),
       ...put(sleeve(coat, 1, [-.05, -.19, .05], [.07, -.2, .17], { hand: 'glove' }), 0, .32, .215),
-      ...plank('plate', .44, .26, .44, .1, 0, 0, 0, .15), B('team', .012, .16, .22, .472, .11, -.03, 0, 0, .15),
+      ...plank('plate', .44, .26, .44, .1, 0, 0, 0, .15), ...pair(s => L('iron', .016, .016, [-.02, -.09, s * .14], [.44, .03, s * .15])), B('team', .012, .16, .22, .472, .11, -.03, 0, 0, .15),
       S('cloth', .13, -.28, .28, 0, .8, 1.2, 1.3), R('rope', .13, .016, -.28, .28, 0, 0, 0, 0),
       L('wood', .02, .015, [-.34, .1, -.2], [-.42, 1.1, -.22]), B('team', .3, .2, .015, -.57, .98, -.22), strap(.12, -.12, .12),
     ],
@@ -527,19 +526,19 @@ const strider = (id, look, coat) => def(
     ],
   },
   (P, u) => {
-    const w = u.w * 2.5, m = u.mv, f = kick(u.a, .35);
-    P.legL.rz = sin(w) * .5 * m;
-    P.legR.rz = -sin(w) * .5 * m;
-    P.shinL.rz = -Math.max(0, ca(w)) * .7 * m;
-    P.shinR.rz = -Math.max(0, -ca(w)) * .7 * m;
-    P.hip.y = abs(ca(w)) * .1 * m - .05 * m + sin(u.t * 1.7) * .012;
+    // knees like a bird: they fold to the front. The feet stay level
+    const w = u.w * 4.2, m = u.mv, f = kick(u.a, .35);
+    P.legL.rz = reach(w, .58) * .42 * m;
+    P.legR.rz = reach(w + 3.1416, .58) * .42 * m;
+    P.shinL.rz = raise(w, .58) * .75 * m;
+    P.shinR.rz = raise(w + 3.1416, .58) * .75 * m;
     P.body.rz = sin(w * 2) * .06 * m + f * .12;
     P.body.rx = sin(w) * .08 * m;
     P.body.ry = (1 - m) * sin(u.t * .6) * .08;
     P.gun.x = -f * .22;
     P.tip.s = u.a < .7 ? .01 : 1;
   },
-  { h: 2.1, muzzle: [1.1, 1.5, .46], ...PERSON, body: 'machine' }
+  { h: 2.1, muzzle: [.78, 1.78, .49], ...PERSON, body: 'machine' }
 );
 strider('s_walk', { f: 1, hair: 'redhair', cut: 'braid', jaw: .86, nose: .82, brow: .6, lips: 1.15, b: .95 }, 'olive');
 // Thunder Roller: hull and tracks of a Thresher, turret plates of a Moloch, a gun out of the mine
@@ -560,7 +559,7 @@ const roller = (id, own) => def(
   id,
   {
     hull: [
-      '', [0, .36, 0], ...threshHull('coal'), ...own.hull,
+      '', [0, .22, 0], ...threshHull('coal'), ...own.hull,
       ...pair(s => [
         B('team', .7, .16, .03, -.1, .36, s * .5, s * .3), ...bags(3, i => [.1 - i * .24, .5, s * .34]),
         C('brass', .08, .1, .07, .66, .12, s * .3, 0, 0, 1.57), S('glowO', .06, .7, .12, s * .3, .5, 1, 1),
@@ -624,7 +623,7 @@ const roller = (id, own) => def(
       P[`pad${i}`].s = .55 + .45 * a;
       P[`pad${i}`].y = .3 * (1 - l) - .12 * l;
     }
-    P.hull.y = sin(u.w * 9) * .015 * u.mv + .12 * l - .05 * fs;
+    P.hull.y = sin(u.w * 9) * .015 * u.mv + .26 * l - .05 * fs;
     P.hull.rz = f * .05;
     P.tur.ry = -(u.tw || 0);
     P.gun.x = -f * .22 * (1 - g) - .75 * b;
@@ -634,7 +633,7 @@ const roller = (id, own) => def(
     P.big.x = .1 * b - fs * .22;
     P.tube.x = -.95 * (1 - b) - fs * .5;
   },
-  { h: 1.7, muzzle: [1.3, 1, 0], siegeMuzzle: [2.15, 2.15, 0], smoke: [[-.82, 1.3, -.24, .15], [-.82, 1.3, .24, .15]] }
+  { h: 1.56, muzzle: [1.27, 1.01, .23], side: 1, siegeMuzzle: [1.87, 2.55, 0], smoke: [[-.82, 1.16, -.24, .15], [-.82, 1.16, .24, .15]] }
 );
 roller('s_tank', PLOUGH);
 // Iron Cloud: a balloon of bat leather and mammoth ribs, the hull of a Pallbearer hangs under it
@@ -692,7 +691,7 @@ def(
     P.propL.rx = u.t * 18;
     P.propR.rx = -u.t * 18;
   },
-  { h: 2.2, muzzle: [.1, .4, .6], side: 1, smoke: [[-.9, .5, 0, .2]] }
+  { h: 2.2, muzzle: [.1, .4, .6], side: 2, smoke: [[-.9, .5, 0, .2]] }
 );
 // Super unit of the Survivors. It began as a tank. Then everybody brought something along
 const barrel = (m, r, l, wraps = 2) => [
@@ -890,7 +889,7 @@ def(
     P.mast.rz = sin(u.t * 1.6) * .02 - m * .03;
   },
   {
-    flesh: true, ...PERSON, body: 'machine', zone: null, hy: 0, diag: 1.9, h: 3.2, muzzle: [4.2, 1.7, 0],
+    flesh: true, ...PERSON, body: 'machine', zone: null, hy: 0, diag: 1.9, h: 3.2, muzzle: [3.85, 1.82, 0],
     smoke: [[-2.05, 2.1, -.85, .2], [-2.05, 2.1, .85, .2], [-1.8, 2.8, .5, .12]],
   }
 );

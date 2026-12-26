@@ -30,7 +30,7 @@ Plain ES modules, no build step. Models and textures are generated in code. The 
 | `voice/` | Unit voices, one mp3 and one index per faction |
 | `music/`, `film/` | The score and the intro film, see below |
 | `sfx/` | Recorded sound effects in one mp3 with an index. Sources and how to rebuild it: [sounds.md](sounds.md) |
-| `tools/` | `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. `band.py` holds the instruments and `music.py` the score. `film.*` and `webm.js` make the intro film. |
+| `tools/` | `soles.mjs` measures the feet of all walkers, to be run after legs were changed. `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. `band.py` holds the instruments and `music.py` the score. `film.*` and `webm.js` make the intro film. |
 | `src/main.js` | Menus, start and end of a match, main loop |
 | `gallery.html` | All models of a faction: `?f=s|m|r|e&anim=walk|attack|work|siege` |
 
@@ -121,7 +121,7 @@ Fights are meant to be read and steered: few units that take a lot, limited supp
 - **Living lights**: materials such as `blinkR`, `fire`, `runB` and `tube` in `src/shapes.js` blink, flicker or run without any animation code. `track` is a caterpillar track whose links follow the distance driven.
 - **Working or not**: `atWork` in `src/render/units.js` decides whether a building is busy. Without work its machines run down, chimneys stop and the lights go out (`nap` in the unit shader), for every player to see. One's own buildings also show what they make (`drawWork` in `src/ui.js`).
 - **Signs of life** of a building are listed in its model as `signs`: fire, welding, lightning, steam, drops, light on the ground. `signs` in `src/render/units.js` knows the kinds.
-- **Physics**: rifles are held with both hands (`wield`, `ready` in `src/models/kit.js`), the lower foot always touches the ground (`stand`), and what has wheels or four legs is tilted by the slope (`tilt` in `src/render/units.js`). Nothing may float without an engine or a strut.
+- **Physics**: rifles are held with both hands (`wield`, `ready` in `src/models/kit.js`), the lowest foot always touches the ground (`feet` in `src/models.js`, `solve` in `src/render.js`), a foot that stands does not slide (`reach`, `raise`, `pace`), and what has wheels or four legs is tilted by the slope (`tilt` in `src/render/units.js`). Nothing may float without an engine or a strut.
 - **Lasers** are thin, and each weapon has its own: a needle that is gone at once (Automaton), a wire that gets hotter (Tripod), a bolt that travels (plasma). Only super units and the fleet have broad ones.
 - **Effects** are put together from a few building blocks in `src/render/effects.js` (`flash`, `fire`, `smoke`, `spark`, `chunks`, `goo`, `bolt`, `bubble`, `wave`, `shock`). Fireballs and smoke are pictures drawn once at the start (`fx` in `src/render/textures.js`). Delays use `after`, never `setTimeout`, so they stop with the game. The four strongest fires also light up units and buildings.
 - **Surfaces** come from tiles that hold slope, brightness and height (`src/render/textures.js`): earth, mud, grass, leaves, slabs, rock and overgrowth for the ground, scratches, dirt, cloth and pores for units. Noise alone looks washed out.

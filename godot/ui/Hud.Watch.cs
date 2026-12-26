@@ -52,6 +52,8 @@ public sealed partial class Hud {
     mapBox.Visible = on;
     chart!.Modulate = on ? new Color(1.5f, 1.2f, .8f) : Colors.White;
     Settings.Set("chart", on);
+    float d = Main.Mobile && on ? 88 : 0; // on a phone the map would cover the beginning of a line
+    (toasts.OffsetLeft, toasts.OffsetRight) = (-300 + d, 300 + d);
   }
 
   void DrawBoard(Canvas c) {

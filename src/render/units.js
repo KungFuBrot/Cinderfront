@@ -1,12 +1,14 @@
 // View, part: units and buildings, every frame
 import { MODELS } from '../models.js';
-import { DT, LANDING, ABILITIES, UNITS, ALOFT, DEF, needs, trains } from '../data.js';
+import { DT, ABILITIES, UNITS, ALOFT, DEF, needs, trains } from '../data.js';
 import { LV } from '../map.js';
-import { FXCOL, V3, size } from './shared.js';
-import { RAY, FLOW } from './light.js';
+import { FXCOL, V3, M4, size, tm, tm2 } from './shared.js';
+import { RAY, FLOW, CONE } from './light.js';
 import { STREAK, STAR, GOO } from './particles.js';
 
-const R = Math.random, tv = new V3(), tw = new V3();
+const R = Math.random, tv = new V3(), tw = new V3(), tm3 = new M4();
+// Where the workers have their load: part of the body, place on it, size
+const CARRY = { s_worker: ['torso', .36, .13, 0, 1.25], e_worker: ['torso', .36, .14, 0, 1.2], r_worker: ['body', -.02, .42, 0, 1.2], m_worker: ['body', -.1, .36, 0, 1.25] };
 
 const jetTime = e => (e.def.w?.[0].fx === 'flame' ? e.def.w[0].cd : 0); // seconds between two bursts of a flamethrower
 
@@ -87,45 +89,35 @@ export const units = {
         : Math.max(0, Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))),
       G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null,
       tier: base.hq ? (e.tier || 1) + (e.q[0]?.tier ? Math.min(.99, e.q[0].t / e.q[0].T) : 0) : 1,
-      made: e.def.cradle && e.q[0] ? Math.min(1, e.q[0].t / e.q[0].T) : 0,
+      out: house ? 1 - (st.up || 0) : 1, made: e.def.cradle && e.q[0] ? Math.min(1, e.q[0].t / e.q[0].T) : 0,
     });
+    // a beam that wanders: the emitter follows it
+    if (e.def.w?.[0].sweep) {
+      const on = st.rayX !== undefined && e.rayAt > s.tick - 3;
+      st.bm = Math.max(0, Math.min(1, (st.bm || 0) + (on ? 6 : -2.5) * dt));
+      if (on) {
+        const c = Math.cos(st.yaw), n = Math.sin(st.yaw), px = x + c * .24, pz = z + n * .24, DX = st.rayX - px, DZ = st.rayZ - pz, a = Math.atan2(DZ, DX) - st.yaw;
+        st.by = Math.atan2(Math.sin(a), Math.cos(a));
+        st.bz = Math.atan2(this.groundY(st.rayX, st.rayZ) - st.y - 1.5, Math.hypot(DX, DZ));
+      }
+    }
+    Object.assign(u, { beam: st.bm || 0, beamY: st.by || 0, beamZ: st.bz || 0, carry: (st.ld = Math.max(0, Math.min(1, (st.ld || 0) + (e.load ? 5 : -5) * dt))) });
     const b = this.model(e.def.id), age = T - st.born, C = FXCOL[e.def.f], org = e.def.f === 'm';
-    let sc = e.scale, cut = 999, hang = 0, asleep = 0;
-    // robots and elites get their buildings from above
-    if (e.kind === 'b' && e.prog < 1 && !org && (e.def.f === 'r' || e.def.f === 'e')) {
-      const A = (s.tick + alpha - e.born) * DT, n = e.def.size;
-      if (e.def.f === 'r') {
-        const f = A / LANDING.shot;
-        this.kit(e, x, g, z, f, n, Math.min(1, Math.max(0, A - LANDING.shot - .25) / 1.4));
-        if (f < 1) { ring(x, g, z, n * .55 + (1 - f) * 1.6, 0xff3a20); return; }
-        cut = g + .1 + b.M.h * Math.max(0, (A - LANDING.shot - .8) / (e.def.t - LANDING.shot - .8)) * 1.05;
-      } else {
-        asleep = 1;
-        hang = this.haul(e, b, x, g, z, A, n, dt);
-        if (hang < 0) return;
-      }
-      if (R() < dt * 6 && this.lit(x, z)) {
-        const a = R() * 6.28, q = e.r * .9;
-        const X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, Y = e.def.f === 'r' ? cut : g + R() * b.M.h;
-        if (e.def.f === 'r') {
-          this.spark(X, Y, Z, 3, C, 2, .09);
-          this.pAdd.add(X, Y, Z, 0, 0, 0, .1, .5, .3, 1, .6, .4, 1, 0, 0, STAR);
-        } else this.pAdd.add(X, Y, Z, 0, .8, 0, .5, .16, .02, ...C, 1);
-      }
-    } else if (e.kind === 'b' && e.prog < 1) {
-      if (org) sc *= .25 + .75 * Math.sqrt(e.prog) + Math.sin(T * 5) * .012;
-      else cut = g + .15 + b.M.h * e.prog * 1.05;
-      if (R() < dt * (e.uid ? 1.5 : 7) && this.lit(x, z)) {
-        const a = R() * 6.28, r = e.r * .9;
-        if (org) this.goo(x + Math.cos(a) * r, g + .25, z + Math.sin(a) * r, 2, 1.8, undefined, .1);
-        else this.spark(x + Math.cos(a) * r, cut, z + Math.sin(a) * r, 3, [1, .7, .35], 1.8, .09);
-      }
-    } else if (e.kind === 'u' && org && age < .4 && e.born > s.tick - 40) sc *= .3 + .7 * age / .4;
+    let sc = e.scale;
+    const flash = Math.max(st.fl, Math.max(0, 1 - (s.tick + alpha - e.hurtAt) * .16) * .16);
+    if (e.kind === 'b' && e.prog < 1) {
+      if (this.construct(e, b, st, x, g, z, u, dt, ring, flash)) this.ambience(e, st, b, b.mats, x, g, z, sc, dt, { jet, busy, V });
+      return;
+    }
+    // a main building that is being raised: what is new is drawn on its own
+    const next = e.kind === 'b' && e.q[0]?.tier;
+    if (next && !org) u.tier = e.tier;
+    if (e.kind === 'u' && org && age < .4 && e.born > s.tick - 40) sc *= .3 + .7 * age / .4;
     const bk = still ? 0 : 1, jx = st.jx || 0, jz = st.jz || 0, ln = bk ? 1.15 : .22;
     // mind: a thought runs out from the core through all bodies
     const [tx, tz] = bk && !air ? this.tilt(e, st, b.M, x, z, dt) : [0, 0];
     const mats = this.solve(
-        b, x + jx * bk, st.y + hang + (st.hy || 0) + (e.leap ? Math.sin(Math.min(1, e.leap.t) * Math.PI) * 1.5 : 0), z + jz * bk, st.yaw,
+        b, x + jx * bk, st.y + (st.hy || 0) + (e.leap ? Math.sin(Math.min(1, e.leap.t) * Math.PI) * 1.5 : 0), z + jz * bk, st.yaw,
         still ? sc : sc * size(b.M), u, still ? 0 : st.bank, jx * ln + tx, jz * ln + tz
       ),
       mind = e.def.f === 'r' && e.kind === 'u' && V > .7 && core.length
@@ -133,10 +125,10 @@ export const units = {
           m, c.pl === e.pl ? 1 - Math.abs(((T * 13 - Math.hypot(c.x - x, c.y - z)) % 70 + 70) % 70 - 3) / 3 : 0
         ), 0)
         : 0,
-      hurt = Math.max(st.fl, Math.max(0, mind) * .1, Math.max(0, 1 - (s.tick + alpha - e.hurtAt) * .16) * .16);
+      hurt = Math.max(flash, Math.max(0, mind) * .1);
     this.put(
-      b, mats, this.teamCol(e.pl), cut, hurt + (e.stim > s.tick ? .12 : 0) + (e.lift ? .5 * Math.max(0, 1 - (e.lift - s.tick) / 44) : 0),
-      asleep ? 5 : e.veil > s.tick && s.hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0,
+      b, mats, this.teamCol(e.pl), 999, hurt + (e.stim > s.tick ? .12 : 0) + (e.lift ? .5 * Math.max(0, 1 - (e.lift - s.tick) / 44) : 0),
+      e.veil > s.tick && s.hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0,
       (e.def.f === 'r' ? 0 : st.seed) + (b.bones || still ? 0 : st.w * e.scale / (sc * size(b.M)))
     );
     if (e.def.cradle && e.prog >= 1 && e.q[0]) this.assemble(e, x, g, z, dt);
@@ -150,24 +142,16 @@ export const units = {
       ring(m.x, G, m.y, ABILITIES.strike.r, 0x701510);
     }
     this.ambience(e, st, b, mats, x, g, z, sc, dt, { jet, busy, V });
+    if (next) this.raising(e, b, x, g, z, u, dt);
   },
   // A house of the Elites on its engines: how high it is, and what the four jets do to the ground
   hover(e, st, g, top, dt) {
     const T = this.sim.tick + this.alpha, o = e.q[0], up = Math.min(1, Math.max(0, 1 - (e.busy - T) / (ALOFT.up * 20))),
       down = o?.t === 'land' && o.at ? Math.min(1, Math.max(0, 1 - (o.at - T) / (ALOFT.down * 20))) : 0,
       s = k => k * k * (3 - 2 * k), k = s(up) * (1 - s(down)), y = g + (top - g) * k + Math.sin(this.time * 1.7 + st.seed * 9) * .07 * k;
+    st.up = k;
     if (!this.lit(st.x, st.z) || !dt) return y;
-    const n = DEF[e.def.house].size, near = 1 - Math.min(1, (y - g) / 2.4), full = e.busy > T || down > 0 ? 1 : .5;
-    for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      const x = st.x + a * n * .34, z = st.z + b * n * .34, l = (1.1 + R() * .4) * (.6 + full * .7);
-      this.beam(x, y + .15, z, x, Math.max(g, y - l), z, .2 + full * .1, [.35, .7, 1], .03, 1.3, RAY);
-      this.pAdd.add(x, y, z, 0, -3, 0, .1, .9, .5, .4, .75, 1, .8);
-      if (near > 0 && R() < dt * 26 * near) { // dust rolls away from under it
-        const w = Math.atan2(b, a) + (R() - .5) * 1.6, v = 2 + R() * 2.5;
-        this.pSmoke.add(x, g + .15, z, Math.cos(w) * v, .35, Math.sin(w) * v, 1.3 + R() * .6, .5, 2.1, .42, .39, .36, .34 * near + .1, 0, 1.4);
-      }
-    }
-    if (near > .1) this.glow(st.x, st.z, n * 1.5, [.35, .65, 1], .5 * near, .05);
+    this.jets(st.x, y - .3, st.z, g, DEF[e.def.house].size, e.busy > T || down > 0 ? 1 : .5, dt, 1 - Math.min(1, (y - g) / 2.4));
     return y;
   },
   // The great gun of the flagship: how much light it has gathered, and what that looks like
@@ -286,17 +270,18 @@ export const units = {
       } else if (kind === 'jet') {
         const k = b ? wk * (mats[M.at[part]].getMaxScaleOnAxis() > .3) : .3 + .2 * Math.sin(T * 2);
         if (k > .1) A.add(x, y, z, 0, 0, 0, .05, a * (2 + R()) * (.6 + k), a, .35, .7, 1, k);
-      } else if (kind === 'cone' || kind === 'scan') { // light that wanders over the ground
+      } else if (kind === 'cone') { // a searchlight: where it points is where it shines
+        const q = at(part, X + 1, Y, Z, tw).sub(tv).normalize(), l = Math.min(a, (y - this.groundY(x, z)) / Math.max(.2, -q.y)), ex = x + q.x * l, ez = z + q.z * l, ey = this.groundY(ex, ez);
+        this.beam(x, y, z, ex, ey + .05, ez, .5 + l * .17, b, .02, .75, CONE);
+        A.add(x, y, z, 0, 0, 0, .03, .9, .9, ...b, .8, 0, 0, STAR, 0, 0);
+        this.glow(ex, ez, .9 + l * .2, b, .75, .001);
+        this.glow(ex, ez, 1.7 + l * .34, b, .35, .03, 1.2);
+      } else if (kind === 'scan') { // a laser that feels its way over the ground
         const q = at(part, X + 1, Y, Z, tw).sub(tv), l = Math.hypot(q.x, q.z) || 1,
-          d = a * (kind === 'scan' ? .75 + .25 * Math.sin(T * 1.7) : 1), ex = x + q.x / l * d,
+          d = a * (.75 + .25 * Math.sin(T * 1.7)), ex = x + q.x / l * d,
           ez = z + q.z / l * d, ey = this.groundY(ex, ez) + .06;
-        if (kind === 'scan') {
-          this.beam(x, y, z, ex, ey, ez, .03, [1, .08, .03], .02, .9, RAY);
-          this.pAdd.add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
-        } else {
-          this.beam(x, y, z, ex, ey, ez, .3, b, .02, .16, RAY);
-          this.glow(ex, ez, 1.5, b, .5, .001);
-        }
+        this.beam(x, y, z, ex, ey, ez, .03, [1, .08, .03], .02, .9, RAY);
+        this.pAdd.add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
       }
     }
   },
@@ -308,8 +293,9 @@ export const units = {
         Z = z + Math.sin(a) * r, Y = g + H * (.25 + (i * .29 % .4));
       if (f === 'm') {
         if (R() < dt * 5) this.pSmoke.add(
-          X, Y, Z, (R() - .5) * 1.4, .6, (R() - .5) * 1.4, .7, .13, .07, ...(i % 2 ? [.45, .85, .1] : [.32, .03, .04]), 1, 9, .4, GOO
+          X, Y, Z, (R() - .5) * 1.4, .6, (R() - .5) * 1.4, .7, .13, .07, .45, .75, .12, 1, 9, .4, GOO
         );
+        if (R() < dt * 4) this.petals(X, Y, Z, 1, 1.4, .3);
         if (R() < dt * 1.5) this.pSmoke.add(X, Y, Z, .2, .8, 0, 1.6, .3, 1.2, .16, .2, .07, .35);
         continue;
       }
@@ -334,10 +320,15 @@ export const units = {
       x + (R() - .5) * e.r, st.y + b.M.h * (.3 + R() * .3), z + (R() - .5) * e.r, 0, -.3, 0, .55, .05 + e.r * .03, .03,
       .3, .02, .03, .95, 9, .2, GOO
     );
+    // on its own lawn it gets well again: light rises out of the grass into the wounds
+    if (e.def.f === 'm' && e.kind === 'u' && e.hp < e.hpMax && !e.def.air && s.creep[s.ci(e.x, e.y)] && R() < dt * (4 + e.r * 7)) {
+      const a = R() * 6.28, r = e.r * (.5 + R() * .7);
+      this.pAdd.add(x + Math.cos(a) * r, g + .05, z + Math.sin(a) * r, -Math.cos(a) * .3, 1 + R() * .6, -Math.sin(a) * .3, 1, .13, .04, .5, 1, .3, 1);
+    }
     this.suffer(e, st, x, z, b.M.h * e.scale, dt);
-    if (e.rayAt > s.tick - 3 && b.M.muzzle) {
-      const [mx, my, mz] = b.M.muzzle, c = Math.cos(st.yaw), n = Math.sin(st.yaw), k = e.scale;
-      this.torch(st, x + (mx * c - mz * n) * k, st.y + my * k, z + (mx * n + mz * c) * k, e.rx, e.ry, dt);
+    if (e.rayAt > s.tick - 3 && b.M.lens) { // out of the lens of the posed model
+      const [part, lx, ly, lz] = b.M.lens, { x: X, y: Y, z: Z } = tv.set(lx, ly, lz).applyMatrix4(mats[b.eye ??= b.M.parts.findIndex(p => p.n === part)]);
+      this.torch(st, X, Y, Z, e.rx, e.ry, dt);
     } else st.rayX = undefined;
     if (st.burn > T && R() < dt * 26) {
       const a = R() * 6.28, r = R() * e.r * .8;
@@ -419,9 +410,15 @@ export const units = {
       const f = e.r + .5;
       this.weld(x + Math.cos(st.yaw) * f, st.y + .5, z + Math.sin(st.yaw) * f, [1, .75, .4]);
     }
-    if (e.kind === 'u' && e.load) {
-      const o = e.load[0] ? [.6, .4, 1] : [.4, .85, 1];
-      if (R() < dt * 12) this.pAdd.add(x + Math.cos(st.yaw) * .35, st.y + .5, z + Math.sin(st.yaw) * .35, 0, .1, 0, .35, .3, .12, ...o, .8);
-    }
+    if (e.kind === 'u' && (e.load || st.ld > 0)) this.freight(e, st, b, mats, dt);
+  },
+  // What a worker carries: in both arms, or on its back
+  freight(e, st, b, mats, dt) {
+    if (e.load) st.ware = e.load[0];
+    const [part, x, y, z, k] = CARRY[e.def.id] || CARRY.s_worker, M = mats[b.back ??= b.M.parts.findIndex(p => p.n === part)], L = this.model(st.ware ? 'load_gas' : 'load_ore'), q = k * st.ld * (e.load ? 1 + .25 * Math.max(0, Math.sin(st.ld * 3.14)) : 1);
+    if (!L.mats[0] || q < .02) return;
+    this.put(L, [tm.copy(M).multiply(tm2.makeTranslation(x, y, z)).multiply(tm3.makeScale(q, q, q))], this.teamCol(e.pl), 999, .05);
+    const o = st.ware ? [.6, .4, 1] : [.4, .85, 1];
+    if (R() < dt * 7) { tv.set(x, y, z).applyMatrix4(M); this.pAdd.add(tv.x, tv.y + .1, tv.z, (R() - .5) * .3, .4, (R() - .5) * .3, .5, .09, .03, ...o, 1, 0, 0, STAR); }
   },
 };

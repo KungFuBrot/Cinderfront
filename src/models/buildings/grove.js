@@ -4,7 +4,7 @@ import { L, S, E, R, pair, ringOf, chain, fine, ca, sa } from '../../shapes.js';
 import { sin, max0, nz } from '../kit.js';
 import { crown } from '../plants.js';
 import { leaf, flower, shroom, grass, fern, vine, bird, moth, lantern } from '../garden.js';
-import { roots, cb, lub } from './mutants.js';
+import { roots, cb, lub, flat } from './mutants.js';
 
 const h = i => { const v = Math.sin(i * 78.233) * 43758.5; return v - Math.floor(v); };
 const wood = (m, pts) => chain(m, pts);
@@ -27,8 +27,6 @@ const crow = (x, y, z, a) => [
   leaf('coal', [x - ca(a) * .08, y + .06, z - sa(a) * .08], [x - ca(a) * .3, y + .02, z - sa(a) * .3], .05),
 ];
 const LEGS = [[.35, 1], [1.45, 1], [2.35, 0], [3.55, 0], [5.3, 1]]; // angle, alive
-
-const flat = parts => Object.fromEntries(Object.entries(parts).map(([n, [on, at, ...l]]) => [n, [on, at, ...l.flat(9)]]));
 
 cb(
   'm_tree', 6.6,

@@ -94,6 +94,14 @@ export const ready = (P, u, { back = .1, lift = .12, low = .38, rest = 1.3 } = {
   P.torso.rz += f * .05 - (1 - q) * .05;
 };
 
+// Something heavy in both arms: they stop swinging, and the back leans against the weight
+export const hug = (P, u) => {
+  const k = u.carry || 0;
+  P.armL.rz += (.16 - P.armL.rz) * k;
+  P.armR.rz += (.16 - P.armR.rz) * k;
+  P.torso.rz += .1 * k;
+};
+
 // Two-legged figures share one skeleton
 export function biped(id, o) {
   const k = o.k || 1, H = .52 * k, s = (o.wide || .13) * k;

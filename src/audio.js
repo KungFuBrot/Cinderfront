@@ -38,7 +38,7 @@ export function setVol(k, v) {
 // One long mp3 holds all recordings. Decoders shift it by a few milliseconds, so the click at 0.1 s tells where it really starts.
 // What has no recording, or everything if the file cannot be loaded, is computed in the background.
 const raw = [], bank = {}, near = {},
-  HEAVY = { shell: .75, impact: .8, boom: .7, crash: .7, boiler: .8, collapse: .7, bombs: .5, thud: .45, ray: .3, verdict: .6 };
+  HEAVY = { shell: .75, impact: .8, boom: .7, crash: .7, boiler: .8, collapse: .7, bombs: .5, thud: .45, ray: .3, verdict: .6, slam: .8 };
 const keep = ([n, i, b]) => {
   const B = ctx.createBuffer(1, b.length, RATE);
   B.copyToChannel(b, 0);
@@ -75,7 +75,7 @@ function slice() {
   } catch {}
 })();
 const GAP = {
-  saw: 110, laser: 45, rocket: 60, glob: 90, eat: 160, rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80,
+  saw: 110, laser: 45, ebeam: 45, torch: 220, fall: 200, haul: 300, setdown: 150, podland: 90, hammer: 120, weld: 200, print: 200, grow: 250, rocket: 60, glob: 90, eat: 160, rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80,
   glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200,
 };
 // v = 1 close by .. 0 out of hearing. Distance also takes the brightness away, and a crowd of equal sounds gets quieter each.
@@ -93,7 +93,7 @@ export function play(name, v = 1, pan = 0) {
     ui = /^(click|order|err|built|alarm|radio|objective|sel_.)$/.test(name);
   N.i = (N.i + 1 + Math.floor(Math.random() * Math.max(1, L.length - 1))) % L.length;
   s.buffer = L[N.i];
-  s.playbackRate.value = ui ? 1 : (.93 + Math.random() * .14);
+  s.playbackRate.value = ui || name === 'torch' ? 1 : (.93 + Math.random() * .14);
   f.type = 'lowpass';
   f.frequency.value = 700 + 17000 * v * v;
   f.Q.value = .3;

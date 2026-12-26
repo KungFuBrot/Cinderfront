@@ -218,34 +218,37 @@ const tetraLeg = i => {
 def(
   'r_tetra',
   {
-    hip: ['', [0, 1.54, 0], T('gun', [.56, .56], [.86, .86], .28, 0, 0, 0), C('char', .22, .28, .3, 0, .22, 0, 0, 0, 0, 12), C('steel', .3, .3, .05, 0, .16, 0, 0, 0, 0, 16)],
+    hip: ['', [0, 1.54, 0], T('gun', [.56, .56], [.86, .86], .28, 0, 0, 0), C('char', .22, .28, .3, 0, .22, 0, 0, 0, 0, 12), C('steel', .3, .3, .05, 0, .16, 0, 0, 0, 0, 16),
+      // the fork in which the emitter swings
+      C('char', .13, .15, .08, .2, -.15, 0, 0, 0, 0, 14), ...pair(s => L('gun', .032, .026, [.2, -.15, s * .12], [.2, -.32, s * .125]))],
     ...Object.fromEntries([0, 1, 2, 3].flatMap(tetraLeg)),
     head: [
       'hip', [-.06, .56, 0], ...place(triHead().slice(0, -1), 0, 0, 0, 1.36), B('team', .36, .02, .3, -.16, .438, 0),
       ...pair(s => [C('steel', .1, .1, .7, -.52, .16, s * .3, 0, 0, 1.57, 12), ...[-.74, -.52, -.3].map(x => R('glowR', .104, .014, x, .16, s * .3, 0, 1.57))]),
       C('char', .13, .16, .16, .74, .03, 0, 0, 0, -1.57, 10), S('glowR', .085, .83, .03, 0, .6, 1, 1),
     ],
-    gun: [ // the emitter: a gimbal, cooling fins, and a lens as large as a plate
-      'hip', [.16, -.22, 0], C('char', .19, .22, .14, 0, .06, 0, 0, 0, 0, 14), C('gun', .19, .19, .34, 0, -.1, 0, 1.57, 0, 0, 14), T('plate', [.32, .32], [.28, .28], .62, .3, -.1, 0, 0, 0, -1.57),
-      ...row(4, i => C('char', .2, .2, .025, .14 + i * .1, -.1, 0, 0, 0, 1.57, 14)), C('gun', .13, .16, .34, .74, -.1, 0, 0, 0, 1.57, 14), ...[.66, .78, .9].map(x => R('plate', .15, .026, x, -.1, 0, 0, 1.57)),
-      C('char', .2, .14, .12, .96, -.1, 0, 0, 0, -1.57, 16), S('glowR', .13, 1.0, -.1, 0, .5, 1, 1), hose(.035, [-.1, .06, .14], [.42, .02, .16]), hose(.035, [-.1, .06, -.14], [.42, .02, -.16]),
+    gun: [ // the emitter: small, balanced, and always pointed at the spot that burns
+      'hip', [.2, -.32, 0], S('char', .095, 0, 0, 0), C('gun', .085, .1, .3, .1, 0, 0, 0, 0, 1.57, 14), C('plate', .1, .1, .1, -.1, 0, 0, 0, 0, 1.57, 14), ...row(3, i => C('char', .112, .112, .018, .08 + i * .06, 0, 0, 0, 0, 1.57, 14)),
+      C('gun', .055, .075, .2, .33, 0, 0, 0, 0, 1.57, 14), R('plate', .068, .014, .36, 0, 0, 0, 1.57), C('char', .085, .06, .07, .45, 0, 0, 0, 0, -1.57, 14), S('glowR', .058, .48, 0, 0, .5, 1, 1), ...pair(s => hose(.016, [-.12, .03, s * .06], [.06, .14, s * .1])),
     ],
   },
   (P, u) => {
     // one foot steps, three stand: back, front, then the other side
-    const w = u.w * 4.5, m = u.mv, on = u.a < .45 ? 1 : 0;
+    const w = u.w * 4.5, m = u.mv;
     for (let i = 0; i < 4; i++) {
       const p = w + [1.5708, 0, 3.1416, 4.7124][i], x = reach(p, .76) * .42 * m, y = raise(p, .76) * .26 * m, c = ca(.7854 + i * 1.5708);
       P[`l${i}`].rz = -x * .28 + y * 1.277 / c;
       P[`l${i}d`].rz = x * .681 - y * .937 / c;
     }
     P.hip.rx = sin(w) * .025 * m;
-    P.head.ry = (1 - m) * twitch(u.t, 4, 1.9) * .4 * (1 - on);
-    P.gun.rz = -.32 - on * .12;
-    P.gun.ry = on ? sin(u.t * 3.2) * .22 : twitch(u.t, 3, 1.7) * .3;
-    P.gun.s = 1 + on * .05 + on * sin(u.t * 37) * .012;
+    // the beam is where the emitter points: turn and tilt come from the burning spot itself
+    const beam = u.beam || 0;
+    P.head.ry = (1 - m) * twitch(u.t, 4, 1.9) * .4 * (1 - beam) - (u.beamY || 0) * .3 * beam;
+    P.gun.ry = -(u.beamY || 0) * beam + twitch(u.t, 3, 1.7) * .4 * (1 - beam);
+    P.gun.rz = (u.beamZ || 0) * beam - .4 * (1 - beam);
+    P.gun.s = 1 + beam * sin(u.t * 37) * .015;
   },
-  { h: 2.6, muzzle: [1.06, .92, 0] }
+  { h: 2.6, muzzle: [.68, 1.1, 0], lens: ['gun', .48, 0, 0] }
 );
 // A hunter drone. Nobody sits in it, so it has no front window and no front: a slab full of missiles between four fans, and eyes on every
 // side
@@ -342,7 +345,13 @@ def(
     P.p2.rz = o;
     P.p1.rx = o;
     P.p3.rx = -o;
-    for (const p of [P.p0, P.p1, P.p2, P.p3]) p.s = 1 - o * .27;
+    // the core goes down into the ground and makes room, the plates stay behind as a yard
+    const d = u.down || 0;
+    P.base.y = -1.35 * d;
+    for (const p of [P.p0, P.p1, P.p2, P.p3]) {
+      p.s = 1 - o * .27;
+      p.y = 1.35 * d - .43 * Math.min(1, (u.open || 0) * 1.2);
+    }
   },
   { h: 1.6 }
 );

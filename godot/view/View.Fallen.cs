@@ -129,6 +129,8 @@ public sealed partial class View {
   }
   /// <summary>Called when a giant hits the ground: place, and whether it was alive.</summary>
   public Action<double, double, bool>? onCrash;
+  /// <summary>Somebody is building: hammer, weld, print or grow, and where.</summary>
+  public Action<string, double, double>? onWork;
   // The end of a giant
   void TheEnd(Corpse c) {
     c.blown = true;
@@ -307,7 +309,9 @@ public sealed partial class View {
     foreach (Drop d in sim.drops) {
       if (!Near(d.x, d.y, 9)) continue;
       Def D = Data.All[d.def];
-      double g = GroundY(d.x, d.y), k = Max(0, (d.at - sim.tick - alpha) / 40), y = D.air ? Max(Rules.Level, g) + 3 + k * k * 22 : g + Pow(k, 1.3) * 30, x = d.x - (D.air ? 0 : k * 5);
+      double g = GroundY(d.x, d.y), k = Max(0, (d.at - sim.tick - alpha) / 40),
+        // a pod falls, brakes on its jets, and touches the ground at a walking pace
+        fall = k * k * (.25 + .75 * k), y = D.air ? Max(Rules.Level, g) + 3 + k * k * 22 : g + fall * 34, x = d.x - (D.air ? 0 : fall * 5);
       Batch b = Get(D.air ? d.def : "e_pod");
       Ring(d.x, g, d.y, D.r + .35 + k * 1.2, 0x7ccfff);
       Put(b, Solve(b, x, y, d.y, d.ang, D.air ? b.M.Size : .85 + D.r * .5, new Pose { t = time }), TeamCol(d.pl));
@@ -316,10 +320,23 @@ public sealed partial class View {
         pAdd.Add(d.x, y - .6, d.y, 0, -4, 0, .3, D.r * 1.5, .3, .35, .7, 1, .35);
         continue;
       }
-      pAdd.Add(x, y - .2, d.y, 0, 0, 0, .1, 1.5, .9, 1, .62, .28, 1);
-      Beam(x, y, d.y, x - .55, y + 3.2, d.y, .16, new(1, .5, .2), .03, 1.5, TRACE);
-      pSmoke.Add(x - R() * .5, y + .5 + R() * 1.2, d.y + (R() - .5) * .3, (R() - .5) * .8, 1, (R() - .5) * .8, .38, .45, .95, 1, .45, .13, 1, 0, .8, FIRE);
-      pSmoke.Add(x - .3, y + 1.2, d.y, (R() - .5) * .5, .4, (R() - .5) * .5, 1, .4, 1.4, .3, .28, .27, .4);
+      if (k > .62) { // still glowing from the way down
+        double h = (k - .62) * 2.6;
+        pAdd.Add(x, y - .2, d.y, 0, 0, 0, .1, 1.3, .8, 1, .62, .28, h);
+        Beam(x, y, d.y, x - .55 * h, y + 3.4 * h, d.y, .14, new(1, .5, .2), .03, 1.3 * h, TRACE);
+        continue;
+      }
+      // four small jets, and dust that drifts away
+      double j = Min(1, (.66 - k) * 5) * (.55 + .45 * Min(1, k * 6)), l = (1 + R() * .3) * j * (.8 + k * 2), w = .16 + D.r * .12, near = 1 - Min(1, (y - g) / 3);
+      foreach (int a in Both) foreach (int c in Both) Beam(x + a * w, y + .25, d.y + c * w, x + a * w * 1.3, Max(g, y + .15 - l), d.y + c * w * 1.3, .09, new(.45, .75, 1), .03, 1.5, RAY);
+      if (near > 0) {
+        Glow(x, d.y, 2.6, new(.4, .7, 1), .5 * near, .04);
+        for (int i = 0; i < 2; i++) if (R() < .5 * near) {
+          double a = R() * 6.28, v = 1.6 + R() * 1.4;
+          pSmoke.Add(x + Cos(a) * .4, g + .1, d.y + Sin(a) * .4, Cos(a) * v, .25, Sin(a) * v, 1 + R() * .5, .25, 1.1, .45, .41, .37, .32, 0, 1.4);
+        }
+      }
+      if (R() < .4) pSmoke.Add(x, y + .9, d.y, (R() - .5) * .4, .5, (R() - .5) * .4, 1.2, .16, .8, .62, .64, .68, .22);
     }
   }
   void DrawSlugs() { // Swarm Slugs on their way down

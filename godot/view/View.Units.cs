@@ -93,6 +93,19 @@ public sealed partial class View {
     u.open = e.open > sim.tick ? 1 : 0;
     u.cg = e.mark is { to: not 0 } ? Gathered(e) : e.charge > 0 ? Min(1, e.charge / e.def.w![0].charge) : 0;
     u.load = double.IsNaN(e.arm) ? 0 : Clamp((sim.tick - e.arm) / Max(1, e.Ready("sunfall") - e.arm), 0, 1);
+    // a beam that wanders: the emitter follows it
+    if (e.def.w is { Length: > 0 } W0 && W0[0].sweep > 0) {
+      bool on = !double.IsNaN(st.rayX) && e.rayAt > sim.tick - 3;
+      st.bm = Clamp(st.bm + (on ? 6 : -2.5) * dt, 0, 1);
+      if (on) {
+        double DX = st.rayX - x - Cos(st.yaw) * .24, DZ = st.rayZ - z - Sin(st.yaw) * .24, a = Atan2(DZ, DX) - st.yaw;
+        st.bmY = Atan2(Sin(a), Cos(a));
+        st.bmZ = Atan2(GroundY(st.rayX, st.rayZ) - y - 1.5, Hyp(DX, DZ));
+      }
+    }
+    (u.beam, u.beamY, u.beamZ) = (st.bm, st.bmY, st.bmZ);
+    u.carry = st.ld = Clamp(st.ld + (e.load != 0 ? 5 : -5) * dt, 0, 1);
+    u.unfold = house ? 1 - st.up : 1;
     u.G = null;
     if (e.guns != null) {
       u.G = new double[e.guns.Length];
@@ -102,49 +115,26 @@ public sealed partial class View {
     u.made = e.def.cradle && job != null ? Min(1, job.t / job.T) : 0;
     Batch b = Get(e.def.id);
     Rgb C = Fx.Of(f);
-    bool org = f == 'm', asleep = false;
-    double sc = e.scale, cut = 999, hang = 0, age = T - st.born;
+    bool org = f == 'm';
+    double sc = e.scale, age = T - st.born, flash = Max(st.fl, Max(0, 1 - (sim.tick + alpha - e.hurtAt) * .16) * .16);
     if (e.Building && e.prog < 1) {
-      if (f is 'r' or 'e') { // robots and elites get their buildings from above
-        double A = (sim.tick + alpha - e.born) * Rules.Dt;
-        int n = e.def.size;
-        if (f == 'r') {
-          double fall = A / Landing.Shot;
-          Kit(e.pl, e.prog, x, g, z, fall, n, Clamp((A - Landing.Shot - .25) / 1.4, 0, 1));
-          if (fall < 1) { Ring(x, g, z, n * .55 + (1 - fall) * 1.6, 0xff3a20); return; }
-          cut = g + .1 + b.M.h * Max(0, (A - Landing.Shot - .8) / (e.def.t - Landing.Shot - .8)) * 1.05;
-        } else {
-          asleep = true;
-          hang = Haul(e, b, x, g, z, A, n, dt);
-          if (hang < 0) return;
-        }
-        if (R() < dt * 6 && Lit(x, z)) {
-          double a = R() * 6.28, q = e.r * .9, X = x + Cos(a) * q, Z = z + Sin(a) * q, Y = f == 'r' ? cut : g + R() * b.M.h;
-          if (f == 'r') {
-            Spark(X, Y, Z, 3, C, 2, .09);
-            pAdd.Add(X, Y, Z, 0, 0, 0, .1, .5, .3, 1, .6, .4, 1, 0, 0, STAR);
-          } else pAdd.Add(X, Y, Z, 0, .8, 0, .5, .16, .02, C, 1);
-        }
-      } else {
-        if (org) sc *= .25 + .75 * Sqrt(e.prog) + Sin(T * 5) * .012;
-        else cut = g + .15 + b.M.h * e.prog * 1.05;
-        if (R() < dt * (e.uid != null ? 1.5 : 7) && Lit(x, z)) {
-          double a = R() * 6.28, r = e.r * .9;
-          if (org) Goo(x + Cos(a) * r, g + .25, z + Sin(a) * r, 2, 1.8, null, .1);
-          else Spark(x + Cos(a) * r, cut, z + Sin(a) * r, 3, new(1, .7, .35), 1.8, .09);
-        }
-      }
-    } else if (unit && org && age < .4 && e.born > sim.tick - 40) sc *= .3 + .7 * age / .4;
+      if (Construct(e, b, st, x, g, z, u, dt, flash)) Ambience(e, st, b, b.M.rig.mats, x, g, z, sc, dt, jet, busy, V);
+      return;
+    }
+    // a main building that is being raised: what is new is drawn on its own
+    bool next = e.Building && job is { tier: > 0 };
+    if (next && !org) u.tier = Max(1, e.tier);
+    if (unit && org && age < .4 && e.born > sim.tick - 40) sc *= .3 + .7 * age / .4;
     double ln = still ? .22 : 1.15;
     var (tx, tz) = unit && !air ? Tilt(e, st, b.M, x, z, dt) : (0, 0);
     double leap = e.leap != null ? Sin(Min(1, e.leap.t) * PI) * 1.5 : 0;
-    Mat[] mats = Solve(b, still ? x : x + st.jx, y + hang + st.hy + leap, still ? z : z + st.jz, st.yaw, still ? sc : sc * b.M.Size, u, still ? 0 : st.bank, st.jx * ln + tx, st.jz * ln + tz);
+    Mat[] mats = Solve(b, still ? x : x + st.jx, y + st.hy + leap, still ? z : z + st.jz, st.yaw, still ? sc : sc * b.M.Size, u, still ? 0 : st.bank, st.jx * ln + tx, st.jz * ln + tz);
     double mind = 0; // a thought runs out from the core through all bodies
     if (f == 'r' && unit && V > .7) foreach (Entity c in cores)
       if (c.pl == e.pl) mind = Max(mind, 1 - Abs(((T * 13 - Hyp(c.x - x, c.y - z)) % 70 + 70) % 70 - 3) / 3);
-    double hurt = Max(Max(st.fl, mind * .1), Max(0, 1 - (sim.tick + alpha - e.hurtAt) * .16) * .16);
-    Put(b, mats, TeamCol(e.pl), cut, hurt + (e.stim > sim.tick ? .12 : 0) + (e.lift != 0 ? .5 * Max(0, 1 - (e.lift - sim.tick) / 44) : 0),
-      asleep ? 5 : e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh || still ? 0 : st.w * e.scale / (sc * b.M.Size)));
+    double hurt = Max(flash, mind * .1);
+    Put(b, mats, TeamCol(e.pl), 999, hurt + (e.stim > sim.tick ? .12 : 0) + (e.lift != 0 ? .5 * Max(0, 1 - (e.lift - sim.tick) / 44) : 0),
+      e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh || still ? 0 : st.w * e.scale / (sc * b.M.Size)));
     if (e.def.cradle && e.prog >= 1 && job != null) Assemble(e, job, x, g, z, dt);
     if (e.mark is { to: not 0 }) Daybreak(e, st, x, y, z, dt);
     else if (e.mark is Laser m) {
@@ -155,6 +145,7 @@ public sealed partial class View {
       Ring(m.x, G, m.y, r, 0x701510);
     }
     Ambience(e, st, b, mats, x, g, z, sc, dt, jet, busy, V);
+    if (next) Raising(e, job!, b, x, g, z, u, dt);
   }
   // A house of the Elites on its engines: how high it is, and what the four jets do to the ground
   double Hover(Entity e, State st, double x, double g, double z, double top, double dt) {
@@ -162,17 +153,8 @@ public sealed partial class View {
     double T = sim.tick + alpha, up = Clamp(1 - (e.busy - T) / (Aloft.Up * Rules.Tick), 0, 1),
       down = e.q.Count > 0 && e.q[0] is { t: Do.Land, at: > 0 } o ? Clamp(1 - (o.at - T) / (Aloft.Down * Rules.Tick), 0, 1) : 0, k = S(up) * (1 - S(down)),
       y = g + (top - g) * k + Sin(time * 1.7 + st.seed * 9) * .07 * k;
-    if (!Lit(x, z) || dt == 0) return y;
-    double n = Data.All[e.def.house!].size, near = 1 - Min(1, (y - g) / 2.4), full = e.busy > T || down > 0 ? 1 : .5;
-    foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) {
-      double X = x + a * n * .34, Z = z + b * n * .34, l = (1.1 + R() * .4) * (.6 + full * .7);
-      Beam(X, y + .15, Z, X, Max(g, y - l), Z, .2 + full * .1, new(.35, .7, 1), .03, 1.3, RAY);
-      pAdd.Add(X, y, Z, 0, -3, 0, .1, .9, .5, .4, .75, 1, .8);
-      if (!(near > 0) || R() >= dt * 26 * near) continue; // dust rolls away from under it
-      double w = Atan2(b, a) + (R() - .5) * 1.6, v = 2 + R() * 2.5;
-      pSmoke.Add(X, g + .15, Z, Cos(w) * v, .35, Sin(w) * v, 1.3 + R() * .6, .5, 2.1, .42, .39, .36, .34 * near + .1, 0, 1.4);
-    }
-    if (near > .1) Glow(x, z, n * 1.5, new(.35, .65, 1), .5 * near, .05);
+    st.up = k;
+    if (Lit(x, z) && dt != 0) Jets(x, y - .3, z, g, Data.All[e.def.house!].size, e.busy > T || down > 0 ? 1 : .5, dt, 1 - Min(1, (y - g) / 2.4));
     return y;
   }
   // The great gun of the flagship: how much light it has gathered, and what that looks like
@@ -304,18 +286,20 @@ public sealed partial class View {
           if (k > .1) pAdd.Add(x, y, z, 0, 0, 0, .05, a * (2 + R()) * (.6 + k), a, .35, .7, 1, k);
           break;
         }
-        case "cone":
-        case "scan": { // light that wanders over the ground
+        case "cone": { // a searchlight: where it points is where it shines
+          Vector3 w = (m.At(s.x + 1, s.y, s.z) - p).Normalized();
+          double l = Min(a, (y - GroundY(x, z)) / Max(.2, -w.Y)), ex = x + w.X * l, ez = z + w.Z * l, ey = GroundY(ex, ez);
+          Beam(x, y, z, ex, ey + .05, ez, .5 + l * .17, c, .02, .75, CONE);
+          pAdd.Add(x, y, z, 0, 0, 0, .03, .9, .9, c, .8, 0, 0, STAR, 0, 0);
+          Glow(ex, ez, .9 + l * .2, c, .42, .001);
+          Glow(ex, ez, 1.7 + l * .34, c, .2, .03, 1.2);
+          break;
+        }
+        case "scan": { // a laser that feels its way over the ground
           Vector3 w = m.At(s.x + 1, s.y, s.z) - p;
-          bool scan = s.kind == "scan";
-          double l = Or(Hyp(w.X, w.Z), 1), d = a * (scan ? .75 + .25 * Sin(T * 1.7) : 1), ex = x + w.X / l * d, ez = z + w.Z / l * d, ey = GroundY(ex, ez) + .06;
-          if (scan) {
-            Beam(x, y, z, ex, ey, ez, .03, new(1, .08, .03), .02, .9, RAY);
-            pAdd.Add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
-          } else {
-            Beam(x, y, z, ex, ey, ez, .3, c, .02, .07, RAY);
-            Glow(ex, ez, 1.5, c, .5, .001);
-          }
+          double l = Or(Hyp(w.X, w.Z), 1), d = a * (.75 + .25 * Sin(T * 1.7)), ex = x + w.X / l * d, ez = z + w.Z / l * d, ey = GroundY(ex, ez) + .06;
+          Beam(x, y, z, ex, ey, ez, .03, new(1, .08, .03), .02, .9, RAY);
+          pAdd.Add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
           break;
         }
       }
@@ -335,9 +319,9 @@ public sealed partial class View {
       double Y = g + H * (.25 + i * .29 % .4);
       if (f == 'm') {
         if (R() < dt * 5) {
-          pSmoke.Add(X, Y, Z, (R() - .5) * 1.4, .6, (R() - .5) * 1.4, .7, .13, .07, i % 2 != 0 ? new Rgb(.45, .85, .1) : new Rgb(.32, .03, .04), 1, 9, .4,
-            GOO);
+          pSmoke.Add(X, Y, Z, (R() - .5) * 1.4, .6, (R() - .5) * 1.4, .7, .13, .07, .45, .75, .12, 1, 9, .4, GOO);
         }
+        if (R() < dt * 4) Petals(X, Y, Z, 1, 1.4, .3);
         if (R() < dt * 1.5) pSmoke.Add(X, Y, Z, .2, .8, 0, 1.6, .3, 1.2, .16, .2, .07, .35);
         continue;
       }
@@ -366,10 +350,15 @@ public sealed partial class View {
       pSmoke.Add(x + (R() - .5) * e.r, y + b.M.h * (.3 + R() * .3), z + (R() - .5) * e.r, 0, -.3, 0, .55, .05 + e.r * .03, .03, .3, .02, .03,
         .95, 9, .2, GOO);
     }
+    // on its own lawn it gets well again: light rises out of the grass into the wounds
+    if (e.def.F == 'm' && e.Unit && e.hp < e.hpMax && !e.def.air && s.creep[s.Ci(e.x, e.y)] != 0 && R() < dt * (4 + e.r * 7)) {
+      double a = R() * 6.28, r = e.r * (.5 + R() * .7);
+      pAdd.Add(x + Cos(a) * r, g + .05, z + Sin(a) * r, -Cos(a) * .3, 1 + R() * .6, -Sin(a) * .3, 1, .13, .04, .5, 1, .3, 1);
+    }
     Suffer(e, st, x, z, b.M.h * e.scale, dt);
-    if (e.rayAt > s.tick - 3 && b.M.muzzle is { } mz) {
-      double c = Cos(st.yaw), n = Sin(st.yaw), k = e.scale;
-      Torch(st, x + (mz[0] * c - mz[2] * n) * k, (st.y ?? 0) + mz[1] * k, z + (mz[0] * n + mz[2] * c) * k, e.rx, e.ry, dt);
+    if (e.rayAt > s.tick - 3 && b.M.lens is { } lens) { // out of the lens of the posed model
+      Vector3 p = mats[b.M.rig.IndexOf(lens.part)].At(lens.x, lens.y, lens.z);
+      Torch(st, p.X, p.Y, p.Z, e.rx, e.ry, dt);
     } else st.rayX = double.NaN;
     if (st.burn > T && R() < dt * 26) {
       double a = R() * 6.28;
@@ -446,9 +435,23 @@ public sealed partial class View {
       double q = e.r + .5;
       Weld(x + Cos(st.yaw) * q, y + .5, z + Sin(st.yaw) * q, new Rgb(1, .75, .4));
     }
-    if (e.Unit && e.load != 0) {
-      Rgb o = e.loadKind == 1 ? new Rgb(.6, .4, 1) : new Rgb(.4, .85, 1);
-      if (R() < dt * 12) pAdd.Add(x + Cos(st.yaw) * .35, y + .5, z + Sin(st.yaw) * .35, 0, .1, 0, .35, .3, .12, o, .8);
-    }
+    if (e.Unit && (e.load != 0 || st.ld > 0)) Freight(e, st, b, mats, dt);
+  }
+  // Where the workers have their load: part of the body, place on it, size
+  static readonly Dictionary<string, (string part, double x, double y, double z, double k)> burden = new() {
+    ["s_worker"] = ("torso", .36, .13, 0, 1.25), ["e_worker"] = ("torso", .36, .14, 0, 1.2), ["r_worker"] = ("body", -.02, .42, 0, 1.2), ["m_worker"] = ("body", -.1, .36, 0, 1.25),
+  };
+  // What a worker carries: in both arms, or on its back
+  void Freight(Entity e, State st, Batch b, Mat[] mats, double dt) {
+    if (e.load != 0) st.ware = e.loadKind;
+    if (!burden.TryGetValue(e.def.id, out var w)) return;
+    double q = w.k * st.ld * (e.load != 0 ? 1 + .25 * Max(0, Sin(st.ld * 3.14)) : 1);
+    if (q < .02) return;
+    Batch L = Get(st.ware == 1 ? "load_gas" : "load_ore");
+    Mat[] m = L.M.rig.mats;
+    m[0] = mats[b.M.rig.IndexOf(w.part)] * new Mat { a = (float)q, e = (float)q, i = (float)q, x = (float)w.x, y = (float)w.y, z = (float)w.z };
+    Put(L, m, TeamCol(e.pl), 999, .05);
+    if (R() >= dt * 7) return;
+    pAdd.Add(m[0].x, m[0].y + .1, m[0].z, (R() - .5) * .3, .4, (R() - .5) * .3, .5, .09, .03, st.ware == 1 ? new Rgb(.6, .4, 1) : new Rgb(.4, .85, 1), 1, 0, 0, STAR);
   }
 }

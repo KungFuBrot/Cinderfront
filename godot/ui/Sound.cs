@@ -18,12 +18,13 @@ public static class Sound {
   sealed class Crowd { public double t = -1e9, n; public int i; }
   static readonly Dictionary<string, Crowd> near = [];
   static readonly Dictionary<string, double> heavy = new() {
-    ["shell"] = .75, ["impact"] = .8, ["boom"] = .7, ["crash"] = .7, ["boiler"] = .8, ["collapse"] = .7, ["bombs"] = .5, ["thud"] = .45, ["ray"] = .3, ["verdict"] = .6,
+    ["shell"] = .75, ["impact"] = .8, ["boom"] = .7, ["crash"] = .7, ["boiler"] = .8, ["collapse"] = .7, ["bombs"] = .5, ["thud"] = .45, ["ray"] = .3, ["verdict"] = .6, ["slam"] = .8,
   };
   // milliseconds between two equal sounds
   static readonly Dictionary<string, double> gap = new() {
     ["saw"] = 110, ["laser"] = 45, ["rocket"] = 60, ["glob"] = 90, ["eat"] = 160, ["rivet"] = 45, ["broadside"] = 60, ["claw"] = 55, ["melee"] = 60, ["blade"] = 60, ["clang"] = 80, ["gore"] = 80,
     ["glass"] = 80, ["shield"] = 70, ["flame"] = 160, ["steam"] = 200, ["shell"] = 70, ["impact"] = 70, ["boom"] = 120, ["alarm"] = 6000, ["err"] = 200,
+    ["ebeam"] = 45, ["torch"] = 220, ["fall"] = 200, ["haul"] = 300, ["setdown"] = 150, ["podland"] = 90, ["hammer"] = 120, ["weld"] = 200, ["print"] = 200, ["grow"] = 250,
   };
   static readonly HashSet<string> plain = ["click", "order", "err", "built", "alarm", "radio", "objective", "sel_s", "sel_m", "sel_r", "sel_e"];
   static readonly List<AudioStreamPlayer2D> players = [];
@@ -122,7 +123,7 @@ public static class Sound {
     AudioStreamPlayer2D p = players[next++ % players.Count];
     int far = v > .6 ? 0 : v > .3 ? 1 : 2;
     p.Stream = l[N.i];
-    p.PitchScale = plain.Contains(name) ? 1 : (float)(.93 + Tone.R() * .14);
+    p.PitchScale = plain.Contains(name) || name == "torch" ? 1 : (float)(.93 + Tone.R() * .14);
     p.VolumeDb = Db(v / (.75 + .25 * N.n)) + 6; // the middle of the picture is 6 dB quieter for the engine
     p.Bus = (h > 0 ? "Heavy" : "Small") + (far > 0 ? far : "");
     Vector2 size = home.GetViewport().GetVisibleRect().Size;
@@ -147,7 +148,7 @@ public static class Sound {
 /// </summary>
 public static class Music {
   const double Lead = .25; // the files start this much before the loop
-  static readonly Dictionary<char, double> length = new() { ['s'] = 40 * 240 / 92.0, ['m'] = 40 * 240 / 72.0, ['r'] = 48 * 240 / 108.0, ['e'] = 40 * 240 / 88.0, ['x'] = 32 * 240 / 66.0 };
+  static readonly Dictionary<char, double> length = new() { ['s'] = 48 * 240 / 96.0, ['m'] = 40 * 240 / 76.0, ['r'] = 48 * 240 / 100.0, ['e'] = 48 * 240 / 84.0, ['x'] = 32 * 240 / 66.0 };
   public static double volume = Settings.Get("music", .5), heat;
   static double war;
   static char now;
@@ -312,8 +313,11 @@ public static class Heard {
       case "ray": Here(e.first ? "sweep" : "torch"); break;
       case "charge": Here("charge"); break;
       case "blast": Here("boiler"); break;
-      case "impact": Here("boom", "crash"); break;
-      case "touch" or "raise": Here("siege"); break;
+      case "place" when d!.F is 'r' or 'e': Here(d.F == 'r' ? "fall" : "haul"); break;
+      case "impact": Here("slam"); break;
+      case "touch": Here("setdown"); break;
+      case "aloft" or "sink": Here("liftoff"); break;
+      case "raise": Here("siege"); break;
       case "tier": Here("boiler", "siege"); break;
       case "trained":
         if (d!.only && s.byId.TryGetValue(e.id, out Entity? b)) foreach (string n in new[] { "boom", "siege", d.F == 'm' ? "cast_m" : "storm" }) Play(n, b.x, b.y);
@@ -341,7 +345,7 @@ public static class Heard {
       case "feed": Play("gore", e.x, e.y, .25); break;
       case "eat": Play("eat", e.x, e.y, .6); break;
       case "fixed": Here("siege"); break;
-      case "land": Here(d!.air ? "cast_e" : "thud"); break;
+      case "land": Here(d!.air ? "cast_e" : "podland"); break;
       case "beam": Here("cast_e"); break;
       case "sprout": Play("spore", e.x, e.y, .5); break;
       case "die" when !e.quiet:

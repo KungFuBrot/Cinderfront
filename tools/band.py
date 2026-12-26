@@ -335,6 +335,119 @@ def embers(d, v=1.):
     return bp(x, 1200, 9000) * v * 1.6
 
 
+# ---------- amplifiers, pipes and wood ----------
+def ebass(m, d, v=.8, drive=1.6):
+    """an electric bass played with the fingers: a round tone, a knock, a little of the amplifier"""
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    f = np.full(n, hz(m))
+    y = np.sin(TAU * hz(m) * t) * .9 + sweep(saw(f), 160 + (500 + 1500 * v) * np.exp(-t * 9), 1.1) * .8 + pluck(m, d, .3, 2.2, .16, .4) * .5
+    y += lp(noise(n), 1400) * np.exp(-t * 160) * .3 * v
+    return np.tanh(y * drive) / np.tanh(drive) * env(d, .003, min(.05, d * .3)) * np.exp(-t * .7) * v * .7
+
+
+def lead(m, d, frm=None, v=.8, wah=.6, glide=.09):
+    """a guitar that sings: one string, far too much amplifier, and a foot on the wah. frm: bends up (or down) from there"""
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    c = (frm - m) * 100 * np.exp(-(t / glide) ** 1.5) if frm is not None else -35 * np.exp(-t * 45)
+    c = c + np.sin(TAU * 5.4 * t) * 24 * np.clip((t - .28) * 2.4, 0, 1) + slow(n, 4) * 3
+    f = hz(m) * 2 ** (c / 1200)
+    p = rng.random()
+    x = saw(f, p) - .8 * saw(f, p + .27) + .25 * saw(f * .5, p)
+    x = np.tanh((x + noise(n) * .02) * 3.4 * (.55 + .45 * np.exp(-t * 1.4)))
+    k = 420 + 1900 * (wah * np.clip(t / .11, 0, 1) * np.exp(-t * 1.9) + (1 - wah) * .5 + .22 * wah * np.sin(TAU * .9 * t + 1))
+    y = sweep(x, k.clip(300), 3.2) * .55 + x * .3
+    y = peak(peak(lp(hp(y, 170), 4400, 4), 2100, 1.3, 5), 500, 1, -3)
+    y[:300] += noise(min(300, n)) * np.exp(-np.arange(min(300, n)) / 60) * .25 if n >= 300 else 0
+    return y * env(d, .004, min(.09, d * .35)) * v * .42
+
+
+def clean(m, d, v=.6):
+    """a clean guitar with a chorus"""
+    x = pluck(m, d + .1, .62, 3.4, .14, .5)
+    t = t_(d + .1)
+    y = x * .7 + bend(x, np.sin(TAU * .7 * t) * 9 - 5) * .45 + bend(x, np.sin(TAU * .9 * t + 2) * 9 + 5) * .45
+    return y[:int(d * SR)] * env(d, .001, min(.3, d * .4)) * v * .6
+
+
+def organ(m, d, v=.6, speed=6.4):
+    """drawbars, and a loudspeaker that turns"""
+    t = t_(d)
+    w = np.sin(TAU * speed * t)
+    y = sum(g * np.sin(TAU * hz(m) * k * t + .012 * k * hz(m) / speed * .02 * w + k) for k, g in ((.5, .7), (1, 1), (1.5, .6), (2, .5), (3, .25), (4, .22), (6, .1)))
+    return np.tanh(y * 1.1) * (.8 + .2 * w) * env(d, .012, min(.12, d * .4)) * v * .3
+
+
+def flute(m, d, v=.6, frm=None):
+    """a wooden flute: more breath than tone, and it arrives a little late"""
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    c = np.sin(TAU * 4.9 * t) * 16 * np.clip((t - .25) * 2, 0, 1) + slow(n, 3) * 7 + ((frm - m) * 100 * np.exp(-t / .05) if frm is not None else -60 * np.exp(-t * 22))
+    ph = TAU * np.cumsum(hz(m) * 2 ** (c / 1200)) / SR
+    y = np.sin(ph) + .28 * np.sin(2 * ph + .4) + .1 * np.sin(3 * ph)
+    b = bp(noise(n), hz(m) * .92, hz(m) * 1.09, 1) * 1.6 + bp(noise(n), 2200, 7000) * .05
+    return (y * (.85 + .1 * np.sin(TAU * 4.9 * t)) + b * (.35 + .5 * np.exp(-t * 14))) * env(d, .06, min(.2, d * .4)) * v * .42
+
+
+def marimba(m, d=1.2, v=.6):
+    t, f = t_(d), hz(m)
+    y = np.sin(TAU * f * t) * np.exp(-t * 5) + .32 * np.sin(TAU * f * 3.93 * t) * np.exp(-t * 17) + .1 * np.sin(TAU * f * 9.2 * t) * np.exp(-t * 42)
+    return (y + lp(noise(len(t)), 1800) * np.exp(-t * 190) * .5) * env(d, .001, .2) * v * .55
+
+
+def sitar(m, d, v=.6):
+    """a long neck, and a bridge that buzzes"""
+    x = pluck(m, d, .8, 5, .08, .3)
+    t = t_(d)
+    y = np.tanh(x * 3) * .5 + bp(np.tanh(x * 14), 1500, 6500) * .5 * (.4 + .6 * np.exp(-t * 2))
+    return bend(np.concatenate([y, np.zeros(400)]), np.concatenate([-90 * np.exp(-t * 18) + np.sin(TAU * 5 * t) * 10 * np.clip(t - .3, 0, 1), np.zeros(400)]))[:len(t)] * env(d, .001, .2) * v * .55
+
+
+def grind(m, d, v=.8, open_=.4):
+    """a machine that hums a bass line through its teeth"""
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    f = np.full(n, hz(m))
+    x = saw(f) + saw(f * 1.007) + .8 * np.sign(np.sin(TAU * hz(m) * .5 * t))
+    y = np.tanh(sweep(np.tanh(x * 1.8), 110 + (300 + 3800 * open_) * np.exp(-t * 7), 3) * 2.2)
+    return (y * .8 + np.sin(TAU * hz(m) * t) * .5) * env(d, .002, min(.03, d * .4)) * v * .45
+
+
+def clap(v=1.):
+    t = t_(.4)
+    y = bp(noise(len(t)), 900, 5200)
+    e = sum(np.exp(-np.clip(t - s, 0, None) * 220) * (t >= s) for s in (0, .011, .021)) * .7 + np.exp(-t * 17) * .5
+    return y * e * v * .8
+
+
+def hat(v=1., open_=False):
+    d = .4 if open_ else .07
+    t = t_(d)
+    return hp(noise(len(t)) + metal(1, 3100, d, 2, 9) * 2, 6500) * np.exp(-t * (9 if open_ else 65)) * v * .4
+
+
+def timbale(v=1., p=0.):
+    t = t_(.5)
+    f = 330 * 2 ** (p / 12)
+    y = np.sin(TAU * (f * t + f * .12 / 30 * (1 - np.exp(-30 * t)))) * np.exp(-t * 13) + metal(1, f * 2.2, .5, 9, 4) * .7
+    return (y + hp(noise(len(t)), 2500) * np.exp(-t * 90) * .4) * v * .6
+
+
+def chirps(d, v=1., f=3200, rate=.6):
+    """crickets and small birds, far apart"""
+    n = int(d * SR)
+    x = np.zeros(n)
+    for _ in range(int(d * rate)):
+        i, k, g = rng.integers(0, n - SR), rng.integers(2, 7), f * 2 ** (rng.normal() * .35)
+        for q in range(k):
+            t = t_(.03 + rng.random() * .05)
+            o = i + int(q * SR * (.07 + rng.random() * .03))
+            y = np.sin(TAU * (g * t + g * rng.normal() * 3 * t * t)) * np.sin(np.pi * t / t[-1]) ** 2
+            x[o:o + len(y)] += y[:n - o] * (.3 + .7 * rng.random())
+    return x * v * .1
+
+
 # ---------- the room and the desk ----------
 def hall(size=2.8, dark=3200, seed=5):
     g, n = np.random.default_rng(seed), int(size * SR)

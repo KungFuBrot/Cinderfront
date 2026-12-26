@@ -25,7 +25,7 @@ public static class Tone {
   // particles: glow, streak, star, ring and slash are light, the others are matter
   public const int GLOW = 0, FIRE = 1, SMOKE = 2, STREAK = 3, STAR = 4, CHUNK = 5, RING = 6, GOO = 7, SLASH = 8, FLAME = 9;
   // beams: laser with a white core; a shot that is brighter at the front; lightning; light that streams from start to end; just a line
-  public const int RAY = 0, TRACE = 1, BOLT = 2, FLOW = 3, ROPE = 4;
+  public const int RAY = 0, TRACE = 1, BOLT = 2, FLOW = 3, ROPE = 4, CONE = 5;
   public static readonly Random dice = new();
   /// <summary>Chance, for things that only exist on the screen.</summary>
   public static double R() => dice.NextDouble();

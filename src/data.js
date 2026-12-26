@@ -78,7 +78,7 @@ export const TIER = {
   req: { s: [0, 0, 's_bar', 's_tech'], m: [0, 0, 'm_pit', 'm_den'], r: [0, 0, 'r_line', 'r_tech'], e: [0, 0, 'e_bar', 'e_tech'], },
   look: {
     s: ['', 'A fence, a stove and a flag', 'Second floor, winches, a proper smithy', 'The great gun Old Thunder on the roof'],
-    m: ['', 'A heart, and what it feeds on', 'It has grown ribs', 'It has grown a crown, and it is awake'],
+    m: ['', 'A bud, and the trees that hold it', 'Cherry trees have grown around it', 'It is in full bloom, and it is awake'],
     r: ['', 'One core, thinking', 'Second ring, twice the thoughts', 'Third ring. It has stopped asking'],
     e: ['', 'A ship that has landed', 'Wings unfolded, the hangar open', 'Full power, and a line to the fleet'],
   },
@@ -479,27 +479,27 @@ export const BUILDINGS = {
   },
   m_hq: {
     n: 'Motherheart', hp: 1500, ar: 1, size: 4, cost: [350, 0], t: 70, sup: 15, si: 11, hq: 1, creep: 11, free: 1,
-    d: 'Main building. Choose a body, then its mutation.',
+    d: 'Main building. Choose a body, then its mutation. Mutants on overgrown ground heal by themselves, six times faster than elsewhere.',
   },
   m_sup: {
-    n: 'Root Spire', hp: 380, size: 2, cost: [100, 0], t: 20, sup: 8, si: 11, creep: 10, near: 1,
+    n: 'Seed Spire', hp: 380, size: 2, cost: [100, 0], t: 20, sup: 8, si: 11, creep: 10, near: 1,
     d: '+8 supply. Spreads the overgrowth, and with it the room for pods.',
   },
-  m_gas: { n: 'Aether Leech', hp: 480, size: 3, cost: [50, 0], t: 20, si: 7, gas: 1, free: 1, d: 'Sucks aether from a well.' },
+  m_gas: { n: 'Nectar Vine', hp: 480, size: 3, cost: [50, 0], t: 20, si: 7, gas: 1, free: 1, d: 'Bends over a well and drinks aether.' },
   m_pit: {
-    n: 'Rat Pit', hp: 800, ar: 1, size: 3, cost: [90, 0], t: 34, si: 8, req: 'm_sup', d: 'Unlocks the Gnaw Rat, and teaches it to leap.',
+    n: 'Rat Burrow', hp: 800, ar: 1, size: 3, cost: [90, 0], t: 34, si: 8, req: 'm_sup', d: 'Unlocks the Gnaw Rat, and teaches it to leap.',
   },
   m_aci: {
-    n: 'Gland Garden', hp: 700, ar: 1, size: 3, cost: [75, 40], t: 30, si: 8, req: 'm_pit',
+    n: 'Pitcher Garden', hp: 700, ar: 1, size: 3, cost: [75, 40], t: 30, si: 8, req: 'm_pit',
     d: 'Unlocks the Bile Toad and the Bloated Man, and everything else that carries acid or spores. Breeds their abilities, too.',
   },
   m_den: {
-    n: 'Muscle Den', hp: 750, ar: 1, size: 3, cost: [90, 30], t: 32, si: 8, req: 'm_pit', up: 1,
+    n: 'Sleeper\'s Den', hp: 750, ar: 1, size: 3, cost: [90, 30], t: 32, si: 8, req: 'm_pit', up: 1,
     d: 'Unlocks the Hewer and other large creatures. Upgrades, and the Ground Slam.',
   },
   m_nest: { n: 'Roost', hp: 800, ar: 1, size: 3, cost: [110, 75], t: 42, si: 9, req: 'm_aci', d: 'Unlocks bats and moths.' },
   m_bone: {
-    n: 'Bone Crypt', hp: 900, ar: 1, size: 3, cost: [140, 100], t: 48, si: 8, req: 'm_den',
+    n: 'Bone Arbour', hp: 900, ar: 1, size: 3, cost: [140, 100], t: 48, si: 8, req: 'm_den',
     d: 'Unlocks the Bone Rhino and the giants, and wakes what the giants can do.',
   },
   m_womb: {

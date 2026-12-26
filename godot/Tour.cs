@@ -66,11 +66,26 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "steps": for (int i = 0; i < (int)D(a[0]); i++) { shell.ses!.Step(); sim!.events.Clear(); } break;
       case "spawn": sim!.Spawn(a[0], (int)D(a[1]), D(a[2]), D(a[3])); break;
       case "build": sim!.Build(a[0], (int)D(a[1]), D(a[2]), D(a[3])); break;
+      case "site": { // a building that is not finished yet: how far it is
+        Entity q = sim!.Build(a[0], (int)D(a[1]), D(a[2]), D(a[3]));
+        q.prog = D(a[4]);
+        q.born = sim.tick - (int)(q.prog * q.def.t * Rules.Tick);
+        break;
+      }
+      case "raise": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true } && q.Building).ToArray()) q.jobs.Insert(0, new Job { tier = (int)D(a[0]), t = D(a[1]) * 100, T = 100 }); break;
+      case "cargo": foreach (Entity q in sim!.list.Where(q => q.def is { worker: true })) { q.load = 5; q.loadKind = (int)D(a[0]); } break;
+      case "tiers": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true })) q.tier = (int)D(a[0]); break;
       case "rich": { Player q = sim!.players[0]; q.res = [5000, 5000]; q.tier = 3; q.dev = true; break; }
       case "rise": foreach (Entity q in sim!.list.Where(q => q.def?.id == a[0]).ToArray()) sim.TakeOff(q.id); break;
       case "speed": shell.haste = D(a[0]); break;
       case "select": shell.hud!.Select(sim!.list.Where(e => e.kind != Kind.Node && !e.dead && e.pl == shell.hud.pl && e.def.id == a[0]).Take(a.Length > 1 ? (int)D(a[1]) : 1).Select(e => e.id).ToList()); break;
       case "look": (shell.view.lookX, shell.view.lookZ) = (D(a[0]), D(a[1])); if (a.Length > 2) shell.view.zoomT = shell.view.zoom = D(a[2]); break;
+      case "watch": { // the camera goes to the first of its kind: watch:s_hq,12
+        if (sim!.list.FirstOrDefault(q => q.def?.id == a[0] && !q.dead) is not Entity q) { GD.PrintErr($"ERROR no {a[0]} at tick {sim.tick}"); break; }
+        (shell.view.lookX, shell.view.lookZ) = (q.x, q.y);
+        shell.view.zoomT = shell.view.zoom = D(a[1]);
+        break;
+      }
       case "mouse": Move(new((float)D(a[0]), (float)D(a[1]))); break;
       case "click": {
         Vector2 at = new((float)D(a[0]), (float)D(a[1]));

@@ -113,13 +113,11 @@ export const works = {
   risen(e) {
     const f = this.sim.players[e.pl].f, c = FXCOL[f], g = this.groundY(e.x, e.y);
     if (!this.lit(e.x, e.y)) return;
-    this.flash(e.x, g + 2.5, e.y, 5, c, .25);
-    this.beam(e.x, g + 3, e.y, e.x, g + 26, e.y, .3 + e.lvl * .12, c, 1.1, 2);
-    for (let i = 0; i < e.lvl; i++) this.wave(e.x, g, e.y, 8 + i * 4, c, 1.1, .8, i * .22);
-    this.glow(e.x, e.y, 9, c, .8, 1.6, 3);
-    this.dust(e.x, g, e.y, 4);
-    if (f === 'm') this.goo(e.x, g + 1, e.y, 30, 6);
-    else this.spark(e.x, g + 2, e.y, 40, f === 'e' ? [.6, .85, 1] : EMBER, 6, .11);
+    // everybody has watched it grow, so the end of it is only a breath of light
+    for (let i = 0; i < e.lvl; i++) this.wave(e.x, g, e.y, 6 + i * 3, c, 1.2, .5, i * .25);
+    this.glow(e.x, e.y, 6, c, .35, 1.4, 3);
+    if (f === 'm') this.petals(e.x, g + 2.5, e.y, 60, 4, 1.6);
+    else this.spark(e.x, g + 3, e.y, 24, f === 'e' ? [.6, .85, 1] : EMBER, 4, .1);
   },
   // One step of the World Mammoth: flowers shoot up all around the foot, and before the next one falls they are dead
   footfall(e) {
@@ -151,7 +149,11 @@ export const works = {
       if (s.t < 0) continue;
       const y = this.groundY(s.x, s.z), up = min(1, s.t / .3), over = s.t < .3 ? sin(up * 1.9) * 1.06 : 1, team = this.teamCol(s.pl);
       calm.t = this.time + s.seed * 9;
-      if (s.t < 1.7) this.put(live, this.solve(live, s.x, y, s.z, s.a, s.k * max(.02, over) * (1 - max(0, s.t - 1.45) * 1.6), calm), team, 999, max(0, 1 - s.t * 3) * .4, 0, s.seed);
+      if (s.t < 1.7) this.put(live, this.solve(live, s.x, y, s.z, s.a, s.k * max(.02, over) * (s.calm ? 1 : 1 - max(0, s.t - 1.45) * 1.6), calm), team, 999, max(0, 1 - s.t * 3) * .4, 0, s.seed);
+      if (s.calm) { // only a flower, nobody has stepped on it
+        if (s.t > 1.7) this.put(live, this.solve(live, s.x, y, s.z, s.a, s.k * min(1, (4.8 - s.t) * .6), calm), team, 999, 0, 0, s.seed);
+        continue;
+      }
       if (s.t > 1.4) this.put(dead, this.solve(dead, s.x, y - max(0, s.t - 3.4) * .3, s.z, s.a, s.k * min(1, (s.t - 1.4) * 4), calm), team, 999, 0, 0, s.seed);
       if (s.t > 1.4 && s.t < 1.4 + dt * 1.5) this.pSmoke.add(s.x, y + .3, s.z, 0, .5, 0, 1, .16, .5, .05, .04, .04, .6);
     }

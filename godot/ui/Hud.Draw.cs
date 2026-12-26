@@ -199,10 +199,10 @@ public sealed partial class Hud {
     byte[] I = fogData;
     for (int i = 0; i < N * N; i++) {
       bool see = F[i] > .2f, c = sim.creep[i] != 0 && see, f = !c && sim.flora[i] != 0 && see, a = !c && sim.ash[i] > sim.tick && see;
-      I[i * 4] = (byte)(c ? 90 : f ? 70 : 0);
-      I[i * 4 + 1] = (byte)(c ? 50 : f ? 96 : 0);
-      I[i * 4 + 2] = (byte)(c ? 60 : f ? 40 : 0);
-      I[i * 4 + 3] = (byte)(c ? 120 : f || a ? 170 : 235 * (1 - MathF.Min(1, F[i] * 1.15f)));
+      I[i * 4] = (byte)(c ? 92 : f ? 70 : 0);
+      I[i * 4 + 1] = (byte)(c ? 150 : f ? 96 : 0);
+      I[i * 4 + 2] = (byte)(c ? 52 : f ? 40 : 0);
+      I[i * 4 + 3] = (byte)(c ? 130 : f || a ? 170 : 235 * (1 - MathF.Min(1, F[i] * 1.15f)));
     }
     fogImg.SetData(N, N, false, Image.Format.Rgba8, I);
     mapFog!.Update(fogImg);

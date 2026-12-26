@@ -39,13 +39,11 @@ public sealed partial class View {
     Rgb c = Fx.Of(f);
     double g = GroundY(e.x, e.y);
     if (!Lit(e.x, e.y)) return;
-    Flash(e.x, g + 2.5, e.y, 5, c, .25);
-    Beam(e.x, g + 3, e.y, e.x, g + 26, e.y, .3 + e.lvl * .12, c, 1.1, 2);
-    for (int i = 0; i < e.lvl; i++) Wave(e.x, g, e.y, 8 + i * 4, c, 1.1, .8, i * .22);
-    Glow(e.x, e.y, 9, c, .8, 1.6, 3);
-    Dust(e.x, g, e.y, 4);
-    if (f == 'm') Goo(e.x, g + 1, e.y, 30, 6);
-    else Spark(e.x, g + 2, e.y, 40, f == 'e' ? new Rgb(.6, .85, 1) : EMBER, 6, .11);
+    // everybody has watched it grow, so the end of it is only a breath of light
+    for (int i = 0; i < e.lvl; i++) Wave(e.x, g, e.y, 6 + i * 3, c, 1.2, .5, i * .25);
+    Glow(e.x, e.y, 6, c, .35, 1.4, 3);
+    if (f == 'm') Petals(e.x, g + 2.5, e.y, 60, 4, 1.6);
+    else Spark(e.x, g + 3, e.y, 24, f == 'e' ? new Rgb(.6, .85, 1) : EMBER, 4, .1);
   }
   // Somebody has called in a favour. Returns true if this was one
   bool Favour(Ev e) {
@@ -189,7 +187,8 @@ public sealed partial class View {
     } else if (ab != "lance") return false;
     return true;
   }
-  sealed class Sprout { public double x, z, t, a, k, seed; public int pl; }
+  /// <summary>calm: only a flower, nobody has stepped on it.</summary>
+  sealed class Sprout { public double x, z, t, a, k, seed; public int pl; public bool calm; }
   // One step of the World Mammoth: flowers shoot up all around the foot, and before the next one falls they are dead
   void Footfall(Ev e) {
     if (!Lit(e.x, e.y)) return;
@@ -223,7 +222,11 @@ public sealed partial class View {
       double y = GroundY(s.x, s.z), over = s.t < .3 ? Sin(Min(1, s.t / .3) * 1.9) * 1.06 : 1;
       Rgb team = TeamCol(s.pl);
       calm.t = time + s.seed * 9;
-      if (s.t < 1.7) Put(live, Solve(live, s.x, y, s.z, s.a, s.k * Max(.02, over) * (1 - Max(0, s.t - 1.45) * 1.6), calm), team, 999, Max(0, 1 - s.t * 3) * .4, 0, s.seed);
+      if (s.t < 1.7) Put(live, Solve(live, s.x, y, s.z, s.a, s.k * Max(.02, over) * (s.calm ? 1 : 1 - Max(0, s.t - 1.45) * 1.6), calm), team, 999, Max(0, 1 - s.t * 3) * .4, 0, s.seed);
+      if (s.calm) {
+        if (s.t > 1.7) Put(live, Solve(live, s.x, y, s.z, s.a, s.k * Min(1, (4.8 - s.t) * .6), calm), team, 999, 0, 0, s.seed);
+        continue;
+      }
       if (s.t > 1.4) Put(dead, Solve(dead, s.x, y - Max(0, s.t - 3.4) * .3, s.z, s.a, s.k * Min(1, (s.t - 1.4) * 4), calm), team, 999, 0, 0, s.seed);
       if (s.t > 1.4 && s.t < 1.4 + dt * 1.5) pSmoke.Add(s.x, y + .3, s.z, 0, .5, 0, 1, .16, .5, .05, .04, .04, .6);
     }

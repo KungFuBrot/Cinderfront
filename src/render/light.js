@@ -26,7 +26,8 @@ const extra = (m, name, size) => {
 
 // How a beam looks. RAY: laser with a white core; TRACE: a shot that is brighter at the front; BOLT: lightning; FLOW: light that streams
 // from start to end; ROPE: just a line
-export const RAY = 0, TRACE = 1, BOLT = 2, FLOW = 3, ROPE = 4;
+// CONE: the light of a lamp in dusty air, narrow at the start
+export const RAY = 0, TRACE = 1, BOLT = 2, FLOW = 3, ROPE = 4, CONE = 5;
 export class Beams {
   constructor(scene, uni, max) {
     this.max = max;
@@ -36,14 +37,14 @@ export class Beams {
     // a, b: ends; o: half width, kind, seed, remaining life
     this.m = mesh(
       g, uni,
-      `attribute vec3 a,b,h;attribute vec4 o;varying vec2 u;varying vec3 C;varying vec4 O;varying float L;
+      `attribute vec3 a,b,h;attribute vec4 o;varying float Q,U;varying vec2 u;varying vec3 C;varying vec4 O;varying float L;
 void main(){
   vec3 d=b-a,e=cameraPosition-(a+b)*.5;L=length(d);d/=max(L,.001);vec3 s=normalize(cross(d,e));
-  float w=o.y==2.?max(o.x*3.,.34):o.x*(o.y==4.?1.:2.6),x=position.x;
-  vec3 p=mix(a,b,x)+d*(x*2.-1.)*(o.y==2.||o.y==4.?0.:w*.5)+s*position.y*w;
-  u=vec2(x,position.y);C=h;O=vec4(w,o.yzw);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+  float x=position.x,w=o.y==2.?max(o.x*3.,.34):o.y==5.?o.x*mix(.14,1.,x):o.x*(o.y==4.?1.:2.6);
+  vec3 p=mix(a,b,x)+d*(x*2.-1.)*(o.y==2.||o.y>3.5?0.:w*.5)+s*position.y*w;
+  u=vec2(x,position.y);Q=position.y*w;U=w;C=h;O=vec4(w,o.yzw);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,
-      `varying vec2 u;varying vec3 C;varying vec4 O;varying float L;uniform float uT;${NOISE}
+      `varying float Q,U;varying vec2 u;varying vec3 C;varying vec4 O;varying float L;uniform float uT;${NOISE}
 float path(float x,float s){return (vn(vec2(x*1.7+s*31.,s*9.))-.5)*1.9+(vn(vec2(x*6.1+s*17.,s*5.+3.))-.5)*.9;}
 void main(){
   float y=abs(u.y),e=min(u.x,1.-u.x)*L,cap=smoothstep(0.,O.x*.9,e),i=0.;vec3 c=C;
@@ -55,6 +56,8 @@ void main(){
     float r=.055+.02*vn(vec2(x*3.,s*7.));
     i=r/(abs(u.y-p)+.018)*.5+r*.45/(abs(u.y-q)+.03)*.4;i*=smoothstep(1.,.7,y);c=C*(1.+smoothstep(.06,0.,abs(u.y-p))*2.4);
   }else if(O.y<3.5){float n=vn(vec2(u.x*L*1.6-uT*7.+O.z*20.,u.y*1.3+O.z*5.));i=exp(-y*y*4.)*(.25+1.5*smoothstep(.42,.72,n))*cap;}
+  else if(O.y>4.5){float r=Q/U;y=abs(r); // dust drifts through it, and it gets fainter where it gets wider
+    i=exp(-y*y*2.6)*smoothstep(1.,.55,y)*pow(1.-u.x*.8,1.5)*smoothstep(1.,.86,u.x)*(.5+.9*vn(vec2(u.x*L*.8-uT*.25,r*.9*u.x+uT*.12)));}
   else i=smoothstep(1.,.4,y);
   gl_FragColor=vec4(c*i*O.w,1.);
 }`,
@@ -69,7 +72,8 @@ void main(){
   step(dt) {
     const [A, B, H, O] = this.at.map(a => a.array);
     let n = 0;
-    this.l = this.l.filter(b => (b.t += dt) < b.d);
+    // everything is drawn at least once, also at a low frame rate
+    this.l = this.l.filter(b => (b.seen ? (b.t += dt) < b.d : (b.seen = true)));
     for (const b of this.l) {
       const k = 1 - b.t / b.d;
       A.set([b.x0, b.y0, b.z0], n * 3);

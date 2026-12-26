@@ -1,7 +1,7 @@
 // The score, made by tools/music.py. Two tracks per faction, equally long and always in step: a calm one while you build, and one that is
 // laid over it as soon as there is fighting.
 // the files start this much before the loop, because decoders shift them by a few milliseconds
-const LONG = { s: 40 * 240 / 92, m: 40 * 240 / 72, r: 48 * 240 / 108, e: 40 * 240 / 88, x: 32 * 240 / 66 },
+const LONG = { s: 48 * 240 / 96, m: 40 * 240 / 76, r: 48 * 240 / 100, e: 48 * 240 / 84, x: 32 * 240 / 66 },
   // seconds until it repeats
   LEAD = .25;
 

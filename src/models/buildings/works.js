@@ -1,10 +1,11 @@
 // The works where super units are put together. What stands in them while it is being built is drawn by assemble() in src/render/works.js
-import { C, L, ca, sa, B, pair, S, ringOf, R, T, E, place } from '../../shapes.js';
+import { C, L, ca, sa, B, pair, S, ringOf, chain, R, T, E, place } from '../../shapes.js';
 import { def, sin, spike, twitch, skull, max0, abs } from '../kit.js';
 import { yard, mast, crate, drum, brazier, bulbs, trophy, man, row, Q, chim } from './survivors.js';
 import { claws, floor, cable, slits } from './robots.js';
 import { petals, plant, parts } from './elites.js';
-import { roots, rib, arm, writhe, thorn, bulb, lub, cb } from './mutants.js';
+import { roots, rib, arm, writhe, bulb, lub, cb, flat, hh, stones, pads, badge } from './mutants.js';
+import { leaf, flower, grass, fern, lantern } from '../garden.js';
 
 // Four masts, two rails, a crane on top, and the whole village on the scaffolding
 def(
@@ -66,35 +67,29 @@ def(
 // Something deep looks up. The ribs around it open while it grows
 cb(
   'm_womb', 3.4,
-  {
+  flat({
     base: [
-      '', [0, 0, 0], ...roots(17, 2.45, 'sinew', .2, .5),
-      ...ringOf(18, (a, i) => E(i % 3 ? 'flesh' : 'heart', [ca(a) * 2.12, .26, sa(a) * 2.12], [.42, .36 + i % 2 * .06, .42])),
-      { ...S('coal', 2.0, 0, .3, 0, 1, .045, 1), hard: 1 },
-      ...ringOf(22, (a, i) => S(
-        i % 4 ? 'glowG' : 'pus', .05 + i % 3 * .02, ca(a) * (1.62 + i % 2 * .16), .38, sa(a) * (1.62 + i % 2 * .16)
-      )),
-      ...ringOf(6, a => E('team', [ca(a + .5) * 2.4, .36, sa(a + .5) * 2.4], [.2, .16, .2])),
+      '', [0, 0, 0], roots(15, 2.4, 'oak', .13, .2, .84), ringOf(18, (a, i) => E(i % 3 ? 'sprig' : 'moss', [ca(a) * 2.26, .12, sa(a) * 2.26], [.36, .26 + i % 2 * .05, .32])),
+      { ...S('pond', 1.98, 0, .3, 0, 1, .045, 1), hard: 1 }, stones(20, 1.9, 0, 0, .19), pads([[1.2, .7, .3], [1.45, .2, .2], [-1.25, .8, .28], [-1.0, 1.25, .18], [-1.3, -.7, .3], [.75, -1.3, .26], [1.15, -1.0, .18], [.2, 1.5, .24], [-.3, -1.5, .2]], .4),
+      row(26, i => { // reeds in three thickets
+        const a = [.9, 2.9, 5.0][i % 3] + (hh(i) - .5) * .7, r = 1.72 + hh(i + 4) * .25, h = .6 + hh(i + 9) * .6;
+        return i % 2 ? grass(ca(a) * r, .3, sa(a) * r, 4, .7) : [L('sprig', .018, .01, [ca(a) * r, .2, sa(a) * r], [ca(a) * r * 1.03, .3 + h, sa(a) * r * 1.03]), L('chest', .04, .034, [ca(a) * r * 1.03, .3 + h, sa(a) * r * 1.03], [ca(a) * r * 1.035, .5 + h, sa(a) * r * 1.035])];
+      }),
+      ringOf(9, (a, i) => (i % 2 ? fern(ca(a + .2) * 2.35, .25, sa(a + .2) * 2.35, 7, .42) : flower(['blossom', 'lily', 'petal'][i % 3], [ca(a) * 2.35, .5, sa(a) * 2.35], [ca(a), 1.2, sa(a)], .16, 7))), ringOf(6, a => badge(a + .5, 2.36, .6, .24)),
     ],
+    // fiddleheads as high as a house bend over the water
     ...parts(8, i => {
-      const a = i * .785 + .39, c = ca(a), s = sa(a);
-      return [
-        'r' + i,
-        [
-          'base', [c * 2.2, .35, s * 2.2],
-          ...rib([
-            [0, -.1, 0, .17], [c * .34, .8, s * .34, .15], [c * .3, 1.7, s * .3, .12], [-c * .12, 2.5, -s * .12, .08],
-            [-c * .62, 3.0, -s * .62, .015],
-          ]),
-          E('flesh', [c * .06, .2, s * .06], [.26, .34, .26]),
-        ],
-      ];
+      const a = i * .785 + .39, c = ca(a), s = sa(a), m = i % 2 ? 'sprig' : 'sprig2', p = [[.02, 0], [.3, .8], [.28, 1.6], [0, 2.2], [-.42, 2.45], [-.7, 2.2], [-.62, 1.92], [-.42, 1.98]].map(([r, y]) => [c * r, y, s * r]);
+      return ['r' + i, [
+        'base', [c * 2.2, .3, s * 2.2], chain(m, p.map((q, j) => [...q, [.1, .085, .07, .055, .05, .045, .04, .03][j]])),
+        p.slice(1, 6).flatMap((q, j) => [-1, 1].map(k => leaf(j % 2 ? 'sprig' : 'fern', q, [q[0] - s * k * (.52 - j * .06), q[1] - .1, q[2] + c * k * (.52 - j * .06)], .1, .2))), S('honey', .05, ...p[7]), ...(i % 2 ? lantern(p[4], .3, 'glowC') : []),
+      ]];
     }),
-    ...arm('a', 'base', [2.2, .3, 1.0], .4, 5, .42, .14, .5, -.2, 'tent', thorn(.3, .05)),
-    ...arm('b', 'base', [-2.2, .3, -1.0], 3.5, 5, .42, .14, .5, -.2, 'tent', thorn(.3, .05)),
-    ...arm('c', 'base', [-1.1, .3, 2.2], 2.0, 5, .4, .13, .55, -.22, 'tent', bulb(.11)),
-    ...arm('d', 'base', [1.1, .3, -2.2], 5.2, 5, .4, .13, .55, -.22, 'tent', bulb(.11)),
-  },
+    ...arm('a', 'base', [2.2, .3, 1.0], .4, 5, .4, .09, .5, -.2, 'vine', bulb(.12)),
+    ...arm('b', 'base', [-2.2, .3, -1.0], 3.5, 5, .4, .09, .5, -.2, 'vine', bulb(.12, 'petal')),
+    ...arm('c', 'base', [-1.1, .3, 2.2], 2.0, 5, .38, .08, .55, -.22, 'vine', bulb(.11, 'lily')),
+    ...arm('d', 'base', [1.1, .3, -2.2], 5.2, 5, .38, .08, .55, -.22, 'vine', bulb(.11, 'bloom')),
+  }),
   (P, u) => {
     for (let i = 0; i < 8; i++) {
       const a = i * .785 + .39, k = -.12 + u.wk * .42 + sin(u.t * 1.1 + i) * .03 + lub(u.t) * .03;
@@ -103,7 +98,7 @@ cb(
     }
     for (const [i, n] of ['a', 'b', 'c', 'd'].entries()) writhe(P, n, 5, u.t + i * 2.7, 1 + u.wk * .6, .17);
   },
-  { signs: [['pool', 'base', 0, 0, 0, 4.2, [.4, .8, .15], .3], ['mist', 'base', 0, .5, 0, 1.7, [.2, .3, .1]]] }
+  { signs: [['pool', 'base', 0, 0, 0, 4.4, [.25, .85, .75], .36], ['mist', 'base', 0, .5, 0, 1.7, [.3, .5, .46]], ['spores', 'base', 0, 1, 0, 3]] }
 );
 
 // Four arms that never miss, and a ring of light that measures every part twice

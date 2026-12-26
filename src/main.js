@@ -90,6 +90,10 @@ class Game {
         (x - this.view.look.x) / 22
       );
     };
+    this.view.onWork = (what, x, y) => { // somebody is building over there
+      const d = Math.hypot(x - this.view.look.x, y - this.view.look.z);
+      audio.play(what, Math.max(0, 1 - d / Math.max(24, this.view.zoom * .9)) * (this.ses.demo ? .2 : .8), (x - this.view.look.x) / 22);
+    };
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.ui && !this.ses.result) this.pause(true); });
   }
 

@@ -469,11 +469,15 @@ public sealed partial class View {
       pAdd.Add(e.x, g + 3, e.y, 0, 0, 0, .4, .6, 4, BLUE, .6, 0, 0, RING);
       return;
     }
-    Boom(e.x, g + .1, e.y, 1.05, new Rgb(1, .6, .3));
-    Dust(e.x, g, e.y, 2.4);
-    Wave(e.x, g, e.y, 2.6, new Rgb(.5, .75, 1), .4, .9);
-    Burnt(e.x, e.y, 1.1);
-    ShakeAt(e.x, e.y, .3);
+    // it sets down softly: a sigh of the dampers, a ring of dust, and the hatch goes open
+    Dust(e.x, g, e.y, 1.1);
+    Wave(e.x, g, e.y, 2.2, BLUE, .6, .7);
+    Flash(e.x, g + .6, e.y, 1.1, BLUE, .2);
+    for (int i = 0; i < 9; i++) {
+      double a = i * .698, v = 1.4 + R();
+      pSmoke.Add(e.x + Cos(a) * .4, g + .15, e.y + Sin(a) * .4, Cos(a) * v, .35, Sin(a) * v, .9 + R() * .4, .18, .9, .72, .76, .8, .32, 0, 1.8);
+    }
+    ShakeAt(e.x, e.y, .06);
   }
   void OnBeam(Ev e) {
     if (Lit(e.x, e.y)) {
@@ -707,6 +711,21 @@ public sealed partial class View {
     Chunks(e.x, g + .2, e.y, 10 + n * 4, 6, new Rgb(.1, .08, .07), .22);
     Fling(e.x, g + .3, e.y, 2 + n, 5.5, Fx.r);
     Shock(e.x, g + .3, e.y, n * 2.6, .5, .7);
+    for (int i = 0; i < 16 + n * 4; i++) { // the ground is thrown up in a column and comes down as gravel
+      double a = R() * 6.28, q = R() * n * .3, v = 5 + R() * 6;
+      pSmoke.Add(e.x + Cos(a) * q, g + .2, e.y + Sin(a) * q, Cos(a) * (1 + R() * 2.4), v, Sin(a) * (1 + R() * 2.4), 1.2 + R() * .9, .4, 1.7, .3, .22, .16, .6, 7, 1.1);
+    }
+    double x = e.x, y = e.y;
+    for (int k = 0; k < 3; k++) {
+      int i = k;
+      After(.12 + i * .16, () => Wave(x, g, y, n * (1.6 + i * .8), i > 0 ? new Rgb(.5, .4, .3) : new Rgb(1, .45, .2), .7, .7));
+    }
+    After(.35, () => {
+      for (int i = 0; i < 9; i++) {
+        double a = i * .7 + R(), q = n * (.6 + R() * .5);
+        Dust(x + Cos(a) * q, g, y + Sin(a) * q, .7);
+      }
+    });
   }
   void OnTouch(Ev e) {
     if (!Lit(e.x, e.y)) return;
@@ -719,7 +738,12 @@ public sealed partial class View {
       double v = 2 + R() * 3;
       pSmoke.Add(e.x + Cos(a) * n * .5, g + .15, e.y + Sin(a) * n * .5, Cos(a) * v, .3, Sin(a) * v, 1, .4, 1.5, .4, .37, .34, .45, 0, 1.6);
     }
-    ShakeAt(e.x, e.y, .16);
+    for (int i = 0; i < 8; i++) { // the landing gear gives way with a hiss, and the lamps of the deck go on one after the other
+      double a = i * .785, X = e.x + Cos(a) * n * .5, Z = e.y + Sin(a) * n * .5;
+      for (int k = 0; k < 3; k++) pSmoke.Add(X, g + .25, Z, Cos(a) * (1.5 + k), .7, Sin(a) * (1.5 + k), .6 + R() * .4, .14, .9, .8, .86, .92, .4, 0, 2.4);
+      After(.15 + i * .05, () => { Flash(X, g + .3, Z, .5, BLUE, .3); Glow(X, Z, 1.4, BLUE, .8, .4); });
+    }
+    ShakeAt(e.x, e.y, .24);
   }
   void OnSnap(Ev e) {
     if (!Lit(e.x, e.y)) return;

@@ -66,13 +66,26 @@ void vertex() {
 // The pattern is laid on from the side the surface faces, so it never smears along a wall
 vec2 face(vec3 v, vec3 a) { return a.y > max(a.x, a.z) ? v.xz : a.x > a.z ? v.zy : v.xy; }
 
+#ifdef FLESH
+const float DENT = .35; // bodies have many small triangles, on which deep dents would look like grit
+#else
+const float DENT = .8;
+#endif
+
 void fragment() {
 	float edge = fx.x - world_pos.y;
+	// what is being built comes plate by plate, not as if a curtain was lifted
+	if (fx.x < 900. && (fx.z < .2 || fx.z > 4.5 && fx.z < 5.5)) edge -= .75 * fract(sin(dot(floor(local_pos * vec3(3.3, 3.7, 3.3) + .5), vec3(12.9, 78.2, 37.7))) * 4375.5);
 	if (edge < 0.) discard;
+	bool frame = fx.z > 6.5;
+	if (frame) { // only the frame: beams along the lines of a grid, above the height that is finished
+		vec3 q = abs(fract(local_pos * 1.5 + .5) - .5) + step(vec3(.62), abs(local_normal)) * 9.;
+		if (world_pos.y < fx.y || min(q.x, min(q.y, q.z)) > .06) discard;
+	}
 	vec2 px = floor(FRAGCOORD.xy);
 	// ghosts of buildings and cloaked units are only half there
 	if (fx.z > 1.5 && fx.z < 4.5 && mod(px.x + px.y, 2.) < .5) discard;
-	if (fx.z > 5.5 && (mod(px.x + px.y, 3.) > .5 || fract(world_pos.y * 7. - time * .7) < .3)) discard;
+	if (fx.z > 5.5 && !frame && (mod(px.x + px.y, 3.) > .5 || fract(world_pos.y * 7. - time * .7) < .3)) discard;
 	vec3 c = tint, lx = dFdx(local_pos), ly = dFdy(local_pos), la = abs(local_normal);
 	float track = 0.;
 	if (mat.w < -4.5) { // links of a track: forward on top, back below, down at the front
@@ -107,8 +120,10 @@ void fragment() {
 #ifndef LEAN
 	if (mat.z < 1. && metal < .5 && clean < 1.) {
 		vein = smoothstep(.05, .0, abs(vn(local_pos * 3.4 + local_pos.yzx * 1.3 + wet * .25) - .5)) * smoothstep(.42, .62, vn(local_pos.yzx * 2.3 + 7.)) * (1. - clean);
+		float red = smoothstep(-.02, .03, c.r - c.g); // no blood in what is green
+		vein *= red;
 		c = mix(c, c * vec3(.55, .12, .16), vein * .85);
-		c *= mix(vec3(.62, .5, .48), vec3(1.12, 1., .92), mix(wet, .75, clean));
+		c *= mix(mix(vec3(.6, .66, .5), vec3(.62, .5, .48), red), vec3(1.12, 1., .92), mix(wet, .75, clean));
 	}
 #endif
 #else
@@ -141,13 +156,17 @@ void fragment() {
 #endif
 		float h = track * 1.6 + (metal > .5 ? w1.y * .2 + w2.x * .18 - w1.x * .15 - seam * .55
 			: mix(w2.w * .5 + w1.w * .5 + vein_h, mix(w2.w * .22, w2.z * .22 + w1.w * .6, worn), clean));
-		vec3 qx = dFdx(VERTEX), qy = dFdy(VERTEX), r1 = cross(qy, NORMAL), r2 = cross(NORMAL, qx);
+		// 64: phones and some drivers calculate with 16 bits here, and the square of the size of a pixel would be nothing at all
+		vec3 qx = dFdx(VERTEX) * 64., qy = dFdy(VERTEX) * 64., r1 = cross(qy, NORMAL), r2 = cross(NORMAL, qx);
 		float dt = dot(qx, r1);
 		// the closer the pixels, the more of it is to be seen; what lies between them would only be noise
-		vec3 gd = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2) * .0125 * smoothstep(.014, .003, grain);
+		vec3 gd = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2) * DENT * smoothstep(.014, .003, grain);
 		float gl = length(gd), gm = abs(dt) * .5;
 		if (gl > gm) gd *= gm / gl;
-		if (mat.z < 1.) NORMAL = normalize(abs(dt) * NORMAL - gd);
+		// at the edge of a triangle all this can end in nothing: such a pixel would be black, so it keeps its smooth surface
+		vec3 bent = NORMAL - gd / max(gm * 2., 1e-6);
+		float bq = dot(bent, bent);
+		if (mat.z < 1. && bq > .2 && bq < 4.) NORMAL = bent * inversesqrt(bq);
 	}
 #endif
 	ROUGHNESS = clamp(mat.y + mix((.55 - w2.w) * .5 + (grime - .5) * .2 * clean, (w1.y - .5) * .4 - smoothstep(.55, .85, w1.x) * .2, metal), .16, 1.);
@@ -166,8 +185,9 @@ void fragment() {
 			: (.35 + .9 * step(.35, fract(local_pos.y * 9. - ph * .6))) * (.55 + .6 * step(.5, vn(vec3(floor(ph * 7.) * 3.7, 1., floor(local_pos.x * 5.)))));
 	}
 	vec3 glow = c * mat.z * lit * (mat.z > .9 ? 1. - .7 * nap : 1.);
-	glow += (c * 3.5 + vec3(.12, .08, .05)) * fx.y + (c + .015) * fire_light + team * sign_on * .8;
-	if (fx.x < 900.) glow += team * 3. * smoothstep(.22, 0., edge);
+	if (frame) c = team * (.7 + .5 * w1.y);
+	glow += (c * 3.5 + vec3(.12, .08, .05)) * (frame ? 0. : fx.y) + (c + .015) * fire_light + team * sign_on * .8;
+	if (fx.x < 900. && (fx.z < .2 || fx.z > 4.5 && !frame)) glow += team * 3. * smoothstep(.22, 0., edge);
 	// burnt out, ghost of a building, cloaked, not switched on yet
 	if (fx.z > .5 && fx.z < 1.5) {
 		glow *= 0.;
@@ -179,10 +199,10 @@ void fragment() {
 		glow = vec3(.13, .46, .75) * (.45 + .55 * smoothstep(.45, .6, vn(vec3(local_pos.xy * 6., time * 1.3 + local_pos.z * 6.))));
 	}
 	float facing = clamp(dot(NORMAL, VIEW), 0., 1.);
-	if (fx.z > 5.5) { // only light: a plan of what is going to be there
+	if (fx.z > 5.5 && !frame) { // only light: a plan of what is going to be there
 		c *= .02;
 		glow = team * (.12 + 1.5 * pow(1. - facing, 1.6) + 1.6 * smoothstep(.05, 0., abs(fract(world_pos.y * .3 - time * .4) - .5)));
-	} else if (fx.z > 4.5) {
+	} else if (fx.z > 4.5 && !frame) {
 		glow *= .04;
 		c *= .6;
 		glow += vec3(.12, .4, .7) * smoothstep(.06, 0., abs(fract(local_pos.y * .33 - time * .35) - .5) * 2.);

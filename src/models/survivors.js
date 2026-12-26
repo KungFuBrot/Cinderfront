@@ -3,7 +3,7 @@ import { clamp, L, B, S, R, pair, C, D, loft, T, X, chain, put, place, paint, E,
 import { thigh, shin, hips, jacket, collar, head, sleeve, arm } from '../people.js';
 import {
   biped, spike, sin, swing, PERSON, abs, kick, skull, quad, paw, def, both, ribs, bristles, orb, optic, pace, alive, BEAST, hose, twitch,
-  pod, threshHull, bags, tread, wash, PRESS, nz, wield, ready, max0, reach, raise
+  pod, threshHull, bags, tread, wash, PRESS, nz, wield, ready, max0, reach, raise, hug
 } from './kit.js';
 
 // People, and whatever they found: robot steel, mutant bone, planks, rope. No two pieces were made for each other.
@@ -129,6 +129,7 @@ const mechanic = (id, look, coat, hat) => biped(id, {
       P.torso.rz = -.25 + sin(u.t * 9) * .1;
     }
     P.armR.rz += swing(u.a, .4) * 1.2;
+    hug(P, u);
   },
   opt: { h: 1.3, ...PERSON },
 });
@@ -694,6 +695,17 @@ def(
   },
   { h: 2.2, muzzle: [.1, .4, .6], side: 2, smoke: [[-.9, .5, 0, .2]] }
 );
+// The great rocket of Old Bertha. What flies is exactly what lay on the rail
+const ROCKET = .74,
+  greatRocket = () => [
+    C('plate', .25, .25, 1.55, -.1, 0, 0, 0, 0, 1.57, 14), C('team', .256, .256, .26, .4, 0, 0, 0, 0, 1.57, 14), C('rust', .256, .256, .2, -.55, 0, 0, 0, 0, 1.57, 14),
+    loft('signr', 'x', [[.66, .25, -.25, .25], [.86, .22, -.22, .22], [1.05, .15, -.15, .15], [1.2, .06, -.06, .06], [1.26, .01, -.01, .01]]), C('char', .16, .23, .2, -.96, 0, 0, 0, 0, -1.57, 12), S('glowO', .12, -1.02, 0, 0, .4, 1, 1),
+    ...[0, 1, 2, 3].map(i => { const a = i * 1.571 + .785; return B('rust', .46, .3, .025, -.78, ca(a) * .34, sa(a) * .34, a, 0, 0); }),
+    // somebody has painted a mouth on it
+    ...pair(q => [S('bone', .05, .84, .1, q * .2, 1, 1, .4), S('coal', .022, .87, .11, q * .222), ...[0, 1, 2, 3].map(i => L('bone', .025, .003, [.98 - i * .08, -.03, q * (.17 + i * .022)], [.97 - i * .08, -.1, q * (.165 + i * .022)]))]),
+    ...[-.25, .1].map(x => R('rope', .26, .018, x, 0, 0, 0, 1.57)),
+  ].flat(9);
+def('s_rocket', { a: ['', [0, 0, 0], ...place(greatRocket(), 0, 0, 0, ROCKET)] }, (P, u) => { P.a.rz = u.pitch || 0; P.a.rx = u.t * 1.4; }, { h: .5 });
 // Super unit of the Survivors. It began as a tank. Then everybody brought something along
 const barrel = (m, r, l, wraps = 2) => [
   L(m, r, r * .85, [0, 0, 0], [l, 0, 0]), C('char', r * 1.35, r * 1.2, r * 2.6, l, 0, 0, 0, 0, 1.57),
@@ -788,20 +800,15 @@ def(
       [ // the launch rail, a girder on two trestles
         `rk${n}`,
         [
-          'hull', [-.25, 1.02, s * 1.6], B('iron', 2.3, .07, .16, .1, .02, 0), ...[-.8, 0, .8].map(x => B('rust', .1, .05, .5, x + .1, -.03, 0)),
+          'hull', [-.25, 1.02, s * 1.6], B('iron', 1.9, .07, .16, .1, .02, 0), ...[-.8, 0, .8].map(x => B('rust', .1, .05, .5, x + .1, -.03, 0)),
           ...[-.75, .75].flatMap(x => pair(q => L('iron', .035, .03, [x + .1, 0, q * .06], [x + .1 + q * .06, -.36, q * .2 - s * .12]))),
-          ...[-.6, .5].map(x => T('gun', [.12, .5], [.1, .56], .16, x + .1, .04, 0)), C('rust', .1, .13, .3, -1.15, .2, 0, 0, 0, 1.57),
+          ...[-.5, .4].map(x => T('gun', [.12, .38], [.1, .42], .13, x + .1, .04, 0)), C('rust', .08, .1, .24, -.95, .16, 0, 0, 0, 1.57),
         ],
       ],
       [ // the rocket itself: gone while the next one is being heaved up
         `ro${n}`,
         [
-          `rk${n}`, [.1, .34, 0], C('plate', .25, .25, 1.55, -.1, 0, 0, 0, 0, 1.57, 14), C('team', .256, .256, .26, .4, 0, 0, 0, 0, 1.57, 14), C('rust', .256, .256, .2, -.55, 0, 0, 0, 0, 1.57, 14),
-          loft('signr', 'x', [[.66, .25, -.25, .25], [.86, .22, -.22, .22], [1.05, .15, -.15, .15], [1.2, .06, -.06, .06], [1.26, .01, -.01, .01]]), C('char', .16, .23, .2, -.96, 0, 0, 0, 0, -1.57, 12), S('glowO', .12, -1.02, 0, 0, .4, 1, 1),
-          ...[0, 1, 2, 3].map(i => { const a = i * 1.571 + .785; return B('rust', .46, .3, .025, -.78, ca(a) * .34, sa(a) * .34, a, 0, 0); }),
-          // somebody has painted a mouth on it
-          ...pair(q => [S('bone', .05, .84, .1, q * .2, 1, 1, .4), S('coal', .022, .87, .11, q * .222), ...[0, 1, 2, 3].map(i => L('bone', .025, .003, [.98 - i * .08, -.03, q * (.17 + i * .022)], [.97 - i * .08, -.1, q * (.165 + i * .022)]))]),
-          ...[-.25, .1].map(x => R('rope', .26, .018, x, 0, 0, 0, 1.57)),
+          `rk${n}`, [.1, .27, 0], ...place(greatRocket(), 0, 0, 0, ROCKET),
         ],
       ],
       [
@@ -874,7 +881,7 @@ def(
       const t = u.G ? at(i) : 99, up = Math.min(1, max0(t - 5) / 2.5); // five seconds of nothing, then the next one is heaved up from the side
       P['rk' + n].rz = .1 + kk(i, .6) * .06;
       P['ro' + n].s = up > 0 ? 1 : .001;
-      P['ro' + n].y = (1 - up) * -.5;
+      P['ro' + n].y = (1 - up) * -.4;
       P['ro' + n].z = (1 - up) * s * .7;
     }
     for (const [n, i] of [['a', 9], ['b', 10]]) {

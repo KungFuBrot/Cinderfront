@@ -380,7 +380,7 @@
   "hq": 1,
   "creep": 11,
   "free": 1,
-  "d": "Main building. Choose a body, then its mutation.",
+  "d": "Main building. Choose a body, then its mutation. Mutants on overgrown ground heal by themselves, six times faster than elsewhere.",
   "id": "m_hq",
   "f": "m",
   "kind": "b",
@@ -392,7 +392,7 @@
   "tier": 1
  },
  {
-  "n": "Root Spire",
+  "n": "Seed Spire",
   "hp": 380,
   "size": 2,
   "cost": [
@@ -417,7 +417,7 @@
   "tier": 1
  },
  {
-  "n": "Aether Leech",
+  "n": "Nectar Vine",
   "hp": 480,
   "size": 3,
   "cost": [
@@ -428,7 +428,7 @@
   "si": 7,
   "gas": 1,
   "free": 1,
-  "d": "Sucks aether from a well.",
+  "d": "Bends over a well and drinks aether.",
   "id": "m_gas",
   "f": "m",
   "kind": "b",
@@ -441,7 +441,7 @@
   "tier": 1
  },
  {
-  "n": "Rat Pit",
+  "n": "Rat Burrow",
   "hp": 800,
   "ar": 1,
   "size": 3,
@@ -466,7 +466,7 @@
   "tier": 1
  },
  {
-  "n": "Gland Garden",
+  "n": "Pitcher Garden",
   "hp": 700,
   "ar": 1,
   "size": 3,
@@ -491,7 +491,7 @@
   "tier": 1
  },
  {
-  "n": "Muscle Den",
+  "n": "Sleeper's Den",
   "hp": 750,
   "ar": 1,
   "size": 3,
@@ -542,7 +542,7 @@
   "tier": 2
  },
  {
-  "n": "Bone Crypt",
+  "n": "Bone Arbour",
   "hp": 900,
   "ar": 1,
   "size": 3,

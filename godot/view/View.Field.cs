@@ -37,6 +37,14 @@ public sealed partial class View {
   void Glow(double x, double z, double r, Rgb c, double i, double d, double y = 1) {
     if (glows.Count < 130 && !beams.frozen) glows.Add(new Pool { x = x, z = z, r = r, c = c, i = i, d = d, y = y, t = 0 });
   }
+  readonly Dictionary<int, double[]?> rails = [];
+  readonly Pose rocketU = new();
+  // Where a great rocket lay before it was fired, if the one who fired it is still there
+  double[]? RailOf(Shot p) {
+    if (StateOf(p.src) is not State st || p.w.at is not { } a) return null;
+    double c = Cos(st.yaw), n = Sin(st.yaw), x = a[0] - 1.1, z = a[2];
+    return [p.x0 + x * c - z * n, (st.y ?? GroundY(p.x0, p.y0)) + a[1], p.y0 + x * n + z * c];
+  }
   void DrawProj(double alpha) {
     foreach (var p in sim.proj) {
       if (p.done || !Lit(p.x, p.y)) continue;
@@ -91,19 +99,29 @@ public sealed partial class View {
           A.Add(x - X * .4, y, z - Z * .4, (R() - .5) * 1.5, (R() - .5) * 1.5, (R() - .5) * 1.5, .25, .05, .02, .5, .8, 1, 1, 0, .8, STREAK);
         }
         if (b > 1 && R() < .1) Bolt(x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, new Rgb(.45, .75, 1), .08, 1, .08);
-      } else if (fx == "torpedo") { // large enough to be seen: body, nose, fins, and a long tail of fire
-        double w = Cos(k * PI) * PI / tot * 1.1 + dyy, ry = y + Sin(k * PI) * 1.1;
-        void Rod(double a, double b, double r, Rgb c, double glow, int kind) => Beam(x + X * a, ry + w * a, z + Z * a, x + X * b, ry + w * b, z + Z * b, r, c, .04, glow, kind);
-        Rod(-1.1, .55, .25, new Rgb(.52, .5, .47), 1.1, ROPE);
-        Rod(.5, 1.05, .19, new Rgb(.85, .12, .08), 1.2, ROPE);
-        foreach (int fin in Both) Beam(x - X * 1.15, ry - w * 1.15, z - Z * 1.15, x - X * .7 - Z * fin * .42, ry - w * .7, z - Z * .7 + X * fin * .42, .06, new Rgb(.5, .24, .13), .04, 1, ROPE);
-        Rod(-1.1, -3, .3, new Rgb(1, .5, .15), 1.6, RAY);
-        A.Add(x - X * 1.3, ry - w * 1.3, z - Z * 1.3, 0, 0, 0, .06, 1.5, 1.1, 1, .62, .25, 1);
-        for (int i = 0; i < 2; i++) {
-          double q = 1.8 + i * .5;
-          D.Add(x - X * q, ry - w * q, z - Z * q, (R() - .5) * .8, .3, (R() - .5) * .8, 1.6 + R(), .32, 1.7, .4, .38, .37, .55);
+      } else if (fx == "torpedo") { // the same rocket that lay on the rail: it slides off, climbs, and comes down nose first
+        if (!rails.TryGetValue(p.id, out double[]? rail)) {
+          if (rails.Count > 60) rails.Clear();
+          rails[p.id] = rail = RailOf(p);
         }
-        Glow(x, z, 4, new Rgb(1, .45, .15), .35, .08);
+        (double x, double y, double z) At(double q) {
+          double w = tot * q, X1 = p.x0 + X * w, Z1 = p.y0 + Z * w, Y1 = y0 + (y1 - y0) * q + Sin(q * PI) * 1.7, m = Ease(Min(1, w / 5));
+          return rail == null ? (X1, Y1, Z1) : ((rail[0] + X * w) * (1 - m) + X1 * m, (rail[1] + w * .16) * (1 - m) + Y1 * m, (rail[2] + Z * w) * (1 - m) + Z1 * m);
+        }
+        var a = At(k);
+        var b = At(Min(1.02, k + .02));
+        double dx1 = b.x - a.x, dy1 = b.y - a.y, dz1 = b.z - a.z, l = Or(Hyp(dx1, dz1), 1), h = Hyp(l, dy1), ux = dx1 / h, uy = dy1 / h, uz = dz1 / h, far = 2.3 + R() * .5;
+        Batch M = Get("s_rocket");
+        rocketU.t = time;
+        rocketU.pitch = Atan2(dy1, l);
+        Put(M, Solve(M, a.x, a.y, a.z, Atan2(dz1, dx1), 1.06, rocketU), TeamCol(p.pl));
+        Beam(a.x - ux * .75, a.y - uy * .75, a.z - uz * .75, a.x - ux * far, a.y - uy * far, a.z - uz * far, .2, new Rgb(1, .5, .15), .04, 1.7, RAY);
+        A.Add(a.x - ux * .85, a.y - uy * .85, a.z - uz * .85, 0, 0, 0, .06, 1.1, .8, 1, .62, .25, 1);
+        for (int i = 0; i < 2; i++) {
+          double q = 1.3 + i * .5;
+          D.Add(a.x - ux * q, a.y - uy * q, a.z - uz * q, (R() - .5) * .6, .3, (R() - .5) * .6, 1.6 + R(), .24, 1.4, .4, .38, .37, .5);
+        }
+        Glow(a.x, a.z, 3.4, new Rgb(1, .45, .15), .35, .08);
       } else if (fx == "bomblet") {
         D.Add(x, y, z, 0, 0, 0, .045, .13, .13, .16, .15, .14, 1, 0, 0, CHUNK);
         if (R() < .5) A.Add(x, y, z, R() - .5, .3, R() - .5, .3, .12, .03, 1, .5, .15, .9);
@@ -133,6 +151,7 @@ public sealed partial class View {
     var b = Get("r_kit");
     Pose u = kitU;
     u.open = open;
+    u.down = Min(1, Max(0, open - .5) * 2) * Min(1, .25 + prog * 2.2);
     if (f < 1) {
       double k = 1 - f;
       double X = x - k * 16;
@@ -146,11 +165,24 @@ public sealed partial class View {
       pAdd.Add(X, Y - .3, Z, 0, 0, 0, .08, n * 1.5, n * 1.2, 1, .6, .3, .9);
       pAdd.Add(X, Y, Z, (R() - .5) * 8, 6 + R() * 8, (R() - .5) * 8, .5, .07, .03, 1, .6, .25, 1, 4, .8, STREAK);
       pSmoke.Add(X - .8, Y + 2.2, Z - .5, R() - .5, .4, R() - .5, 1.8, n * .3, n * .9, .16, .145, .14, .5);
-      if (f > .75) Glow(x, z, n * 1.6 * f, new Rgb(1, .4, .14), (f - .75) * 2, .01);
+      // the ground lights up long before it is there, and the air in front of it is pushed aside
+      Glow(x, z, n * (.7 + 1.5 * f), new Rgb(1, .36, .12), .15 + f * f * .9, .01);
+      if (f > .55) {
+        Beam(X, Y, Z, X + k * 7, Y + 20 * (1.1 - f * .4), Z + k * 4, n * .16, new Rgb(1, .5, .2), .03, 1.7, RAY);
+        for (int i = 0; i < 2; i++) {
+          double a = R() * 6.28, q = n * (.5 + R() * .5);
+          pSmoke.Add(x + Cos(a) * q, g + .1, z + Sin(a) * q, Cos(a) * 4, .3, Sin(a) * 4, .7, .3, 1.1, .36, .28, .21, .4, 0, 1.4);
+        }
+      }
       return;
     }
-    double sink = Max(0, prog - .8) * 5;
-    if (sink < 1) Put(b, Solve(b, x, g - .1 - sink * n * .7, z, 0, n * .92, u), TeamCol(pl), 999, Max(0, .5 - open * .5));
+    if (open > 0 && open < 1) for (int i = 0; i < 4; i++) if (R() < .6) { // steam shoots out of the seams while it unfolds
+      double a = i * 1.571 + .785 + (R() - .5) * .5, v = 3 + R() * 3;
+      pSmoke.Add(x + Cos(a) * n * .4, g + .3 + R() * .5, z + Sin(a) * n * .4, Cos(a) * v, .8 + R(), Sin(a) * v, .7 + R() * .5, .25, 1.4, .62, .58, .55, .4, 0, 2.2);
+      if (R() < .4) Spark(x + Cos(a) * n * .45, g + .5, z + Sin(a) * n * .45, 2, new Rgb(1, .5, .2), 3, .08);
+    }
+    double sink = Max(0, prog - .86) * 7;
+    if (sink < 1) Put(b, Solve(b, x, g - .1 - sink * n * .3, z, 0, n * .92, u), TeamCol(pl), 999, Max(0, .5 - open * .5));
   }
   // Elites: a cruiser carries the module in, lets it down on light and leaves. Returns the height at which the module hangs, or -1 while it
   // is not in sight
@@ -180,12 +212,23 @@ public sealed partial class View {
     if (A < go + 3) {
       Put(S, Solve(S, x + c * d, g + y, z + q * d, a, sc, new Pose { t = time }, 0, c * (A < in1 ? .1 : 0),
         q * (A < in1 ? .1 : 0)), TeamCol(e.pl));
+      double go2 = A > go ? Min(1, (A - go) * 1.6) : A < in1 ? 1 : .35; // full thrust when it comes and when it goes
       foreach (var w in new[] { -1, 1 }) {
         double X = x + c * (d - 1.9 * sc) - q * w * .92 * sc;
         double Z = z + q * (d - 1.9 * sc) + c * w * .92 * sc;
         double Y = g + y + .25 * sc;
-        Beam(X, Y, Z, X - c * sc * (1.1 + R() * .3), Y, Z - q * sc * (1.1 + R() * .3), sc * .14, new Rgb(.35, .7, 1), .03, 1.2, RAY);
+        Beam(X, Y, Z, X - c * sc * (.8 + go2 * 1.9 + R() * .3), Y, Z - q * sc * (.8 + go2 * 1.9 + R() * .3), sc * (.12 + go2 * .06), new Rgb(.35, .7, 1), .03, 1.2 + go2 * .6, RAY);
+        if (go2 > .5 && R() < .7) pSmoke.Add(X - c * sc * 2, Y, Z - q * sc * 2, -c * 3 + (R() - .5), .2, -q * 3 + (R() - .5), 1.5 + R(), .25, 1.5, .6, .66, .74, .2, 0, .8);
       }
+      if (A > in1 - .5 && A < go + .4) { // it hangs on its lift engines: a cone of light, and dust that rolls away in a ring
+        Beam(x, g + y - .3, z, x, g + .1, z, n * .34, new Rgb(.3, .6, 1), .03, .22, FLOW);
+        Glow(x, z, n * 1.7, new Rgb(.35, .65, 1), .45, .04);
+        for (int i = 0; i < 3; i++) if (R() < dt * 34) {
+          double w = R() * 6.28, r = n * (.5 + R() * .3), v = 3.5 + R() * 2.5;
+          pSmoke.Add(x + Cos(w) * r, g + .15, z + Sin(w) * r, Cos(w) * v, .25, Sin(w) * v, 1.1 + R() * .7, .4, 1.9, .42, .38, .34, .34, 0, 1.5);
+        }
+      }
+      if (A > go && A - dt <= go) { Wave(x, g + .1, z, n * 2.2, new Rgb(.35, .65, 1), .7, .8); Shock(x, g + y, z, 4, .35, .5); }
     }
     if (A >= low) return 0;
     double k = Max(0, (A - in1) / (low - in1));

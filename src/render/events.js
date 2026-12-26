@@ -417,11 +417,15 @@ export const ON = {
       this.pAdd.add(e.x, g + 3, e.y, 0, 0, 0, .4, .6, 4, ...BLUE, .6, 0, 0, RING);
       return;
     }
-    this.boom(e.x, g + .1, e.y, 1.05, [1, .6, .3]);
-    this.dust(e.x, g, e.y, 2.4);
-    this.wave(e.x, g, e.y, 2.6, [.5, .75, 1], .4, .9);
-    this.burnt(e.x, e.y, 1.1);
-    this.shakeAt(e.x, e.y, .3);
+    // it sets down softly: a sigh of the dampers, a ring of dust, and the hatch goes open
+    this.dust(e.x, g, e.y, 1.1);
+    this.wave(e.x, g, e.y, 2.2, BLUE, .6, .7);
+    this.flash(e.x, g + .6, e.y, 1.1, BLUE, .2);
+    for (let i = 0; i < 9; i++) {
+      const a = i * .698, v = 1.4 + R();
+      this.pSmoke.add(e.x + Math.cos(a) * .4, g + .15, e.y + Math.sin(a) * .4, Math.cos(a) * v, .35, Math.sin(a) * v, .9 + R() * .4, .18, .9, .72, .76, .8, .32, 0, 1.8);
+    }
+    this.shakeAt(e.x, e.y, .06);
   },
   beam(e) {
     const c = FXCOL;
@@ -639,6 +643,12 @@ export const ON = {
     this.chunks(e.x, g + .2, e.y, 10 + n * 4, 6, [.1, .08, .07], .22);
     this.fling(e.x, g + .3, e.y, 2 + n, 5.5, c.r);
     this.shock(e.x, g + .3, e.y, n * 2.6, .5, .7);
+    for (let i = 0; i < 16 + n * 4; i++) { // the ground is thrown up in a column and comes down as gravel
+      const a = R() * 6.28, q = R() * n * .3, v = 5 + R() * 6;
+      this.pSmoke.add(e.x + Math.cos(a) * q, g + .2, e.y + Math.sin(a) * q, Math.cos(a) * (1 + R() * 2.4), v, Math.sin(a) * (1 + R() * 2.4), 1.2 + R() * .9, .4, 1.7, .3, .22, .16, .6, 7, 1.1);
+    }
+    for (let i = 0; i < 3; i++) this.after(.12 + i * .16, () => this.wave(e.x, g, e.y, n * (1.6 + i * .8), i ? [.5, .4, .3] : [1, .45, .2], .7, .7));
+    this.after(.35, () => { for (let i = 0; i < 9; i++) { const a = i * .7 + R(), q = n * (.6 + R() * .5); this.dust(e.x + Math.cos(a) * q, g, e.y + Math.sin(a) * q, .7); } });
   },
   touch(e) {
     if (!this.lit(e.x, e.y)) return;
@@ -652,7 +662,12 @@ export const ON = {
         .45, 0, 1.6
       );
     }
-    this.shakeAt(e.x, e.y, .16);
+    for (let i = 0; i < 8; i++) { // the landing gear gives way with a hiss, and the lamps of the deck go on one after the other
+      const a = i * .785, X = e.x + Math.cos(a) * n * .5, Z = e.y + Math.sin(a) * n * .5;
+      for (let k = 0; k < 3; k++) this.pSmoke.add(X, g + .25, Z, Math.cos(a) * (1.5 + k), .7, Math.sin(a) * (1.5 + k), .6 + R() * .4, .14, .9, .8, .86, .92, .4, 0, 2.4);
+      this.after(.15 + i * .05, () => { this.flash(X, g + .3, Z, .5, BLUE, .3); this.glow(X, Z, 1.4, BLUE, .8, .4); });
+    }
+    this.shakeAt(e.x, e.y, .24);
   },
   snap(e) {
     const c = FXCOL;

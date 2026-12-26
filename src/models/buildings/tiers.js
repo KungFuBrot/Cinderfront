@@ -1,8 +1,8 @@
 // What the main buildings grow when they reach tier II and III
-import { C, L, ca, sa, B, pair, S, ringOf, R, T, O, E, chain, cut } from '../../shapes.js';
-import { grows, sin, kick, spike, twitch, max0, engine, ports } from '../kit.js';
+import { C, L, ca, sa, B, pair, S, ringOf, R, T, O, place } from '../../shapes.js';
+import { grows, sin, kick, spike, max0, engine, ports } from '../kit.js';
 import { Q, boards, sheet, chim, mast, crate, man, bulbs, row } from './survivors.js';
-import { rib } from './mutants.js';
+import { flower, leaf, fern, lantern, moth, tree } from '../garden.js';
 
 // A second floor and a proper light, then the great gun Old Thunder on top of it
 grows(
@@ -48,33 +48,27 @@ grows(
   }
 );
 
-// More ribs, then a crown of horns with an eye in it
+// A ring of cherry trees, then the greatest blossom of them all opens on top
 grows(
   'm_hq',
   {
     ribs2: [
-      2, 'base', [0, .45, 0],
-      ...ringOf(8, (a, i) => rib([
-        [ca(a) * 1.5, -.1, sa(a) * 1.5, .16], [ca(a) * 2.02, .55, sa(a) * 2.02, .13], [ca(a) * 2.2, 1.35, sa(a) * 2.2, .1],
-        [ca(a) * 1.98, 2.05 + i % 2 * .35, sa(a) * 1.98, .02],
-      ])),
-      ...ringOf(8, a => [
-        E('flesh', [ca(a + .39) * 1.75, .12, sa(a + .39) * 1.75], [.3, .26, .3]),
-        S('glowG', .13, ca(a + .39) * 1.86, .3, sa(a + .39) * 1.86),
-      ]),
+      2, 'base', [0, .1, 0],
+      ...ringOf(8, (a, i) => [
+        tree([ca(a) * 2.05, 0, sa(a) * 2.05], 1.5 + i % 2 * .3, [ca(a) * .14, sa(a) * .14], i % 2 ? 'blossom' : 'petal', 90, i * 3 + 1, i % 2 ? 'honey' : ''), lantern([ca(a + .2) * 2.2, 1.45, sa(a + .2) * 2.2], .3, 'glowE'), fern(ca(a + .4) * 2.0, .1, sa(a + .4) * 2.0, 7, .42),
+        flower('team', [ca(a + .39) * 2.1, .42, sa(a + .39) * 2.1], [ca(a + .39), 1, sa(a + .39)], .22, 9),
+      ]).flat(9),
     ],
     crown3: [
-      3, 'atria', [0, .85, 0], E('flesh', [0, .1, 0], [.5, .34, .5]),
-      ...ringOf(7, (a, i) => rib([
-        [ca(a) * .34, .1, sa(a) * .34, .12], [ca(a) * .72, .5, sa(a) * .72, .1], [ca(a) * .86, 1.05, sa(a) * .86, .07],
-        [ca(a) * .66, 1.6 + i % 2 * .4, sa(a) * .66, .012],
-      ])),
-      cut(.1, S('flesh', .3, .28, .42, 0)), { ...S('glowE', .27, .16, .44, 0, 1, .9, 1), hard: 1 },
-      { ...S('coal', .11, .4, .44, 0, .5, 1.5, .55), hard: 1 },
-      ...pair(s => chain('sinew', [[.1, .42 + s * .3, .3, .06], [.42, .44 + s * .24, 0, .07], [.1, .42 + s * .3, -.3, .06]])),
+      3, 'atria', [0, .62, 0],
+      ...[
+        flower('petal', [0, 0, 0], [0, 1, 0], 1.25, 11, .5, 'glowE', .3), flower('blossom', [0, .06, 0], [0, 1, 0], .95, 9, .85, 'glowE', .32), flower('lily', [0, .1, 0], [0, 1, 0], .62, 8, 1.1, 'glowE', .32),
+        ringOf(9, (a, i) => leaf('sprig', [ca(a) * .15, -.05, sa(a) * .15], [ca(a) * 1.25, .02 - i % 2 * .1, sa(a) * 1.25], .24, .22)), ringOf(10, (a, i) => [L('lily', .016, .012, [0, .1, 0], [ca(a) * .22, .82 + i % 3 * .1, sa(a) * .22]), S('honey', .055, ca(a) * .22, .86 + i % 3 * .1, sa(a) * .22)]),
+        place(moth('honey', 1.9), .9, 1.1, .4), place(moth('petal', 1.6), -.8, 1.35, -.5),
+      ].flat(9),
     ],
   },
-  (P, u) => { P.crown3.ry = twitch(u.t, 3, 2.2) * 1.3; P.crown3.rz = sin(u.t * 1.1) * .06; }
+  (P, u) => { P.crown3.ry = u.t * .12; P.crown3.rz = sin(u.t * .9) * .04; }
 );
 
 // A second ring, then a third, and a needle that listens to the sky

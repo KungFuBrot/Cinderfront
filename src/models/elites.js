@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { fine, L, S, ca, R, sh, T, B, D, X, put, pair, C, M, E, loft, chain, ringOf, sa, place, at } from '../shapes.js';
 import { thigh, shin, hips, jacket, collar, sleeve } from '../people.js';
-import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, twitch, reach, raise } from './kit.js';
+import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, twitch, reach, raise, hug } from './kit.js';
 
 // Many-legged crawlers: n leg pairs, each upper + lower segment
 const legParts = (n, o) => {
@@ -216,6 +216,7 @@ const engineer = (id, f) => biped(id, {
       P.head.rz = -.25;
     }
     P.armR.rz += swing(u.a, .35) * 1.1;
+    hug(P, u);
   },
   opt: { h: 1.45, ...PERSON },
 });

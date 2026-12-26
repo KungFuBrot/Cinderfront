@@ -137,6 +137,13 @@ export const effects = {
       );
     }
   },
+  // Leaves and petals. They fly up, turn over and sail down again
+  petals(x, y, z, n, v, r = .4) {
+    for (let i = 0; i < n; i++) {
+      const a = R() * 6.28, q = v * (.25 + R() * .75), c = [[.75, .32, .48], [.42, .3, .72], [.2, .42, .08], [.32, .5, .1]][i % 4];
+      this.pSmoke.add(x + Math.cos(a) * r * R(), y, z + Math.sin(a) * r * R(), Math.cos(a) * q, v * (.5 + R() * .8), Math.sin(a) * q, 1.5 + R() * 1.4, .1 + R() * .08, .08, ...c, 1, 2.6, 1.9, CHUNK);
+    }
+  },
   // Drops of something you do not want to touch
   goo(x, y, z, n, v, c = [.42, .8, .1], s = .18, dx = 0, dz = 0) {
     for (let i = 0; i < n; i++) {
@@ -321,7 +328,7 @@ export const effects = {
     const g = this.groundY(b.x, b.y), n = b.def.size, h = MODELS[b.def.id]?.h || 2, f = b.def.f;
     this.wave(b.x, g, b.y, n * 1.1, c, .6, 1);
     this.glow(b.x, b.y, n * 1.8, c, .6, .6);
-    if (f === 'm') { this.goo(b.x, g + h * .4, b.y, 8 + n * 5, 4); return; }
+    if (f === 'm') { this.petals(b.x, g + h * .5, b.y, 14 + n * 9, 3.4, n * .4); this.wave(b.x, g, b.y, n * 1.6, [.5, 1, .3], .9, .7); return; }
     if (f === 's') {
       this.dust(b.x, g, b.y, n * .6);
       this.spark(b.x, g + h * .7, b.y, 14 + n * 5, c, 4, .12);
@@ -345,16 +352,16 @@ export const effects = {
     for (let i = 0; i < 2 + n; i++) this.after(i / (2 + n) * T, () => {
       const a = i * 2.4 + R(), r = n * .4 * (1 - i / (3 + n)), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, Y = g + R() * h * .5;
       if (org) {
-        this.gore(X, Y, Z, 22, 0, 0, 5);
-        this.goo(X, Y, Z, 9, 5);
+        this.petals(X, Y, Z, 16, 4);
+        this.chunks(X, Y, Z, 7, 4, [.14, .1, .06], .2);
       } else this.boom(X, Y, Z, .75 + n * .1, c);
     });
     this.after(T, () => {
       if (org) {
-        this.gore(x, g + h * .3, z, 50, 0, 0, 7);
-        this.goo(x, g + h * .3, z, 34, 7);
-        this.smoke(x, g + .4, z, n * .55, 9, [.2, .09, .07], { life: 1.6, a: .55 });
-        this.burnt(x, z, 1 + n * .3, 1);
+        this.petals(x, g + h * .4, z, 40 + n * 12, 5.5, n * .4);
+        this.chunks(x, g + h * .3, z, 16 + n * 4, 6, [.14, .1, .06], .26);
+        this.goo(x, g + h * .3, z, 12, 5);
+        this.smoke(x, g + .4, z, n * .55, 9, [.16, .17, .09], { life: 1.8, a: .5 });
         this.bubble(x, g, z, n * 1.2, [.5, 1, .15], .5, 1);
       } else {
         this.boom(x, g + h * .25, z, 1.3 + n * .35, c);

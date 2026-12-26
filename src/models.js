@@ -8,6 +8,7 @@ import './models/elites.js';
 import './models/details.js';
 import './models/buildings/survivors.js';
 import './models/buildings/mutants.js';
+import './models/buildings/meadow.js';
 import './models/buildings/robots.js';
 import './models/buildings/elites.js';
 import './models/buildings/works.js';

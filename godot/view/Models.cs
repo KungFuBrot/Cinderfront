@@ -28,6 +28,8 @@ public sealed class Model {
   public Sign[] signs = [];
   /// <summary>Where the flame of a burner comes out: joint and place.</summary>
   public (string part, double x, double y, double z)? nozzle;
+  /// <summary>Where a beam that wanders comes out.</summary>
+  public (string part, double x, double y, double z)? lens;
   public int[] verts = [0, 0, 0];
   /// <summary>Bands that shine in the colour of the player in matches between people, see unit.gdshaderinc.</summary>
   public Vector4 bandA, bandB, bandZ;
@@ -150,6 +152,7 @@ public sealed class Model {
       };
       if (m.GetProperty("smoke") is { ValueKind: JsonValueKind.Array } sm) M.smoke = Array.ConvertAll([.. sm.EnumerateArray()], e => Nums(e)!);
       if (m.GetProperty("nozzle") is { ValueKind: JsonValueKind.Array } nz) M.nozzle = (nz[0].GetString()!, nz[1].GetDouble(), nz[2].GetDouble(), nz[3].GetDouble());
+      if (m.TryGetProperty("lens", out JsonElement le) && le.ValueKind == JsonValueKind.Array) M.lens = (le[0].GetString()!, le[1].GetDouble(), le[2].GetDouble(), le[3].GetDouble());
       if (m.GetProperty("signs") is { ValueKind: JsonValueKind.Array } sg) M.signs = Array.ConvertAll([.. sg.EnumerateArray()], e => {
         double At(int i) => i < e.GetArrayLength() && e[i].ValueKind == JsonValueKind.Number ? e[i].GetDouble() : double.NaN;
         double[]? color = null;

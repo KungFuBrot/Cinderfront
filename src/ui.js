@@ -1018,10 +1018,10 @@ export class UI {
     g.drawImage(this.base, 0, 0, W, W);
     for (let i = 0; i < N * N; i++) {
       const c = s.creep[i] && F[i] > .2, f = !c && s.flora[i] && F[i] > .2, a = !c && s.ash[i] > s.tick && F[i] > .2;
-      I[i * 4] = c ? 90 : f ? 70 : 0;
-      I[i * 4 + 1] = c ? 50 : f ? 96 : 0;
-      I[i * 4 + 2] = c ? 60 : f ? 40 : 0;
-      I[i * 4 + 3] = c ? 120 : f ? 170 : a ? 170 : 255 * (1 - Math.min(1, F[i] * 1.15)) * .92;
+      I[i * 4] = c ? 92 : f ? 70 : 0;
+      I[i * 4 + 1] = c ? 150 : f ? 96 : 0;
+      I[i * 4 + 2] = c ? 52 : f ? 40 : 0;
+      I[i * 4 + 3] = c ? 130 : f ? 170 : a ? 170 : 255 * (1 - Math.min(1, F[i] * 1.15)) * .92;
     }
     this.fc.getContext('2d').putImageData(this.fi, 0, 0);
     g.drawImage(this.fc, 0, 0, W, W);

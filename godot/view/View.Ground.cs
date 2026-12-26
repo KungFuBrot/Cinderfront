@@ -42,7 +42,7 @@ public sealed partial class View {
     }
     for (int i = 0; i < nor.Length; i++) nor[i] = nor[i].Normalized();
     groundMat = Make("ground" + lean, true);
-    foreach (var (n, t) in new[] { ("tile_a", th.tiles[0]), ("tile_b", th.tiles[1]), ("tile_c", th.tiles[2]), ("tile_g", "growth") }) groundMat.SetShaderParameter(n, Tex(t));
+    foreach (var (n, t) in new[] { ("tile_a", th.tiles[0]), ("tile_b", th.tiles[1]), ("tile_c", th.tiles[2]), ("tile_g", "grass") }) groundMat.SetShaderParameter(n, Tex(t));
     foreach (var (n, v) in new[] { ("dark", th.a), ("bright", th.b), ("second", th.c), ("cliff", th.cliff), ("abyss", th.abyss) }) groundMat.SetShaderParameter(n, v);
     groundMat.RenderPriority = 100; // drawn last, so that nothing is computed that a unit covers
     groundMat.SetShaderParameter("sun_color", Hex(th.sun));

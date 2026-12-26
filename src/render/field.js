@@ -6,7 +6,7 @@ import { V3, tm, col, tp, tq, te, ts, tq2, tm2, FXCOL, size } from './shared.js'
 import { RAY, TRACE, FLOW, ROPE } from './light.js';
 import { FIRE, SMOKE, STREAK, STAR, GOO, FLAME, CHUNK } from './particles.js';
 
-const R = Math.random;
+const R = Math.random, calm = { t: 0, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 };
 
 export const field = {
   // ---------- fire ----------
@@ -226,6 +226,13 @@ export const field = {
       });
     });
   },
+  // Where a great rocket lay before it was fired, if the one who fired it is still there
+  railOf(p) {
+    const st = this.st.get(p.src), a = p.w.at;
+    if (!st || !a) return null;
+    const c = Math.cos(st.yaw), n = Math.sin(st.yaw), x = a[0] - 1.1, z = a[2];
+    return [p.x0 + x * c - z * n, (st.y ?? this.groundY(p.x0, p.y0)) + a[1], p.y0 + x * n + z * c];
+  },
   drawProj(alpha) {
     for (const p of this.sim.proj) {
       if (p.done || !this.lit(p.x, p.y)) continue;
@@ -271,16 +278,22 @@ export const field = {
         if (b > 1 && R() < .1) this.bolt(
           x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, [.45, .75, 1], .08, 1, .08
         );
-      } else if (fx === 'torpedo') { // large enough to be seen: body, nose, fins, and a long tail of fire
-        const up = Math.sin(k * Math.PI) * 1.1, w = Math.cos(k * Math.PI) * Math.PI / tot * 1.1 + dyy, ry = y + up,
-          at = q => [x + X * q, ry + w * q, z + Z * q];
-        this.beam(...at(-1.1), ...at(.55), .25, [.52, .5, .47], .04, 1.1, ROPE);
-        this.beam(...at(.5), ...at(1.05), .19, [.85, .12, .08], .04, 1.2, ROPE);
-        for (const s of [-1, 1]) this.beam(...at(-1.15), x - X * .7 - Z * s * .42, ry - w * .7, z - Z * .7 + X * s * .42, .06, [.5, .24, .13], .04, 1, ROPE);
-        this.beam(...at(-1.1), ...at(-3), .3, [1, .5, .15], .04, 1.6, RAY);
-        A.add(...at(-1.3), 0, 0, 0, .06, 1.5, 1.1, 1, .62, .25, 1);
-        for (let i = 0; i < 2; i++) D.add(...at(-1.8 - i * .5), (R() - .5) * .8, .3, (R() - .5) * .8, 1.6 + R(), .32, 1.7, .4, .38, .37, .55);
-        this.glow(x, z, 4, [1, .45, .15], .35, .08);
+      } else if (fx === 'torpedo') { // the same rocket that lay on the rail: it slides off, climbs, and comes down nose first
+        const rail = p.rail === undefined ? (p.rail = this.railOf(p)) : p.rail,
+          at = q => {
+            const w = tot * q, X1 = p.x0 + X * w, Z1 = p.y0 + Z * w, Y1 = y0 + (y1 - y0) * q + Math.sin(q * Math.PI) * 1.7;
+            if (!rail) return [X1, Y1, Z1];
+            let m = Math.min(1, w / 5);
+            m = m * m * (3 - 2 * m);
+            return [(rail[0] + X * w) * (1 - m) + X1 * m, (rail[1] + w * .16) * (1 - m) + Y1 * m, (rail[2] + Z * w) * (1 - m) + Z1 * m];
+          },
+          [ax, ay, az] = at(k), [bx, by, bz] = at(Math.min(1.02, k + .02)), dx1 = bx - ax, dy1 = by - ay, dz1 = bz - az, l = Math.hypot(dx1, dz1) || 1, h = Math.hypot(l, dy1), ux = dx1 / h, uy = dy1 / h, uz = dz1 / h, M = this.model('s_rocket');
+        this.put(M, this.solve(M, ax, ay, az, Math.atan2(dz1, dx1), 1.06, { ...calm, t: this.time, pitch: Math.atan2(dy1, l) }), this.teamCol(p.pl));
+        const tail = q => [ax - ux * q, ay - uy * q, az - uz * q];
+        this.beam(...tail(.75), ...tail(2.3 + R() * .5), .2, [1, .5, .15], .04, 1.7, RAY);
+        A.add(...tail(.85), 0, 0, 0, .06, 1.1, .8, 1, .62, .25, 1);
+        for (let i = 0; i < 2; i++) D.add(...tail(1.3 + i * .5), (R() - .5) * .6, .3, (R() - .5) * .6, 1.6 + R(), .24, 1.4, .4, .38, .37, .5);
+        this.glow(ax, az, 3.4, [1, .45, .15], .35, .08);
       } else if (fx === 'bomblet') {
         D.add(x, y, z, 0, 0, 0, .045, .13, .13, .16, .15, .14, 1, 0, 0, CHUNK);
         if (R() < .5) A.add(x, y, z, (R() - .5), .3, (R() - .5), .3, .12, .03, 1, .5, .15, .9);
@@ -305,6 +318,7 @@ export const field = {
   kit(e, x, g, z, f, n, open) {
     const b = this.model('r_kit'), u = this.kitU ||= { t: 0, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 };
     u.open = open;
+    u.down = Math.min(1, Math.max(0, open - .5) * 2) * Math.min(1, .25 + e.prog * 2.2);
     if (f < 1) {
       const k = 1 - f, X = x - k * 16, Y = g + k * 46, Z = z - k * 9;
       this.put(b, this.solve(b, X, Y, Z, 0, n * .8, u, .1, .28, .16), this.teamCol(e.pl), 999, .35 * f);
@@ -317,12 +331,22 @@ export const field = {
       this.pAdd.add(X, Y - .3, Z, 0, 0, 0, .08, n * 1.5, n * 1.2, 1, .6, .3, .9);
       this.pAdd.add(X, Y, Z, (R() - .5) * 8, 6 + R() * 8, (R() - .5) * 8, .5, .07, .03, 1, .6, .25, 1, 4, .8, STREAK);
       this.pSmoke.add(X - .8, Y + 2.2, Z - .5, (R() - .5), .4, (R() - .5), 1.8, n * .3, n * .9, .16, .145, .14, .5);
-      if (f > .75) this.glow(x, z, n * 1.6 * f, [1, .4, .14], (f - .75) * 2, .01);
+      // the ground lights up long before it is there, and the air in front of it is pushed aside
+      this.glow(x, z, n * (.7 + 1.5 * f), [1, .36, .12], .15 + f * f * .9, .01);
+      if (f > .55) {
+        this.beam(X, Y, Z, X + k * 7, Y + 20 * (1.1 - f * .4), Z + k * 4, n * .16, [1, .5, .2], .03, 1.7, RAY);
+        for (let i = 0; i < 2; i++) { const a = R() * 6.28, q = n * (.5 + R() * .5); this.pSmoke.add(x + Math.cos(a) * q, g + .1, z + Math.sin(a) * q, Math.cos(a) * 4, .3, Math.sin(a) * 4, .7, .3, 1.1, .36, .28, .21, .4, 0, 1.4); }
+      }
       return;
     }
-    const sink = Math.max(0, e.prog - .8) * 5;
+    if (open > 0 && open < 1) for (let i = 0; i < 4; i++) if (R() < .6) { // steam shoots out of the seams while it unfolds
+      const a = i * 1.571 + .785 + (R() - .5) * .5, v = 3 + R() * 3;
+      this.pSmoke.add(x + Math.cos(a) * n * .4, g + .3 + R() * .5, z + Math.sin(a) * n * .4, Math.cos(a) * v, .8 + R(), Math.sin(a) * v, .7 + R() * .5, .25, 1.4, .62, .58, .55, .4, 0, 2.2);
+      if (R() < .4) this.spark(x + Math.cos(a) * n * .45, g + .5, z + Math.sin(a) * n * .45, 2, [1, .5, .2], 3, .08);
+    }
+    const sink = Math.max(0, e.prog - .86) * 7;
     if (sink < 1) this.put(
-      b, this.solve(b, x, g - .1 - sink * n * .7, z, 0, n * .92, u), this.teamCol(e.pl), 999, Math.max(0, .5 - open * .5)
+      b, this.solve(b, x, g - .1 - sink * n * .3, z, 0, n * .92, u), this.teamCol(e.pl), 999, Math.max(0, .5 - open * .5)
     );
   },
   // Elites: a cruiser carries the module in, lets it down on light and leaves. Returns the height at which the module hangs, or -1 while it
@@ -350,10 +374,21 @@ export const field = {
         ),
         this.teamCol(e.pl)
       );
+      const go2 = A > go ? Math.min(1, (A - go) * 1.6) : A < in1 ? 1 : .35; // full thrust when it comes and when it goes
       for (const w of [-1, 1]) {
         const X = x + c * (d - 1.9 * sc) - q * w * .92 * sc, Z = z + q * (d - 1.9 * sc) + c * w * .92 * sc, Y = g + y + .25 * sc;
-        this.beam(X, Y, Z, X - c * sc * (1.1 + R() * .3), Y, Z - q * sc * (1.1 + R() * .3), sc * .14, [.35, .7, 1], .03, 1.2, RAY);
+        this.beam(X, Y, Z, X - c * sc * (.8 + go2 * 1.9 + R() * .3), Y, Z - q * sc * (.8 + go2 * 1.9 + R() * .3), sc * (.12 + go2 * .06), [.35, .7, 1], .03, 1.2 + go2 * .6, RAY);
+        if (go2 > .5 && R() < .7) this.pSmoke.add(X - c * sc * 2, Y, Z - q * sc * 2, -c * 3 + (R() - .5), .2, -q * 3 + (R() - .5), 1.5 + R(), .25, 1.5, .6, .66, .74, .2, 0, .8);
       }
+      if (A > in1 - .5 && A < go + .4) { // it hangs on its lift engines: a cone of light, and dust that rolls away in a ring
+        this.beam(x, g + y - .3, z, x, g + .1, z, n * .34, [.3, .6, 1], .03, .22, FLOW);
+        this.glow(x, z, n * 1.7, [.35, .65, 1], .45, .04);
+        for (let i = 0; i < 3; i++) if (R() < dt * 34) {
+          const w = R() * 6.28, r = n * (.5 + R() * .3), v = 3.5 + R() * 2.5;
+          this.pSmoke.add(x + Math.cos(w) * r, g + .15, z + Math.sin(w) * r, Math.cos(w) * v, .25, Math.sin(w) * v, 1.1 + R() * .7, .4, 1.9, .42, .38, .34, .34, 0, 1.5);
+        }
+      }
+      if (A > go && A - dt <= go) { this.wave(x, g + .1, z, n * 2.2, [.35, .65, 1], .7, .8); this.shock(x, g + y, z, 4, .35, .5); }
     }
     if (A >= low) return 0;
     const k = Math.max(0, (A - in1) / (low - in1)), up = (1 - k * k * (3 - 2 * k)) * 2.1;
@@ -454,7 +489,8 @@ export const field = {
     for (const d of s.drops) {
       if (!near(d.x, d.y, 9)) continue;
       const D = DEF[d.def], g = this.groundY(d.x, d.y), k = Math.max(0, (d.at - s.tick - this.alpha) / 40),
-        y = D.air ? Math.max(LV, g) + 3 + k * k * 22 : g + k ** 1.3 * 30, x = d.x - (D.air ? 0 : k * 5),
+        // a pod falls, brakes on its jets, and touches the ground at a walking pace
+        fall = k * k * (.25 + .75 * k), y = D.air ? Math.max(LV, g) + 3 + k * k * 22 : g + fall * 34, x = d.x - (D.air ? 0 : fall * 5),
         b = this.model(D.air ? d.def : 'e_pod');
       ring(d.x, g, d.y, D.r + .35 + k * 1.2, 0x7ccfff);
       this.put(
@@ -469,13 +505,20 @@ export const field = {
         this.pAdd.add(d.x, y - .6, d.y, 0, -4, 0, .3, D.r * 1.5, .3, .35, .7, 1, .35);
         continue;
       }
-      this.pAdd.add(x, y - .2, d.y, 0, 0, 0, .1, 1.5, .9, 1, .62, .28, 1);
-      this.beam(x, y, d.y, x - .55, y + 3.2, d.y, .16, [1, .5, .2], .03, 1.5, TRACE);
-      this.pSmoke.add(
-        x - R() * .5, y + .5 + R() * 1.2, d.y + (R() - .5) * .3, (R() - .5) * .8, 1, (R() - .5) * .8, .38, .45, .95, 1, .45, .13, 1, 0, .8,
-        FIRE
-      );
-      this.pSmoke.add(x - .3, y + 1.2, d.y, (R() - .5) * .5, .4, (R() - .5) * .5, 1, .4, 1.4, .3, .28, .27, .4);
+      if (k > .62) { // still glowing from the way down
+        const h = (k - .62) * 2.6;
+        this.pAdd.add(x, y - .2, d.y, 0, 0, 0, .1, 1.3, .8, 1, .62, .28, h);
+        this.beam(x, y, d.y, x - .55 * h, y + 3.4 * h, d.y, .14, [1, .5, .2], .03, 1.3 * h, TRACE);
+      } else { // four small jets, and dust that drifts away
+        const j = Math.min(1, (.66 - k) * 5) * (.55 + .45 * Math.min(1, k * 6)), l = (1 + R() * .3) * j * (.8 + k * 2), w = .16 + D.r * .12;
+        for (const [a, c] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) this.beam(x + a * w, y + .25, d.y + c * w, x + a * w * 1.3, Math.max(g, y + .15 - l), d.y + c * w * 1.3, .09, [.45, .75, 1], .03, 1.5, RAY);
+        const near = 1 - Math.min(1, (y - g) / 3);
+        if (near > 0) {
+          this.glow(x, d.y, 2.6, [.4, .7, 1], .5 * near, .04);
+          for (let i = 0; i < 2; i++) if (R() < .5 * near) { const a = R() * 6.28, v = 1.6 + R() * 1.4; this.pSmoke.add(x + Math.cos(a) * .4, g + .1, d.y + Math.sin(a) * .4, Math.cos(a) * v, .25, Math.sin(a) * v, 1 + R() * .5, .25, 1.1, .45, .41, .37, .32, 0, 1.4); }
+        }
+        if (R() < .4) this.pSmoke.add(x, y + .9, d.y, (R() - .5) * .4, .5, (R() - .5) * .4, 1.2, .16, .8, .62, .64, .68, .22);
+      }
     }
   },
   // The dead: flesh lies in heaps, machines stand burnt out where they stopped

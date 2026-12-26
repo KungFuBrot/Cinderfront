@@ -81,7 +81,7 @@ export const vine = (pts, r = .012, lf = .06, m = 'sprig', fl = '') => [
   }),
 ];
 // a whole tree. p: foot, t: height, lean: which way it had to grow
-const tree = (p, t, lean, m, n = 46, seed = 1, fruit = '') => {
+export const tree = (p, t, lean, m, n = 46, seed = 1, fruit = '') => {
   const q = k => [p[0] + lean[0] * t * k * k, p[1] + t * k, p[2] + lean[1] * t * k * k], top = q(1);
   return [
     ...chain('bark', [[...q(0), t * .13], [...q(.3), t * .085], [...q(.62), t * .065], [...top, t * .03]]),
@@ -377,6 +377,21 @@ def('fx_bloom', { a: ['', [0, 0, 0], ...place([
   grass(0, 0, 0, 7, .42), fern(0, .02, 0, 5, .4), L('sprig', .018, .014, [0, 0, 0], [.05, .5, .02]), flower('petal', [.05, .5, .02], [.2, 1, .1], .2, 7, .3), L('sprig', .014, .01, [0, 0, 0], [-.16, .34, .12]), flower('team', [-.16, .34, .12], [-.4, 1, .3], .16, 7, .3),
   L('sprig', .014, .01, [0, 0, 0], [.1, .26, -.18]), flower('blossom', [.1, .26, -.18], [.3, 1, -.5], .14, 6, .35),
 ], 0, 0, 0)] }, null, { h: .6 });
+// vines that feel their way up a building while it grows
+{
+  const turn = (y, r, a) => [ca(a) * r, y, sa(a) * r], twig = i => [turn(0, .02, i), turn(.22, .05, i + 1), turn(.44, .02, i + 2.2)];
+  def('fx_vine', {
+    a: ['', [0, 0, 0], ...place([vine([[0, -.5, 0], ...twig(0)], .05, .15, 'sprig'), fern(0, .05, 0, 6, .32), grass(.08, .02, 0, 6, .26)], 0, 0, 0)],
+    b: ['a', turn(.44, .02, 2.2), ...place([vine(twig(1.3), .04, .15, 'sprig2', 'blossom')], 0, 0, 0)],
+    c: ['b', turn(.44, .02, 3.5), ...place([vine(twig(2.6), .03, .13, 'sprig'), flower('team', turn(.3, .06, 3), [.5, 1, .2], .13, 7)], 0, 0, 0)],
+    d: ['c', turn(.44, .02, 4.8), ...place([vine([...twig(.4), [.12, .56, .04], [.17, .48, .06]], .02, .11, 'sprig2'), flower('petal', [.17, .47, .06], [.6, -.6, .2], .12, 6)], 0, 0, 0)],
+  }, (P, u) => {
+    for (const [i, n] of ['a', 'b', 'c', 'd'].entries()) {
+      P[n].rx = sin(u.t * 1.1 - i * .8) * .14;
+      P[n].rz = -.12 - i * .13 + sin(u.t * .8 - i * .7) * .12;
+    }
+  }, { h: 1.9 });
+}
 def('fx_rot', { a: ['', [0, 0, 0], ...place([
   grass(0, 0, 0, 6, .3, 'coal'), chain('drift', [[0, 0, 0, .018], [.08, .3, .03, .014], [.2, .36, .06, .01], [.28, .24, .08, .006]]), flower('coal', [.28, .24, .08], [.6, -1, .1], .14, 5, .9, 'glowR'),
   chain('drift', [[0, 0, 0, .014], [-.12, .22, .08, .011], [-.24, .2, .16, .006]]), flower('coal', [-.24, .2, .16], [-.6, -1, .3], .11, 5, .9, 'coal'), S('bone', .05, .1, .03, -.16, 1.1, .9, .9),

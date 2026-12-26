@@ -171,8 +171,10 @@ kb(
       R('iron', .52, .014, 0, 0, .03),
     ],
     lamp: [
-      'base', [-1.05, 2.72, -.4], L('iron', .02, .02, [0, -.3, 0], [0, 0, 0]), C('iron', .12, .2, .26, .05, 0, 0, 0, 0, 1.4),
-      S('glowO', .16, .17, -.02, 0, .4, 1, 1),
+      // an old searchlight in its yoke: drum, cooling fins, a wire cage in front of the glass
+      'base', [-1.16, 2.92, .0], ...pair(s => L('iron', .022, .022, [0, -.16, s * .2], [0, .02, s * .24])), L('iron', .03, .04, [0, -.16, 0], [0, -.42, 0]), B('iron', .06, .05, .44, 0, -.16, 0),
+      C('gun', .2, .17, .3, .02, 0, 0, 0, 0, 1.5708, 20), ...[-.1, -.05, 0].map(x => R('iron', .19, .012, x, 0, 0, 0, 1.5708, 0, 20)), R('brass', .2, .022, .17, 0, 0, 0, 1.5708, 0, 22),
+      S('glowE', .175, .16, 0, 0, .35, 1, 1), ...[-.07, .07].map(z => L('iron', .008, .008, [.21, -.18, z], [.21, .18, z])), S('gun', .16, -.13, 0, 0, .5, 1, 1),
     ],
     gl: [
       'base', [-.6, 0, 1.56], ...sheet('rust', 1.3, .56, .29, .72, 0, 1.57, 1.57), B('iron', .56, .06, .08, .3, .4, 0),
@@ -186,7 +188,9 @@ kb(
   },
   (P, u) => {
     const t = u.wind ?? u.t;
-    P.lamp.ry = -.9 + sin(t * .5) * 1.1;
+    // it searches the yard, slows down at the end of every sweep, and looks near and far
+    P.lamp.ry = -1.95 + sin(t * .19 + sin(t * .38) * .55) * 1.15;
+    P.lamp.rz = -.52 + sin(t * .27 + 2) * .13;
     P.rotor.rz = -t * 1.9 - sin(t * .4) * 1.5;
     P.gl.ry = u.wk * 1.25 + sin(u.t * 1.1) * .02;
     P.gr.ry = -u.wk * 1.25 + sin(u.t * 1.3) * .02;
@@ -197,7 +201,7 @@ kb(
     signs: [
       ['fire', 'base', .45, .5, .85, .5], ['pool', 'base', .45, 0, .95, 2.1, [1, .42, .12], .34],
       ['pool', 'base', -.1, 0, 1.9, 1.7, [1, .5, .2], .2],
-      ['cone', 'lamp', .3, -.02, 0, 5, [1, .72, .4]],
+      ['cone', 'lamp', .2, 0, 0, 9, [1, .76, .42]],
     ],
   }
 );
@@ -735,3 +739,24 @@ def(
   },
   (P, u) => { P.base.rz = sin(u.t * 2.3) * .015; }, { h: .5 }
 );
+
+// Scaffolding for everything that is being built: poles, ledgers and planks around a footprint of three cells, four floors high. Half of it
+// is tied together with rope, and two sides stay open so that one can see the house
+{
+  const W = 1.58, F = 1.1, at = [[-W, -W], [0, -W], [W, -W], [-W, 0], [-W, W], [W, W]];
+  def('s_scaf', {
+    a: [
+      '', [0, 0, 0], ...at.map(([x, z], i) => L('wood', .05, .04, [x, -.05, z], [x + (i % 2 - .5) * .06, 4.4, z])),
+      ...at.flatMap(([x, z]) => [1, 2, 3, 4].map(k => C('rope', .062, .062, .07, x, k * F - .02, z, 0, 0, 0, 8))),
+      ...[1, 2, 3, 4].flatMap(k => [
+        L('wood', .035, .035, [-W - .14, k * F, -W], [W + .14, k * F, -W]), L('wood', .035, .035, [-W, k * F + .04, -W - .14], [-W, k * F + .04, W + .14]),
+        ...[-1, 0, 1].map(i => B(i ? 'wood' : 'dry', 1.02, .035, .2, i * 1.05, k * F + .06, -W - .02 + (i % 2) * .06, 0, i * .02, i * .015)), ...[-1, 0, 1].map(i => B(i ? 'dry' : 'wood', .2, .035, 1.02, -W + .03, k * F + .1, i * 1.05, 0, i * .03, 0)),
+      ]),
+      ...[0, 1, 2, 3].flatMap(k => [
+        L('wood', .025, .025, [k % 2 ? -W : 0, k * F + .1, -W - .05], [k % 2 ? 0 : W, k * F + F, -W - .05]), L('wood', .025, .025, [-W - .05, k * F + .1, k % 2 ? 0 : W], [-W - .05, k * F + F, k % 2 ? -W : 0]),
+      ]),
+      ...[-.13, .13].map(s => L('wood', .025, .025, [-W - .35, 0, -.6 + s], [-W - .12, 3.4, -.6 + s])), ...Array.from({ length: 11 }, (_, i) => L('wood', .018, .018, [-W - .33 + i * .021, .3 + i * .29, -.75], [-W - .33 + i * .021, .3 + i * .29, -.45])),
+      C('rust', .13, .1, .2, W - .5, F + .2, -W, 0, 0, 0, 12), S('glowO', .06, -W + .16, 2 * F + .4, -W + .1), L('rope', .012, .012, [W, 4.35, -W], [W + .3, 1.2, -W + .3]), C('rust', .12, .09, .18, W + .3, 1.1, -W + .3, 0, 0, 0, 12),
+    ],
+  }, null, { h: 4.4 });
+}

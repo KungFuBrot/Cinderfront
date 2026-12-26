@@ -106,6 +106,14 @@ public sealed partial class View {
       pSmoke.Add(x, y, z, Cos(a) * q * .7, v * (.5 + R() * .9), Sin(a) * q * .7, .7 + R() * .8, s * (.5 + R()), s * .5, c0, 1, 14, .3, CHUNK);
     }
   }
+  // Leaves and petals. They fly up, turn over and sail down again
+  static readonly Rgb[] Petal = [new(.75, .32, .48), new(.42, .3, .72), new(.2, .42, .08), new(.32, .5, .1)];
+  void Petals(double x, double y, double z, double n, double v, double r = .4) {
+    for (int i = 0; i < n; i++) {
+      double a = R() * 6.28, q = v * (.25 + R() * .75);
+      pSmoke.Add(x + Cos(a) * r * R(), y, z + Sin(a) * r * R(), Cos(a) * q, v * (.5 + R() * .8), Sin(a) * q, 1.5 + R() * 1.4, .1 + R() * .08, .08, Petal[i % 4], 1, 2.6, 1.9, CHUNK);
+    }
+  }
   // Drops of something you do not want to touch
   void Goo(double x, double y, double z, double n, double v, Rgb? c = null, double s = .18, double dx = 0, double dz = 0) {
     Rgb c0 = c ?? new Rgb(.42, .8, .1);
@@ -267,7 +275,8 @@ public sealed partial class View {
     Wave(b.x, g, b.y, n * 1.1, c, .6, 1);
     Glow(b.x, b.y, n * 1.8, c, .6, .6);
     if (f == 'm') {
-      Goo(b.x, g + h * .4, b.y, 8 + n * 5, 4);
+      Petals(b.x, g + h * .5, b.y, 14 + n * 9, 3.4, n * .4);
+      Wave(b.x, g, b.y, n * 1.6, new Rgb(.5, 1, .3), .9, .7);
       return;
     }
     if (f == 's') {
@@ -301,17 +310,17 @@ public sealed partial class View {
         double Z = z + Sin(a) * r;
         double Y = g + R() * h * .5;
         if (org) {
-          Gore(X, Y, Z, 22, 0, 0, 5);
-          Goo(X, Y, Z, 9, 5);
+          Petals(X, Y, Z, 16, 4);
+          Chunks(X, Y, Z, 7, 4, new Rgb(.14, .1, .06), .2);
         } else Boom(X, Y, Z, .75 + n * .1, c);
       });
     }
     After(T, () => {
       if (org) {
-        Gore(x, g + h * .3, z, 50, 0, 0, 7);
-        Goo(x, g + h * .3, z, 34, 7);
-        Smoke(x, g + .4, z, n * .55, 9, new Rgb(.2, .09, .07), life: 1.6, a: .55);
-        Burnt(x, z, 1 + n * .3, 1);
+        Petals(x, g + h * .4, z, 40 + n * 12, 5.5, n * .4);
+        Chunks(x, g + h * .3, z, 16 + n * 4, 6, new Rgb(.14, .1, .06), .26);
+        Goo(x, g + h * .3, z, 12, 5);
+        Smoke(x, g + .4, z, n * .55, 9, new Rgb(.16, .17, .09), life: 1.8, a: .5);
         Bubble(x, g, z, n * 1.2, new Rgb(.5, 1, .15), .5, 1);
       } else {
         Boom(x, g + h * .25, z, 1.3 + n * .35, c);

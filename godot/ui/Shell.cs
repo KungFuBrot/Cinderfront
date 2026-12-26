@@ -69,6 +69,10 @@ public sealed partial class Shell : Node {
       var (v, p) = Heard.At(view, x, y);
       Sound.Play(flesh ? "thud" : "crash", v * (demo ? .25 : 1), p);
     };
+    view.onWork = (what, x, y) => { // somebody is building over there
+      var (v, p) = Heard.At(view, x, y);
+      Sound.Play(what, v * (demo ? .2 : .8), p);
+    };
     Rate();
     Demo();
     Home();

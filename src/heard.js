@@ -42,10 +42,13 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
   else if (e.t === 'ray') play(e.first ? 'sweep' : 'torch', ...at(e.x, e.y));
   else if (e.t === 'charge') play('charge', ...at(e.x, e.y));
   else if (e.t === 'blast') play('boiler', ...at(e.x, e.y));
-  else if (e.t === 'impact') {
-    play('boom', ...at(e.x, e.y));
-    play('crash', ...at(e.x, e.y));
-  } else if (e.t === 'touch' || e.t === 'raise') play('siege', ...at(e.x, e.y));
+  else if (e.t === 'place') {
+    const f = DEF[e.def].f;
+    if (f === 'r' || f === 'e') play(f === 'r' ? 'fall' : 'haul', ...at(e.x, e.y));
+  } else if (e.t === 'impact') play('slam', ...at(e.x, e.y));
+  else if (e.t === 'touch') play('setdown', ...at(e.x, e.y));
+  else if (e.t === 'aloft' || e.t === 'sink') play('liftoff', ...at(e.x, e.y));
+  else if (e.t === 'raise') play('siege', ...at(e.x, e.y));
   else if (e.t === 'tier') for (const n of ['boiler', 'siege']) play(n, ...at(e.x, e.y));
   else if (e.t === 'trained' && DEF[e.def].only) {
     const b = sim.byId.get(e.id);
@@ -76,7 +79,7 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
     const [k, p] = at(e.x, e.y);
     play('eat', k * .6, p);
   } else if (e.t === 'fixed') play('siege', ...at(e.x, e.y));
-  else if (e.t === 'land') play(DEF[e.def].air ? 'cast_e' : 'thud', ...at(e.x, e.y));
+  else if (e.t === 'land') play(DEF[e.def].air ? 'cast_e' : 'podland', ...at(e.x, e.y));
   else if (e.t === 'beam') play('cast_e', ...at(e.x, e.y));
   else if (e.t === 'sprout') play('spore', at(e.x, e.y)[0] * .5);
   else if (e.t === 'die' && !e.quiet) {

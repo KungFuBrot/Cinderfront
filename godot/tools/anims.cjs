@@ -1,7 +1,7 @@
 // Translates the animation functions of the models from JavaScript to C#: view/Anims.g.cs
 // node --expose-internals godot/tools/anims.cjs
 const A = require('internal/deps/acorn/acorn/dist/acorn'), fs = require('fs'), path = require('path');
-const LIB = new Set(['sin', 'abs', 'kick', 'swing', 'nz', 'hash', 'twitch', 'max0', 'ca', 'sa', 'ss', 'stand', 'shift', 'ready', 'alive', 'pace', 'gait', 'reach', 'raise', 'aimPose', 'wave', 'lub', 'clamp', 'lerp', 'gallop', 'flap', 'wing', 'breathe', 'writhe', 'or']);
+const LIB = new Set(['sin', 'abs', 'kick', 'swing', 'nz', 'hash', 'twitch', 'max0', 'ca', 'sa', 'ss', 'stand', 'shift', 'ready', 'alive', 'pace', 'gait', 'reach', 'raise', 'aimPose', 'wave', 'lub', 'clamp', 'lerp', 'gallop', 'flap', 'wing', 'breathe', 'writhe', 'hug', 'or']);
 // too clever for the translator, written by hand in view/Moves.cs
 const HAND = new Set(['r_tech', 'r_spire']);
 (async () => {
@@ -63,7 +63,7 @@ const HAND = new Set(['r_tech', 'r_spire']);
           if (e.object.type === 'Identifier' && e.object.name === 'P') return `P[${name2(e)}]`;
           if (e.object.type === 'Identifier' && e.object.name === 'Math') return 'Math.' + { PI: 'PI' }[e.property.name];
           if (e.computed) return `${ex(e.object)}[(int)${ex(e.property).replace(/^(\d+)\.0$/, '$1')}]`.replace(/\[\(int\)(\d+)\]/, '[$1]');
-          return `${ex(e.object)}.${e.property.name}`;
+          return `${ex(e.object)}.${e.object.name === 'u' && e.property.name === 'out' ? 'unfold' : e.property.name}`; // out means something in C#
         case 'CallExpression': {
           const c = e.callee, args = e.arguments.map(ex);
           if (c.type === 'MemberExpression' && c.object.name === 'Math') {
@@ -125,7 +125,7 @@ const HAND = new Set(['r_tech', 'r_spire']);
     out.push(`  static void ${id}(Rig P, Pose u) {\n${more}${st(f.body, 2)}  }`);
     return id;
   }
-  const table = Object.values(MODELS).map(M => {
+  const table = Object.values(MODELS).filter(M => !M.id.endsWith('_air')).map(M => {
     if (HAND.has(M.id) && !M.anim.closure) return `    ["${M.id}"] = Moves.${M.id},`;
     return `    ["${M.id}"] = ${method(M.anim, M.id)},`;
   });

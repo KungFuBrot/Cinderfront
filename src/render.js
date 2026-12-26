@@ -15,6 +15,7 @@ import { arsenal } from './render/arsenal.js';
 import { portraits } from './render/portrait.js';
 import { units } from './render/units.js';
 import { works } from './render/works.js';
+import { raise } from './render/raise.js';
 import { outposts } from './render/posts.js';
 import { load, save, MODELS_AT, SHADOW, PARTICLES, PRESETS } from './render/options.js';
 import { bake } from './render/textures.js';
@@ -139,10 +140,18 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
             '#include <color_fragment>',
             `#include <color_fragment>
           // building ghosts and cloaked units are only half there
-          float edge=vFx.x-vW.y; if(edge<0.)discard;
+          float edge=vFx.x-vW.y;
+          // what is being built comes plate by plate, not as if a curtain was lifted
+          if(vFx.x<900.&&(vFx.z<.2||vFx.z>4.5&&vFx.z<5.5))edge-=.75*fract(sin(dot(floor(vL*vec3(3.3,3.7,3.3)+.5),vec3(12.9,78.2,37.7)))*4375.5);
+          if(edge<0.)discard;
           if(vFx.z>1.5&&vFx.z<4.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard;
-          if(vFx.z>5.5&&(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),3.)>.5||fract(vW.y*7.-uT*.7)<.3))discard;
-          ldx=dFdx(vL);ldy=dFdy(vL);vec3 la=abs(vLn);
+          if(vFx.z>5.5&&vFx.z<6.5&&(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),3.)>.5||fract(vW.y*7.-uT*.7)<.3))discard;
+          vec3 la=abs(vLn);
+          if(vFx.z>6.5){ // only the frame: beams along the lines of a grid, above the height that is finished
+            vec3 q=abs(fract(vL*1.5+.5)-.5)+step(.62,la)*9.;
+            if(vW.y<vFx.y||min(q.x,min(q.y,q.z))>.06)discard;
+          }
+          ldx=dFdx(vL);ldy=dFdy(vL);
           float trk=0.;
           if(vMat.w<-4.5){ // links of a track: forward on top, back below, down at the front
             float q=(la.x>.72?-sign(vLn.x)*vL.y:sign(vLn.y)*vL.x)-vFx.w;q=fract(q*6.5);
@@ -166,9 +175,9 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           float wet=mix(gr,.55,clean),vein=0.;
           #ifndef LEAN
           if(vMat.z<1.&&metal<.5&&clean<1.){
-            vein=smoothstep(.05,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.))*(1.-clean);
+            vein=smoothstep(.05,.0,abs(vn(vL*3.4+vL.yzx*1.3+wet*.25)-.5))*smoothstep(.42,.62,vn(vL.yzx*2.3+7.))*(1.-clean)*smoothstep(-.02,.03,diffuseColor.r-diffuseColor.g); // no blood in what is green
             diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.12,.16),vein*.85);
-            diffuseColor.rgb*=mix(vec3(.62,.5,.48),vec3(1.12,1.,.92),mix(wet,.75,clean));
+            diffuseColor.rgb*=mix(mix(vec3(.6,.66,.5),vec3(.62,.5,.48),smoothstep(-.02,.03,diffuseColor.r-diffuseColor.g)),vec3(1.12,1.,.92),mix(wet,.75,clean));
           }
           #endif`
                 : '')
@@ -217,8 +226,9 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
               :(.35+.9*step(.35,fract(vL.y*9.-ph*.6)))*(.55+.6*step(.5,vn(vec3(floor(ph*7.)*3.7,1.,floor(vL.x*5.)))));
           }
           totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*lit*(vMat.z>.9?1.-.7*nap:1.);
-          totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*vFx.y+(diffuseColor.rgb+.015)*vGl;
-          if(vFx.x<900.)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
+          if(vFx.z>6.5)diffuseColor.rgb=vTeam*(.7+.5*w1.y);
+          totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*(vFx.z>6.5?0.:vFx.y)+(diffuseColor.rgb+.015)*vGl;
+          if(vFx.x<900.&&(vFx.z<.2||vFx.z>4.5&&vFx.z<6.5))totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
           // burnt out, ghost of a building, cloaked, not switched on yet
           if(vFx.z>.5&&vFx.z<1.5){
             totalEmissiveRadiance*=0.;
@@ -229,11 +239,11 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
             diffuseColor.rgb*=.2;
             totalEmissiveRadiance=vec3(.13,.46,.75)*(.45+.55*smoothstep(.45,.6,vn(vec3(vL.xy*6.,uT*1.3+vL.z*6.))));
           }
-          if(vFx.z>5.5){ // only light: a plan of what is going to be there
+          if(vFx.z>5.5&&vFx.z<6.5){ // only light: a plan of what is going to be there
             float fr=pow(1.-abs(normalize(vNormal).z),1.6);
             diffuseColor.rgb*=.02;
             totalEmissiveRadiance=vTeam*(.12+1.5*fr+1.6*smoothstep(.05,0.,abs(fract(vW.y*.3-uT*.4)-.5)));
-          }else if(vFx.z>4.5){
+          }else if(vFx.z>4.5&&vFx.z<5.5){
             totalEmissiveRadiance*=.04;
             diffuseColor.rgb*=.6;
             totalEmissiveRadiance+=vec3(.12,.4,.7)*smoothstep(.06,0.,abs(fract(vL.y*.33-uT*.35)-.5)*2.);
@@ -700,4 +710,4 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
   get scale() { return innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.zoom); }
 }
 
-Object.assign(View.prototype, ground, nature, field, effects, arsenal, portraits, units, works, outposts);
+Object.assign(View.prototype, ground, nature, field, effects, arsenal, portraits, units, works, raise, outposts);

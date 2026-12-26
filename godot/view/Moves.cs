@@ -45,6 +45,13 @@ public static class Moves {
     P["legR"].rz = r * .1;
     P["shinR"].rz = -r * .2;
   }
+  /// <summary>Something heavy in both arms: they stop swinging, and the back leans against the weight.</summary>
+  public static void Hug(Rig P, Pose u) {
+    double k = u.carry;
+    P["armL"].rz += (.16 - P["armL"].rz) * k;
+    P["armR"].rz += (.16 - P["armR"].rz) * k;
+    P["torso"].rz += .1 * k;
+  }
   const double Turn = .7;
   /// <summary>Two hands on a weapon: the left shoulder points forward, the eyes stay on the target. Lowered after a while without one.</summary>
   public static void Ready(Rig P, Pose u, double back = .1, double lift = .12, double low = .38, double rest = 1.3) {
@@ -122,7 +129,7 @@ public static class Moves {
   public static void Writhe(Rig P, string id, double n, double t, double k = 1, double amp = .16) {
     for (int i = 0; i < n; i++) {
       P[id + i].rx = Sin(t * 1.3 * k - i * .85) * amp + Nz(t * k, i) * amp * .5;
-      P[id + i].rz = Sin(t * 1.07 * k - i * .8 + 1.7) * amp;
+      P[id + i].rz = Sin(t * .9 * k - i * .7 + 2) * amp + Nz(t * k * .8, i + 9) * amp * .5;
     }
   }
   /// <summary>A part that a building only has from a certain tier on.</summary>

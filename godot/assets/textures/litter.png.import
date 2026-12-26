@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cghb3lre3f5p3"
 path.bptc="res://.godot/imported/litter.png-1399035899d0386a305b39cb19e173d5.bptc.ctex"
+path.astc="res://.godot/imported/litter.png-1399035899d0386a305b39cb19e173d5.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/litter.png"
-dest_files=["res://.godot/imported/litter.png-1399035899d0386a305b39cb19e173d5.bptc.ctex"]
+dest_files=["res://.godot/imported/litter.png-1399035899d0386a305b39cb19e173d5.bptc.ctex", "res://.godot/imported/litter.png-1399035899d0386a305b39cb19e173d5.astc.ctex"]
 
 [params]
 

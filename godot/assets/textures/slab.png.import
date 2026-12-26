@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://vgpgite8nf3w"
 path.bptc="res://.godot/imported/slab.png-1e0d58f7a60395dc3a91354cb9e956f7.bptc.ctex"
+path.astc="res://.godot/imported/slab.png-1e0d58f7a60395dc3a91354cb9e956f7.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/slab.png"
-dest_files=["res://.godot/imported/slab.png-1e0d58f7a60395dc3a91354cb9e956f7.bptc.ctex"]
+dest_files=["res://.godot/imported/slab.png-1e0d58f7a60395dc3a91354cb9e956f7.bptc.ctex", "res://.godot/imported/slab.png-1e0d58f7a60395dc3a91354cb9e956f7.astc.ctex"]
 
 [params]
 

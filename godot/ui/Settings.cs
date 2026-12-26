@@ -26,7 +26,7 @@ public static class Settings {
   public static Gfx Graphics() {
     string n = Get("gfx", "");
     if (n is "" or "own") {
-      Gfx g = Gfx.Preset(Weak ? "mid" : "high");
+      Gfx g = Gfx.Preset(Main.Mobile ? "low" : Weak ? "mid" : "high");
       if (n == "") return Res(g);
       g.name = "own";
       foreach (var (k, _, choices) in Gfx.Options) g[k] = Math.Clamp(Get("gfx_" + k, g[k]), 0, choices.Length - 1);

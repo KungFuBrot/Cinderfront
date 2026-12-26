@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Cinderfront"
 config/description="A dark real-time strategy game"
-config/version="1.3.0"
+config/version="1.4.0"
 run/main_scene="res://main.tscn"
 config/icon="res://icon.svg"
 config/use_custom_user_dir=true
@@ -23,6 +23,7 @@ window/size/viewport_height=800
 window/size/mode=2
 window/dpi/allow_hidpi=true
 window/stretch/mode="disabled"
+window/handheld/orientation=4
 
 [dotnet]
 
@@ -31,6 +32,6 @@ project/assembly_name="Cinderfront"
 [rendering]
 
 renderer/rendering_method="mobile"
-textures/vram_compression/import_etc2_astc=false
+textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/16_bits=true
 environment/defaults/default_clear_color=Color(0.02, 0.018, 0.016, 1)

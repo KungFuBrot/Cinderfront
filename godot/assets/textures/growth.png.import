@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dg8nhp80b3r8o"
 path.bptc="res://.godot/imported/growth.png-ef9afb66f2f517384a629cc633f04243.bptc.ctex"
+path.astc="res://.godot/imported/growth.png-ef9afb66f2f517384a629cc633f04243.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/growth.png"
-dest_files=["res://.godot/imported/growth.png-ef9afb66f2f517384a629cc633f04243.bptc.ctex"]
+dest_files=["res://.godot/imported/growth.png-ef9afb66f2f517384a629cc633f04243.bptc.ctex", "res://.godot/imported/growth.png-ef9afb66f2f517384a629cc633f04243.astc.ctex"]
 
 [params]
 

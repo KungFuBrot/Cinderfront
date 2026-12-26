@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://chlymq24mp7ka"
 path.bptc="res://.godot/imported/plates.png-10274a996560c438325314a1b4e0e95e.bptc.ctex"
+path.astc="res://.godot/imported/plates.png-10274a996560c438325314a1b4e0e95e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plates.png"
-dest_files=["res://.godot/imported/plates.png-10274a996560c438325314a1b4e0e95e.bptc.ctex"]
+dest_files=["res://.godot/imported/plates.png-10274a996560c438325314a1b4e0e95e.bptc.ctex", "res://.godot/imported/plates.png-10274a996560c438325314a1b4e0e95e.astc.ctex"]
 
 [params]
 

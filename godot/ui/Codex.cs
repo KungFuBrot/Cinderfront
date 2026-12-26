@@ -35,14 +35,14 @@ public sealed class Codex {
     head.Add(Look.Label("Codex", 38, Look.Brass2, Look.Head));
     foreach (char c in Proving.Sides) head.Add(Look.Btn(Data.Factions[c].name, () => game.OpenCodex(c, null), c == f ? "On" : "Small")).SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
     HBoxContainer body = page.Add(new HBoxContainer().Gap(26));
-    VBoxContainer list = body.Add(new VBoxContainer { CustomMinimumSize = new(330, 0) }.Gap(6));
+    VBoxContainer list = body.Add(new VBoxContainer { CustomMinimumSize = new(Main.Mobile ? 232 : 330, 0) }.Gap(6));
     foreach (var (name, l) in new[] { ("Units", us), ("Buildings", bs) }) {
       list.Add(Look.Label(name, 15, Look.Brass2, Look.Head));
-      GridContainer g = list.Add(new GridContainer { Columns = 5 });
+      GridContainer g = list.Add(new GridContainer { Columns = Main.Mobile ? 4 : 5 });
       g.AddThemeConstantOverride("h_separation", 5);
       g.AddThemeConstantOverride("v_separation", 5);
       foreach (Def x in l) {
-        TextureButton b = new() { TextureNormal = Look.Icon(x.id), IgnoreTextureSize = true, StretchMode = TextureButton.StretchModeEnum.Scale, CustomMinimumSize = new(62, 62), FocusMode = Control.FocusModeEnum.None, TooltipText = x.n };
+        TextureButton b = new() { TextureNormal = Look.Icon(x.id), IgnoreTextureSize = true, StretchMode = TextureButton.StretchModeEnum.Scale, CustomMinimumSize = Main.Mobile ? new(54, 54) : new(62, 62), FocusMode = Control.FocusModeEnum.None, TooltipText = x.n };
         b.Pressed += () => { Sound.Play("click"); Pick(x); };
         Panel edge = b.Add(new Panel { MouseFilter = Control.MouseFilterEnum.Ignore });
         edge.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -52,7 +52,7 @@ public sealed class Codex {
     }
     VBoxContainer mid = body.Add(new VBoxContainer().Gap(10));
     mid.AddChild(stage);
-    TextureRect pic = mid.Add(new TextureRect { Texture = stage.GetTexture(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new(500, 500), MouseFilter = Control.MouseFilterEnum.Stop, TooltipText = "Drag to turn, wheel to zoom" });
+    TextureRect pic = mid.Add(new TextureRect { Texture = stage.GetTexture(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = Main.Mobile ? new(330, 330) : new(500, 500), MouseFilter = Control.MouseFilterEnum.Stop, TooltipText = "Drag to turn, wheel to zoom" });
     pic.GuiInput += Turn;
     modes = mid.Add(new HFlowContainer());
     info = body.Add(new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }.Gap(8));

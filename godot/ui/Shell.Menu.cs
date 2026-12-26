@@ -39,14 +39,16 @@ public sealed partial class Shell {
     Gradient g = new() { Offsets = [0, .42f, 1], Colors = [new Color("0a0705", .96f), new Color("0a0705", .55f + solid * .5f + .2f), new Color("0a0705", solid)] };
     shade.Texture = new GradientTexture2D { Gradient = g, Width = 256, Height = 4 };
     MarginContainer m = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-    foreach (var (k, v) in new[] { ("left", wide ? 50 : 90), ("right", 50), ("top", 36), ("bottom", 36) }) m.AddThemeConstantOverride("margin_" + k, v);
+    foreach (var (k, v) in Main.Mobile ? [("left", 44), ("right", 44), ("top", 18), ("bottom", 18)] : new[] { ("left", wide ? 50 : 90), ("right", 50), ("top", 36), ("bottom", 36) }) m.AddThemeConstantOverride("margin_" + k, v);
     scroll.AddChild(m);
     scroll.ScrollVertical = 0;
+    if (Main.Mobile) { scroll.ScrollDeadzone = 12; Callable.From(() => Look.Slide(scroll)).CallDeferred(); }
     return m.Add(new VBoxContainer { Alignment = middle ? BoxContainer.AlignmentMode.Center : BoxContainer.AlignmentMode.Begin }.Gap(10));
   }
   void Close() { menu.Visible = false; spot = Spot.None; codex = null; back = null; Look.Clear(scroll); }
   public override void _UnhandledKeyInput(InputEvent e) {
     if (!menu.Visible || e is not InputEventKey { Pressed: true, Echo: false } k) return;
+    if (film != null) { GetViewport().SetInputAsHandled(); EndFilm(); return; }
     if (codex?.Key(k) == true) { GetViewport().SetInputAsHandled(); return; }
     if (k.PhysicalKeycode != Godot.Key.Escape || back == null) return;
     GetViewport().SetInputAsHandled();
@@ -81,14 +83,44 @@ public sealed partial class Shell {
   void Home() {
     Look.Set('s');
     VBoxContainer p = Page(null, false, .1f);
-    p.Add(Look.Label("Cinderfront", 104, new Color("f0dfc0"), Look.Head));
+    p.Add(Look.Label("Cinderfront", Main.Mobile ? 68 : 104, new Color("f0dfc0"), Look.Head));
     p.Add(Look.Rich("Varn burns along one long line. On this side the woods eat the cities, on that side the machines eat the woods. In between, people are still alive, and overhead those who left are coming back. "
-      + "Pick a side.", 18, 560, new Color("d3c3a6"))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-    p.Add(new Control { CustomMinimumSize = new(0, 14) });
-    foreach (var (n, go) in new (string, Action)[] {
+      + (Main.Mobile ? "" : "Pick a side."), Main.Mobile ? 15 : 18, 560, new Color("d3c3a6"))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+    p.Add(new Control { CustomMinimumSize = new(0, Main.Mobile ? 6 : 14) });
+    (string, Action)[] all = [
       ("Campaign", CampaignPage), ("Skirmish", () => SkirmishPage()), ("Two players", DuelPage), ("Arena", ArenaPage), ("Proving ground", ProvingPage), ("Codex", () => CodexPage()),
-      ("Intro video", () => OS.ShellOpen("https://kungfubrot.github.io/Cinderfront/film/intro.webm")), ("How to play", Help), ("Settings", SettingsPage), ("Exit", () => GetTree().Quit()),
-    }) p.Add(Look.Btn(n, go, n == "Campaign" ? "Main" : "", 300)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+      ("Intro video", Film), ("How to play", Help), ("Settings", SettingsPage), ("Exit", () => GetTree().Quit()),
+    ];
+    // everything else needs a mouse and a keyboard for now
+    if (Main.Mobile) all = [.. all.Where(x => x.Item1 is "Arena" or "Codex" or "Intro video" or "Settings")];
+    foreach (var (n, go) in all) p.Add(Look.Btn(n, go, n == all[0].Item1 ? "Main" : "", 300)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+    p.Add(Look.Label("Version " + ProjectSettings.GetSetting("application/config/version"), 13, Look.Dim));
+  }
+
+  // The intro film fills the screen until it is over or somebody has seen enough
+  VideoStreamPlayer? film;
+  double loud;
+  void Film() {
+    const string file = "res://assets/film/intro.ogv";
+    if (film != null || !ResourceLoader.Exists(file)) return;
+    loud = Music.volume;
+    Music.volume = 0;
+    ColorRect dark = new() { Color = Colors.Black };
+    dark.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+    AspectRatioContainer frame = dark.Add(new AspectRatioContainer { Ratio = 16 / 9f, MouseFilter = Control.MouseFilterEnum.Ignore });
+    frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+    film = frame.Add(new VideoStreamPlayer { Stream = GD.Load<VideoStream>(file), Expand = true, MouseFilter = Control.MouseFilterEnum.Ignore, VolumeDb = (float)Mathf.LinearToDb(Math.Max(.001, Sound.volume)) });
+    dark.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true }) EndFilm(); };
+    film.Finished += EndFilm;
+    top.AddChild(dark);
+    film.Play();
+  }
+  void EndFilm() {
+    if (film == null) return;
+    film.Stop();
+    film.GetParent().GetParent().QueueFree();
+    film = null;
+    Music.volume = loud;
   }
 
   // A faction to choose: three faces, what it wants and what it can do
@@ -211,7 +243,7 @@ public sealed partial class Shell {
     foreach (var (n, go) in new (string, Action)[] {
       ("Resume", () => Pause(false)), ("Codex", () => CodexPage()), ("How to play", Help), ("Settings", SettingsPage), ("Restart", Again),
       (mis.Watching ? "End the fight" : mis.Testing ? "Leave the field" : "Leave battle", Leave),
-    }) p.Add(Look.Btn(n, go, n == "Resume" ? "Main" : "", 300)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+    }.Where(x => !Main.Mobile || x.Item1 != "How to play")) p.Add(Look.Btn(n, go, n == "Resume" ? "Main" : "", 300)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
   }
   // Nobody can stop the clock of the other one
   void DuelMenu(VBoxContainer p) {
@@ -263,7 +295,7 @@ public sealed partial class Shell {
   void SettingsPage() {
     VBoxContainer p = Page(Return, false, .8f);
     Head(p, "Settings");
-    HBoxContainer two = p.Add(new HBoxContainer().Gap(60));
+    BoxContainer two = p.Add(new BoxContainer { Vertical = Main.Mobile }.Gap(Main.Mobile ? 20 : 60));
     VBoxContainer left = two.Add(new VBoxContainer().Gap(12)), right = two.Add(new VBoxContainer().Gap(12));
     void Set(Gfx x) { view.SetGfx(x); Settings.Save(x); SettingsPage(); }
     left.Add(Look.Label("Graphics", 20, Look.Brass2, Look.Head));
@@ -279,9 +311,9 @@ public sealed partial class Shell {
       "Automatic lowers it when the machine cannot keep up. This and plain surfaces help the most.");
     foreach (var (k, n, choices) in Gfx.Options) Field(g, n, Look.Pick(choices.Select((c, i) => (i, c)), now[k], v => { Gfx x = now.Copy(); x[k] = v; x.name = "own"; Set(x); }));
     Field(g, "Frame rate", Look.Pick([(0, "As fast as the screen"), (60, "60 per second"), (30, "30 per second, quiet and cool")], Settings.Get("rate", 0), v => { Settings.Set("rate", v); Rate(); }));
-    Field(g, "Wait for the screen", Look.Pick([("auto", "Automatic"), ("on", "On, no tearing"), ("off", "Off, faster")], Settings.Get("sync", "auto"), v => { Settings.Set("sync", v); Rate(); }));
+    if (!Main.Mobile) Field(g, "Wait for the screen", Look.Pick([("auto", "Automatic"), ("on", "On, no tearing"), ("off", "Off, faster")], Settings.Get("sync", "auto"), v => { Settings.Set("sync", v); Rate(); }));
     Field(g, "Show frame rate", Switch(meter.Visible, v => { meter.Visible = v; Settings.Set("meter", v); }));
-    Field(g, "Window", Look.Pick([(true, "Full screen"), (false, "Window")], Settings.Get("fullscreen", true), v => {
+    if (!Main.Mobile) Field(g, "Window", Look.Pick([(true, "Full screen"), (false, "Window")], Settings.Get("fullscreen", true), v => {
       Settings.Set("fullscreen", v);
       GetWindow().Mode = v ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Maximized;
     }));
@@ -290,14 +322,28 @@ public sealed partial class Shell {
     Field(g, "Sound effects", Slider(Sound.volume, v => { Sound.volume = v; Settings.Set("sfx", v); Sound.Play("click"); }));
     Field(g, "Music", Slider(Music.volume, v => { Music.volume = v; Settings.Set("music", v); }));
     Field(g, "Unit voices", Look.Pick([("normal", "Now and then"), ("rare", "Rare"), ("off", "Off")], Voice.mode, Voice.Set));
-    Field(g, "Story voices", Switch(Voice.tales, v => { Voice.tales = v; Settings.Set("tales", v); if (!v) Voice.Hush(); }));
+    if (!Main.Mobile) Field(g, "Story voices", Switch(Voice.tales, v => { Voice.tales = v; Settings.Set("tales", v); if (!v) Voice.Hush(); }));
     right.Add(Look.Label("Game", 20, Look.Brass2, Look.Head));
     g = Form(right);
     Field(g, "Screen shake", Look.Pick([(1.0, "Full"), (.4, "Light"), (0.0, "Off")], view.shakeK, v => { view.shakeK = v; Settings.Set("shake", v); }));
-    Field(g, "Scroll at screen edge", Switch(edge, v => { edge = v; Settings.Set("edge", v); }));
+    if (!Main.Mobile) Field(g, "Scroll at screen edge", Switch(edge, v => { edge = v; Settings.Set("edge", v); }));
     Field(g, "Game speed", Look.Pick([(.75, "Slow"), (1.0, "Normal"), (1.35, "Fast")], speed, v => speed = v));
-    Field(g, "Developer mode", Switch(dev, v => { dev = v; Settings.Set("dev", v); Develop(); }), "Endless money for you, and everything you order is built at once. For trying things out.");
-    Buttons(p).Add(Look.Btn("Done", Return, "Main"));
+    if (!Main.Mobile) Field(g, "Developer mode", Switch(dev, v => { dev = v; Settings.Set("dev", v); Develop(); }), "Endless money for you, and everything you order is built at once. For trying things out.");
+    HBoxContainer h = Buttons(p);
+    h.Add(Look.Btn("Done", Return, "Main"));
+    if (Godot.FileAccess.FileExists(terms)) h.Add(Look.Btn("Licenses", Licenses));
+  }
+  // What the makers of the engine and of the voices ask to be passed on. The Windows version has it as a file next to the program
+  const string terms = "res://assets/licenses.txt";
+  void Licenses() {
+    VBoxContainer p = Page(SettingsPage, true, .8f, false);
+    Head(p, "Licenses");
+    Buttons(p).Add(Look.Btn("Back", SettingsPage, "Main"));
+    foreach (string part in Godot.FileAccess.GetFileAsString(terms).Replace("\r", "").Split("\n\n")) {
+      Label l = p.Add(Look.Label(part, 12, Look.Dim));
+      l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+      l.CustomMinimumSize = new(600, 0);
+    }
   }
   static OptionButton Switch(bool on, Action<bool> set) => Look.Pick([(false, "Off"), (true, "On")], on, set);
   static HSlider Slider(double v, Action<double> set) {

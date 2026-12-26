@@ -34,11 +34,15 @@ public sealed partial class Shell {
     Field(form, "Resources", Look.Pick([(false, "Normal"), (true, "Unlimited")], ar.rich, v => { ar.rich = v; ArenaPage(); }));
     if (ar.bases) Field(form, "Ground", Look.Pick(Maps.Skirmish.Select(g => (g.Key, g.Value.Item1)), ar.land, v => { ar.land = v; ArenaPage(); }));
     else Field(form, "Ground", Look.Pick(Arena.Grounds.Select(g => (g.Key, g.Value.name)), ar.map, v => { ar.map = v; ArenaPage(); }));
+    void Go() {
+      HBoxContainer h = Buttons(p);
+      h.Add(Look.Btn("Let them fight", () => Start(Bout()), "Main")).Disabled = !ar.bases && ar.sides.Any(s => s.army.Count == 0);
+      h.Add(Look.Btn("Back", Home));
+    }
+    if (Main.Mobile) Go(); // the armies are a long way to push up
     HBoxContainer two = p.Add(new HBoxContainer().Gap(16));
     for (int i = 0; i < 2; i++) Army(two, i);
-    HBoxContainer h = Buttons(p);
-    h.Add(Look.Btn("Let them fight", () => Start(Bout()), "Main")).Disabled = !ar.bases && ar.sides.Any(s => s.army.Count == 0);
-    h.Add(Look.Btn("Back", Home));
+    if (!Main.Mobile) Go();
     Callable.From(() => scroll.ScrollVertical = at).CallDeferred();
   }
   void Army(HBoxContainer to, int k) {
@@ -52,7 +56,7 @@ public sealed partial class Shell {
     pick.Add(Look.Pick(Proving.Sides.Select(f => (f, Data.Factions[f].name)), S.f, f => Again(() => { S.f = f; S.army = Arena.Draft(f, 2400, dice.NextDouble); }), 200));
     pick.Add(Look.Pick(levels.Select(l => (l.Key, l.Value)), S.level, l => Again(() => S.level = l), 130));
     if (ar.bases) return;
-    GridContainer g = v.Add(new GridContainer { Columns = 2 });
+    GridContainer g = v.Add(new GridContainer { Columns = Main.Mobile ? 1 : 2 });
     g.AddThemeConstantOverride("h_separation", 18);
     foreach (Def d in Data.Fighters(S.f)) {
       int n = S.army.GetValueOrDefault(d.id);
@@ -71,6 +75,7 @@ public sealed partial class Shell {
       count.CustomMinimumSize = new(28, 0);
       count.HorizontalAlignment = HorizontalAlignment.Center;
       r.Add(Look.Btn("+", () => Change(1), "Small"));
+      if (Main.Mobile) r.Add(Look.Btn("+5", () => Change(5), "Small"));
     }
     v.Add(Look.Rich($"<b>{Arena.Size(S.army)}</b> of {Arena.Limit} units, worth <b>{Math.Round(Arena.Worth(S.army))}</b>", 14, 0, Look.Dim));
     HBoxContainer h = v.Add(new HBoxContainer().Gap(8));

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd6a4slyo5g7j"
 path.bptc="res://.godot/imported/wear.png-776cadc068de75fc652608038ea48713.bptc.ctex"
+path.astc="res://.godot/imported/wear.png-776cadc068de75fc652608038ea48713.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wear.png"
-dest_files=["res://.godot/imported/wear.png-776cadc068de75fc652608038ea48713.bptc.ctex"]
+dest_files=["res://.godot/imported/wear.png-776cadc068de75fc652608038ea48713.bptc.ctex", "res://.godot/imported/wear.png-776cadc068de75fc652608038ea48713.astc.ctex"]
 
 [params]
 

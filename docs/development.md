@@ -10,7 +10,7 @@ Plain ES modules, no build step. Models and textures are generated in code. The 
 | `src/map.js` | Seeded map generator (terrain, resources, landmarks, plants, wrecks, wild nests) and the three skirmish maps |
 | `src/sim.js` | Game rules, 20 ticks per second. No DOM, no three.js, runs in Node. State, creation and the tick are here, the rest in `src/sim/`: `orders`, `combat`, `paths`, `factions`, `tiers`, `posts` |
 | `src/ai.js` | Computer opponent (easy, normal, hard) |
-| `src/arena.js` | Arena: its maps, picking armies, and the generals (`General`) who lead them without a base |
+| `src/arena.js` | Arena: its maps, picking armies, the generals (`General`) who lead them without a base, and fights with bases (`feud`) |
 | `src/range.js`, `src/range.worker.js` | Proving ground: its field, and the test that is the same for everybody. The panel is in `src/ui/range.js` |
 | `src/missions.js` | Twelve campaign missions and the session around a match |
 | `src/shapes.js` | Materials and the basic shapes, hard and soft |
@@ -50,7 +50,8 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 - **Robots** (`power`, `munch`, `graze`): energy is the second resource. When it runs out, `en.volt` drops and slows down movement, fire and production. Assembly lines remember what they built last in `b.run`.
 - **The mind** (`mode`, `head`): the Central Core has three directives that reach every machine (`MIND`). Without any core the swarm works at a bit more than half its pace. Machines near each other are linked and fire faster (`rank`). On screen all of them share one clock. New buildings are fired from orbit (`impact`, `LANDING`). The Sunfall Silo (`only: 1`) loads a warhead (`arm`, `first`). A launched one is an entry in `sim.nukes` until it lands (`sunfall`), hits friend and foe, and leaves fallout for everything that lives. The computer opponent stops giving orders while one is falling on its troops (`doomed`).
 - **Elites** (`drop`, `fleet`): new troops are entries in `sim.drops` until their pod lands, recalled ones wait in `sim.orbit` and come back healed. Both count as supply. Buildings can have abilities too, they act at any distance on visible ground (`lance`). The Spectre holds a laser for three seconds (`mark`), then the fleet fires (`rod`). The Battle Cruiser gathers light for its great gun in the same way (`mark` with a target in `to`, then `dawn`). Cruisers that bring buildings exist only on screen (`haul` in `src/render/field.js`).
-- **Super units** have `only: 1` and works of their own: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The Deep One changes the owner of a unit for good (`dominate`).
+- **Super units** have `only: 1` and works of their own: `taken` allows one per player, on the field, in the making or in orbit. Their `guns` aim and fire on their own (`battery`), each from its own muzzle `at` on the model. The World Mammoth does something with every step and every blow (`tread`): it heals its own, hurts the others, and leaves overgrowth behind (`patches`). Its Tree of Life has two abilities of its own, `sap` heals, `wither` is a zone with a `sip`, the tree that drinks what is lost there (`drink`).
+- **Spellcaster**: the Deep One changes the owner of a unit for good (`dominate`), for aether.
 - **Wild mutants** in skirmish belong to a third player with `wild` set. The computer opponent never attacks them on purpose.
 
 ## Abilities and research
@@ -78,7 +79,7 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 
 ## Arena and developer mode
 
-- The arena is a `Session` like a mission. Players 0 and 1 are the armies, player 2 watches (`watch`: sees everything, owns nothing). Units and generals start in random order, otherwise the side that is counted first would win every even fight.
+- The arena is a `Session` like a mission. Players 0 and 1 are the armies, the last player watches (`watch`: sees everything, owns nothing). In a fight with bases (`feud`) both sides are led by the normal computer opponent and player 2 are the wild mutants. `rich` keeps ore and aether full. Whoever watches sees no panels (`bare`), H brings them back. Units and generals start in random order, otherwise the side that is counted first would win every even fight.
 - Developer mode (settings, off by default) sets `dev` on the human player: `purse` refills the money, `haste` speeds up everything that is built. It never helps the computer.
 
 ## Proving ground

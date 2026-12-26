@@ -43,7 +43,11 @@ public sealed partial class Hud {
   // Spectators see the fight and nothing else, unless they ask for the panels
   Control[] bars = [];
   bool bare;
-  void Bare(bool on) { bare = on; foreach (Control c in bars) c.Visible = !on; }
+  void Bare(bool on) {
+    bare = on;
+    foreach (Control c in bars) c.Visible = !on;
+    (toasts.OffsetTop, toasts.OffsetBottom) = on ? (-230, -26) : (-430, -226);
+  }
   void Build() {
     overlay.MouseFilter = MouseFilterEnum.Ignore;
     overlay.draw = DrawOverlay;
@@ -275,7 +279,7 @@ public sealed partial class Hud {
     idle.Visible = sim.Units(pl, u => u.def.worker && u.q.Count == 0).Count > 0;
     idle.QueueRedraw();
     teams.QueueRedraw();
-    goals.Visible = lab == null;
+    goals.Visible = lab == null && !bare;
     Say(goals, $"[font_size=15][color=#{Look.Brass2.ToHtml(false)}][b]Objectives[/b][/color][/font_size]\n" + string.Join("\n", ses.objectives.Where(o => !o.bonus).Select(o => o.done
       ? Look.Tint(Look.Accent, "◆ ") + Look.Tint(Look.Dim, $"[s]{o.text}[/s]") : Look.Tint(Look.Brass2, "◇ ") + o.text))
       + (ses.objectives.Exists(o => o.bonus) ? $"\n[font_size=6] [/font_size]\n" + string.Join("\n", ses.objectives.Where(o => o.bonus).Select(o => o.done ? Look.Tint(Look.Accent, "★ ") + Look.Tint(Look.Dim, o.text)

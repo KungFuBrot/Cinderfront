@@ -18,7 +18,7 @@ public sealed partial class Shell : Node {
   public Mission? mis;
   public bool Paused { get; private set; }
   /// <summary>Moving the camera at the edge of the screen; endless money; game speed; the player's faction.</summary>
-  public bool edge = Settings.Get("edge", true), dev = Settings.Get("dev", false);
+  public bool edge = !Main.Mobile && Settings.Get("edge", true), dev = Settings.Get("dev", false);
   public double speed = 1;
   public char fac = 's';
   string level = Settings.Get("level", "normal");
@@ -32,6 +32,7 @@ public sealed partial class Shell : Node {
   readonly Label meter = Look.Label("", 13, Look.Brass2, Look.Bold);
 
   public override void _Ready() {
+    GetTree().QuitOnGoBack = false;
     Window w = GetWindow();
     w.MinSize = new(1024, 640);
     w.SizeChanged += Scale;
@@ -71,14 +72,22 @@ public sealed partial class Shell : Node {
     Reveal();
   }
   // Panels keep their size in relation to the screen, also on very large ones
-  void Scale() { Window w = GetWindow(); w.ContentScaleFactor = (float)Clamp(Min(w.Size.Y / 900.0, w.Size.X / 1500.0), .8, 3); }
+  void Scale() {
+    Window w = GetWindow();
+    if (Main.Mobile) { // by the size of a finger, not of the screen
+      double dpi = Lab.On ? w.Size.Y / 2.6 : DisplayServer.ScreenGetDpi();
+      w.ContentScaleFactor = (float)Clamp(Min(dpi / 160 * .92, w.Size.X / 940.0), .8, 5);
+      return;
+    }
+    w.ContentScaleFactor = (float)Clamp(Min(w.Size.Y / 900.0, w.Size.X / 1500.0), .8, 3);
+  }
   // Never more pictures than the screen can show. Waiting for the screen looks best, but a machine that needs a little longer than one turn of
   // it would drop to half the pictures, so weak ones do not wait
   void Rate() {
     int cap = Settings.Get("rate", 0), hz = (int)Round(DisplayServer.ScreenGetRefreshRate());
     string sync = Settings.Get("sync", "auto");
     Engine.MaxFps = cap > 0 ? cap : hz > 0 ? hz : 60;
-    DisplayServer.WindowSetVsyncMode(sync == "on" || (sync == "auto" && !Settings.Weak) ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+    DisplayServer.WindowSetVsyncMode(sync == "on" || (sync == "auto" && (Main.Mobile || !Settings.Weak)) ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
   }
   void Reveal() { Tween t = CreateTween(); t.TweenProperty(fade, "color:a", 0f, .5); }
   void Hide(Action then) {
@@ -88,6 +97,13 @@ public sealed partial class Shell : Node {
     t.TweenCallback(Callable.From(() => { fade.MouseFilter = Control.MouseFilterEnum.Ignore; then(); Reveal(); }));
   }
   public override void _Notification(int what) {
+    if (what == NotificationWMGoBackRequest) { // the back button of the phone
+      if (film != null) EndFilm();
+      else if (!menu.Visible) Pause(true);
+      else if (back != null) { Sound.Play("click"); back(); }
+      else if (hud == null) GetTree().Quit();
+      return;
+    }
     if (what == NotificationApplicationFocusOut && hud != null && ses?.result == null && mis is not Duel && !OS.HasFeature("editor") && !Lab.On) Pause(true);
   }
 
@@ -163,7 +179,7 @@ public sealed partial class Shell : Node {
     Music.Play(fac);
     Music.heat = 0;
     acc = endT = 0;
-    if (m.Watching) hud.Toast("The camera follows the fight. Space: let it follow again. H: show or hide the panels.");
+    if (m.Watching) hud.Toast("The camera follows the fight. " + (Main.Mobile ? "Drag to look around, two fingers to zoom, tap twice to follow again." : "Space: let it follow again. H: show or hide the panels."));
   });
   /// <summary>Developer mode only ever helps the person in front of the screen, and it can be switched in the middle of a match.</summary>
   void Develop() { if (ses != null && !demo && mis is { Watching: false, Testing: false } and not Duel) ses.sim.players[0].dev = dev; }

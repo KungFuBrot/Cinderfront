@@ -61,6 +61,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "mission": shell.Start(Campaign.Get(a[0])); wait = 2.5; break;
       case "field": shell.Start(new Proving('s')); wait = 2.5; break;
       case "arena": shell.Start(new Arena(new Core.Side { f = a[0][0], army = Arena.Draft(a[0][0], D(a[2]), new Random(4).NextDouble) }, new Core.Side { f = a[1][0], army = Arena.Draft(a[1][0], D(a[2]), new Random(5).NextDouble) }, a[3])); wait = 2.5; break;
+      case "feud": shell.Start(new Arena(new Core.Side { f = a[0][0] }, new Core.Side { f = a[1][0] }, a[2], true, true)); wait = 2.5; break;
       case "ai": shell.ses!.ais.Add(new Ai(sim!, 0, "normal")); break; // somebody has to play
       case "steps": for (int i = 0; i < (int)D(a[0]); i++) { shell.ses!.Step(); sim!.events.Clear(); } break;
       case "spawn": sim!.Spawn(a[0], (int)D(a[1]), D(a[2]), D(a[3])); break;
@@ -77,6 +78,9 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         });
         break;
       }
+      case "touch": Input.ParseInputEvent(new InputEventScreenTouch { Index = (int)D(a[0]), Position = new((float)D(a[1]), (float)D(a[2])), Pressed = a[3] == "down" }); break;
+      case "slide": Input.ParseInputEvent(new InputEventScreenDrag { Index = (int)D(a[0]), Position = new((float)D(a[1]), (float)D(a[2])) }); break;
+      case "cam": GD.Print($"fps - camera {shell.view.lookX:0.0},{shell.view.lookZ:0.0} zoom {shell.view.zoomT:0.0}"); break;
       case "key": foreach (bool on in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Enum.Parse<Key>(a[0]), Pressed = on, ShiftPressed = a.Contains("shift"), CtrlPressed = a.Contains("ctrl") }); break;
       case "scale": { Gfx x = shell.view.gfx.Copy(); x.resolution = D(a[0]); shell.view.SetGfx(x); break; }
       case "gfx": shell.view.SetGfx(Gfx.Preset(a[0])); break;

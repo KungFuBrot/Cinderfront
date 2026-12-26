@@ -1,4 +1,4 @@
-# Cinderfront for Windows
+# Cinderfront for Windows and Android
 
 The desktop version, made with [Godot](https://godotengine.org) 4.8 (.NET edition) and C#. The browser version in `src/` came first and stays as it is; new things are added here.
 
@@ -30,3 +30,7 @@ All units of one kind are one draw call. Their joints lie in a texture that the 
 ## Build the release
 
 Install the export templates of Godot 4.8 .NET, then `godot --headless --path . --export-release Windows build/Cinderfront.exe`. `../tools/release.sh` also packs it.
+
+Android: `../tools/android.sh` builds the app, the comment at its top says what it needs. The app only offers arena, codex, intro film and settings (`Main.Mobile`). To try it on a PC, start `Tour.cs` with `mobile=1`, for example `-- tour mobile=1 w=1560 h=720 out=folder "do=wait:2;shot:home"`; `touch` and `slide` are the fingers.
+
+The intro film in `assets/film` is `../film/intro.webm` as Ogg Theora, the only format the engine plays by itself.

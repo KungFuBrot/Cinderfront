@@ -143,10 +143,12 @@ public static class Look {
     if (width > 0) r.CustomMinimumSize = new(width, 0); else r.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
     return r;
   }
+  /// <summary>Nothing that is pressed with a finger may be smaller than this.</summary>
+  static float Finger => Main.Mobile ? 42 : 0;
   public static Button Btn(string t, Action go, string look = "", float width = 0) {
     Button b = new() { Text = t, FocusMode = Control.FocusModeEnum.None, Alignment = look is "Small" or "On" ? HorizontalAlignment.Center : HorizontalAlignment.Left };
     if (look != "") b.ThemeTypeVariation = look;
-    if (width > 0) b.CustomMinimumSize = new(width, 0);
+    b.CustomMinimumSize = new(Math.Max(width, Finger), Finger);
     b.Pressed += () => { Sound.Play("click"); go(); };
     return b;
   }
@@ -159,7 +161,7 @@ public static class Look {
   }
   /// <summary>A list to choose from.</summary>
   public static OptionButton Pick<T>(IEnumerable<(T key, string name)> list, T now, Action<T> set, float width = 260) {
-    OptionButton o = new() { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new(width, 0) };
+    OptionButton o = new() { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new(width, Finger) };
     List<T> keys = [];
     foreach (var (k, n) in list) {
       if (EqualityComparer<T>.Default.Equals(k, now)) o.Selected = -1;
@@ -172,6 +174,13 @@ public static class Look {
   }
   public static T Add<T>(this Node to, T n) where T : Node { to.AddChild(n); return n; }
   public static T Gap<T>(this T box, int sep) where T : BoxContainer { box.AddThemeConstantOverride("separation", sep); return box; }
+  /// <summary>A page that can be pushed with a finger: whoever lies on it passes the finger on.</summary>
+  public static void Slide(Node n) {
+    foreach (Node c in n.GetChildren()) {
+      if (c is BaseButton or PanelContainer or RichTextLabel) ((Control)c).MouseFilter = Control.MouseFilterEnum.Pass;
+      Slide(c);
+    }
+  }
   public static void Clear(Node n) { foreach (Node c in n.GetChildren()) { n.RemoveChild(c); c.QueueFree(); } }
 }
 

@@ -132,6 +132,7 @@ public sealed partial class Hud : Control {
   /// <summary>Whatever no panel has used.</summary>
   public override void _UnhandledInput(InputEvent e) {
     if (game.Paused) return;
+    if (Main.Mobile) { Touch(e); return; }
     if (e is InputEventMouseButton b) {
       Vector2 at = Mouse;
       if (b.Pressed && b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown) {
@@ -144,6 +145,39 @@ public sealed partial class Hud : Control {
       view.lookX -= (Mouse.X - q.X) * k;
       view.lookZ -= (Mouse.Y - q.Y) * k * 1.3;
       pan = Mouse;
+    }
+  }
+  // ---------- fingers: one moves the camera, two zoom, two taps let the camera follow the fight again ----------
+  readonly Dictionary<int, Vector2> fingers = [];
+  Vector2 tapFrom;
+  bool slid;
+  ulong tapped;
+  void Touch(InputEvent e) {
+    if (e is InputEventScreenTouch t) {
+      if (t.Pressed) {
+        slid = fingers.Count > 0;
+        fingers[t.Index] = tapFrom = t.Position;
+        return;
+      }
+      fingers.Remove(t.Index);
+      if (slid || fingers.Count > 0) return;
+      ulong now = Time.GetTicksMsec();
+      if (now - tapped < 380 && ses.mis.Watching) follow = true;
+      tapped = now;
+    } else if (e is InputEventScreenDrag d && fingers.TryGetValue(d.Index, out Vector2 was)) {
+      if (!slid && (d.Position - tapFrom).Length() < 12) return;
+      if (!slid) was = d.Position; // no jump when the finger lets go of the spot
+      slid = true;
+      follow = false;
+      Vector2 by = (d.Position - was) / fingers.Count;
+      if (fingers.Count == 2) {
+        Vector2 other = fingers.First(f => f.Key != d.Index).Value;
+        view.zoomT = Clamp(view.zoomT * (was - other).Length() / Max(20, (d.Position - other).Length()), Closest, Farthest);
+      }
+      double k = 1 / view.Density;
+      view.lookX -= by.X * k;
+      view.lookZ -= by.Y * k * 1.3;
+      fingers[d.Index] = d.Position;
     }
   }
   void Down(InputEventMouseButton b, Vector2 at) {

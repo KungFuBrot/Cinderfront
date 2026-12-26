@@ -3,3 +3,4 @@ bin/
 obj/
 build/
 nuget.config
+assets/licenses.txt

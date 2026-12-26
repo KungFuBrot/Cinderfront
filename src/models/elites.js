@@ -1,7 +1,7 @@
 // The Elites: units
 import * as THREE from '../../vendor/three.module.js';
 import { fine, L, S, ca, R, sh, T, B, D, X, put, pair, C, M, E, loft, chain, ringOf, sa, place, at } from '../shapes.js';
-import { head, arm, thigh, shin, hips, jacket, collar, sleeve } from '../people.js';
+import { thigh, shin, hips, jacket, collar, sleeve } from '../people.js';
 import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, twitch, reach, raise } from './kit.js';
 
 // Many-legged crawlers: n leg pairs, each upper + lower segment
@@ -25,12 +25,8 @@ const gait = (P, u, n, sp, amp = .4) => {
     P[k + 'd'].rx = raise(p, .5) * .3 * s * u.mv + sin(u.t * 1.3 + i) * .02;
   }
 };
-// Bred, not born: tall, flawless, and only two faces among them, one for the men and one for the women. Few ever see them: outside of the
-// ship nobody opens the suit. A soft pressure layer, plates of enamelled ceramic over it, and everything that has to breathe on the back
-const HIM = { jaw: 1.02, nose: .95, brow: .85 }, HER = { f: 1, jaw: .87, nose: .76, brow: .5, lips: 1.2 };
-const eHead = (o = {}) => head({
-  skin: 'fair', hair: 'platin', cut: o.f ? 'bun' : 'swept', iris: 'glowB', stubble: 0, ...(o.f ? HER : HIM), ...o,
-});
+// Bred, not born: tall, flawless, and only two faces among them. Nobody down here has ever seen them: outside of the ship nobody opens
+// the suit, and no visor lets a look in. A soft pressure layer, plates of enamelled ceramic over it, and everything that has to breathe on the back
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 // All of these are drawn for a person of 1.19 units and brought to size with k
 const plates = (l, k) => put(l, 0, 0, 0, k);
@@ -154,7 +150,7 @@ const plasmaRifle = [
   C('silver', .036, .03, .05, .86, -.155, 0, 0, 0, 1.57),
 ];
 const aimPose = (P, u, back = .08, lift = .14) => { P.torso.rz = -.1 * u.mv; ready(P, u, { back, lift, low: .4, rest: 1.6 }); };
-// The only one with a window: whoever works out there wants to see something. A white suit with stripes, like the first ones who left
+// Whoever works out there has the largest visor, and nobody can look in. A white suit with stripes, like the first ones who left
 const stripes = (r, y, k = 1) => R('team', r, .011 * k, 0, y, 0, 1.57);
 const engineer = (id, f) => biped(id, {
   k: 1.12, wide: .098, aw: .225,
@@ -189,12 +185,12 @@ const engineer = (id, f) => biped(id, {
     L('silver', .012, .006, [-.24, .48, 0], [-.3, .82, 0]), S('blinkB', .018, -.3, .83, 0),
   ],
   head: [
-    ...eHead({ f, hair: 'chest', cut: f ? 'bun' : 'crop', k: .96 }),
+    L('under', .055, .062, [-.02, -.06, 0], [-.01, .04, 0]),
     ...put(
       [
-        D('shellw', .145, 2.12, .01, 0, 0, 0, 0, 0, 1.42, 1, 1, .96), R('gold', .1235, .01, .078, -.012, 0, 0, 1.57, 0),
-        // the light on the glass, the glass itself nobody sees
-        ...chain('mirror', [[.1, .078, -.056, .003], [.128, .05, -.055, .005], [.137, .012, -.05, .003]]),
+        S('dark', .128, 0, 0, 0), D('shellw', .145, 2.12, .01, 0, 0, 0, 0, 0, 1.42, 1, 1, .96), R('gold', .1235, .01, .078, -.012, 0, 0, 1.57, 0),
+        // a visor covered with gold. From outside it only shows the sky
+        D('amber', .139, 1.08, .012, .002, -.006, 0, 0, 0, -1.6, .96, 1, .95),
         ...pair(s => [C('shelln', .036, .04, .03, -.02, .0, s * .135, s * 1.57, 0, 0, 18), S('glowB', .018, .05, .072, s * .108)]),
         loft('team', 'x', [[-.13, .07, .03, .014], [-.07, .148, .1, .018, 2.6], [.02, .162, .12, .018, 2.6], [.055, .142, .12, .01]]),
       ],
@@ -406,7 +402,7 @@ def(
       ]),
     ],
     tur: [
-      'hull', [-.1, .2, 0], T('cera', [.95, .8], [.55, .46], .28, -.04, .1, 0), T('navy', [.4, .6], [.2, .4], .2, .32, .08, 0, 0, 0, -.35),
+      'hull', [-.1, .28, 0], T('cera', [.95, .8], [.55, .46], .28, -.04, .1, 0), T('navy', [.4, .6], [.2, .4], .2, .32, .08, 0, 0, 0, -.35),
       trim(.4, 0, -.02, 0, .025), S('navy', .16, .2, .14, 0, 1, .7, 1.2), S('team', .16, -.18, .2, 0, 1.3, .4, 1.2),
     ],
     gun: [
@@ -422,7 +418,7 @@ def(
     P.gun.x = -f * .26;
     P.tur.ry = -(u.tw || 0) + (u.a > 3 ? sin(u.t * .5) * .25 : 0);
   },
-  { h: 1.3, muzzle: [1.43, 1.05, 0] }
+  { h: 1.3, muzzle: [1.43, 1.14, 0] }
 );
 def(
   'e_wing',
@@ -582,6 +578,69 @@ def(
   },
   (P, u) => { P.body.y = sin(u.t * 1.1) * .06; P.body.rx = sin(u.t * .8) * .02; }, { h: 1.6 }
 );
+// The Paladin: a soldier inside a machine that does what he does, only stronger. The helmet looks out of a collar as thick as a safe
+const exoArm = s => [
+  S('dark', .15, 0, 0, 0), S('shellw', .235, 0, .05, s * .07, 1.05, .86, .95), R('gold', .222, .014, 0, .0, s * .07, 1.57), D('team', .244, .62, .012, 0, .05, s * .07, 0, 0, 0, 1.05, .86, .95),
+  L('under', .085, .085, [0, 0, s * .03], [0, -.36, s * .1]), T('shelln', [.2, .1], [.24, .12], .24, 0, -.2, s * .17, s * -.14), C('dark', .12, .12, .26, 0, -.38, s * .1, 1.57, 0, 0, 16),
+  C('gold', .06, .06, .28, 0, -.38, s * .1, 1.57, 0, 0, 14),
+];
+const paladin = id => biped(id, {
+  k: 1.75, wide: .125, aw: .36, ay: .32, hy: .47, hx: .05, hold: 1, pace: 4.2,
+  hip: [
+    T('shelln', [.36, .4], [.44, .5], .22, 0, .02, 0), T('shellw', [.08, .2], [.12, .3], .26, .23, -.04, 0, 0, 0, .1), T('shellw', [.08, .2], [.12, .3], .24, -.23, -.04, 0, 0, 0, -.1),
+    C('gold', .05, .05, .03, .3, .03, 0, 0, 0, 1.57, 16), S('glowB', .026, .315, .03, 0, .5, 1, 1), ...pair(s => C('dark', .12, .12, .1, 0, 0, s * .22, 1.57, 0, 0, 16)),
+  ],
+  leg: [
+    C('dark', .125, .125, .24, 0, 0, 0, 1.57, 0, 0, 16), L('under', .09, .08, [0, 0, 0], [0, -.4375, 0]), T('shellw', [.24, .23], [.31, .27], .3, .02, -.19, 0), T('shelln', [.05, .15], [.07, .18], .24, .17, -.17, 0),
+    C('silver', .022, .022, .34, -.13, -.22, 0, 0, 0, .08), C('dark', .1, .1, .27, 0, -.4375, 0, 1.57, 0, 0, 16), C('gold', .05, .05, .29, 0, -.4375, 0, 1.57, 0, 0, 14),
+  ],
+  shin: [
+    L('under', .08, .07, [0, 0, 0], [0, -.36, 0]), T('shellw', [.25, .24], [.33, .29], .3, -.01, -.21, 0), T('shelln', [.06, .19], [.09, .15], .2, .17, .0, 0, 0, 0, -.1),
+    C('dark', .06, .075, .16, -.18, -.19, 0, 0, 0, -.12, 14), S('glowB', .05, -.17, -.275, 0, 1, .4, 1), T('shellw', [.5, .27], [.27, .22], .13, .07, -.4, 0), T('shelln', [.13, .28], [.09, .22], .1, .3, -.425, 0),
+    B('dark', .58, .035, .29, .075, -.482, 0),
+  ],
+  torso: [
+    C('under', .18, .21, .24, 0, .07, 0, 0, 0, 0, 16), ...[.02, .08, .14].map(y => R('shelln', .2, .022, 0, y, 0, 1.57)), T('shellw', [.44, .62], [.6, .86], .34, .0, .36, 0), T('shellw', [.6, .86], [.44, .66], .16, 0, .61, 0),
+    T('shellw', [.16, .34], [.1, .54], .3, .32, .38, 0, 0, 0, .12), T('shelln', [.1, .2], [.12, .3], .16, .3, .18, 0, 0, 0, .3), C('gold', .075, .075, .02, .385, .42, 0, 0, 0, 1.6, 18), S('glowB', .05, .392, .42, 0, .4, 1, 1),
+    C('shelln', .19, .27, .17, .03, .72, 0, 0, 0, 0, 20), R('gold', .19, .014, .03, .806, 0, 1.57), C('dark', .12, .12, 1.0, 0, .56, 0, 1.57, 0, 0, 16), ...pair(s => [
+      B('team', .02, .07, .16, .325, .55, s * .22, 0, s * -.12, 0), B('glowB', .014, .016, .1, .33, .3, s * .24, 0, s * .1, 0),
+      // jets: they carry it over the front line
+      T('shelln', [.2, .2], [.16, .16], .5, -.36, .42, s * .22), C('shellw', .11, .13, .42, -.45, .44, s * .24, 0, 0, -.16, 18), S('shellw', .11, -.417, .65, s * .24, 1, .6, 1),
+      C('dark', .09, .12, .1, -.49, .2, s * .24, 0, 0, -.16, 18), S('glowB', .085, -.5, .16, s * .24, 1, .4, 1),
+    ]),
+    B('shelln', .12, .36, .26, -.34, .42, 0), B('runB', .014, .24, .05, -.405, .44, 0), L('silver', .008, .004, [-.36, .6, .06], [-.44, 1.12, .06]),
+  ],
+  head: [ // closed, like all of them
+    S('shellw', .135, 0, .08, 0, 1.06, 1.05, .95), D('dark', .142, 1.12, .014, .006, .08, 0, 0, 0, -1.57, .8, 1.02, .97), D('mirror', .149, 1.0, .012, .006, .08, 0, 0, 0, -1.57, .7, 1.02, .97), R('gold', .13, .008, .03, .08, 0, 0, 1.57),
+    B('team', .2, .03, .03, -.01, .225, 0), ...pair(s => C('shelln', .042, .042, .03, -.01, .08, s * .132, 1.57, 0, 0, 16)),
+  ],
+  armL: [ // the cold projector
+    ...exoArm(-1), T('shellw', [.27, .25], [.22, .21], .5, .2, -.38, -.12, 0, 0, -1.57), C('frost', .1, .1, .34, .16, -.22, -.12, 0, 0, 1.57, 16), ...[.03, .29].map(x => R('silver', .102, .012, x, -.22, -.12, 0, 1.57)),
+    C('dark', .1, .09, .1, .49, -.38, -.12, 0, 0, 1.57, 16), C('silver', .13, .07, .2, .62, -.38, -.12, 0, 0, -1.57, 18), S('glowB', .08, .69, -.38, -.12, .4, 1, 1), ...[.54, .6].map(x => R('glowB', .105, .008, x, -.38, -.12, 0, 1.57)),
+  ],
+  armR: [ // the rotary cannon, fed from a drum below
+    ...exoArm(1), T('shellw', [.27, .25], [.24, .22], .44, .17, -.38, .12, 0, 0, -1.57), T('shelln', [.08, .16], [.06, .12], .3, .2, -.225, .12), C('dark', .13, .13, .17, .1, -.58, .12, 1.57, 0, 0, 18),
+    C('gold', .05, .05, .19, .1, -.58, .12, 1.57, 0, 0, 14), T('dark', [.1, .08], [.12, .1], .12, .16, -.5, .12),
+  ],
+  extra: {
+    gat: [
+      'armR', [.4, -.38, .12], C('dark', .11, .12, .1, .02, 0, 0, 0, 0, 1.57, 16), ...ringOf(6, a => C('gun', .024, .024, .72, .4, ca(a) * .066, sa(a) * .066, 0, 0, 1.57, 8)),
+      ...[.2, .5, .74].map(x => C('shelln', .1, .1, .035, x, 0, 0, 0, 0, 1.57, 18)), S('glowB', .03, .75, 0, 0),
+    ],
+  },
+  anim: (P, u) => {
+    const f = kick(u.a, .12), m = u.mv;
+    P.torso.rz = -.07 * m - .02 + f * .015;
+    P.torso.ry *= .4;
+    P.armL.rz = .04 - P.armL.rz * .15;
+    P.armR.rz = .04 + f * .03;
+    P.armR.x = -f * .03;
+    P.head.ry = (1 - m) * twitch(u.t, 3, 1.9) * .4;
+    P.gat.rx = u.t * (u.a < 1 ? 26 : 2);
+  },
+  opt: { h: 2.05, muzzle: [1.16, 1.2, .75] },
+});
+paladin('e_exo');
 // The smallest body of the swarm: a blade, four legs and one eye
 def(
   'r_mite',

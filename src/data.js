@@ -2,7 +2,11 @@
 // w = weapon {dmg, rg range, cd seconds, vs 'g'|'a'|'ga', spl splash radius, bonus {tag: extra}, fx look, v projectile speed (0 = instant),
 //             n missiles per salvo (each deals dmg), at muzzle [x, y, z] on the model, push cells a victim is thrown back, blind seconds,
 //             heat extra damage per hit in a row on the same target, charge seconds it has to gather current before each shot, en energy
-//             per shot}
+//             per shot, cone half angle of a spray that hits everybody in it, chain jumps of a lightning, line share of the damage for
+//             everybody else in the line of fire, fire {dps, t} sets the victim on fire, slow seconds, rust armour eaten per hit (at most
+//             3, for 6 s), drink share of the damage that heals the shooter, spin gain in pace while it keeps firing, pool {r, dps, t}
+//             puddle that stays, bomb the small ones it sheds, sweep cells per second of a beam that never goes out, trail seconds the
+//             ground burns behind it}
 // cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
 // main building has to be, cradle = makes its creature or machine in front of everybody, tread = what every step of it does.
 
@@ -42,7 +46,7 @@ export const MASS = {
   s_tank: { acc: 1, stop: .5, turn: 2.6, turret: 4 }, s_beast: { acc: .5, stop: .3, turn: 5 }, s_fort: { acc: 2.2, stop: .9, turn: 1.2 },
   s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_shell: { acc: .6, stop: .4, turn: 4 }, m_col: { acc: 1.6, stop: .9, turn: 1.5 },
   m_vat: { acc: .8, stop: .4, turn: 2.6 }, m_deep: { acc: .6, stop: .3, turn: 4 }, r_thresh: { acc: .5, stop: .25, turn: 3.6 },
-  r_moloch: { acc: 1.7, stop: .7, turn: 1.4, turret: 2.4 }, r_bomb: { acc: .7, stop: .6, turn: 3.4, glide: 1 },
+  r_moloch: { acc: 1.7, stop: .7, turn: 1.4, turret: 2.4 }, r_tetra: { acc: .7, stop: .3, turn: 3 }, e_exo: { acc: .4, stop: .25, turn: 5 }, r_bomb: { acc: .7, stop: .6, turn: 3.4, glide: 1 },
   r_titan: { acc: 1, stop: .5, turn: 1.9 }, e_tank: { acc: .8, stop: .8, turn: 3, turret: 4.5, glide: 1 },
   e_frig: { acc: 1.4, stop: 1.1, turn: 1.8, glide: 1 }, e_dread: { acc: 2.4, stop: 1.8, turn: .9, glide: 1 },
 };
@@ -111,7 +115,7 @@ export const FACTIONS = {
       'Swarm first: Mites by the dozen, and linked machines fire faster', 'War machines need a full store of energy',
       'Threshers devour plants and the dead, and leave burnt ground',
       'Late and expensive: the Sunfall Silo fires an atomic bomb anywhere on the map',
-      'Super unit: the Titan, a walking arsenal, assembled part by part',
+      'Super unit: the Titan, a battle machine as tall as a house, assembled part by part',
     ],
     worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', gas: 'r_gas', second: 'energy',
   },
@@ -143,13 +147,13 @@ export const UNITS = {
   },
   s_burn: {
     n: 'Boilerbreaker', hp: 375, ar: 2, sp: 2.5, r: .6, si: 8, cost: [140, 35], sup: 3, t: 20, tags: ['armored', 'bio'], from: 's_bar',
-    w: [{ dmg: 7, rg: 2.6, cd: .6, vs: 'g', spl: 1.1, bonus: { light: 6 }, fx: 'flame' }], ab: ['vent'],
-    d: 'Two gas bottles, a welding apron and robot braces for the weight. Burns swarms, and the overgrowth under them.',
+    w: [{ dmg: 5, rg: 2.6, cd: .6, vs: 'g', spl: 1.1, bonus: { light: 5 }, fire: { dps: 5, t: 3 }, fx: 'flame' }], ab: ['vent'],
+    d: 'Two gas bottles, a welding apron and robot braces for the weight. What he has set on fire goes on burning.',
   },
   s_catch: {
     n: 'Handler', hp: 190, sp: 2.9, r: .45, si: 10, cost: [105, 70], sup: 3, t: 24, tags: ['light', 'bio'], from: 's_bar',
-    w: [{ dmg: 10, rg: 5.5, cd: 1.1, vs: 'ga', fx: 'rivet' }], ab: ['net'], with: ['s_hound', 2],
-    d: 'Comes with two hounds. The net tames weakened mutants.',
+    w: [{ dmg: 13, rg: 4.6, cd: 1.3, vs: 'ga', cone: .36, fx: 'scatter' }], ab: ['net'], with: ['s_hound', 2],
+    d: 'Comes with two hounds and a blunderbuss that hits everybody in front of it, the closer the harder. The net tames weakened mutants.',
   },
   s_hound: {
     n: 'Hound', hp: 110, sp: 4.1, r: .42, si: 8, cost: [0, 0], sup: .5, t: 1, tags: ['light', 'bio'],
@@ -157,8 +161,8 @@ export const UNITS = {
   },
   s_walk: {
     n: 'Stilt Hunter', hp: 395, ar: 1, sp: 3.1, r: .7, si: 10, cost: [175, 70], sup: 4, t: 25, tags: ['armored', 'mech'], from: 's_fac',
-    w: [{ dmg: 15, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 16 }, fx: 'harpoon', v: 20 }], ab: ['snare'],
-    d: 'A rider in a saddle on two Tripod legs, with a harpoon made of tusk. Against armour and aircraft.',
+    w: [{ dmg: 15, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 16 }, slow: 1, fx: 'harpoon', v: 20 }], ab: ['snare'],
+    d: 'A rider in a saddle on two Tripod legs, with a harpoon made of tusk. Against armour and aircraft. Whoever has it in him drags the rope.',
   },
   s_beast: {
     n: 'Warbeast', hp: 645, ar: 1, sp: 2.6, r: .88, si: 9, cost: [245, 105], sup: 6, t: 35, tags: ['armored', 'bio'], from: 's_fac',
@@ -179,7 +183,7 @@ export const UNITS = {
   s_fort: {
     n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.5, si: 12, cost: [820, 600], sup: 16, t: 110, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 's_yard',
-    w: [{ dmg: 95, rg: 12, cd: 4.1, vs: 'ga', bonus: { armored: 40 }, fx: 'rail' }],
+    w: [{ dmg: 95, rg: 12, cd: 4.1, vs: 'ga', bonus: { armored: 40 }, line: .6, fx: 'rail' }],
     guns: [
       ...[-.92, .9].map((z, i) => ({
         dmg: 9, rg: 7.5, cd: 1.1 + i * .1, vs: 'g', bonus: { armored: 7 }, fx: 'cannon', v: 24, at: [2.1, 1.66, z],
@@ -199,7 +203,7 @@ export const UNITS = {
       })),
       // squeezed toads
       ...[-1.02, 1.02].map((z, i) => ({
-        dmg: 4, rg: 2.8, cd: .6 + i * .05, vs: 'g', spl: 1.1, bonus: { light: 3 }, fx: 'flame', at: [2.75, 1.22, z],
+        dmg: 4, rg: 2.8, cd: .6 + i * .05, vs: 'g', spl: 1.1, bonus: { light: 3 }, fire: { dps: 4, t: 3 }, fx: 'flame', at: [2.75, 1.22, z],
       })),
       // flamethrowers
       { dmg: 5, rg: 7.5, cd: .7, vs: 'ga', fx: 'beam', at: [-.75, 2.84, .42] },
@@ -221,8 +225,8 @@ export const UNITS = {
   },
   m_acid: {
     n: 'Bile Toad', body: 'Small', gene: 'Acid', hp: 210, sp: 3.2, r: .62, si: 9, cost: [105, 35], sup: 2, t: 25, tags: ['light', 'bio'],
-    from: 'm_hq', req: 'm_aci', w: [{ dmg: 12, rg: 5.2, cd: 1.15, vs: 'ga', fx: 'acid', v: 16 }], ab: ['pool'],
-    d: 'Hops into range and spits acid at ground and air targets.',
+    from: 'm_hq', req: 'm_aci', w: [{ dmg: 11, rg: 5.2, cd: 1.15, vs: 'ga', rust: 1, fx: 'acid', v: 16 }], ab: ['pool'],
+    d: 'Hops into range and spits acid at ground and air targets. Every hit eats a point of armour, up to three.',
   },
   m_burst: {
     n: 'Bloated Man', body: 'Small', gene: 'Gas', hp: 95, sp: 3.7, r: .45, si: 8, cost: [50, 35], sup: .75, t: 18, tags: ['bio'],
@@ -259,8 +263,8 @@ export const UNITS = {
   m_vat: {
     n: 'Vat Tortoise', body: 'Giant', gene: 'Boiling acid', hp: 910, ar: 2, sp: 2.2, r: 1.15, si: 10, cost: [315, 280], sup: 8, t: 65,
     tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_aci'],
-    w: [{ dmg: 34, rg: 9, cd: 2.4, vs: 'g', spl: 1.7, bonus: { armored: 14, building: 25 }, fx: 'glob', v: 13 }], ab: ['pool'],
-    d: 'Carries a pool of acid on its back and throws it over the front line.',
+    w: [{ dmg: 30, rg: 9, cd: 2.4, vs: 'g', spl: 1.7, bonus: { armored: 14, building: 25 }, pool: { r: 1.3, dps: 9, t: 3 }, fx: 'glob', v: 13 }],
+    ab: ['pool'], d: 'Carries a pool of acid on its back and throws it over the front line. A puddle stays where it lands.',
   },
   m_deep: {
     n: 'Deep One', body: 'Pool', gene: 'Telepathy', hp: 640, ar: 1, sp: 2.5, r: 1.05, si: 12, cost: [210, 280], sup: 6, t: 48,
@@ -282,13 +286,13 @@ export const UNITS = {
   },
   m_brood: {
     n: 'Leech', hp: 65, sp: 4, r: .3, si: 6, cost: [0, 0], sup: 0, t: 1, tags: ['light', 'bio'],
-    w: [{ dmg: 5, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], life: 16, d: 'Lives only briefly.',
+    w: [{ dmg: 5, rg: .3, cd: .6, vs: 'g', drink: .6, fx: 'claw' }], life: 16, d: 'Lives only briefly, and heals itself with what it drinks.',
   },
   // ---- Robots ----
   r_worker: {
     n: 'Drudge', hp: 45, ar: 1, sp: 3, r: .4, si: 8, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'mech'], from: 'r_hq', worker: 1,
     w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }],
-    d: 'Black claws on tracks. Hauls ore, and marks the spots at which the foundry in orbit fires its building kits.',
+    d: 'Claws on tracks. Hauls ore, and marks the spots at which the foundry in orbit fires its building kits.',
   },
   r_thresh: {
     n: 'Thresher', hp: 520, ar: 2, sp: 2.3, r: .95, si: 8, cost: [175, 0], sup: 3, t: 30, tags: ['armored', 'mech'], from: 'r_hq', eat: 1,
@@ -317,29 +321,41 @@ export const UNITS = {
   },
   r_moloch: {
     n: 'Moloch', hp: 2005, ar: 4, sp: 1.6, r: 1.5, si: 10, cost: [560, 530], sup: 11, t: 90, tags: ['armored', 'mech', 'massive'],
-    from: 'r_heavy', eat: 1, boom: 1, w: [{ dmg: 13, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }],
+    from: 'r_heavy', eat: 1, boom: 1, w: [{ dmg: 11.5, n: 4, rg: 9, cd: 2, vs: 'ga', spl: 1.1, fx: 'rocket', v: 15 }],
+    guns: [-.5, .5].map((z, i) => ({ dmg: 9, rg: 6.5, cd: 1 + i * .1, vs: 'g', bonus: { armored: 4 }, fx: 'slug', at: [1.15, 1.4, z] })),
     ab: ['barrage', 'assemble'],
-    d: 'War machine. A factory on tracks with two missile batteries, builds Mites and Automatons on the battlefield. Needs a '
+    d: 'War machine. A factory on tracks with two missile batteries and two autocannons, builds Mites and Automatons on the battlefield. Needs a '
       + 'large store of energy.',
   },
   r_bomb: {
     n: 'Pallbearer', hp: 500, ar: 2, sp: 3.3, r: 1.05, si: 10, cost: [245, 240], sup: 4.5, t: 48, tags: ['armored', 'mech'],
     from: 'r_dock',
-    air: 1, w: [{ dmg: 15, n: 2, rg: 4.5, cd: 2, vs: 'g', spl: 1.2, bonus: { building: 10 }, fx: 'rocket', v: 15 }], ab: ['barrage'],
-    d: 'Hunter drone: four fans, a cluster of cameras and a belly full of missiles. Nobody sits in it. Defenceless against '
+    air: 1, w: [{
+      dmg: 12, n: 2, rg: 4.5, cd: 2, vs: 'g', spl: 1.2, bonus: { building: 10 }, bomb: { n: 3, dmg: 5, spl: 1, v: 5, vs: 'g', cd: 1, rg: 1, fx: 'bomblet' },
+      fx: 'rocket', v: 15,
+    }],
+    ab: ['barrage'],
+    d: 'Hunter drone: four fans, a cluster of cameras and a belly full of cluster missiles. Nobody sits in it. Defenceless against '
       + 'aircraft, merciless to everything below.',
   },
+  r_tetra: {
+    n: 'Tetrapod', hp: 800, ar: 2, sp: 2.2, r: 1.25, si: 10, cost: [315, 260], sup: 6.5, t: 54, tags: ['armored', 'mech'], from: 'r_heavy',
+    w: [{ dmg: 9, rg: 7.5, cd: .2, vs: 'g', spl: .75, sweep: 3.4, trail: 4, fire: { dps: 8, t: 2 }, fx: 'sweep' }], ab: ['sear'],
+    d: 'The Tripod, calculated again: larger, one leg more, and a laser that never goes out. Its spot crawls across the ground after its '
+      + 'victims, and the ground burns behind it. It cannot look up.',
+  },
   r_titan: {
-    n: 'Titan', hp: 2375, ar: 4, sp: 1.7, r: 1.9, si: 13, cost: [875, 600], sup: 16, t: 110, only: 1,
+    n: 'Titan', hp: 2600, ar: 4, sp: 1.7, r: 2.2, si: 13, cost: [875, 600], sup: 16, t: 110, only: 1,
     tags: ['armored', 'mech', 'massive'],
-    from: 'r_forge', boom: 1, w: [{ dmg: 24, rg: 8.5, cd: 1.1, vs: 'ga', heat: .12, fx: 'beam' }],
+    from: 'r_forge', boom: 1, w: [{ dmg: 8.5, rg: 9, cd: .22, vs: 'ga', spin: .4, fx: 'pulse' }],
     guns: [
-      { dmg: 7, rg: 7, cd: .22, vs: 'ga', fx: 'laser', at: [1.76, 2.54, -1.42] },
-      { dmg: 9, n: 4, rg: 9.5, cd: 2.4, vs: 'ga', spl: 1.1, fx: 'rocket', v: 16, at: [.3, 4.1, 1.02] },
-      { dmg: 9, n: 4, rg: 9.5, cd: 2.7, vs: 'ga', spl: 1.1, fx: 'rocket', v: 16, at: [.3, 4.1, -1.02] },
-      { dmg: 17, rg: 7.5, cd: .9, vs: 'g', spl: 1, fx: 'laser', at: [1.65, 2.54, 1.42] },
+      { dmg: 9, rg: 5, cd: .3, vs: 'g', spl: 1.4, bonus: { light: 4 }, fire: { dps: 9, t: 4 }, fx: 'flame', at: [1.76, 2.49, -1.56] },
+      ...[-.98, .98].map((z, i) => ({ dmg: 9, n: 4, rg: 10, cd: 2.4 + i * .3, vs: 'ga', spl: 1.1, fx: 'rocket', v: 16, at: [.36, 4.05, z] })),
+      ...[-.58, .58].map((z, i) => ({ dmg: 8, rg: 7, cd: .85 + i * .1, vs: 'ga', fire: { dps: 3, t: 2 }, fx: 'laser', at: [1.32, 2.67, z] })),
     ],
-    ab: ['barrage', 'sear'], d: 'Super unit, only one at a time. A walking arsenal, and the only body the mind has ever wanted for itself.',
+    ab: ['barrage', 'allguns'],
+    d: 'Super unit, only one at a time. A battle machine as tall as a house: a flamethrower on one arm, a laser gatling on the other, '
+      + 'lasers in the chest and missile racks on the shoulders. The only body the mind has ever wanted for itself.',
   },
   // ---- Elites ----
   e_worker: {
@@ -353,13 +369,20 @@ export const UNITS = {
   },
   e_rail: {
     n: 'Spectre', hp: 180, sp: 2.9, r: .45, si: 12, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'], from: 'e_bar',
-    w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, fx: 'rail' }], ab: ['cloak', 'snipe', 'strike', 'recall'],
-    d: 'Agent in a suit that bends light. Shoots from very far, and marks targets for the fleet.',
+    w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, line: .5, fx: 'rail' }], ab: ['cloak', 'snipe', 'strike', 'recall'],
+    d: 'Agent in a suit that bends light. Shoots from very far, right through whoever stands behind, and marks targets for the fleet.',
   },
   e_aegis: {
     n: 'Aegis', hp: 365, ar: 1, sp: 2.8, r: .6, si: 9, cost: [105, 140], sup: 3, t: 35, tags: ['light', 'bio'], from: 'e_bar',
-    aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: .9, vs: 'ga', fx: 'plasma', v: 26 }], ab: ['recall'],
-    d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage.',
+    aura: 3.6, w: [{ dmg: 10, rg: 4.5, cd: 1.1, vs: 'ga', chain: 2, fx: 'arc' }], ab: ['recall'],
+    d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage. The lightning of his coil jumps on twice.',
+  },
+  e_exo: {
+    n: 'Paladin', hp: 740, ar: 3, sp: 2.5, r: .85, si: 10, cost: [230, 150], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
+    w: [{ dmg: 9, rg: 6, cd: .42, vs: 'ga', spin: .5, fx: 'gatling' }],
+    guns: [{ dmg: 5, rg: 4.5, cd: .9, vs: 'g', spl: .9, slow: 1.3, fx: 'cryo', at: [.72, 1.2, -.75] }], ab: ['leap', 'recall'],
+    d: 'An exosuit, twice as tall as the soldier inside. The rotary cannon gets faster the longer it fires, the cold projector on the '
+      + 'other arm slows whoever comes close, and jets carry it over the front line.',
   },
   e_tank: {
     n: 'Lancer', hp: 585, ar: 2, sp: 3.2, r: 1, si: 10, cost: [245, 140], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
@@ -483,7 +506,7 @@ export const BUILDINGS = {
   },
   m_tur: {
     n: 'Scourge Thorn', hp: 300, ar: 1, size: 2, cost: [90, 0], t: 20, si: 10, req: 'm_pit',
-    w: [{ dmg: 26, rg: 7, cd: 1.2, vs: 'ga', fx: 'acid', v: 18 }], d: 'Defence against ground and air.',
+    w: [{ dmg: 25, rg: 7, cd: 1.2, vs: 'ga', rust: 1, fx: 'acid', v: 18 }], d: 'Defence against ground and air. Its acid eats armour.',
   },
   m_pod: { n: 'Pod', hp: 110, size: 1, cost: [0, 0], t: 1, si: 3, pod: 1, special: 1, d: 'Something is growing in there.' },
   r_hq: {
@@ -509,7 +532,7 @@ export const BUILDINGS = {
   },
   r_heavy: {
     n: 'Heavy Works', hp: 1400, ar: 1, size: 4, cost: [225, 150], t: 48, si: 9, req: 'r_line', line: 1,
-    d: 'War machines: Tripods and Molochs. They swallow whole stores of energy.',
+    d: 'War machines: Tripods, Tetrapods and Molochs. They swallow whole stores of energy.',
   },
   r_dock: { n: 'Sky Dock', hp: 1100, ar: 1, size: 3, cost: [150, 125], t: 46, si: 9, req: 'r_heavy', line: 1, d: 'Launches Pallbearers.' },
   r_tur: {
@@ -520,7 +543,7 @@ export const BUILDINGS = {
   r_spire: {
     n: 'Verdict Spire', hp: 520, ar: 2, size: 2, tie: 11, cost: [200, 150], t: 38, si: 11, req: 'r_tech',
     w: [{ dmg: 170, rg: 10, cd: 3.2, vs: 'g', bonus: { armored: 50 }, charge: 1.1, en: 12, fx: 'verdict' }],
-    d: 'A black needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Too slow for '
+    d: 'A steel needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Too slow for '
       + 'a swarm, and it cannot look up.',
   },
   r_forge: {
@@ -550,7 +573,7 @@ export const BUILDINGS = {
     d: 'Upgrades, the line to the fleet, and the training of every special ability. Has to stand before the Flagship can reach tier III.',
   },
   e_fac: {
-    n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', d: 'Lancers, straight from the hold.',
+    n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', d: 'Paladins and Lancers, straight from the hold.',
   },
   e_port: {
     n: 'Orbital Dock', hp: 1150, ar: 1, size: 4, cost: [175, 150], t: 48, si: 10, req: 'e_bar', d: 'Guides star ships down from orbit.',
@@ -611,8 +634,8 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
 }
 // What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
 const STEP = {
-  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_heavy r_spire e_rail e_aegis e_tank e_wing e_fac e_port',
-  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb m_tree r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
+  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_heavy r_spire e_rail e_aegis e_exo e_tank e_wing e_fac e_port',
+  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb m_tree r_tetra r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
 };
 export const DEF = { ...UNITS, ...BUILDINGS };
 for (const d of Object.values(DEF)) d.tier = 1;

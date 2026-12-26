@@ -278,7 +278,7 @@ public static class Voice {
 public static class Heard {
   // Sounds of impacts and abilities; everything else plays the sound named like its weapon
   static readonly Dictionary<string, string> hit = new() {
-    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["spore"] = "spore", ["glob"] = "splash", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap",
+    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["spore"] = "spore", ["glob"] = "splash", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap", ["bomblet"] = "pop",
   }, cast = new() {
     ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
     ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
@@ -308,6 +308,8 @@ public static class Heard {
       case "hurt":
         if (e.d >= 13 && !hit.ContainsKey(e.fx ?? "") && s.byId.TryGetValue(e.id, out Entity? t) && t.kind != Kind.Node) Play(t.def.F == 'm' || t.def.id == "s_hound" ? "gore" : "clang", e.x, e.y, Math.Min(1, .35 + e.d / 60));
         break;
+      case "arc": Here("zap"); break;
+      case "ray": Here(e.first ? "sweep" : "torch"); break;
       case "charge": Here("charge"); break;
       case "blast": Here("boiler"); break;
       case "impact": Here("boom", "crash"); break;

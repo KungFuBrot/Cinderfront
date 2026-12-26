@@ -111,8 +111,10 @@ public sealed partial class View : Node3D {
     return m;
   }
 
-  /// <summary>Builds the scene of a match.</summary>
-  public void Show(Sim s, int player) {
+  /// <summary>Bands in the colour of the player on every unit.</summary>
+  public void Signal(bool on) { foreach (ShaderMaterial m in new[] { unitMat, fleshMat }) m.SetShaderParameter("signals", on); }
+  /// <summary>Builds the scene of a match. duel: between people, so that units carry bands in the colour of their side.</summary>
+  public void Show(Sim s, int player, bool duel = false) {
     sim = s;
     pl = player;
     world?.QueueFree();
@@ -137,6 +139,7 @@ public sealed partial class View : Node3D {
     unitShade = new ShaderMaterial { Shader = Load("shade") };
     fleshShade = new ShaderMaterial { Shader = Load("shade_flesh") };
     foreach (ShaderMaterial m in new[] { unitShade, fleshShade }) m.SetShaderParameter("bones", bones.tex);
+    Signal(duel);
     MakeGround(lean);
     MakePlants();
     Fauna();

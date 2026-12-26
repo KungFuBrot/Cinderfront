@@ -24,18 +24,31 @@ public sealed class Weapon {
   /// <summary>Extra damage against a tag.</summary>
   public Dictionary<string, double>? bonus;
   public bool suicide;
+  /// <summary>
+  /// Half angle of a spray that hits everybody in it; jumps of a lightning; share of the damage for everybody else in the line of fire;
+  /// seconds the victim is slowed; armour eaten per hit; share of the damage that heals the shooter; gain in pace while it keeps firing;
+  /// cells per second of a beam that never goes out, and seconds the ground burns behind it.
+  /// </summary>
+  public double cone, line, slow, rust, drink, spin, sweep, trail;
+  public int chain;
+  /// <summary>Sets the victim on fire; a puddle that stays; the small bombs it sheds.</summary>
+  public Blaze? fire;
+  public Cloud? pool;
+  public Weapon? bomb;
   [JsonIgnore] public (Tag tag, double d)[] extra = [];
   [JsonIgnore] public bool ground, air;
   public void Ready() {
     extra = bonus?.Select(b => (Enum.Parse<Tag>(b.Key, true), b.Value)).ToArray() ?? [];
     ground = vs.Contains('g');
     air = vs.Contains('a');
+    bomb?.Ready();
   }
 }
 /// <summary>How a heavy unit moves: seconds to full speed and to a stop, radians per second for hull and turret, and whether it drifts.</summary>
 public sealed class Mass { public double acc, stop, turn, turret; public bool glide; }
 public sealed class Trap { public double r, dmg, hold, again, spl; public Cloud? cloud; }
 public sealed class Cloud { public double r, dps, t; }
+public sealed class Blaze { public double dps, t; }
 public sealed class Heal { public double rate, rg; }
 
 /// <summary>A unit or a building. The names are those of the data files.</summary>

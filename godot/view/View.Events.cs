@@ -13,12 +13,14 @@ public sealed partial class View {
   static readonly Dictionary<string, double> Kick = new() {
     ["rivet"] = .5, ["broadside"] = .25, ["cannon"] = 2.4, ["shell"] = 3, ["harpoon"] = 2.6, ["acid"] = 1, ["glob"] = 2.6, ["laser"] = .35, ["rocket"] = 1.6, ["torpedo"] = 3, ["plasma"] = 1.2,
     ["rail"] = 2.6, ["ebeam"] = .3, ["nova"] = 1.6, ["beam"] = .2, ["claw"] = -1.6, ["melee"] = -1, ["smash"] = -2.8, ["lash"] = -1.2,
+    ["scatter"] = 2.2, ["gatling"] = .35, ["slug"] = .8, ["pulse"] = .15, ["arc"] = .5, ["cryo"] = .2,
   };
   /// <summary>Something has happened in the simulation.</summary>
   public void Event(Ev e) {
     switch (e.t) {
       case "shot": OnShot(e); break;
       case "hit": OnHit(e); break;
+      case "arc": OnArc(e); break;
       case "charge": OnCharge(e); break;
       case "blast": OnBlast(e); break;
       case "feed": OnFeed(e); break;
@@ -87,6 +89,7 @@ public sealed partial class View {
         }
         if (e.fx == "broadside") pSmoke.Add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
         break;
+      case "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo": Volley(e.fx, x, y, z, X, Y, Z, a); break;
       // see flamer()
       case "flame":
         if (e.mz != null) {
@@ -368,6 +371,10 @@ public sealed partial class View {
       Boom(e.x, e.air ? g : G + .2, e.y, e.spl != 0 ? .95 : .7, Fx.s);
       ShakeAt(e.x, e.y, .1);
       if (!e.air && R() < .5) Burnt(e.x, e.y, .8);
+    } else if (e.fx == "bomblet") {
+      Boom(e.x, g - .3, e.y, .55, Fx.s);
+      Chunks(e.x, g - .3, e.y, 3, 3.4, new Rgb(.12, .09, .07), .12);
+      if (R() < .4) Burnt(e.x, e.y, .6);
     } else if (e.fx == "glob") {
       double G = g - .5;
       Wave(e.x, G, e.y, 2.8, ACID, .4, 1);

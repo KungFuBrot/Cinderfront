@@ -34,7 +34,7 @@ const U = undefined,
 export class Sim {
   constructor(map, players, seed = 1) {
     Object.assign(this, {
-      map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], zones: [], remains: [], drops: [], orbit: [],
+      map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], shards: [], zones: [], remains: [], drops: [], orbit: [],
       nukes: [], events: [], log: null, over: null, due: [], eyes: [], patches: [], posts: [],
     });
     const n2 = this.N * this.N;
@@ -248,6 +248,10 @@ export class Sim {
     }
     for (const e of this.list) {
       if (e.dead) continue;
+      if (e.lit && T % 5 === 0) {
+        this.smoulder(e);
+        if (e.dead) continue;
+      }
       if (e.kind === 'u') {
         this.stepUnit(e);
         if (e.v > 0 && e.went !== T) this.coast(e);
@@ -265,12 +269,14 @@ export class Sim {
         if (e) e.doom = Math.max(0, e.doom - p.cut);
         this.land(p, e && !e.dead && hyp(e.x - p.tx, e.y - p.ty) < 1.5 + e.r ? e : null, p.tx, p.ty);
         this.ev('hit', { fx: p.w.fx, x: p.tx, y: p.ty, air: p.air, spl: p.w.spl });
+        if (p.w.bomb && !p.air) this.shed(p);
       } else {
         p.x += dx / L * s;
         p.y += dy / L * s;
       }
     }
     if (this.proj.length) this.proj = this.proj.filter(p => !p.done);
+    if (this.shards.length) this.proj.push(...this.shards.splice(0));
     if (this.drops.length || this.orbit.length) this.fleet();
     this.favours();
     if (this.posts.length) this.outposts();
@@ -278,9 +284,10 @@ export class Sim {
       for (const n of this.nukes) if (T >= n.at) this.sunfall(n);
       this.nukes = this.nukes.filter(n => T < n.at);
     }
-    if (T % 5 === 0) for (const z of this.zones) if (z.dps && !(z.from > T)) for (const e of this.near(z.x, z.y, z.r, e =>
+    if (T % 5 === 0) for (const z of this.zones) if ((z.dps || z.lit) && !(z.from > T)) for (const e of this.near(z.x, z.y, z.r, e =>
         (z.all ? has(e.def, 'bio') : this.hostile(z.pl, e.pl) || (z.sip && has(e.def, 'bio'))) && !(z.ground && e.def.air))) {
-      if (z.sip) this.drink(z, e);
+      if (z.lit) this.ignite(e, z.lit, z.pl);
+      else if (z.sip) this.drink(z, e);
       else if (!e.def.inert) this.damage(e, z.dps / 4 * (e.kind === 'b' && !z.ground ? .3 : 1), 0, this.hostile(z.pl, e.pl) ? z.pl : null);
       if (z.slow) e.slow = T + 10;
     }

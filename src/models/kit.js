@@ -137,7 +137,7 @@ export const max0 = v => Math.max(0, v);
 export const bolts = (l, r = .014, m = 'silver') => l.map(p => S(m, r, ...p)),
   row = (n, f) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n - 1) * 2 - 1 : 0)).flat(9);
 
-// Made for killing: black steel, sharp edges and one red light. Their parts are functions, because the Survivors build with them.
+// Made for killing: bare grey steel, sharp edges and one red light. Their parts are functions, because the Survivors build with them.
 export const spike = (r, a, b, m = 'blade') => L(m, r, r * .08, a, b), hose = (r, a, b) => L('char', r, r, a, b);
 export const missile = (x, y, z, k = 1, rz = 0) => [
   C('plate', .036 * k, .036 * k, .26 * k, x, y, z, 0, 0, 1.57 + rz),
@@ -186,11 +186,11 @@ export const rLeg = [
     T('char', [.24, .12], [.1, .09], .07, .04, -.245, 0), spike(.02, [.13, -.25, .035], [.24, -.27, .045]),
     spike(.02, [.13, -.25, -.035], [.24, -.27, -.045]),
   ];
-export const threshHull = (e = 'glowR') => [
+export const threshHull = (e = 'glowR', cab = 1) => [ // cab: the cabin; whoever puts a turret there leaves it out
   ...tread(-.5, 1.3, .44, .28), ...tread(.5, 1.3, .44, .28), T('gun', [1.35, .74], [.95, .56], .34, -.04, .16, 0),
-  T('plate', [.5, .7], [.2, .4], .3, .34, .42, 0, 0, 0, -.18, -.1),
+  ...(cab ? [T('plate', [.5, .7], [.2, .4], .3, .34, .42, 0, 0, 0, -.18, -.1), ...pair(s => B(e, .03, .035, .17, .5, .4, s * .14))] : []),
   ...pair(s => [
-    B(e, .03, .035, .17, .5, .4, s * .14), T('plate', [.9, .07], [.6, .04], .2, -.08, .32, s * .4, s * .3),
+    T('plate', [.9, .07], [.6, .04], .2, -.08, .32, s * .4, s * .3),
     spike(.05, [.1, .3, s * .42], [.02, .5, s * .72]), spike(.05, [-.3, .3, s * .42], [-.4, .5, s * .72]),
   ]),
 ];
@@ -198,7 +198,7 @@ export const triHead = (e = 'glowR') => [
   T('gun', [.62, .4], [.8, .62], .2, .02, -.02, 0), T('plate', [.78, .6], [.3, .26], .24, -.02, .2, 0, 0, 0, 0, -.12),
   T('plate', [.4, .3], [.12, .1], .3, .46, .02, 0, 0, 0, -1.57),
   ...pair(s => [
-    T('plate', [.5, .04], [.2, .02], .3, -.2, .2, s * .32, s * .5), L('char', .05, .04, [.1, -.06, s * .3], [.62, -.04, s * .26]),
+    T('plate', [.5, .04], [.2, .02], .3, -.2, .2, s * .32, s * .5), L('char', .05, .04, [.1, .1, s * .33], [.62, .1, s * .27]),
     B(e, .03, .03, .13, .42, .1, s * .12), hose(.025, [-.3, .0, s * .18], [-.1, -.16, s * .1]),
   ]),
   spike(.05, [-.25, .28, 0], [-.6, .72, 0], 'plate'),

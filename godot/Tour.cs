@@ -85,6 +85,10 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "scale": { Gfx x = shell.view.gfx.Copy(); x.resolution = D(a[0]); shell.view.SetGfx(x); break; }
       case "gfx": shell.view.SetGfx(Gfx.Preset(a[0])); break;
       case "hide": shell.view.Hide(a[0]); break;
+      case "signals": // as in a match between two people
+        (sim!.players[0].color, sim.players[4].color) = (0xf00020, 0x1c74ff);
+        shell.view.Signal(true);
+        break;
       case "soles": // how far the lowest point of everybody who walks is from the ground, over a few steps
         foreach (Model M in Model.All.Where(M => M.rig.feet.Length > 0)) {
           var low = Enumerable.Range(0, 60).Select(i => M.Bounds(M.rig.Solve(M.anim, new Pose { t = 1.2 + i * .02, w = i * .05, mv = 1 }, 0, 0, 0, 0, 1)).lo.Y).ToArray();

@@ -147,28 +147,6 @@ public static class Moves {
   }
 
   // ---------- by hand ----------
-  public static void r_titan(Rig P, Pose u) {
-    double w = u.w * 2.3, m = u.mv, f = Kick(u.a, .5);
-    void Step(double q, string a, string b, string c) {
-      P[a].rz = Reach(q, .58) * .45 * m;
-      P[b].rz = -Raise(q, .58) * .7 * m;
-      P[c].rz = -P[a].rz - P[b].rz;
-    }
-    Step(w, "thL", "shL", "ftL");
-    Step(w + Math.PI, "thR", "shR", "ftR");
-    P["hip"].rx = Sin(w) * .05 * m;
-    P["torso"].ry = Sin(w) * .12 * m + (1 - m) * Sin(u.t * .5) * .06;
-    P["torso"].rz = -.05 - .05 * m + f * .06;
-    P["head"].ry = (1 - m) * Twitch(u.t, 4, 2.1) * .5;
-    P["crown"].ry = u.t * .9;
-    P["crown"].y = Sin(u.t * 1.7) * .05;
-    P["armL"].rz = Sin(w) * .16 * m + .05;
-    P["armR"].rz = -Sin(w) * .16 * m + .05;
-    P["foreL"].ry = -.12 + Twitch(u.t, 1, 2.3) * .16;
-    P["foreR"].ry = .1 + Twitch(u.t, 2, 2.6) * .14;
-    P["gat"].rx = u.t * (u.a < 2 ? 22 : 3);
-    P["pods"].rz = Twitch(u.t, 6, 3.1) * .06;
-  }
   // A cube of eight: one half turns, then the next one
   public static void r_tech(Rig P, Pose u) {
     double q = u.t * (.45 + u.wk * .8), n = Math.Floor(q), f = Math.Min(1, (q - n) * 2.4), e = f * f * (3 - 2 * f);

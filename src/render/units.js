@@ -315,6 +315,11 @@ export const units = {
       x + (R() - .5) * e.r, st.y + b.M.h * (.3 + R() * .3), z + (R() - .5) * e.r, 0, -.3, 0, .55, .05 + e.r * .03, .03,
       .3, .02, .03, .95, 9, .2, GOO
     );
+    this.suffer(e, st, x, z, b.M.h * e.scale, dt);
+    if (e.rayAt > s.tick - 3 && b.M.muzzle) {
+      const [mx, my, mz] = b.M.muzzle, c = Math.cos(st.yaw), n = Math.sin(st.yaw), k = e.scale;
+      this.torch(st, x + (mx * c - mz * n) * k, st.y + my * k, z + (mx * n + mz * c) * k, e.rx, e.ry, dt);
+    } else st.rayX = undefined;
     if (st.burn > T && R() < dt * 26) {
       const a = R() * 6.28, r = R() * e.r * .8;
       this.lick(x + Math.cos(a) * r, st.y + R() * b.M.h * .7, z + Math.sin(a) * r, .7);

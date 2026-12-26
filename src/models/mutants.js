@@ -553,8 +553,11 @@ biped('m_brute', {
     const w = u.w * 4.2 / 1.7, f = u.a < .7 ? Math.max(0, sin(Math.min(1, u.a / .28) * Math.PI)) : 0, k = u.shots % 3;
     P.armR.rz += k !== 1 ? f * 1.7 : 0;
     P.armL.rz += k !== 0 ? f * 1.4 : 0;
-    P.arm3.rz = sin(w + 1) * .3 * u.mv + f * .9 + nz(u.t, 3) * .1;
-    P.arm4.rz = -sin(w + 1) * .3 * u.mv + f * .9 + nz(u.t, 7) * .1;
+    // the lower pair keeps out of the way of the upper one
+    P.arm3.rz = sin(w + 1) * .2 * u.mv + f * .5 + nz(u.t, 3) * .08 - .3;
+    P.arm4.rz = -sin(w + 1) * .2 * u.mv + f * .5 + nz(u.t, 7) * .08 - .3;
+    P.arm3.ry = .55;
+    P.arm4.ry = -.55;
     P.torso.rz -= .16 + f * .25;
     P.torso.rx = sin(w) * .08 * u.mv;
     P.torso.s = 1 + sin(u.t * 1.6) * .012;

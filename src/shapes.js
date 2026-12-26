@@ -19,7 +19,7 @@ export const MAT = {
   cera: [0x9fabb8, .4, .42], navy: [0x1d2a42, .6, .42], fair: [0xb4917c, -.5, .58], lip: [0x9a4f45, -.5, .5], platin: [0xe2d2ae, -.44, .6],
   chest: [0x5a3522, -.44, .6], coalhair: [0x1d1714, -.44, .55], suit: [0x232c3c, -1, .9], cloak: [0x2f3b34, -1, .95],
   visor: [0x3fa8e8, .2, .15, .55], glassy: [0x24425e, .5, .1, .05], glass: [0x8fcdf0, .3, .12, .12],
-  gun: [0x2b2f37, .85, .42], plate: [0x4b515c, .9, .36], blade: [0xb4bdc8, 1, .22], char: [0x16171b, .5, .6], warn: [0xb0261a, .3, .5],
+  gun: [0x4b5058, .62, .46], plate: [0x686f78, .65, .42], blade: [0xb4bdc8, 1, .22], char: [0x303338, .45, .6], warn: [0xb0261a, .3, .5],
   gore: [0x5e0d10, 0, .16], gut: [0x8c3a36, 0, .2], glowE: [0xffc861, 0, .4, 2.1], glowD: [0xc9861c, 0, .2, .55], gaunt: [0x2c2420, 0, .85], shroud: [0x3d372f, 0, .9],
   glowR: [0xff0400, 0, .6, .85], helm: [0x6b4d22, .7, .62],
   human: [0xa98368, -.5, .62], bruise: [0x6e4a63, 0, .5], pink: [0xb4766e, 0, .5], mole: [0x322d33, 0, .8], rat: [0x40352f, 0, .75],

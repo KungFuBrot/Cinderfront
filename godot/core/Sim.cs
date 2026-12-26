@@ -236,6 +236,10 @@ public sealed partial class Sim {
     for (int i = 0; i < list.Count; i++) { // whoever is born in this tick acts in it too
       Entity e = list[i];
       if (e.dead) continue;
+      if (e.litEnd > 0 && T % 5 == 0) {
+        Smoulder(e);
+        if (e.dead) continue;
+      }
       if (e.kind == Kind.Unit) {
         StepUnit(e);
         if (e.v > 0 && e.went != T) Coast(e);
@@ -254,12 +258,14 @@ public sealed partial class Sim {
         if (e != null) e.doom = Math.Max(0, e.doom - p.cut);
         Land(p, e != null && !e.dead && M.Hyp(e.x - p.tx, e.y - p.ty) < 1.5 + e.r ? e : null, p.tx, p.ty);
         Say(new Ev { t = "hit", fx = p.w.fx, x = p.tx, y = p.ty, air = p.air, spl = p.w.spl });
+        if (p.w.bomb != null && !p.air) Shed(p, p.w.bomb);
       } else {
         p.x += dx / L * s;
         p.y += dy / L * s;
       }
     }
     if (proj.Count > 0) proj.RemoveAll(p => p.done);
+    if (shards.Count > 0) { proj.AddRange(shards); shards.Clear(); }
     if (drops.Count > 0 || orbit.Count > 0) Fleet();
     Later();
     if (posts.Count > 0) Outposts();
@@ -269,9 +275,10 @@ public sealed partial class Sim {
     }
     if (T % 5 == 0) for (int i = 0; i < zones.Count; i++) {
       Zone z = zones[i];
-      if (z.dps == 0 || z.from > T) continue;
+      if (z.dps == 0 && z.lit == null || z.from > T) continue;
       foreach (Entity e in Near(z.x, z.y, z.r, e => (z.all ? e.def.Has(Tag.Bio) : Hostile(z.pl, e.pl) || z.sip != 0 && e.def.Has(Tag.Bio)) && !(z.ground && e.def.air))) {
-        if (z.sip != 0) Drink(z, e);
+        if (z.lit != null) Ignite(e, z.lit, z.pl);
+        else if (z.sip != 0) Drink(z, e);
         else if (!e.def.inert) Damage(e, z.dps / 4 * (e.kind == Kind.Building && !z.ground ? .3 : 1), 0, Hostile(z.pl, e.pl) ? z.pl : -1);
         if (z.slow) e.slow = T + 10;
       }

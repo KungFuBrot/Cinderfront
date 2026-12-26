@@ -95,7 +95,7 @@ public static class Look {
   public static string Num(double v) => Math.Round(v, 2).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
   static readonly Dictionary<string, string> against = new() { ["light"] = "light", ["armored"] = "armoured", ["building"] = "buildings", ["massive"] = "massive", ["mech"] = "machines" };
   /// <summary>What a weapon does, in one line.</summary>
-  public static string Gun(Weapon w) => (w.n > 1 ? w.n + " × " : "") + $"{Num(w.dmg)} damage" + string.Concat((w.bonus ?? []).Select(b => $" (+{Num(b.Value)} vs {against[b.Key]})"))
+  public static string Gun(Weapon w) => (w.n > 1 ? w.n + " × " : "") + (w.sweep > 0 ? $"{Num(w.dmg / w.cd)} damage/s" : $"{Num(w.dmg)} damage") + string.Concat((w.bonus ?? []).Select(b => $" (+{Num(b.Value)} vs {against[b.Key]})"))
     + $" · range {(w.rg < 1 ? "melee" : Num(w.rg))} · " + (w.ground && w.air ? "ground & air" : w.ground ? "ground only" : "air only") + (w.push > 0 ? " · throws back" : "")
     + (w.blind > 0 ? $" · blinds for {Num(w.blind)} s" : "") + (w.heat > 0 ? " · heats up" : "") + (w.charge > 0 ? $" · charges for {Num(w.charge)} s" : "");
   public static string Arms(Def d) => Gun(d.w![0]) + (d.guns != null ? $"<br>{d.guns.Length} more guns, each finds its own targets" : "");

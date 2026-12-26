@@ -18,10 +18,10 @@ public sealed class Duel : Mission {
     f = me == 0 ? deal.F0 : deal.F1;
     title = "Duel";
     (place, map) = Maps.Skirmish[deal.Map];
-    bool same = deal.F0 == deal.F1;
+    // signal colours: whoever opened the table is red, the guest is blue
     players = [
-      new() { faction = deal.F0.ToString(), name = deal.Name0 },
-      new() { faction = deal.F1.ToString(), name = deal.Name1, color = same ? (deal.F0 == 'r' ? 0x3a8adf : 0xd83a4a) : null }, Wild.Player,
+      new() { faction = deal.F0.ToString(), name = deal.Name0, color = 0xf00020 }, new() { faction = deal.F1.ToString(), name = deal.Name1, color = 0x1c74ff },
+      Wild.Player,
     ];
   }
   public override void Setup(Session g) {

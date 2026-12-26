@@ -11,6 +11,7 @@ import { ground } from './render/ground.js';
 import { nature } from './render/nature.js';
 import { field } from './render/field.js';
 import { effects } from './render/effects.js';
+import { arsenal } from './render/arsenal.js';
 import { portraits } from './render/portrait.js';
 import { units } from './render/units.js';
 import { works } from './render/works.js';
@@ -698,4 +699,4 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
   get scale() { return innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.zoom); }
 }
 
-Object.assign(View.prototype, ground, nature, field, effects, portraits, units, works, outposts);
+Object.assign(View.prototype, ground, nature, field, effects, arsenal, portraits, units, works, outposts);

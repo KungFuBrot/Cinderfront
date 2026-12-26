@@ -51,7 +51,7 @@ public sealed partial class View {
       string fx = p.w.fx;
       double y0 = GroundY(p.x0, p.y0) + (p.a0 ? 3.4 : .7 + p.big * .8);
       double y1 = GroundY(p.tx, p.ty) + (p.air ? 3.4 : .6);
-      double arc = fx == "shell" ? 3.2 : fx == "glob" ? 4.2 : fx == "acid" ? 1.1 : fx == "spore" ? .7 : 0;
+      double arc = fx == "shell" ? 3.2 : fx == "glob" ? 4.2 : fx == "acid" ? 1.1 : fx == "spore" ? .7 : fx == "bomblet" ? 1.3 : 0;
       double y = y0 + (y1 - y0) * k + Sin(k * PI) * arc;
       double X = dx / L;
       double Z = dy / L;
@@ -104,6 +104,9 @@ public sealed partial class View {
           D.Add(x - X * q, ry - w * q, z - Z * q, (R() - .5) * .8, .3, (R() - .5) * .8, 1.6 + R(), .32, 1.7, .4, .38, .37, .55);
         }
         Glow(x, z, 4, new Rgb(1, .45, .15), .35, .08);
+      } else if (fx == "bomblet") {
+        D.Add(x, y, z, 0, 0, 0, .045, .13, .13, .16, .15, .14, 1, 0, 0, CHUNK);
+        if (R() < .5) A.Add(x, y, z, R() - .5, .3, R() - .5, .3, .12, .03, 1, .5, .15, .9);
       } else if (fx == "rocket") {
         double q = Sin(k * PI) * p.side * .8;
         double up = Sin(k * PI) * (p.a0 ? .3 : 1.6);
@@ -209,6 +212,7 @@ public sealed partial class View {
         double r = Sqrt(R()) * z.r;
         return (z.x + Cos(a) * r, z.y + Sin(a) * r);
       };
+      if (z.k == "blaze") { Embers(z, dt); continue; }
       if (DrawFavour(z, dt, g, pt)) continue;
       if (z.k == "lance") {
         // first the fleet takes aim, then it burns

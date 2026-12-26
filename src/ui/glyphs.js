@@ -50,7 +50,7 @@ const P = {
 export const glyph = k => `<svg viewBox="0 0 24 24"><path d="${P[k]}"/></svg>`;
 export const cost = (c, f) => `<i class="ore">${c[0]}</i>${c[1] ? `<i class="${f === 'r' ? 'pow' : 'gas'}">${c[1]}</i>` : ''}`;
 export const fxName = w =>
-  `${w.n ? w.n + ' × ' : ''}${w.dmg} damage`
+  `${w.n ? w.n + ' × ' : ''}${w.sweep ? w.dmg / w.cd + ' damage/s' : w.dmg + ' damage'}`
     + (w.bonus
       ? Object.entries(w.bonus).map(
         ([t, v]) => ` (+${v} vs ${{ light: 'light', armored: 'armoured', building: 'buildings', massive: 'massive', mech: 'machines' }[t]})`

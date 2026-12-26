@@ -85,6 +85,7 @@ public sealed partial class Sim {
     Mass? W = u.def.mass;
     bool ok = u.kind == Kind.Building || u.sieged || Face(u, a, W?.turn ?? 14); // a dug-in tank only turns its turret
     if (W != null && W.turret > 0) ok = Swivel(u, a, u.sieged ? 9 : W.turret) || u.sieged;
+    if (w.sweep > 0 && ok) Sweep(u, e, w);
     if (u.cd <= 0 && ok && (w.charge == 0 || Charged(u, w))) Fire(u, e, w);
     return true;
   }
@@ -108,6 +109,25 @@ public sealed partial class Sim {
     p.res[1] = Math.Max(0, p.res[1] - w.en);
     return true;
   }
+  // A beam that never goes out: its spot wanders after the target and weaves across it, and where it has been the ground burns
+  void Sweep(Entity u, Entity e, Weapon w) {
+    int T = tick;
+    double a = M.Atan2(e.y - u.y, e.x - u.x);
+    if (!(u.rayAt >= T - 2)) {
+      u.rx = u.x + M.Cos(a) * (u.r + 1.2);
+      u.ry = u.y + M.Sin(a) * (u.r + 1.2);
+      u.lx = u.ly = -9;
+      Say(new Ev { t = "ray", id = u.id, x = u.x, y = u.y, first = true });
+    } else if ((T + u.id) % 10 == 0) Say(new Ev { t = "ray", id = u.id, x = u.x, y = u.y });
+    u.rayAt = T;
+    double q = M.Sin(T * .16 + u.id) * (e.r + .7), X = e.x - M.Sin(a) * q - u.rx, Y = e.y + M.Cos(a) * q - u.ry, L = M.Hyp(X, Y), s = Math.Min(L, w.sweep * Rules.Dt);
+    if (L > .001) { u.rx += X / L * s; u.ry += Y / L * s; }
+    if (M.Hyp(u.rx - u.lx, u.ry - u.ly) < .55) return;
+    u.lx = u.rx;
+    u.ly = u.ry;
+    zones.Add(new Zone { k = "blaze", x = u.rx, y = u.ry, r = .7, end = T + w.trail * Rules.Tick, pl = u.pl, ground = true, lit = w.fire });
+    Burn(u.rx, u.ry, .7, 20);
+  }
   void Fire(Entity u, Entity e, Weapon w) {
     Player p = players[u.pl];
     double k = (1 + .1 * p.atk) * (u.might == 0 ? 1 : u.might), pace = u.stim > tick ? .66 : 1, V = p.en.volt;
@@ -122,6 +142,10 @@ public sealed partial class Sim {
       u.hotId = e.id;
       k *= 1 + w.heat * u.hot;
     }
+    if (w.spin > 0) { // the barrels need a moment to get going
+      u.spun = tick - u.shotAt < w.cd * Rules.Tick + 8 ? Math.Min(1, u.spun + .07) : 0;
+      pace *= 1 - w.spin * u.spun;
+    }
     u.cd = w.cd * pace * (.95 + Rand() * .1);
     u.shotAt = tick;
     u.shots++;
@@ -132,10 +156,15 @@ public sealed partial class Sim {
     bool low = !High.Lob(w.fx) && Above(e, u);
     if (low) k *= High.Up;
     if (u.kind == Kind.Unit && w.rg > 2) u.slope = low ? -1 : Above(u, e) ? 1 : 0;
+    Hit hit = new() { w = w, src = u.id, pl = pl, mul = k, x0 = u.x, y0 = u.y };
+    if (w.sweep > 0) { Land(hit, null, u.rx, u.ry); return; }
     Say(new Ev {
       t = "shot", hot = (int)u.hot, mz = w.at, id = u.id, to = e.id, fx = w.fx, x = u.x, y = u.y, tx = e.x, ty = e.y, air = u.def.air, tair = e.def.air, v = w.v,
     });
-    if (w.v == 0) { Land(new Hit { w = w, src = u.id, pl = pl, mul = k }, e, e.x, e.y); return; }
+    if (w.v == 0) {
+      if (w.cone > 0) Spray(u, e, hit); else Land(hit, e, e.x, e.y);
+      return;
+    }
     double cut = Bite(w, k, e);
     e.doom += cut * w.n;
     for (int i = 0; i < w.n; i++) proj.Add(new Shot {
@@ -175,6 +204,7 @@ public sealed partial class Sim {
     p.hy = y;
     if (w.fx == "flame") Burn(x, y, .8, 25);
     if (w.fx == "verdict") Burn(x, y, 1, 20);
+    if (w.pool != null && !p.air) zones.Add(new Zone { k = "pool", x = x, y = y, r = w.pool.r, end = tick + w.pool.t * Rules.Tick, dps = w.pool.dps, pl = p.pl, ground = true });
     if (w.spl > 0) {
       bool air = e != null ? e.def.air : p.air;
       foreach (Entity t in Near(x, y, w.spl, t => t.kind != Kind.Node && Hostile(p.pl, t.pl) && t.def.air == air)) {
@@ -182,19 +212,95 @@ public sealed partial class Sim {
         Hurt(t, p, t == e ? 1 : d < w.spl * .5 ? .75 : .45);
       }
     } else if (e != null && !e.dead) Hurt(e, p, 1);
+    if (w.chain > 0 && e != null) Arc(p, e);
+    if (w.line > 0 && e != null) Skewer(p, e);
+  }
+  // Pellets: everybody in a cone, and the farther away the fewer of them
+  void Spray(Entity u, Entity e, Hit p) {
+    Weapon w = p.w;
+    double a = M.Atan2(e.y - u.y, e.x - u.x);
+    p.hx = e.x;
+    p.hy = e.y;
+    foreach (Entity t in Near(u.x, u.y, Reach(u, w, e) + u.r, t => t.kind != Kind.Node && Hostile(p.pl, t.pl) && t.def.air == e.def.air)) {
+      double b = M.Atan2(t.y - u.y, t.x - u.x) - a, d = M.Hyp(t.x - u.x, t.y - u.y);
+      if (t != e && Math.Abs(M.Atan2(M.Sin(b), M.Cos(b))) > w.cone + t.r / Math.Max(.5, d)) continue;
+      Hurt(t, p, 1.25 - .7 * Math.Min(1, Math.Max(0, Gap(u, t)) / w.rg));
+    }
+  }
+  // Lightning jumps on to whoever stands closest, and loses strength on the way
+  void Arc(Hit p, Entity e) {
+    List<Entity> met = [e];
+    Entity from = e;
+    double k = 1;
+    for (int i = 0; i < p.w.chain; i++) {
+      Entity? best = null;
+      double bd = 9;
+      foreach (Entity t in Near(from.x, from.y, 2.8, t => t.kind != Kind.Node && !t.def.inert && t.def.trap == null && Hostile(p.pl, t.pl) && !met.Contains(t))) {
+        double d = M.Hyp(t.x - from.x, t.y - from.y);
+        if (d < bd) { bd = d; best = t; }
+      }
+      if (best == null) return;
+      k *= .7;
+      Say(new Ev { t = "arc", id = from.id, to = best.id, x0 = from.x, y0 = from.y, x = best.x, y = best.y, fx = p.w.fx });
+      met.Add(best);
+      from = best;
+      Hurt(best, p, k);
+    }
+  }
+  // A slug that does not stop at the first one
+  void Skewer(Hit p, Entity e) {
+    Weapon w = p.w;
+    double X = e.x - p.x0, Y = e.y - p.y0, L = M.Hyp(X, Y);
+    if (L == 0) L = 1;
+    double ux = X / L, uy = Y / L, far = w.rg * 1.2 + 1;
+    foreach (Entity t in Near(p.x0 + ux * far / 2, p.y0 + uy * far / 2, far / 2, t => t != e && t.kind != Kind.Node && Hostile(p.pl, t.pl) && t.def.air == e.def.air)) {
+      double a = t.x - p.x0, b = t.y - p.y0, k = a * ux + b * uy;
+      if (k > 0 && k < far && Math.Abs(a * uy - b * ux) < t.r + .15) Hurt(t, p, w.line);
+    }
+  }
+  readonly List<Shot> shards = [];
+  // A missile that opens over its target
+  void Shed(Shot p, Weapon b) {
+    for (int i = 0; i < b.n; i++) {
+      double a = (double)i / b.n * 6.283 + Rand() * .9, r = .7 + Rand() * .7;
+      shards.Add(new Shot {
+        w = b, src = p.src, pl = p.pl, mul = p.mul, id = nextId++, x = p.tx, y = p.ty, x0 = p.tx, y0 = p.ty, tx = p.tx + M.Cos(a) * r, ty = p.ty + M.Sin(a) * r, big = .3,
+      });
+    }
+  }
+  // Sets somebody on fire. Flames do not add up, the hotter ones win
+  void Ignite(Entity e, Blaze f, int pl) {
+    if (e.def.inert) return;
+    bool old = e.litEnd > tick;
+    e.litEnd = Math.Max(old ? e.litEnd : 0, tick + f.t * Rules.Tick);
+    e.litDps = Math.Max(old ? e.litDps : 0, f.dps);
+    e.litBy = pl;
+  }
+  void Smoulder(Entity e) {
+    if (e.litEnd <= tick) e.litEnd = 0;
+    else Damage(e, e.litDps / 4 * (e.kind == Kind.Building ? .5 : 1), 0, e.litBy);
   }
   /// <summary>What one hit of this weapon, k times as strong, does to e.</summary>
   double Bite(Weapon w, double k, Entity e) {
     Player P = players[e.pl];
     double d = w.dmg;
     foreach (var (t, more) in w.extra) if (e.def.Has(t)) d += more;
-    return Math.Max(1, d * k - (e.def.ar + P.arm + (P.mode == "endure" && e.kind == Kind.Unit ? Mind.Armour : 0)));
+    double ar = Math.Max(0, e.def.ar + P.arm - (e.rustEnd > tick ? e.rust : 0));
+    return Math.Max(1, d * k - (ar + (P.mode == "endure" && e.kind == Kind.Unit ? Mind.Armour : 0)));
   }
   public void Hurt(Entity e, Hit p, double k) {
     if (e.dead || e.def.inert) return;
     double d = Bite(p.w, p.mul * k, e);
     Say(new Ev { t = "hurt", id = e.id, by = p.src, x = p.hx, y = p.hy, d = d, fx = p.w.fx });
-    if (p.w.blind > 0) e.blind = tick + p.w.blind * Rules.Tick;
+    Weapon w = p.w;
+    if (w.blind > 0) e.blind = tick + w.blind * Rules.Tick;
+    if (w.fire != null) Ignite(e, w.fire, p.pl);
+    if (w.slow > 0 && e.kind == Kind.Unit && !e.def.Has(Tag.Massive)) e.slow = Math.Max(e.slow, tick + w.slow * Rules.Tick);
+    if (w.rust > 0) { // acid eats armour, up to three points of it
+      e.rust = Math.Min(3, (e.rustEnd > tick ? e.rust : 0) + w.rust);
+      e.rustEnd = tick + 6 * Rules.Tick;
+    }
+    if (w.drink > 0 && Any(p.src) is Entity thirsty) thirsty.hp = Math.Min(thirsty.hpMax, thirsty.hp + d * w.drink);
     if (p.w.push > 0 && Any(p.src) is Entity u) Knock(e, u.x, u.y, p.w.push * k);
     Damage(e, d, p.src, p.pl);
   }

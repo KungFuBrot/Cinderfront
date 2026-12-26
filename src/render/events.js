@@ -11,6 +11,7 @@ const R = Math.random, EMBER = [1, .6, .25], RED = [1, .1, .04], BLUE = [.15, .4
 const KICK = {
   rivet: .5, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, torpedo: 3, plasma: 1.2, rail: 2.6,
   ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, melee: -1, smash: -2.8, lash: -1.2,
+  scatter: 2.2, gatling: .35, slug: .8, pulse: .15, arc: .5, cryo: .2,
 };
 
 export const ON = {
@@ -43,6 +44,12 @@ export const ON = {
         );
         if (e.fx === 'broadside') this.pSmoke.add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
         break;
+      case 'scatter':
+      case 'gatling':
+      case 'slug':
+      case 'pulse':
+      case 'arc':
+      case 'cryo': this.volley(e.fx, x, y, z, X, Y, Z, a); break;
       // see flamer()
       case 'flame':
         if (e.mz) {
@@ -268,6 +275,12 @@ export const ON = {
       }
     }
   },
+  arc(e) { // lightning goes on to the next one
+    const a = this.sim.byId.get(e.id), b = this.sim.byId.get(e.to), at = (o, x, y) => [
+      x, (this.st.get(o?.id)?.y ?? this.groundY(x, y)) + (MODELS[o?.def.id]?.h || 1) * .5, y,
+    ];
+    if (this.lit(e.x, e.y)) this.leapt(...at(a, e.x0, e.y0), ...at(b, e.x, e.y));
+  },
   hit(e) {
     const c = FXCOL;
     if (!this.lit(e.x, e.y)) return;
@@ -304,6 +317,10 @@ export const ON = {
       this.boom(e.x, e.air ? g : G + .2, e.y, e.spl ? .95 : .7, c.s);
       this.shakeAt(e.x, e.y, .1);
       if (!e.air && R() < .5) this.burnt(e.x, e.y, .8);
+    } else if (e.fx === 'bomblet') {
+      this.boom(e.x, g - .3, e.y, .55, c.s);
+      this.chunks(e.x, g - .3, e.y, 3, 3.4, [.12, .09, .07], .12);
+      if (R() < .4) this.burnt(e.x, e.y, .6);
     } else if (e.fx === 'glob') {
       const G = g - .5;
       this.wave(e.x, G, e.y, 2.8, ACID, .4, 1);

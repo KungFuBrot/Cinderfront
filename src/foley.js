@@ -605,6 +605,65 @@ const S = {
       hiss(b, { t: .1, v: .5, a: .05, d: .3, type: 'hp', f0: 3500, am: .7, amf: 40 });
     },
   ],
+  // ---- the newer weapons ----
+  scatter: [ // a barrel full of nails: one flat clap, and iron that rattles away
+    1.1, 4, .2,
+    b => {
+      hiss(b, { v: 1.8, d: .03, f0: 5200, f1: 700, q: 1 });
+      thump(b, { v: 1.4, d: .09, f0: 210, f1: 55 });
+      drive(b, 2.4);
+      rubble(b, 14, .03, .45, .16, 2400);
+      echo(b, [[.13, .22, .2]]);
+    },
+  ],
+  gatling: [
+    .28, 6, .1,
+    b => {
+      hiss(b, { v: 1, d: .008, type: 'bp', f0: R(2100, 2900), f1: 900, q: .9 });
+      thump(b, { v: .9, d: .03, f0: 230, f1: 90 });
+      ring(b, { t: .01, v: .12, f: R(900, 1300), L: GLASS, d: .25 });
+      drive(b, 1.7);
+    },
+  ],
+  slug: [ // the autocannon: heavy, short, with a breech that slams
+    .7, 5, .17,
+    b => {
+      thump(b, { v: 1.5, d: .08, f0: 190, f1: 48 });
+      hiss(b, { v: 1.3, d: .03, f0: 3200, f1: 420, q: 1.1 });
+      drive(b, 2.3);
+      ring(b, { t: .09, v: .2, f: R(300, 380), L: GLASS, d: .2 });
+    },
+  ],
+  pulse: [ // one shot of the laser gatling: dry and electric
+    .26, 6, .085,
+    b => {
+      volt(b, { v: .9, d: .035, f0: R(820, 980), f1: 170, fd: .02, i0: 4 });
+      hiss(b, { v: .6, d: .008, type: 'hp', f0: 2400 });
+      thump(b, { v: .5, d: .025, f0: 190, f1: 90 });
+    },
+  ],
+  arc: [
+    .6, 5, .11,
+    b => {
+      volt(b, { v: .7, d: .09, f0: 180, f1: 90, fd: .05, r: 2.3, i0: 7, i1: 2 });
+      many(12, 0, .28, (t, l) => hiss(b, { t, v: .9 * l, d: .004, type: 'hp', f0: 2800 }));
+      thump(b, { v: .6, d: .04, f0: 170, f1: 70 });
+    },
+  ],
+  cryo: [
+    .9, 4, .09,
+    b => {
+      hiss(b, { v: 1, a: .03, d: .16, type: 'hp', f0: 3800, f1: 2200, fd: .2, am: .4, amf: 40 });
+      shards(b, 9, .08, .5, .12);
+    },
+  ],
+  torch: [ // the beam of the Tetrapod while it burns
+    .9, 3, .11,
+    b => {
+      volt(b, { v: .8, a: .12, d: .16, f0: 88, f1: 96, r: 1.5, i0: 3, i1: 2.4, fd: .4 });
+      hiss(b, { v: .7, a: .1, d: .16, type: 'bp', f0: 900, f1: 1500, fd: .4, am: .7, amf: 38 });
+    },
+  ],
   eat: [
     .5, 4, .06,
     b => {

@@ -638,15 +638,16 @@
   ],
   "w": [
    {
-    "dmg": 26,
+    "dmg": 25,
     "rg": 7,
     "cd": 1.2,
     "vs": "ga",
+    "rust": 1,
     "fx": "acid",
     "v": 18
    }
   ],
-  "d": "Defence against ground and air.",
+  "d": "Defence against ground and air. Its acid eats armour.",
   "id": "m_tur",
   "f": "m",
   "kind": "b",
@@ -826,7 +827,7 @@
    "r_line"
   ],
   "line": 1,
-  "d": "War machines: Tripods and Molochs. They swallow whole stores of energy.",
+  "d": "War machines: Tripods, Tetrapods and Molochs. They swallow whole stores of energy.",
   "id": "r_heavy",
   "f": "r",
   "kind": "b",
@@ -929,7 +930,7 @@
     "fx": "verdict"
    }
   ],
-  "d": "A black needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Too slow for a swarm, and it cannot look up.",
+  "d": "A steel needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Too slow for a swarm, and it cannot look up.",
   "id": "r_spire",
   "f": "r",
   "kind": "b",
@@ -1129,7 +1130,7 @@
   "req": [
    "e_bar"
   ],
-  "d": "Lancers, straight from the hold.",
+  "d": "Paladins and Lancers, straight from the hold.",
   "id": "e_fac",
   "f": "e",
   "kind": "b",

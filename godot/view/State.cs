@@ -18,7 +18,9 @@ public sealed class State {
   public double sw, sv, pi, pv, vs, jo, jx, jz, jvx, jvz, hv, hy;
   public bool jv;
   // the last blow: direction, strength, time; burning until; last effect
-  public double hx, hz, hk, hT = -9, burn, fxT = -9;
+  public double hx, hz, hk, hT = -9, burn, fxT = -9, cold;
+  /// <summary>Where the spot of its beam is drawn.</summary>
+  public double rayX = double.NaN, rayZ;
   /// <summary>Flame of a burner: length and slope, and where the nozzle was in the last frame.</summary>
   public double jl, jy = double.NaN;
   public (Vector3 p, Vector3 d)? jet;

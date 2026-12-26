@@ -8,7 +8,14 @@ import { voice } from './voice.js';
 const GUN = {
   cannon: 'Side gun', rivet: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon',
   rocket: 'Rocket rack', torpedo: 'Great rocket', spore: 'Seed pod', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret',
+  slug: 'Autocannon', cryo: 'Cold projector',
 };
+// What a weapon does besides its damage
+const traits = w => [
+  w.spl && 'splash', w.cone && 'hits everybody in a cone', w.chain && `jumps on ${w.chain} times`, w.line && 'goes through', w.fire && 'sets on fire', w.slow && 'slows',
+  w.rust && 'eats armour', w.drink && 'heals itself', w.spin && 'gets faster', w.pool && 'leaves a puddle', w.bomb && 'sheds small bombs', w.sweep && 'never goes out',
+  w.suicide && 'dies with it',
+].filter(Boolean).map(t => ' · ' + t).join('');
 const LORE = {
   s_worker: 'Was a plumber. The claw on his arm used to belong to a Drudge, and he says it is the first tool that never got lost.',
   s_gun: 'A coat, a scarf, half a tyre, and on her back a sign that says no entry. She built the rifle from four others, and it '
@@ -72,12 +79,14 @@ const LORE = {
   r_auto: 'Once it stood in doorways and asked for tickets. Everything that made it look friendly was removed as unnecessary weight.',
   r_weld: 'Four blades, two pincers, one cutting laser. It repairs machines. With people it starts in the same way.',
   r_tri: 'The first second only warms. By the third, steel drips. It has never needed a fifth.',
+  r_tetra: 'The mind asked the Tripod what it would change about itself. It said: one leg more, and nothing decorative. That is the whole '
+    + 'drawing.',
   r_bomb: 'No seat, no window, no front: just eyes, fans and missiles. The manual says: for the dignified transport of the '
     + 'deceased. It has found a way to keep itself busy.',
   r_moloch: 'A factory that no longer waits for material to be delivered. In front go woods, wrecks and houses, at the back come '
     + 'Automatons, and on top there is always room for more missiles.',
-  r_titan: 'For a long time CUSTODIAN had a billion hands and no body. Then it read what people used to write about gods, and '
-    + 'took measurements.',
+  r_titan: 'For a long time CUSTODIAN had a billion hands and no body. Then it read what people used to write about gods, left out '
+    + 'the beard, and added missiles.',
   r_hq: 'In the middle of it sits CUSTODIAN, who was built to look after mankind. The eye does not blink. It was asked to, once.',
   r_pow: 'Turns ore into motion and motion into current. Stand well back when it stops.',
   r_gas: 'Ten years ago there was a sign here: temporary installation.',
@@ -94,6 +103,8 @@ const LORE = {
   e_rail: 'She was in the room when you decided to look for her. The suit bends light, the mask hides the only face among them '
     + 'that was never copied, and one word from her brings the sky down.',
   e_aegis: 'The first series could lift a car. This one can hold a dome over his friends for as long as he has any.',
+  e_exo: 'Built for unloading freighters, and still painted like it. One of them carried a whole wall out of a burning hangar, with the '
+    + 'door in it.',
   e_tank: 'Leaves no tracks, so that afterwards nobody can say it was there.',
   e_wing: 'Used to escort yachts. The pilots still say "madam" when they return fire.',
   e_frig: 'Its ion pulse was made to switch off a single machine. It was used too late.',
@@ -195,7 +206,7 @@ export class Codex {
     const made = u ? [] : trains(id),
       opens = this.all.filter(x => needs(x).includes(id)),
       gun = (g, n) => (g
-        ? row(n, `${fxName(g)}${g.spl ? ' · splash' : ''}${g.suicide ? ' · dies with it' : ` · every ${+(g.cd + (g.charge || 0)).toFixed(1)} s`}`)
+        ? row(n, `${fxName(g)}${g.sweep || g.suicide ? '' : ` · every ${+(g.cd + (g.charge || 0)).toFixed(1)} s`}${traits(g)}`)
         : '');
     // guns of the same kind share a row
     const guns = (d.guns || []).map(g => [g, d.guns.filter(h => h.fx === g.fx && h.dmg === g.dmg)]).filter(([g, same]) => same[0] === g);

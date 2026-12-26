@@ -755,4 +755,42 @@ for (const f in FACTIONS) {
   run(s, 6);
   assert(far.hp < far.hpMax && close.hp === close.hpMax, 'the howitzer hits what is far away, not what stands next to it');
 }
+{ // the newer weapons, each on a row of dummies that do not fight back
+  const field = (id, foes, sec = 3) => {
+    const s = flat([{ faction: id[0], tier: 3 }, { faction: 'r', tier: 3 }]), u = s.spawn(id, 0, 20, 30);
+    s.players[1].still = true;
+    const l = foes.map(([d, x, y]) => s.spawn(d, 1, x, y));
+    s.order([u.id], { t: 'attack', id: l[0].id });
+    run(s, sec);
+    return { s, u, l, lost: l.map(e => e.hpMax - Math.max(0, e.hp)) };
+  };
+  let r = field('s_catch', [['r_tetra', 23, 30], ['r_tetra', 23.4, 31.6], ['r_tetra', 20, 34]]);
+  assert(r.lost[0] > 0 && r.lost[1] > 0 && !r.lost[2], 'the blunderbuss hits everybody in front of it, and nobody else');
+  r = field('e_rail', [['r_tetra', 25, 30], ['r_tetra', 28, 30], ['r_tetra', 25, 34]]);
+  assert(r.lost[0] > r.lost[1] && r.lost[1] > 0 && !r.lost[2], 'the slug goes through');
+  r = field('e_aegis', [['r_tetra', 23, 30], ['r_tetra', 25, 31], ['r_tetra', 27, 32], ['r_tetra', 29, 33]]);
+  assert(r.lost[0] > r.lost[1] && r.lost[1] > r.lost[2] && r.lost[2] > 0 && !r.lost[3], 'lightning jumps twice');
+  r = field('m_acid', [['r_moloch', 24, 30]], 6);
+  assert(r.l[0].rust === 3, 'acid eats three points of armour');
+  r = field('s_burn', [['r_tetra', 22.5, 30]], 2);
+  assert(r.l[0].lit, 'it burns');
+  const hp = r.l[0].hp;
+  r.s.kill(r.u, null, true);
+  run(r.s, 2);
+  assert(r.l[0].hp < hp - 5, 'and goes on burning');
+  run(r.s, 4);
+  assert(!r.l[0].lit, 'until it is out');
+  r = field('s_walk', [['r_auto', 24, 30]], .8);
+  assert(r.l[0].slow > r.s.tick, 'the harpoon slows');
+  r = field('r_tetra', [['e_guard', 25, 30], ['e_guard', 25, 31.4]], 4);
+  assert(r.u.rayAt >= r.s.tick - 2 && r.s.zones.some(z => z.k === 'blaze') && r.lost.every(d => d > 0), 'the beam wanders, and the ground burns');
+  r = field('r_bomb', [['s_tank', 23, 30], ['s_tank', 23, 32.3]], 5);
+  assert(r.lost.every(d => d > 0), 'small bombs');
+  r = field('e_exo', [['r_moloch', 24, 30]], 1);
+  const slow = r.u.shots;
+  run(r.s, 6);
+  const now = r.u.shots;
+  run(r.s, 1);
+  assert(r.u.shots - now > slow, 'the barrels turn faster and faster');
+}
 console.log('sim ok');

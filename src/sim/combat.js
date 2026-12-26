@@ -80,6 +80,7 @@ export const combat = {
     const W = u.def.mass;
     let ok = u.kind === 'b' || u.sieged || this.face(u, a, W?.turn || 14); // a dug-in tank only turns its turret
     if (W?.turret) ok = this.swivel(u, a, u.sieged ? 9 : W.turret) || u.sieged;
+    if (w.sweep && ok) this.sweep(u, e, w);
     if (u.cd <= 0 && ok && (!w.charge || this.charged(u, w))) this.fire(u, e, w);
     return true;
   },
@@ -102,6 +103,25 @@ export const combat = {
     p.res[1] = Math.max(0, p.res[1] - w.en);
     return true;
   },
+  // A beam that never goes out: its spot wanders after the target and weaves across it, and where it has been the ground burns
+  sweep(u, e, w) {
+    const T = this.tick, a = Math.atan2(e.y - u.y, e.x - u.x);
+    if (!(u.rayAt >= T - 2)) {
+      u.rx = u.x + Math.cos(a) * (u.r + 1.2);
+      u.ry = u.y + Math.sin(a) * (u.r + 1.2);
+      u.lx = u.ly = -9;
+      this.ev('ray', { id: u.id, x: u.x, y: u.y, first: 1 });
+    } else if ((T + u.id) % 10 === 0) this.ev('ray', { id: u.id, x: u.x, y: u.y, first: 0 });
+    u.rayAt = T;
+    const q = Math.sin(T * .16 + u.id) * (e.r + .7), X = e.x - Math.sin(a) * q - u.rx, Y = e.y + Math.cos(a) * q - u.ry, L = hyp(X, Y),
+      s = Math.min(L, w.sweep * DT);
+    if (L > .001) { u.rx += X / L * s; u.ry += Y / L * s; }
+    if (hyp(u.rx - u.lx, u.ry - u.ly) < .55) return;
+    u.lx = u.rx;
+    u.ly = u.ry;
+    this.zones.push({ k: 'blaze', x: u.rx, y: u.ry, r: .7, end: T + w.trail * TICK, pl: u.pl, ground: 1, lit: w.fire });
+    this.burn(u.rx, u.ry, .7, 20);
+  },
   fire(u, e, w) {
     let k = (1 + .1 * this.players[u.pl].up.atk) * (u.might || 1), pace = u.stim > this.tick ? .66 : 1;
     const V = this.players[u.pl].en.volt;
@@ -117,6 +137,10 @@ export const combat = {
       u.hotId = e.id;
       k *= 1 + w.heat * u.hot;
     }
+    if (w.spin) { // the barrels need a moment to get going
+      u.spun = this.tick - u.shotAt < w.cd * TICK + 8 ? Math.min(1, (u.spun || 0) + .07) : 0;
+      pace *= 1 - w.spin * u.spun;
+    }
     u.cd = w.cd * pace * (.95 + this.rand() * .1);
     u.shotAt = this.tick;
     u.shots = (u.shots || 0) + 1;
@@ -127,17 +151,20 @@ export const combat = {
     const low = !HIGH.lob.includes(w.fx) && this.above(e, u);
     if (low) k *= HIGH.up;
     if (u.kind === 'u' && w.rg > 2) u.slope = low ? -1 : this.above(u, e) ? 1 : 0;
+    const hit = { w, src: u.id, pl, mul: k, x0: u.x, y0: u.y };
+    if (w.sweep) { this.land(hit, null, u.rx, u.ry); return; }
     this.ev('shot', {
       hot: u.hot || 0, mz: w.at, id: u.id, to: e.id, fx: w.fx, x: u.x, y: u.y, tx: e.x, ty: e.y, air: !!u.def.air, tair: !!e.def.air,
       v: w.v || 0,
     });
-    const hit = { w, src: u.id, pl, mul: k }, cut = w.v ? this.bite(w, k, e) : 0;
+    const cut = w.v ? this.bite(w, k, e) : 0;
     e.doom += cut * (w.n || 1);
     if (w.v) for (let i = 0, n = w.n || 1; i < n; i++) this.proj.push({
-      ...hit, cut, id: this.nextId++, x: u.x, y: u.y, x0: u.x, y0: u.y, to: e.id, tx: e.x, ty: e.y, air: !!e.def.air, a0: !!u.def.air,
+      ...hit, cut, id: this.nextId++, x: u.x, y: u.y, to: e.id, tx: e.x, ty: e.y, air: !!e.def.air, a0: !!u.def.air,
       big: u.r,
       wait: i * 3, side: i - (n - 1) / 2,
     });
+    else if (w.cone) this.spray(u, e, hit);
     else this.land(hit, e, e.x, e.y);
   },
   // The other guns of a super unit look for targets of their own
@@ -171,25 +198,99 @@ export const combat = {
     p.hy = y;
     if (w.fx === 'flame') this.burn(x, y, .8, 25);
     if (w.fx === 'verdict') this.burn(x, y, 1, 20);
+    if (w.pool && !p.air) this.zones.push({ k: 'pool', x, y, r: w.pool.r, end: this.tick + w.pool.t * TICK, dps: w.pool.dps, pl: p.pl, ground: 1 });
     if (w.spl) for (const t of this.near(x, y, w.spl, t =>
         t.kind !== 'n' && this.hostile(p.pl, t.pl) && !!t.def.air === !!(e ? e.def.air : p.air))) {
       const d = Math.max(0, hyp(t.x - x, t.y - y) - t.r);
       this.hurt(t, p, t === e ? 1 : d < w.spl * .5 ? .75 : .45);
     }
     else if (e && !e.dead) this.hurt(e, p, 1);
+    if (w.chain && e) this.arc(p, e);
+    if (w.line && e) this.skewer(p, e);
+  },
+  // Pellets: everybody in a cone, and the farther away the fewer of them
+  spray(u, e, p) {
+    const w = p.w, a = Math.atan2(e.y - u.y, e.x - u.x);
+    p.hx = e.x;
+    p.hy = e.y;
+    for (const t of this.near(u.x, u.y, this.reach(u, w, e) + u.r, t => t.kind !== 'n' && this.hostile(p.pl, t.pl) && !!t.def.air === !!e.def.air)) {
+      const b = Math.atan2(t.y - u.y, t.x - u.x) - a, d = hyp(t.x - u.x, t.y - u.y);
+      if (t !== e && Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) > w.cone + t.r / Math.max(.5, d)) continue;
+      this.hurt(t, p, 1.25 - .7 * Math.min(1, Math.max(0, this.gap(u, t)) / w.rg));
+    }
+  },
+  // Lightning jumps on to whoever stands closest, and loses strength on the way
+  arc(p, e) {
+    const met = [e];
+    let from = e, k = 1;
+    for (let i = 0; i < p.w.chain; i++) {
+      let best = null, bd = 9;
+      for (const t of this.near(from.x, from.y, 2.8, t => t.kind !== 'n' && !t.def.inert && !t.def.trap && this.hostile(p.pl, t.pl) && !met.includes(t))) {
+        const d = hyp(t.x - from.x, t.y - from.y);
+        if (d < bd) { bd = d; best = t; }
+      }
+      if (!best) return;
+      k *= .7;
+      this.ev('arc', { id: from.id, to: best.id, x0: from.x, y0: from.y, x: best.x, y: best.y, fx: p.w.fx });
+      met.push(best);
+      from = best;
+      this.hurt(best, p, k);
+    }
+  },
+  // A slug that does not stop at the first one
+  skewer(p, e) {
+    const w = p.w, X = e.x - p.x0, Y = e.y - p.y0, L = hyp(X, Y) || 1, ux = X / L, uy = Y / L, far = w.rg * 1.2 + 1;
+    for (const t of this.near(p.x0 + ux * far / 2, p.y0 + uy * far / 2, far / 2, t =>
+        t !== e && t.kind !== 'n' && this.hostile(p.pl, t.pl) && !!t.def.air === !!e.def.air)) {
+      const a = t.x - p.x0, b = t.y - p.y0, k = a * ux + b * uy;
+      if (k > 0 && k < far && Math.abs(a * uy - b * ux) < t.r + .15) this.hurt(t, p, w.line);
+    }
+  },
+  // A missile that opens over its target
+  shed(p) {
+    const b = p.w.bomb;
+    for (let i = 0; i < b.n; i++) {
+      const a = i / b.n * 6.283 + this.rand() * .9, r = .7 + this.rand() * .7;
+      this.shards.push({
+        w: b, src: p.src, pl: p.pl, mul: p.mul, cut: 0, id: this.nextId++, x: p.tx, y: p.ty, x0: p.tx, y0: p.ty, to: 0,
+        tx: p.tx + Math.cos(a) * r, ty: p.ty + Math.sin(a) * r, air: false, a0: false, big: .3, wait: 0, side: 0,
+      });
+    }
+  },
+  // Sets somebody on fire. Flames do not add up, the hotter ones win
+  ignite(e, f, pl) {
+    if (e.def.inert) return;
+    const T = this.tick, old = e.lit && e.lit.end > T ? e.lit : null;
+    e.lit = { end: Math.max(old ? old.end : 0, T + f.t * TICK), dps: Math.max(old ? old.dps : 0, f.dps), pl };
+  },
+  smoulder(e) {
+    if (e.lit.end <= this.tick) e.lit = null;
+    else this.damage(e, e.lit.dps / 4 * (e.kind === 'b' ? .5 : 1), 0, e.lit.pl);
   },
   // What one hit of this weapon, k times as strong, does to e
   bite(w, k, e) {
     const P = this.players[e.pl];
     let d = w.dmg;
     if (w.bonus) for (const t in w.bonus) if (has(e.def, t)) d += w.bonus[t];
-    return Math.max(1, d * k - (e.def.ar + P.up.arm + (P.mode === 'endure' && e.kind === 'u' ? MIND.armour : 0)));
+    const ar = Math.max(0, e.def.ar + P.up.arm - (e.rustEnd > this.tick ? e.rust : 0));
+    return Math.max(1, d * k - (ar + (P.mode === 'endure' && e.kind === 'u' ? MIND.armour : 0)));
   },
   hurt(e, p, k) {
     if (e.dead || e.def.inert) return;
     const d = this.bite(p.w, p.mul * k, e);
     this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: p.w.fx });
-    if (p.w.blind) e.blind = this.tick + p.w.blind * TICK;
+    const w = p.w, T = this.tick;
+    if (w.blind) e.blind = T + w.blind * TICK;
+    if (w.fire) this.ignite(e, w.fire, p.pl);
+    if (w.slow && e.kind === 'u' && !has(e.def, 'massive')) e.slow = Math.max(e.slow || 0, T + w.slow * TICK);
+    if (w.rust) { // acid eats armour, up to three points of it
+      e.rust = Math.min(3, (e.rustEnd > T ? e.rust : 0) + w.rust);
+      e.rustEnd = T + 6 * TICK;
+    }
+    if (w.drink) {
+      const u = this.byId.get(p.src);
+      if (u) u.hp = Math.min(u.hpMax, u.hp + d * w.drink);
+    }
     if (p.w.push) {
       const u = this.byId.get(p.src);
       if (u) this.knock(e, u.x, u.y, p.w.push * k);

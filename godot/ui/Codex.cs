@@ -10,7 +10,7 @@ namespace Cinderfront;
 public sealed class Codex {
   static readonly Dictionary<string, string> guns = new() {
     ["cannon"] = "Side gun", ["rivet"] = "Machine gun", ["glob"] = "Squeezed toad", ["flame"] = "Flamethrower", ["beam"] = "Stolen heat ray", ["harpoon"] = "Harpoon", ["rocket"] = "Rocket rack", ["torpedo"] = "Great rocket", ["spore"] = "Seed pod", ["laser"] = "Laser",
-    ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret",
+    ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret", ["slug"] = "Autocannon", ["cryo"] = "Cold projector",
   }, kinds = new() { ["light"] = "Light", ["armored"] = "Armoured", ["bio"] = "Organic", ["mech"] = "Machine", ["massive"] = "Massive", ["building"] = "Building" };
   readonly Shell game;
   readonly char f;
@@ -110,7 +110,23 @@ public sealed class Codex {
       }
     }
     void Gun(Weapon? w, string n) {
-      if (w != null) Line(n, Look.Gun(w) + (w.spl > 0 ? " · splash" : "") + (w.suicide ? " · dies with it" : $" · every {Math.Round(w.cd + w.charge, 1)} s"));
+      if (w != null) Line(n, Look.Gun(w) + (w.sweep > 0 || w.suicide ? "" : $" · every {Math.Round(w.cd + w.charge, 1)} s") + string.Concat(Traits(w).Select(t => " · " + t)));
+    }
+    // what a weapon does besides its damage
+    static IEnumerable<string> Traits(Weapon w) {
+      if (w.spl > 0) yield return "splash";
+      if (w.cone > 0) yield return "hits everybody in a cone";
+      if (w.chain > 0) yield return $"jumps on {w.chain} times";
+      if (w.line > 0) yield return "goes through";
+      if (w.fire != null) yield return "sets on fire";
+      if (w.slow > 0) yield return "slows";
+      if (w.rust > 0) yield return "eats armour";
+      if (w.drink > 0) yield return "heals itself";
+      if (w.spin > 0) yield return "gets faster";
+      if (w.pool != null) yield return "leaves a puddle";
+      if (w.bomb != null) yield return "sheds small bombs";
+      if (w.sweep > 0) yield return "never goes out";
+      if (w.suicide) yield return "dies with it";
     }
     static IEnumerable<Def> Named(IEnumerable<string> l) => l.Select(i => Data.All[i]);
     if (d.Price > 0) Line("Cost", Look.Cost(d.cost, f) + (u && d.sup > 0 ? "   " + Look.Tint(Look.Accent, "▲") + $" {Look.Num(d.sup * d.pair)}" : "") + $"   <small>{d.t} s</small>");

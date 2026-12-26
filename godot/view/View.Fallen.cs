@@ -12,7 +12,7 @@ public sealed partial class View {
   // Seconds that a giant staggers before it goes down
   static readonly Dictionary<string, double> agony = new() {
     ["s_tank"] = .55, ["s_ship"] = 1.5, ["m_col"] = 2, ["m_vat"] = .75, ["m_brute"] = .4, ["m_shell"] = .4, ["s_beast"] = .5, ["r_thresh"] = .35, ["r_tri"] = .4, ["r_bomb"] = .9,
-    ["r_moloch"] = 1.6, ["e_tank"] = .4, ["e_frig"] = 1.1, ["e_dread"] = 2.4, ["s_fort"] = 1.7, ["r_titan"] = 2, ["m_deep"] = .5,
+    ["r_moloch"] = 1.6, ["e_tank"] = .4, ["e_frig"] = 1.1, ["e_dread"] = 2.4, ["s_fort"] = 1.7, ["r_titan"] = 2.4, ["m_deep"] = .5, ["r_tetra"] = .8, ["e_exo"] = .4,
   };
   static Vector3 V(Vector3 a, double k) => a * (float)k;
 

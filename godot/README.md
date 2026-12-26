@@ -27,6 +27,8 @@ All units of one kind are one draw call. Their joints lie in a texture that the 
 
 `Lab.cs` and `Tour.cs` are for development: they show a match without a player, or play the whole program from a list of steps, take pictures and measure the frame rate.
 
+Matches between two people use signal colours: red and blue bands on every unit, painted by the shader where `data/marks.json` says (boxes around the resting model).
+
 ## Build the release
 
 Install the export templates of Godot 4.8 .NET, then `godot --headless --path . --export-release Windows build/Cinderfront.exe`. `../tools/release.sh` also packs it.

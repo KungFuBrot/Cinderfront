@@ -43,8 +43,8 @@ const SWARMED = [
 const MIX = {
   s: { s_gun: 8, s_burn: 3, s_catch: 1, s_walk: 1.5, s_beast: 1.5, s_tank: 6, s_ship: 2.5, s_fort: .4 },
   m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_shell: 2, m_spore: 2, m_moth: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: .4 },
-  r: { r_mite: 12, r_auto: 11, r_tri: 4, r_weld: 1, r_moloch: 1.4, r_bomb: 2.4, r_titan: .4 },
-  e: { e_guard: 7, e_rail: 1.6, e_aegis: 1, e_tank: 4, e_wing: 1.2, e_frig: 2.4, e_dread: .4 },
+  r: { r_mite: 12, r_auto: 11, r_tri: 4, r_tetra: 1.6, r_weld: 1, r_moloch: 1.4, r_bomb: 2.4, r_titan: .4 },
+  e: { e_guard: 7, e_rail: 1.6, e_aegis: 1, e_exo: 2.5, e_tank: 4, e_wing: 1.2, e_frig: 2.4, e_dread: .4 },
 };
 const VERSUS = {
   s: {
@@ -56,7 +56,7 @@ const VERSUS = {
     r: { m_claw: 2, m_acid: 10, m_shell: 3, m_vat: 2, m_burst: .5, m_moth: .5, m_veil: .3 },
     e: { m_claw: 2.5, m_spore: 2.5, m_burst: .5, m_moth: .4, m_veil: .2 },
   },
-  r: { s: { r_mite: 16, r_auto: 12, r_moloch: 1.7 }, m: { r_mite: 8, r_tri: 3, r_moloch: 2 }, e: { r_mite: 6, r_tri: 5 } },
+  r: { s: { r_mite: 16, r_auto: 12, r_moloch: 1.7, r_tetra: 2 }, m: { r_mite: 8, r_tri: 3, r_moloch: 2, r_tetra: 2.4 }, e: { r_mite: 6, r_tri: 5 } },
   e: { m: { e_tank: 6, e_aegis: 1.5, e_rail: .8 }, r: { e_tank: 5, e_frig: 3, e_rail: .8, e_wing: .8 }, s: { e_wing: .7, e_rail: 1.8 } },
 };
 const fights = u => !u.def.worker && u.def.id !== 'r_thresh';

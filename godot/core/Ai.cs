@@ -49,15 +49,15 @@ public partial class Ai {
   static readonly Dictionary<char, Dictionary<string, double>> Mix = new() {
     ['s'] = Weights("s_gun:8 s_burn:3 s_catch:1 s_walk:1.5 s_beast:1.5 s_tank:6 s_ship:2.5 s_fort:.4"),
     ['m'] = Weights("m_claw:5 m_acid:9 m_burst:1 m_brute:3 m_shell:2 m_spore:2 m_moth:1.5 m_veil:.6 m_vat:1.8 m_deep:.8 m_col:.4"),
-    ['r'] = Weights("r_mite:12 r_auto:11 r_tri:4 r_weld:1 r_moloch:1.4 r_bomb:2.4 r_titan:.4"),
-    ['e'] = Weights("e_guard:7 e_rail:1.6 e_aegis:1 e_tank:4 e_wing:1.2 e_frig:2.4 e_dread:.4"),
+    ['r'] = Weights("r_mite:12 r_auto:11 r_tri:4 r_tetra:1.6 r_weld:1 r_moloch:1.4 r_bomb:2.4 r_titan:.4"),
+    ['e'] = Weights("e_guard:7 e_rail:1.6 e_aegis:1 e_exo:2.5 e_tank:4 e_wing:1.2 e_frig:2.4 e_dread:.4"),
   };
   static readonly Dictionary<string, Dictionary<string, double>> Versus = new() {
     ["sm"] = Weights("s_gun:6 s_burn:4 s_walk:.5 s_tank:7 s_ship:3"), ["sr"] = Weights("s_walk:1.2 s_beast:.8 s_catch:.5 s_tank:5"),
     ["se"] = Weights("s_burn:4 s_tank:8"), ["ms"] = Weights("m_claw:4 m_acid:10 m_spore:2.5 m_brute:2 m_moth:2 m_veil:1"),
     ["mr"] = Weights("m_claw:2 m_acid:10 m_shell:3 m_vat:2 m_burst:.5 m_moth:.5 m_veil:.3"),
-    ["me"] = Weights("m_claw:2.5 m_spore:2.5 m_burst:.5 m_moth:.4 m_veil:.2"), ["rs"] = Weights("r_mite:16 r_auto:12 r_moloch:1.7"),
-    ["rm"] = Weights("r_mite:8 r_tri:3 r_moloch:2"), ["re"] = Weights("r_mite:6 r_tri:5"), ["em"] = Weights("e_tank:6 e_aegis:1.5 e_rail:.8"),
+    ["me"] = Weights("m_claw:2.5 m_spore:2.5 m_burst:.5 m_moth:.4 m_veil:.2"), ["rs"] = Weights("r_mite:16 r_auto:12 r_moloch:1.7 r_tetra:2"),
+    ["rm"] = Weights("r_mite:8 r_tri:3 r_moloch:2 r_tetra:2.4"), ["re"] = Weights("r_mite:6 r_tri:5"), ["em"] = Weights("e_tank:6 e_aegis:1.5 e_rail:.8"),
     ["er"] = Weights("e_tank:5 e_frig:3 e_rail:.8 e_wing:.8"), ["es"] = Weights("e_wing:.7 e_rail:1.8"),
   };
 

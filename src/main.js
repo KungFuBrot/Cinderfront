@@ -25,6 +25,7 @@ const $ = id => document.getElementById(id),
 const css = n => '#' + n.toString(16).padStart(6, '0'), save = JSON.parse(localStorage.cfSave || '{}');
 const LEVEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
+const HASTE = [.25, .5, 1, 2, 4]; // what the arena offers
 class Game {
   constructor() {
     this.view = new View($('view'));
@@ -33,6 +34,7 @@ class Game {
     this.edge = localStorage.cfEdge !== '0';
     this.level = localStorage.cfLevel || 'normal';
     this.speed = 1;
+    this.haste = 1; // in the arena, on top of that; every fight starts with 1
     this.dev = localStorage.cfDev === '1';
     this.rate = this.view.rate = +localStorage.cfRate || 0; // most pictures per second, 0 = as many as the screen shows
     this.meter = localStorage.cfMeter === '1';
@@ -61,6 +63,7 @@ class Game {
     };
     for (const e of ['mousedown', 'pointerup', 'click', 'keydown']) addEventListener(e, sound, { capture: true, passive: true });
     $('menuBtn').onclick = () => this.pause(true);
+    for (const b of document.querySelectorAll('[data-haste]')) b.onclick = () => this.hurry(+b.dataset.haste);
     $('talk').onclick = () => this.nextTalk();
     menu.addEventListener('click', e => {
       const b = e.target.closest('[data-go]');
@@ -608,6 +611,15 @@ class Game {
     );
   }
 
+  // How fast time runs in the arena. by: steps up or down, nothing for normal
+  hurry(by) {
+    const l = HASTE, i = by ? Math.max(0, Math.min(l.length - 1, l.indexOf(this.haste) + by)) : l.indexOf(1);
+    this.haste = l[i];
+    const [less, more] = document.querySelectorAll('[data-haste]');
+    less.disabled = !i;
+    more.disabled = i === l.length - 1;
+    document.querySelector('#haste output').textContent = { .25: '¼', .5: '½' }[l[i]] || l[i] + '×';
+  }
   again() { this.cx = null; this.start(this.mis, this.misId); }
   async quit() {
     $('fade').classList.add('on');
@@ -615,6 +627,7 @@ class Game {
     this.ui?.destroy();
     this.paused = false;
     this.demo();
+    this.hurry(0);
     audio.playMusic('x');
     if (this.was) { this.speed = this.was; this.was = 0; } // the proving ground has a clock of its own
     if (this.misId) this.missions(this.mis.f);
@@ -664,7 +677,9 @@ class Game {
     audio.heat(0);
     this.acc = 0;
     this.endT = 0;
-    if (mis.arena) this.ui.toast('The camera follows the fight. Space: let it follow again. H: show or hide the panels.');
+    this.hurry(0);
+    $('haste').hidden = !mis.arena;
+    if (mis.arena) this.ui.toast('The camera follows the fight. Space: let it follow again. + and −: speed. H: show or hide the panels.');
     await wait(60);
     $('fade').classList.remove('on');
   }
@@ -749,7 +764,7 @@ class Game {
     const S = this.ses;
     if (!S || this.reel) return;
     if (!this.paused) {
-      this.acc = Math.min(this.acc + dt * this.speed, DT * 5);
+      this.acc = Math.min(this.acc + dt * this.speed * this.haste, DT * 5);
       while (this.acc >= DT) {
         this.acc -= DT;
         S.step();

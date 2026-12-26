@@ -1,0 +1,109 @@
+// View, part: the newer weapons. Blunderbuss, lightning, rotary cannon, laser gatling, autocannon, cold, and the beam that never goes out
+import { STAR, STREAK, CHUNK, FIRE } from './particles.js';
+import { TRACE } from './light.js';
+
+const R = Math.random, VOLT = [.35, .6, 1], ICE = [.72, .9, 1], HOT = [1, .2, .05];
+
+export const arsenal = {
+  // from the muzzle x, y, z to X, Y, Z in the direction a
+  volley(fx, x, y, z, X, Y, Z, a) {
+    const C = Math.cos(a), N = Math.sin(a), l = Math.hypot(X - x, Z - z) || 1;
+    const shell = (s, v = 1) => this.pSmoke.add( // the empty case
+      x - C * .4, y, z - N * .4, -N * (1 + R()) * v, 1.7 + R(), C * (1 + R()) * v, .7, s, s, .8, .55, .2, 1, 12, .3, CHUNK
+    );
+    switch (fx) {
+      case 'scatter': // nails and glass, a hand wide at the muzzle and a door wide at the end
+        this.flash(x, y, z, 1.7, [1, .68, .3], .07);
+        this.fire(x + C * .3, y - .1, z + N * .3, .3, 2, [1, .5, .14]);
+        this.glow(x, z, 3, [1, .48, .16], .5, .12);
+        for (let i = 0; i < 10; i++) {
+          const b = a + (R() * 2 - 1) * .36, d = l * (.65 + R() * .55), ex = x + Math.cos(b) * d, ez = z + Math.sin(b) * d, ey = Y + (R() - .5) * .8;
+          this.beam(x, y, z, ex, ey, ez, .02, [1, .7, .34], .07 + R() * .04, 1.9, TRACE);
+          if (R() < .5) this.spark(ex, ey, ez, 2, [1, .75, .4], 2.4, .08);
+        }
+        for (let i = 0; i < 7; i++) this.pSmoke.add(x, y, z, C * (1 + R() * 3) + R() - .5, .4, N * (1 + R() * 3) + R() - .5, .9 + R() * .5, .2, 1, .38, .35, .32, .45, 0, 1.8);
+        break;
+      case 'gatling':
+        this.flash(x, y, z, .55 + R() * .25, [.75, .88, 1], .045);
+        this.beam(x, y, z, X, Y, Z, .028, [.62, .82, 1], .06, 2.3, TRACE);
+        this.spark(X, Y, Z, 3, [.8, .9, 1], 2.8, .08);
+        shell(.05);
+        if (R() < .3) this.pSmoke.add(x, y, z, C, .5, N, .6, .1, .5, .4, .42, .45, .3);
+        break;
+      case 'slug':
+        this.flash(x, y, z, 1.25, [1, .66, .28], .06);
+        this.beam(x, y, z, X, Y, Z, .06, [1, .6, .22], .07, 2.4, TRACE);
+        this.glow(x, z, 2.6, [1, .48, .16], .4, .08);
+        this.spark(X, Y, Z, 7, [1, .7, .35], 3.6, .1);
+        this.chunks(X, Y - .2, Z, 2, 3);
+        shell(.1, 1.6);
+        this.pSmoke.add(x, y, z, C * 2, .5, N * 2, .8, .2, .9, .34, .32, .3, .4, 0, 1.6);
+        break;
+      case 'pulse': // one barrel of six: short, red, and the next one is already there
+        this.beam(x, y, z, X, Y, Z, .034, [1, .22, .1], .06, 2.8);
+        this.beam(x, y, z, X, Y, Z, .1, HOT, .07, .6);
+        this.flash(x, y, z, .7 + R() * .3, HOT, .05);
+        this.pAdd.add(X, Y, Z, 0, 0, 0, .1, .6, .3, 1, .35, .15, 1, 0, 0, STAR);
+        this.glow(X, Z, 1.4, HOT, .4, .1);
+        this.spark(X, Y, Z, 4, [1, .5, .25], 3, .07);
+        if (R() < .3) this.pSmoke.add(X, Y, Z, 0, .8, 0, .5, .08, .45, .12, .1, .1, .45);
+        break;
+      case 'arc': this.leapt(x, y, z, X, Y, Z); this.flash(x, y, z, 1, VOLT, .08); break;
+      case 'cryo': // a breath of winter
+        for (let i = 0; i < 16; i++) {
+          const v = (l + .6) / .4 * (.5 + R() * .6), b = a + (R() - .5) * .3;
+          this.pSmoke.add(x, y, z, Math.cos(b) * v, (Y - y) / .4 + (R() - .5) * .6, Math.sin(b) * v, .34 + R() * .3, .12, .95, .62, .78, .9, .42, 0, 1.6);
+          if (i % 3 === 0) this.pAdd.add(x, y, z, Math.cos(b) * v, (Y - y) / .4 + R() - .5, Math.sin(b) * v, .5, .05, .02, ...ICE, 1, 2, 1.4, STREAK);
+        }
+        this.glow(X, Z, 2, ICE, .3, .3);
+        break;
+    }
+  },
+  // Lightning between two points
+  leapt(x, y, z, X, Y, Z) {
+    for (let i = 0; i < 2; i++) this.bolt(x, y, z, X, Y, Z, i ? [.8, .9, 1] : VOLT, .16 + i * .06, 1.9, .16);
+    this.pAdd.add(X, Y, Z, 0, 0, 0, .16, .9, .3, ...VOLT, 1, 0, 0, STAR);
+    this.crackle(X, Y, Z, .4, 2, VOLT, .2);
+    this.glow(X, Z, 2.2, VOLT, .5, .16);
+  },
+  // The beam of a Tetrapod: a thread of light, a spot that wanders, and what is left of the ground. gy: height of the ground there
+  torch(st, x, y, z, X, Z, dt) {
+    const k = Math.min(1, dt * 18);
+    if (st.rayX === undefined || Math.hypot(st.rayX - X, st.rayZ - Z) > 3) { st.rayX = X; st.rayZ = Z; }
+    X = st.rayX += (X - st.rayX) * k;
+    Z = st.rayZ += (Z - st.rayZ) * k;
+    const Y = this.groundY(X, Z) + .06, q = .8 + R() * .4;
+    this.beam(x, y, z, X, Y, Z, .05 * q, [1, .55, .3], .035, 3);
+    this.beam(x, y, z, X, Y, Z, .16 * q, HOT, .035, 1.1);
+    this.pAdd.add(x, y, z, 0, 0, 0, .05, .7 * q, .6, ...HOT, 1);
+    this.pAdd.add(X, Y + .1, Z, 0, 0, 0, .05, 1.5 * q, 1.2, 1, .5, .2, 1, 0, 0, STAR);
+    this.pAdd.add(X, Y + .1, Z, 0, 0, 0, .06, 1.1 * q, .9, ...HOT, 1);
+    this.glow(X, Z, 3.4, [1, .36, .1], .7, .03, 1.2);
+    if (R() < dt * 45) this.pAdd.add(X, Y, Z, (R() - .5) * 5, 2.5 + R() * 4, (R() - .5) * 5, .5, .07, .02, 1, .6, .2, 1, 9, .5, STREAK);
+    if (R() < dt * 22) this.lick(X + (R() - .5) * .5, Y, Z + (R() - .5) * .5, .6);
+    if (R() < dt * 10) this.pSmoke.add(X, Y + .3, Z, (R() - .5) * .4, 1.6, (R() - .5) * .4, 1.8, .3, 1.5, .08, .07, .065, .5);
+    if (R() < dt * 7) this.burnt(X, Z, .7);
+  },
+  // Ground that is still burning
+  embers(z, dt) {
+    const left = Math.min(1, (z.end - this.sim.tick) / 25);
+    if (R() < dt * 8 * left) {
+      const a = R() * 6.28, r = R() * z.r, X = z.x + Math.cos(a) * r, Z = z.y + Math.sin(a) * r;
+      this.lick(X, this.groundY(X, Z), Z, .35 + R() * .35);
+    }
+    if (R() < dt * 2.5) this.glow(z.x, z.y, 1.7, [1, .36, .08], .3 * left, .4);
+  },
+  // On fire, or covered with frost
+  suffer(e, st, x, z, h, dt) {
+    if (e.lit?.end > this.sim.tick && R() < dt * (12 + e.r * 9)) {
+      const a = R() * 6.28, r = R() * e.r * .8;
+      this.pSmoke.add(x + Math.cos(a) * r, st.y + R() * h * .8, z + Math.sin(a) * r, 0, 1.5 + R(), 0, .4, .35 + e.r * .15, .15, 1, .45, .1, .9, -2, 1, FIRE);
+    }
+    if (st.cold > this.time && R() < dt * 16) this.pSmoke.add(
+      x + (R() - .5) * e.r * 1.4, st.y + R() * h * .7, z + (R() - .5) * e.r * 1.4, 0, -.3, 0, .8, .2, .55, .66, .82, .95, .45
+    );
+    if (e.rustEnd > this.sim.tick && R() < dt * 4 * e.rust) this.pSmoke.add( // acid at work
+      x + (R() - .5) * e.r, st.y + h * (.3 + R() * .5), z + (R() - .5) * e.r, 0, .7, 0, .7, .08, .4, .45, .7, .15, .5
+    );
+  },
+};

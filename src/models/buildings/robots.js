@@ -1,4 +1,4 @@
-// Robots: black steel that was never meant to be looked at. No door, no window, and a red eye that never closes
+// Robots: grey steel that was never meant to be looked at. No door, no window, and a red eye that never closes
 import * as THREE from '../../../vendor/three.module.js';
 import { C, L, ca, sa, B, pair, S, ringOf, sh, R, T, O, place } from '../../shapes.js';
 import { def, sin, kick, spike, autoTorso, autoHead, triHead, twitch, missile, optic, pod, max0, abs } from '../kit.js';
@@ -401,7 +401,7 @@ rb(
   }
 );
 
-// A black flower that lets the gliders go
+// A steel flower that lets the gliders go
 rb(
   'r_dock', 3.5,
   {
@@ -485,7 +485,7 @@ rb(
   { muzzle: [.35, 1.7, .46] }
 );
 
-// Three black blades that lean on each other around a rod of light. The current climbs from ring to ring until it reaches the crystal
+// Three steel blades that lean on each other around a rod of light. The current climbs from ring to ring until it reaches the crystal
 rb(
   'r_spire', 4.6,
   {

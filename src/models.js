@@ -35,8 +35,8 @@ const SIZE = {
   m_spore: [1.05, 1.05], m_moth: [1.15, 1.35], m_veil: [1.12, 1.25], m_col: [1.86, 1.05], m_vat: [1.0, 1.1], m_brood: [1.15, 1.3],
   m_deep: [.56, 1],
   r_worker: [1.05, 1.2], r_mite: [1.05, 1.25], r_auto: [1.05], r_weld: [1.05], r_thresh: [1.08, 1.1], r_tri: [1.12], r_bomb: [1.12, 1.1],
-  r_moloch: [.95, 1], r_titan: [1.2, 1],
-  e_worker: [1, 1.1], e_guard: [1.05], e_rail: [1.05], e_aegis: [1.05],
+  r_moloch: [.95, 1], r_titan: [1.5, 1], r_tetra: [1.25, 1],
+  e_worker: [1, 1.1], e_guard: [1.05], e_rail: [1.05], e_aegis: [1.05], e_exo: [1.12, 1],
   e_tank: [1.12], e_wing: [1.2], e_frig: [1.18], e_dread: [1.42, 1.35],
 };
 for (const [id, [sc, was = 1.15]] of Object.entries(SIZE)) {

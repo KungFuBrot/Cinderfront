@@ -3,7 +3,7 @@ import { DEF } from './data.js';
 
 // Sounds of impacts and abilities; everything else plays the sound named like its weapon
 const HIT = {
-  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', spore: 'spore', glob: 'splash', rocket: 'pop', plasma: 'zap', torpedo: 'impact',
+  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', spore: 'spore', glob: 'splash', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
 };
 const CAST = {
   pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
@@ -38,7 +38,9 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
         play(t.def.f === 'm' || t.def.id === 's_hound' ? 'gore' : 'clang', k * Math.min(1, .35 + e.d / 60), p);
       }
     }
-  } else if (e.t === 'charge') play('charge', ...at(e.x, e.y));
+  } else if (e.t === 'arc') play('zap', ...at(e.x, e.y));
+  else if (e.t === 'ray') play(e.first ? 'sweep' : 'torch', ...at(e.x, e.y));
+  else if (e.t === 'charge') play('charge', ...at(e.x, e.y));
   else if (e.t === 'blast') play('boiler', ...at(e.x, e.y));
   else if (e.t === 'impact') {
     play('boom', ...at(e.x, e.y));

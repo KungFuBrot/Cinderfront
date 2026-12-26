@@ -9,7 +9,7 @@ import { FIRE, SMOKE, STREAK, STAR, CHUNK, GOO, FLAME } from './particles.js';
 // Seconds that a giant staggers before it goes down
 const AGONY = {
   s_tank: .55, s_ship: 1.5, m_col: 2, m_vat: .75, m_brute: .4, m_shell: .4, s_beast: .5, r_thresh: .35, r_tri: .4, r_bomb: .9,
-  r_moloch: 1.6, e_tank: .4, e_frig: 1.1, e_dread: 2.4, s_fort: 1.7, r_titan: 2, m_deep: .5,
+  r_moloch: 1.6, e_tank: .4, e_frig: 1.1, e_dread: 2.4, s_fort: 1.7, r_titan: 2.4, m_deep: .5, r_tetra: .8, e_exo: .4,
 };
 
 const isBuilding = id => DEF[id]?.kind === 'b';
@@ -234,7 +234,7 @@ export const effects = {
     }
     dx /= l;
     dz /= l;
-    const big = h.fx === 'shell', fire = h.fx === 'flame', T = this.time;
+    const big = h.fx === 'shell', fire = h.fx === 'flame' || h.fx === 'sweep', T = this.time;
     let k = Math.min(1, h.d / e.hpMax * 2.9);
     if (big) k = Math.max(k, .55);
     st.hx = dx;
@@ -248,6 +248,7 @@ export const effects = {
       if (big && e.kind === 'u' && !e.def.air && !e.sieged && e.r < 1) st.hv = Math.max(st.hv || 0, (2.2 + 2.4 * R()) / (.55 + e.r));
     }
     if (fire) st.burn = T + 1.3;
+    if (h.fx === 'cryo') st.cold = T + 1.4;
     st.fl = Math.max(st.fl || 0, fire ? .12 : .14 + k * .45);
     if (T - (st.fxT ?? -9) < .07) return;
     st.fxT = T;

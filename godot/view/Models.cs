@@ -29,6 +29,8 @@ public sealed class Model {
   /// <summary>Where the flame of a burner comes out: joint and place.</summary>
   public (string part, double x, double y, double z)? nozzle;
   public int[] verts = [0, 0, 0];
+  /// <summary>Bands that shine in the colour of the player in matches between people, see unit.gdshaderinc.</summary>
+  public Vector4 bandA, bandB, bandZ;
   readonly ArrayMesh?[] meshes = new ArrayMesh?[3];
   public double Size => sc > 0 ? sc : 1.15;
 
@@ -132,6 +134,7 @@ public sealed class Model {
   public static void LoadAll() {
     if (all.Count > 0) return;
     using JsonDocument doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://assets/models/models.json"));
+    using JsonDocument marks = JsonDocument.Parse(FileAccess.GetFileAsString("res://data/marks.json"));
     static double[]? Nums(JsonElement e) => e.ValueKind != JsonValueKind.Array ? null : Array.ConvertAll([.. e.EnumerateArray()], x => x.GetDouble());
     foreach (JsonElement m in doc.RootElement.EnumerateArray()) {
       JsonElement[] parts = [.. m.GetProperty("parts").EnumerateArray()];
@@ -154,6 +157,10 @@ public sealed class Model {
       });
       M.rig.feet = Array.ConvertAll([.. m.GetProperty("feet").EnumerateArray()], e => (e[0].GetInt32(), e[1].GetSingle(), e[2].GetSingle(), e[3].GetSingle()));
       M.rig.light = m.GetProperty("light").GetSingle();
+      if (marks.RootElement.TryGetProperty(M.id, out JsonElement mk)) {
+        float[] a = mk[0].Deserialize<float[]>()!, b = mk[1].Deserialize<float[]>()!;
+        (M.bandA, M.bandB, M.bandZ) = (new(a[0], a[1], a[2], a[3]), new(b[0], b[1], b[2], b[3]), new(a[4], a[5], b[4], b[5]));
+      }
       if (Anims.Of.TryGetValue(M.id, out var anim)) M.anim = anim;
       all[M.id] = M;
     }
@@ -214,6 +221,9 @@ public sealed class Batch {
     M = m;
     a = new() { Multimesh = main, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     b = new() { Multimesh = shade, MaterialOverride = shadow ?? mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly };
+    a.SetInstanceShaderParameter("band_a", m.bandA);
+    a.SetInstanceShaderParameter("band_b", m.bandB);
+    a.SetInstanceShaderParameter("band_z", m.bandZ);
     scene.AddChild(a);
     scene.AddChild(b);
   }

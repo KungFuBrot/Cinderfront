@@ -67,12 +67,17 @@ public sealed class Entity {
   public Laser? mark;
   public Fab? fab;
   public double[]? guns;
-  public double charge, dodge;
+  public double charge, dodge, spun;
+  /// <summary>Beam that never goes out: its spot, where the ground last caught fire, and the last tick it burnt.</summary>
+  public double rx, ry, lx, ly, rayAt = -99;
   /// <summary>Direction of the turret, speed, drift.</summary>
   public double yaw = double.NaN, v, vx, vy;
   public int went, slope;
   /// <summary>Damage per second others are about to do to it, and damage that is already in the air.</summary>
   public double claim, doom;
+  /// <summary>On fire until, damage per second, and whose fire it is; points of armour eaten by acid, and until when.</summary>
+  public double litEnd, litDps, rust, rustEnd;
+  public int litBy = -1;
   public double fed, might, fast, eatAt, ate;
   public int stage, line, hotId;
   public double hot;
@@ -142,15 +147,15 @@ public sealed class Player {
   public double Ready(string a) => ready.TryGetValue(a, out double t) ? t : 0;
 }
 
-public class Hit { public Weapon w = null!; public int src, pl; public double mul = 1, hx, hy; public bool air; }
+public class Hit { public Weapon w = null!; public int src, pl; public double mul = 1, hx, hy, x0, y0; public bool air; }
 public sealed class Shot : Hit {
   public int id, to, wait;
-  public double x, y, x0, y0, tx, ty, big, side, cut;
+  public double x, y, tx, ty, big, side, cut;
   /// <summary>Fired by something that flies.</summary>
   public bool a0, done;
 }
 /// <summary>A place where something goes on for a while: acid, smoke, fire from orbit.</summary>
-public sealed class Zone { public string k = ""; public double x, y, r, from, end, dps; public int pl, sip; public bool ground, slow, all; }
+public sealed class Zone { public string k = ""; public double x, y, r, from, end, dps; public int pl, sip; public bool ground, slow, all; public Blaze? lit; }
 /// <summary>The fallen: flesh, or with mech a wreck.</summary>
 public sealed class Remains { public int id; public double x, y, v, max, end, born, ang, fix, sink = -99; public bool mech, seen; public string? def; }
 /// <summary>Condition of a unit that comes back from orbit.</summary>

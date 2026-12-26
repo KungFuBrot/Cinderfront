@@ -10,6 +10,12 @@ uniform vec3 fire_colors[4];
 uniform vec3 sky_color : source_color = vec3(.5);
 uniform vec3 ground_color : source_color = vec3(.2);
 uniform float hemisphere = .48;
+// Matches between people: bands on the body and everything that carries the colour of its side shine in it. A band is a box around the
+// resting body, the side counted from the middle: x from and to, y from and to; z from and to for both
+uniform bool signals = false;
+instance uniform vec4 band_a;
+instance uniform vec4 band_b;
+instance uniform vec4 band_z;
 
 varying flat vec4 fx; // height above which it is cut off, flash, mode, seed
 varying flat vec3 team;
@@ -108,6 +114,15 @@ void fragment() {
 #else
 	c *= mix(vec3(1.), team, max(0., mat.w));
 #endif
+	float sign_on = 0.;
+	if (signals) {
+		vec3 q = vec3(local_pos.xy, abs(local_pos.z));
+		vec4 a = step(vec4(band_a.xz, band_z.x, 0.), vec4(q, 0.)) * step(vec4(q, 0.), vec4(band_a.yw, band_z.y, 0.));
+		vec4 b = step(vec4(band_b.xz, band_z.z, 0.), vec4(q, 0.)) * step(vec4(q, 0.), vec4(band_b.yw, band_z.w, 0.));
+		sign_on = max(a.x * a.y * a.z, b.x * b.y * b.z);
+		c = mix(c, team, sign_on);
+		sign_on = max(sign_on, max(0., mat.w) * .55);
+	}
 	// seams between plates, scratches down to the bare metal
 	float seam = 0.;
 #ifndef LEAN
@@ -137,8 +152,8 @@ void fragment() {
 #endif
 	ROUGHNESS = clamp(mat.y + mix((.55 - w2.w) * .5 + (grime - .5) * .2 * clean, (w1.y - .5) * .4 - smoothstep(.55, .85, w1.x) * .2, metal), .16, 1.);
 #ifdef LEAN
-	METALLIC = 0.; // nothing is mirrored here, so metal has to live on plain light
-	c *= 1. + .35 * metal;
+	METALLIC = 0.; // nothing is mirrored here, so metal has to live on plain light: the purer it is, the darker it looks
+	c *= mix(1., mix(1.3, .6, mat.x), metal);
 #else
 	METALLIC = max(0., mat.x) * (1. - .75 * w1.y * w2.y);
 #endif
@@ -151,7 +166,7 @@ void fragment() {
 			: (.35 + .9 * step(.35, fract(local_pos.y * 9. - ph * .6))) * (.55 + .6 * step(.5, vn(vec3(floor(ph * 7.) * 3.7, 1., floor(local_pos.x * 5.)))));
 	}
 	vec3 glow = c * mat.z * lit * (mat.z > .9 ? 1. - .7 * nap : 1.);
-	glow += (c * 3.5 + vec3(.12, .08, .05)) * fx.y + (c + .015) * fire_light;
+	glow += (c * 3.5 + vec3(.12, .08, .05)) * fx.y + (c + .015) * fire_light + team * sign_on * .8;
 	if (fx.x < 900.) glow += team * 3. * smoothstep(.22, 0., edge);
 	// burnt out, ghost of a building, cloaked, not switched on yet
 	if (fx.z > .5 && fx.z < 1.5) {

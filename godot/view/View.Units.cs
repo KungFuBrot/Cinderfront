@@ -346,6 +346,11 @@ public sealed partial class View {
       pSmoke.Add(x + (R() - .5) * e.r, y + b.M.h * (.3 + R() * .3), z + (R() - .5) * e.r, 0, -.3, 0, .55, .05 + e.r * .03, .03, .3, .02, .03,
         .95, 9, .2, GOO);
     }
+    Suffer(e, st, x, z, b.M.h * e.scale, dt);
+    if (e.rayAt > s.tick - 3 && b.M.muzzle is { } mz) {
+      double c = Cos(st.yaw), n = Sin(st.yaw), k = e.scale;
+      Torch(st, x + (mz[0] * c - mz[2] * n) * k, (st.y ?? 0) + mz[1] * k, z + (mz[0] * n + mz[2] * c) * k, e.rx, e.ry, dt);
+    } else st.rayX = double.NaN;
     if (st.burn > T && R() < dt * 26) {
       double a = R() * 6.28;
       double r = R() * e.r * .8;

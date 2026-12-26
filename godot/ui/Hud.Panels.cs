@@ -48,6 +48,16 @@ public sealed partial class Hud {
     foreach (Control c in bars) c.Visible = !on;
     (toasts.OffsetTop, toasts.OffsetBottom) = on ? (-230, -26) : (-430, -226);
   }
+  readonly Label haste = Look.Label("1×", 17);
+  Button? less, more;
+  static readonly (double v, string n)[] Hastes = [(.25, "¼"), (.5, "½"), (1, "1×"), (2, "2×"), (4, "4×")];
+  /// <summary>Faster or slower by one step, 0 for normal.</summary>
+  void Hurry(int by) {
+    int i = by == 0 ? 2 : Clamp(Array.FindIndex(Hastes, h => h.v == game.haste) + by, 0, Hastes.Length - 1);
+    (game.haste, haste.Text) = Hastes[i];
+    if (less != null) less.Disabled = i == 0;
+    if (more != null) more.Disabled = i == Hastes.Length - 1;
+  }
   void Build() {
     overlay.MouseFilter = MouseFilterEnum.Ignore;
     overlay.draw = DrawOverlay;
@@ -57,6 +67,16 @@ public sealed partial class Hud {
     Button menu = Look.Btn("≡", () => game.Pause(true), "Small");
     menu.AddThemeFontSizeOverride("font_size", 20);
     this.Add(Place(menu, -52, 10, -12, 46, 1, 0, 1, 0));
+    if (ses.mis.Watching) { // how fast time runs. Every fight starts with normal
+      Button[] b = [.. new[] { -1, 1 }.Select(by => Look.Btn(by < 0 ? "−" : "+", () => Hurry(by), "Small"))];
+      foreach (Button x in b) { x.AddThemeFontSizeOverride("font_size", 20); x.FocusMode = FocusModeEnum.None; }
+      this.Add(Place(b[0], -196, 10, -156, 46, 1, 0, 1, 0));
+      this.Add(Place(b[1], -100, 10, -60, 46, 1, 0, 1, 0));
+      (haste.HorizontalAlignment, haste.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
+      this.Add(Place(haste, -156, 10, -100, 46, 1, 0, 1, 0));
+      (less, more) = (b[0], b[1]);
+      Hurry(0);
+    }
     this.Add(Place(Bb(goals, 14), 14, 12, 404, 330, 0, 0, 0, 0));
     toasts.Alignment = BoxContainer.AlignmentMode.End;
     toasts.MouseFilter = MouseFilterEnum.Ignore;

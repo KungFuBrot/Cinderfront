@@ -20,6 +20,8 @@ public sealed partial class Shell : Node {
   /// <summary>Moving the camera at the edge of the screen; endless money; game speed; the player's faction.</summary>
   public bool edge = !Main.Mobile && Settings.Get("edge", true), dev = Settings.Get("dev", false);
   public double speed = 1;
+  /// <summary>In the arena, on top of that.</summary>
+  public double haste = 1;
   public char fac = 's';
   string level = Settings.Get("level", "normal");
   bool demo;
@@ -168,7 +170,8 @@ public sealed partial class Shell : Node {
     if (m is Duel) { room!.Begin(ses); (speed, stood) = (1, 0); prepare?.Invoke(ses); }
     int me = (m as Arena)?.Guest ?? (m as Duel)?.me ?? 0; // in the arena the player only watches
     view.reveal = m.Watching || m.Testing;
-    view.Show(ses.sim, me);
+    haste = 1;
+    view.Show(ses.sim, me, m is Duel);
     hud = new Hud(this, view, ses, me);
     over.AddChild(hud);
     var (x, y) = m is Arena a ? a.focus : m.Testing ? (44, 44) : ses.sim.Builds(me, b => b.def.hq) is [Entity b, ..] ? (b.x, b.y) : ses.sim.Units(0) is [Entity u, ..] ? (u.x, u.y) : (ses.sim.N / 2.0, ses.sim.N / 2.0);
@@ -179,7 +182,7 @@ public sealed partial class Shell : Node {
     Music.Play(fac);
     Music.heat = 0;
     acc = endT = 0;
-    if (m.Watching) hud.Toast("The camera follows the fight. " + (Main.Mobile ? "Drag to look around, two fingers to zoom, tap twice to follow again." : "Space: let it follow again. H: show or hide the panels."));
+    if (m.Watching) hud.Toast("The camera follows the fight. " + (Main.Mobile ? "Drag to look around, two fingers to zoom, tap twice to follow again. − and + change the speed." : "Space: let it follow again. + and −: speed. H: show or hide the panels."));
   });
   /// <summary>Developer mode only ever helps the person in front of the screen, and it can be switched in the middle of a match.</summary>
   void Develop() { if (ses != null && !demo && mis is { Watching: false, Testing: false } and not Duel) ses.sim.players[0].dev = dev; }
@@ -197,6 +200,7 @@ public sealed partial class Shell : Node {
     Paused = false;
     talkBox.Visible = false;
     Demo();
+    haste = 1;
     Music.Play('x');
     if (was > 0) { speed = was; was = 0; } // the proving ground has a clock of its own
     then();
@@ -209,7 +213,7 @@ public sealed partial class Shell : Node {
     NetStep();
     if (ses == null) return;
     if (!Still) {
-      acc = Min(acc + dt * speed * (Wire?.Rate(Clock, Max(0, room!.link.Ping) / 2) ?? 1), Rules.Dt * 5);
+      acc = Min(acc + dt * speed * haste * (Wire?.Rate(Clock, Max(0, room!.link.Ping) / 2) ?? 1), Rules.Dt * 5);
       while (acc >= Rules.Dt) {
         if (mis is Duel && !Turn(dt)) { acc = Rules.Dt; break; } // the other one is not that far yet
         acc -= Rules.Dt;

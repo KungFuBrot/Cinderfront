@@ -218,7 +218,7 @@ public sealed partial class View {
     dx /= l;
     dz /= l;
     bool big = h.fx == "shell";
-    bool fire = h.fx == "flame";
+    bool fire = h.fx is "flame" or "sweep";
     double T = time;
     double k = Min(1, h.d / e.hpMax * 2.9);
     if (big) k = Max(k, .55);
@@ -231,6 +231,7 @@ public sealed partial class View {
     // a shell throws light bodies into the air
     if (big && e.Unit && !e.def.air && !e.sieged && e.r < 1) st.hv = Max(st.hv, (2.2 + 2.4 * R()) / (.55 + e.r));
     if (fire) st.burn = T + 1.3;
+    if (h.fx == "cryo") st.cold = T + 1.4;
     st.fl = Max(st.fl, fire ? .12 : .14 + k * .45);
     if (T - st.fxT < .07) return;
     st.fxT = T;

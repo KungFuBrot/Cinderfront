@@ -471,6 +471,7 @@ export class UI {
     }
     if (e.code === 'Delete' && this.lab) { this.lab.drop(); return; }
     if (e.code === 'KeyH' && this.ses.mis.arena) { this.bare(); return; }
+    if ((e.key === '+' || e.key === '-') && this.ses.mis.arena) { this.game.hurry(e.key === '+' ? 1 : -1); return; }
     if (e.code === 'Space') {
       e.preventDefault();
       if (this.ses.mis.arena) this.follow = !this.follow;

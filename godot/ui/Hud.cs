@@ -248,6 +248,7 @@ public sealed partial class Hud : Control {
       }
       return true;
     }
+    if (ses.mis.Watching && (k.Unicode is '+' or '=' or '-')) { Hurry(k.Unicode == '-' ? -1 : 1); return true; } // by the letter, wherever it is on the keyboard
     switch (c) {
       case Key.Escape:
         if (mode != null) mode = null;

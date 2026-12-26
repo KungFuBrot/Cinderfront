@@ -3,7 +3,7 @@
 const A = require('internal/deps/acorn/acorn/dist/acorn'), fs = require('fs'), path = require('path');
 const LIB = new Set(['sin', 'abs', 'kick', 'swing', 'nz', 'hash', 'twitch', 'max0', 'ca', 'sa', 'ss', 'stand', 'shift', 'ready', 'alive', 'pace', 'gait', 'reach', 'raise', 'aimPose', 'wave', 'lub', 'clamp', 'lerp', 'gallop', 'flap', 'wing', 'breathe', 'writhe', 'or']);
 // too clever for the translator, written by hand in view/Moves.cs
-const HAND = new Set(['r_tech', 'r_titan', 'r_spire']);
+const HAND = new Set(['r_tech', 'r_spire']);
 (async () => {
   const { MODELS } = await import('../../src/models.js');
   const done = new Map(), out = [], missing = new Set(), cls = s => s.replace(/\W/g, '_');

@@ -4,7 +4,7 @@ import { DT, LANDING, ABILITIES, DEF } from '../data.js';
 import { LV } from '../map.js';
 import { V3, tm, col, tp, tq, te, ts, tq2, tm2, FXCOL, size } from './shared.js';
 import { RAY, TRACE, FLOW, ROPE } from './light.js';
-import { FIRE, SMOKE, STREAK, STAR, GOO, FLAME } from './particles.js';
+import { FIRE, SMOKE, STREAK, STAR, GOO, FLAME, CHUNK } from './particles.js';
 
 const R = Math.random;
 
@@ -235,7 +235,7 @@ export const field = {
         fx = p.w.fx;
       const y0 = this.groundY(p.x0, p.y0) + (p.a0 ? 3.4 : .7 + p.big * .8),
         y1 = this.groundY(p.tx, p.ty) + (p.air ? 3.4 : .6),
-        arc = fx === 'shell' ? 3.2 : fx === 'glob' ? 4.2 : fx === 'acid' ? 1.1 : fx === 'spore' ? .7 : 0,
+        arc = fx === 'shell' ? 3.2 : fx === 'glob' ? 4.2 : fx === 'acid' ? 1.1 : fx === 'spore' ? .7 : fx === 'bomblet' ? 1.3 : 0,
         y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * arc;
       const X = dx / L, Z = dy / L, dyy = (y1 - y0) / tot;
       if (p.wait > 0) continue;
@@ -281,6 +281,9 @@ export const field = {
         A.add(...at(-1.3), 0, 0, 0, .06, 1.5, 1.1, 1, .62, .25, 1);
         for (let i = 0; i < 2; i++) D.add(...at(-1.8 - i * .5), (R() - .5) * .8, .3, (R() - .5) * .8, 1.6 + R(), .32, 1.7, .4, .38, .37, .55);
         this.glow(x, z, 4, [1, .45, .15], .35, .08);
+      } else if (fx === 'bomblet') {
+        D.add(x, y, z, 0, 0, 0, .045, .13, .13, .16, .15, .14, 1, 0, 0, CHUNK);
+        if (R() < .5) A.add(x, y, z, (R() - .5), .3, (R() - .5), .3, .12, .03, 1, .5, .15, .9);
       } else if (fx === 'rocket') {
         const q = Math.sin(k * Math.PI) * (p.side || 0) * .8, up = Math.sin(k * Math.PI) * (p.a0 ? .3 : 1.6),
           rx = x - Z * q, rz = z + X * q, ry = y + up,
@@ -530,6 +533,7 @@ export const field = {
       if (z.k === 'strike' || z.k === 'sunfall' || !this.lit(z.x, z.y)) continue;
       const g = this.groundY(z.x, z.y),
         pt = () => { const a = R() * 6.28, r = Math.sqrt(R()) * z.r; return [z.x + Math.cos(a) * r, z.y + Math.sin(a) * r]; };
+      if (z.k === 'blaze') { this.embers(z, dt); continue; }
       if (this.drawFavour(z, dt, g, pt)) continue;
       if (z.k === 'lance') { // first the fleet takes aim, then it burns
         const wait = z.from - this.sim.tick;

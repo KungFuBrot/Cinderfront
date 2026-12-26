@@ -74,6 +74,10 @@ const flat = (players, seed) => new Sim(
   s.ability([t.id], 'siege');
   run(s, 6);
   assert(t.sieged && (b.dead || b.hp < b.hpMax), 'siege fires');
+  b.hp = b.hpMax = 999;
+  s.events.length = 0;
+  for (let i = 0, n = t.shots; i < 200 && t.shots === n; i++) s.step();
+  assert(b.hp < 999 && !s.proj.some(p => p.src === t.id) && s.events.some(e => e.t === 'hit' && e.fx === 'shell'), 'and strikes at once');
 }
 { // no buildings on cut-off ledges at the map edge
   const m = makeMap(MAPS.cauldron.opts), s = new Sim(m, [{ faction: 'r' }, { faction: 'm' }]);

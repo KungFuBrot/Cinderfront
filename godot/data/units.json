@@ -312,17 +312,16 @@
    "min": 2,
    "cd": 2.9,
    "vs": "g",
-   "spl": 1.8,
+   "spl": 2.1,
    "bonus": {
     "armored": 30
    },
-   "fx": "shell",
-   "v": 17
+   "fx": "shell"
   },
   "ab": [
    "siege"
   ],
-  "d": "Siege tank: hull of a Thresher, plates of a Moloch. Twin guns on the move; in siege mode one huge gun with a range of 12.",
+  "d": "Siege tank: hull of a Thresher, plates of a Moloch. Twin guns on the move; in siege mode one huge gun with a range of 12 that strikes at once.",
   "id": "s_tank",
   "f": "s",
   "kind": "u",

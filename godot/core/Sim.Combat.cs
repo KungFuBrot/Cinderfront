@@ -162,7 +162,10 @@ public sealed partial class Sim {
       t = "shot", hot = (int)u.hot, mz = w.at, id = u.id, to = e.id, fx = w.fx, x = u.x, y = u.y, tx = e.x, ty = e.y, air = u.def.air, tair = e.def.air, v = w.v,
     });
     if (w.v == 0) {
-      if (w.cone > 0) Spray(u, e, hit); else Land(hit, e, e.x, e.y);
+      if (w.cone > 0) { Spray(u, e, hit); return; }
+      Land(hit, e, e.x, e.y);
+      // too fast to be seen, but it still tears up the ground
+      if (w.fx == "shell") Say(new Ev { t = "hit", fx = w.fx, x = e.x, y = e.y, air = e.def.air, spl = w.spl });
       return;
     }
     double cut = Bite(w, k, e);

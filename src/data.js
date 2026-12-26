@@ -174,8 +174,8 @@ export const UNITS = {
   s_tank: {
     n: 'Thunder Roller', hp: 535, ar: 2, sp: 2.3, r: 1, si: 10, cost: [210, 175], sup: 5, t: 32, tags: ['armored', 'mech'], from: 's_fac',
     w: [{ dmg: 18, rg: 6.5, cd: 1.1, vs: 'g', bonus: { armored: 9 }, fx: 'cannon', v: 24 }],
-    siege: { dmg: 60, rg: 12, min: 2, cd: 2.9, vs: 'g', spl: 1.8, bonus: { armored: 30 }, fx: 'shell', v: 17 }, ab: ['siege'],
-    d: 'Siege tank: hull of a Thresher, plates of a Moloch. Twin guns on the move; in siege mode one huge gun with a range of 12.',
+    siege: { dmg: 60, rg: 12, min: 2, cd: 2.9, vs: 'g', spl: 2.1, bonus: { armored: 30 }, fx: 'shell' }, ab: ['siege'],
+    d: 'Siege tank: hull of a Thresher, plates of a Moloch. Twin guns on the move; in siege mode one huge gun with a range of 12 that strikes at once.',
   },
   s_ship: {
     n: 'Iron Cloud', hp: 1140, ar: 3, sp: 1.9, r: 1.4, si: 11, cost: [385, 280], sup: 8, t: 60, tags: ['armored', 'mech', 'massive'],

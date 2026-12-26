@@ -165,7 +165,11 @@ export const combat = {
       wait: i * 3, side: i - (n - 1) / 2,
     });
     else if (w.cone) this.spray(u, e, hit);
-    else this.land(hit, e, e.x, e.y);
+    else {
+      this.land(hit, e, e.x, e.y);
+      // too fast to be seen, but it still tears up the ground
+      if (w.fx === 'shell') this.ev('hit', { fx: w.fx, x: e.x, y: e.y, air: !!e.def.air, spl: w.spl });
+    }
   },
   // The other guns of a super unit look for targets of their own
   battery(u) {

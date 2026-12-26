@@ -22,7 +22,7 @@ public sealed partial class Sim {
     int size = b.def.size;
     Stamp(b.x, b.y, size, 0);
     b.kind = Kind.Unit;
-    b.def = Data.All[b.def.id + "_air"];
+    b.def = Data.All[b.def.id + "_aloft"];
     (b.r, b.gx, b.gy, b.busy, b.tgt, b.wp, b.best) = (b.def.r, b.x, b.y, T + Aloft.Up * Rules.Tick, 0, false, 0);
     Say(new Ev { t = "aloft", id = b.id, x = b.x, y = b.y, size = size, pl = b.pl });
     Count();

@@ -95,7 +95,7 @@ void fragment() {
 	c *= smoothstep(0., 4., min(b.x, b.y));
 	vec3 n = normalize(N0 + bumpy);
 	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
-	vec3 glow = c * mix(ground_color, sky_color, n.y * .5 + .5) * hemisphere;
+	vec3 glow = c * (mix(ground_color, sky_color, n.y * .5 + .5) + rim_color * max(0., dot(n, rim_dir))) * hemisphere;
 	if (grown > 0.) glow += vec3(.35, .6, .12) * pow(max(0., n2 - .5) * 2., 3.) * grown * .12 * (.5 + .5 * sin(time * 1.1 + n1 * 14.)); // dew
 	// embers, brightest along the edge of the burnt ground
 	if (ash > 0.) {

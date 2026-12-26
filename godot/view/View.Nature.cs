@@ -85,6 +85,7 @@ public sealed partial class View {
     void Bed(string id, int max, Material m, bool shadow) {
       MultiMesh mm = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Model.Get(id).Mesh(0), InstanceCount = max, VisibleInstanceCount = 0 };
       MultiMeshInstance3D node = new() {
+        Layers = 2,
         Multimesh = mm, MaterialOverride = m, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
         CustomAabb = new Aabb(-500, -500, -500, 1500, 1000, 1500),
       };

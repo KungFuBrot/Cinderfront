@@ -59,7 +59,7 @@ public sealed partial class View {
       string fx = p.w.fx;
       double y0 = GroundY(p.x0, p.y0) + (p.a0 ? 3.4 : .7 + p.big * .8);
       double y1 = GroundY(p.tx, p.ty) + (p.air ? 3.4 : .6);
-      double arc = fx == "shell" ? 3.2 : fx == "glob" ? 4.2 : fx == "acid" ? 1.1 : fx == "spore" ? .7 : fx == "bomblet" ? 1.3 : 0;
+      double arc = fx == "shell" ? 3.2 : fx is "glob" or "resin" ? 4.2 : fx == "acid" ? 1.1 : fx == "thorn" ? .4 : fx is "bees" or "dust" ? .8 : fx == "bomblet" ? 1.3 : 0;
       double y = y0 + (y1 - y0) * k + Sin(k * PI) * arc;
       double X = dx / L;
       double Z = dy / L;
@@ -80,9 +80,10 @@ public sealed partial class View {
           D.Add(x, y, z, 0, .2, 0, .9, .25, .9, .22, .2, .18, .45);
           Lick(x - X * .3, y - .2, z - Z * .3, .35);
         } else if (R() < .6) D.Add(x, y, z, 0, .2, 0, .6, .12, .5, .25, .22, .2, .35);
-      } else if (fx == "acid" || fx == "glob" || fx == "spore") {
+      } else if (Thrown(fx, p, x, y, z, X, Z, dyy)) {
+      } else if (fx is "acid" or "glob") {
         // a wobbling drop that loses smaller ones
-        double b = fx == "glob" ? 1 : fx == "acid" ? .42 : .3;
+        double b = fx == "glob" ? 1 : .42;
         double w = 1 + Sin(time * 31 + p.x0) * .12;
         D.Add(x, y, z, 0, 0, 0, .045, b * w, b * w, .45, .88, .13, 1, 0, 0, GOO);
         A.Add(x, y, z, 0, 0, 0, .06, b * 1.9, b * 1.5, .4, .9, .12, .5);
@@ -301,13 +302,13 @@ public sealed partial class View {
       if (z.k == "spores") {
         if (R() < dt * 45) {
           var (x, y) = pt();
-          pSmoke.Add(x, g + .3, y, .2, .5, 0, 1.6, .5, 1.7, .1, .2, .03, .4);
+          pSmoke.Add(x, g + .3, y, .2, .5, 0, 1.6, .5, 1.7, .3, .22, .24, .4);
         }
         if (R() < dt * 30) {
           var (x, y) = pt();
-          A.Add(x, g + R() * 1.5, y, R() - .5, .5, R() - .5, .9, .13, .03, .7, 1, .3, 1);
+          A.Add(x, g + R() * 1.5, y, R() - .5, .5, R() - .5, .9, .13, .03, 1, .74, .34, 1);
         }
-        if (R() < dt * 5) Glow(z.x, z.y, z.r * 1.8, new Rgb(.35, .6, .1), .18, .4);
+        if (R() < dt * 5) Glow(z.x, z.y, z.r * 1.8, new Rgb(.7, .45, .3), .18, .4);
       } else if (z.k == "fallout") {
         if (R() < dt * 50) {
           var (x, y) = pt();
@@ -320,6 +321,17 @@ public sealed partial class View {
         if (R() < dt * 9) {
           var (x, y) = pt();
           pSmoke.Add(x, g + .3, y, .2, .3, 0, 2.4, 1, 2.8, .34, .36, .2, .22);
+        }
+      } else if (z.k == "pool" && z.hot) { // boiling sap
+        Glow(z.x, z.y, z.r * 1.7, SAP, .3, .06);
+        if (R() < dt * 26) {
+          var (x, y) = pt();
+          double s = .14 + R() * .22;
+          pSmoke.Add(x, g + .05, y, 0, .12, 0, .6, s * .4, s, 1, .46, .07, 1, 0, 0, GOO);
+        }
+        if (R() < dt * 12) {
+          var (x, y) = pt();
+          pSmoke.Add(x, g + .2, y, 0, 1, 0, 1.4, .3, 1.2, .6, .55, .5, .3);
         }
       } else if (z.k == "pool") {
         Burnt(z.x, z.y, z.r * .9, 1);

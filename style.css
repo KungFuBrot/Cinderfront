@@ -83,6 +83,8 @@ i.clock { color: var(--dim); font-weight: 400; }
 i.men, i.house { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
 i.men::before, i.house::before { content: ""; width: 11px; height: 12px; background: #e6d9bf; clip-path: polygon(30% 0, 70% 0, 70% 34%, 100% 44%, 100% 100%, 0 100%, 0 44%, 30% 34%); }
 i.house::before { clip-path: polygon(0 100%, 0 30%, 34% 48%, 34% 30%, 67% 48%, 67% 0, 100% 0, 100% 100%); }
+/* no room for the board next to the buttons: it goes below them */
+@media (max-width: 1040px) { #score:not([hidden]) { top: 56px; } }
 #hud:has(#score:not([hidden])) #goals, #hud:has(#score:not([hidden])) #res { display: none; }
 body:has(#score:not([hidden])) #fps { top: auto; bottom: 6px; }
 .saved { border-collapse: collapse; font-size: 15.5px; }

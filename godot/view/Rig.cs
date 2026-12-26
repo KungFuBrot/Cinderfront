@@ -47,6 +47,12 @@ public struct Mat {
     d = p.d * q.a + p.e * q.d + p.f * q.g, e = p.d * q.b + p.e * q.e + p.f * q.h, f = p.d * q.c + p.e * q.f + p.f * q.i, y = p.d * q.x + p.e * q.y + p.f * q.z + p.y,
     g = p.g * q.a + p.h * q.d + p.i * q.g, h = p.g * q.b + p.h * q.e + p.i * q.h, i = p.g * q.c + p.h * q.f + p.i * q.i, z = p.g * q.x + p.h * q.y + p.i * q.z + p.z,
   };
+  /// <summary>Part of the way from one pose to another that is not far from it.</summary>
+  public static Mat Mix(in Mat p, in Mat q, float k) => new() {
+    a = p.a + (q.a - p.a) * k, b = p.b + (q.b - p.b) * k, c = p.c + (q.c - p.c) * k, x = p.x + (q.x - p.x) * k,
+    d = p.d + (q.d - p.d) * k, e = p.e + (q.e - p.e) * k, f = p.f + (q.f - p.f) * k, y = p.y + (q.y - p.y) * k,
+    g = p.g + (q.g - p.g) * k, h = p.h + (q.h - p.h) * k, i = p.i + (q.i - p.i) * k, z = p.z + (q.z - p.z) * k,
+  };
   public readonly Godot.Vector3 At(double px, double py, double pz) => new(
     (float)(a * px + b * py + c * pz + x), (float)(d * px + e * py + f * pz + y), (float)(g * px + h * py + i * pz + z));
   public readonly float Size => MathF.Sqrt(a * a + d * d + g * g);
@@ -106,8 +112,8 @@ public sealed class Rig {
         double w = Math.Sin(u.t * 23) * Math.Sin(u.t * 7.3);
         if (Find("jaw") is Joint jaw) jaw.rz -= Math.Abs(w) * .5 * u.talk;
         if ((Find("head") ?? Find("bust") ?? Find("tur") ?? Find("body") ?? Find("hull")) is Joint h) {
-          h.rz += w * .07 * u.talk;
-          h.ry += Math.Sin(u.t * 3.1) * .12 * u.talk;
+          h.rz += Math.Sin(u.t * 3.7) * .025 * u.talk;
+          h.ry += Math.Sin(u.t * 2.3) * .04 * u.talk;
         }
       }
       if (u.jolt != 0 && (Find("head") ?? Find("bust") ?? Find("tur")) is Joint q) { q.rz += u.jolt * .9; q.ry += u.jolt * .5; }

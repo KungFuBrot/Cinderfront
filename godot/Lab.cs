@@ -66,7 +66,10 @@ public sealed partial class Lab : Node {
       double X = double.Parse(p[2]), Y = double.Parse(p[3]);
       if (Data.All[p[0]].unit) g.sim.Spawn(p[0], int.Parse(p[1]), X, Y); else g.sim.Build(p[0], int.Parse(p[1]), X, Y, true);
     }
-    view = new View { gfx = Gfx.Preset(S("gfx", "mid")), reveal = o.ContainsKey("reveal") };
+    Gfx quality = Gfx.Preset(S("gfx", "mid"));
+    quality.resolution = N("res", 1);
+    foreach (var (k, _, _) in Gfx.Options) quality[k] = (int)N("q_" + k, quality[k]); // q_edges=2 and so on
+    view = new View { gfx = quality, reveal = o.ContainsKey("reveal") };
     AddChild(view);
     ulong t1 = Time.GetTicksMsec();
     view.Show(g.sim, 0);

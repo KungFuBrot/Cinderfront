@@ -247,7 +247,7 @@ export const orders = {
       let k = Math.min(1, A.rg / d);
       while (k > .05 && !this.clear(u.x, u.y, u.x + (x - u.x) * k, u.y + (y - u.y) * k, .1)) k *= .7;
       u.leap = { t: 0, x0: u.x, y0: u.y, x: u.x + (x - u.x) * k, y: u.y + (y - u.y) * k };
-    } else if (ab === 'pool') this.zones.push({ k: ab, x, y, r: A.r, end: T + 100, dps: A.dps, pl: u.pl, ground: 1 });
+    } else if (ab === 'pool') this.zones.push({ k: ab, x, y, r: A.r, end: T + 100, dps: A.dps, pl: u.pl, ground: 1, hot: u.def.w[0].fx === 'resin' });
     else if (ab === 'detonate') {
       const w = u.def.w[0];
       this.land({ w, src: u.id, pl: u.pl, mul: 1 + .1 * this.players[u.pl].up.atk }, null, u.x, u.y);

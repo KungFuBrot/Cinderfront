@@ -47,7 +47,6 @@ public sealed partial class View {
     if (house && def.trap == null && def.id != "m_pod") { Collapse(e.x, g, e.y, def.size, D.h, f, org); return; }
     if (org) {
       Gore(e.x, Y, e.y, 12 + pw * 14, dx * pw, dz * pw, 3.2, f == 'm');
-      if (f == 'm') Goo(e.x, Y, e.y, 4, 3);
       if (def.id == "m_burst") {
         Boom(e.x, Y, e.y, 1.3, C, new Rgb(.2, .32, .07));
         Goo(e.x, Y, e.y, 26, 5.5);

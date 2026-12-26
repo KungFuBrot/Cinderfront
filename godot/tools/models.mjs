@@ -51,7 +51,7 @@ function pack(M, level) {
 if (!isMainThread) parentPort.on('message', ([id, level]) => parentPort.postMessage(pack(MODELS[id], level)));
 else {
   fs.mkdirSync(out, { recursive: true });
-  const only = process.argv.slice(2), jobs = Object.keys(MODELS).filter(id => !id.endsWith('_air') && (!only.length || only.includes(id))).flatMap(id => [2, 1, 0].map(l => [id, l])).sort((a, b) => b[1] - a[1]);
+  const only = process.argv.slice(2), jobs = Object.keys(MODELS).filter(id => !id.endsWith('_aloft') && (!only.length || only.includes(id))).flatMap(id => [2, 1, 0].map(l => [id, l])).sort((a, b) => b[1] - a[1]);
   const info = {}, t0 = performance.now();
   await Promise.all(Array.from({ length: Math.max(1, Math.min(5, os.cpus().length - 3)) }, () => new Promise((ok, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url));
@@ -62,7 +62,7 @@ else {
   })));
   const file = new URL('models.json', out), old = only.length && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : [];
   const strip = v => JSON.parse(JSON.stringify(v ?? null));
-  const all = Object.values(MODELS).filter(M => !M.id.endsWith('_air')).map(M => (info[M.id] ? {
+  const all = Object.values(MODELS).filter(M => !M.id.endsWith('_aloft')).map(M => (info[M.id] ? {
     id: M.id, parts: M.parts.map(p => ({ n: p.n, parent: p.parent, p: p.p })), h: M.h, sc: M.sc || 0, grow: M.grow || 1, flesh: !!M.flesh, org: !!M.org, wob: info[M.id].k * .3,
     muzzle: strip(M.muzzle), siegeMuzzle: strip(M.siegeMuzzle), side: M.side || 0, feet: M.feet || [], light: M.light || 0, smoke: strip(M.smoke), signs: strip(M.signs), nozzle: strip(M.nozzle), lens: strip(M.lens), hover: M.hover || 0, gas: M.gas || 0,
     verts: info[M.id].n,

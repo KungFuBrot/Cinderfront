@@ -132,7 +132,7 @@ public sealed class Player {
   public char f;
   public string name = "";
   public double[] res = [0, 0];
-  public double income, sup, cap, land, rush, dmgTaken;
+  public double income, sup, cap, land, dmgTaken;
   /// <summary>Missions that are about the super unit: it may be built whatever the supply.</summary>
   public bool room;
   public int atk, arm;
@@ -157,7 +157,7 @@ public sealed class Shot : Hit {
   public bool a0, done;
 }
 /// <summary>A place where something goes on for a while: acid, smoke, fire from orbit.</summary>
-public sealed class Zone { public string k = ""; public double x, y, r, from, end, dps; public int pl, sip; public bool ground, slow, all; public Blaze? lit; }
+public sealed class Zone { public string k = ""; public double x, y, r, from, end, dps; public int pl, sip; public bool ground, slow, all, hot; public Blaze? lit; }
 /// <summary>The fallen: flesh, or with mech a wreck.</summary>
 public sealed class Remains { public int id; public double x, y, v, max, end, born, ang, fix, sink = -99; public bool mech, seen; public string? def; }
 /// <summary>Condition of a unit that comes back from orbit.</summary>
@@ -165,7 +165,6 @@ public sealed class Healed { public double scale, r, hpMax, might; }
 public sealed class Drop { public string def = ""; public int pl, id, from; public double x, y, at, ang = 1; public Healed? state; public Rally? to; public bool done; }
 public sealed class InOrbit { public string def = ""; public int pl; public double x, y, back; public Healed state = null!; public bool done; }
 public sealed class Nuke { public double x0, y0, x, y, t0, at, r; public int pl; }
-public sealed class Eye { public int pl; public double x, y, r, end; }
 public sealed class Patch { public string id = ""; public double x, y, cr, end; public int pl; }
 /// <summary>A circle on the ground that a mission points at.</summary>
 public sealed class Marker { public double x, y, r; public int c; }

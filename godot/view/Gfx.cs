@@ -13,14 +13,14 @@ public sealed class Gfx {
   public static readonly (string key, string name, string[] choices)[] Options = [
     ("models", "Models", ["Simple", "Reduced", "Medium", "Fine", "Very fine"]), ("surface", "Surfaces", ["Plain", "Detailed"]),
     ("shadows", "Shadows", ["Off", "Low", "Medium", "High", "Very high"]), ("effects", "Smoke and explosions", ["Few", "Reduced", "Full"]),
-    ("nature", "Plants and animals", ["Few", "Reduced", "Full"]), ("edges", "Smooth edges", ["Off", "Fast", "Best"]), ("glow", "Glow", ["Off", "On"]),
+    ("nature", "Plants and animals", ["Few", "Reduced", "Full"]), ("edges", "Smooth edges", ["Off", "Fast", "Good", "Best"]), ("glow", "Glow", ["Off", "On"]),
   ];
   public static readonly OrderedDictionary<string, string> Names = new() {
     ["min"] = "Very low", ["low"] = "Low", ["mid"] = "Medium", ["high"] = "High", ["max"] = "Very high", ["own"] = "Custom",
   };
   public static Gfx Preset(string n) {
     int[] v = n switch {
-      "min" => [0, 0, 0, 0, 0, 0, 0], "low" => [1, 0, 1, 1, 1, 1, 0], "high" => [3, 1, 3, 2, 2, 2, 1], "max" => [4, 1, 4, 2, 2, 2, 1], _ => [2, 1, 2, 2, 2, 1, 1],
+      "min" => [0, 0, 0, 0, 0, 0, 0], "low" => [1, 0, 1, 1, 1, 1, 0], "high" => [3, 1, 3, 2, 2, 3, 1], "max" => [4, 1, 4, 2, 2, 3, 1], _ => [2, 1, 2, 2, 2, 2, 1],
     };
     Gfx g = new() { name = n, auto = 1 };
     for (int i = 0; i < v.Length; i++) g[Options[i].key] = v[i];
@@ -43,6 +43,6 @@ public sealed class Gfx {
   public Gfx Copy() => (Gfx)MemberwiseClone();
   /// <summary>Pixels per cell from which the finest and the middle level are used, and how many corners one picture may have.</summary>
   public static readonly (double fine, double mid, double max)[] ModelsAt = [(1e9, 1e9, 9e4), (1e9, 34, 1.4e5), (78, 21, 2.2e5), (48, 0, 1.6e6), (24, 0, 5e6)];
-  public static readonly int[] ShadowSize = [256, 512, 1024, 2048, 4096];
+  public static readonly int[] ShadowSize = [256, 1024, 2048, 3072, 4096];
   public static readonly double[] Particles = [.35, .65, 1], Growth = [0, .4, 1];
 }

@@ -1,5 +1,5 @@
 // Computer opponent, part: when to call in a favour (the abilities that come with the tiers of the main building)
-import { specials, trains } from './data.js';
+import { specials } from './data.js';
 
 const hyp = Math.hypot;
 
@@ -26,12 +26,6 @@ export const favours = {
     for (const A of ready) {
       let best, n;
       switch (A.id) {
-        case 'overtime': {
-          const busy = s.builds(pl, b => b.q.length && trains(b.def.id).length).length;
-          if (busy > 1 || p.res[0] < 90) s.special(pl, A.id);
-          break;
-        }
-        case 'surge': if (p.res[1] < 60 || p.en.volt < .9) s.special(pl, A.id); break;
         case 'tunnel':
         case 'cargo': // next to the enemy's guns, or where we are fighting anyway
           [best, n] = this.thick(fight.length ? men.filter(e => !e.def.air) : [], 4, worth);
@@ -55,16 +49,6 @@ export const favours = {
           [best, n] = this.thick(fight.filter(e => T - e.hurtAt < 40), A.r, e => e.def.sup * (.4 + e.hp / e.hpMax));
           if (n > 11) go(A, best);
           break;
-        case 'bloom': { // under our own feet at the front, or on the lawn of a neighbour
-          const at = fight.length > 4 ? this.thick(fight, 4, e => e.def.sup)[0] : null;
-          if (at && !at.def.air && !s.creep[s.ci(at.x, at.y)]) go(A, at);
-          break;
-        }
-        case 'survey': { // look before we go
-          const e = this.L.wise && T > 3 * 1200 && this.enemy();
-          if (e && !V[s.ci(e.x, e.y)]) go(A, e);
-          break;
-        }
       }
     }
   },

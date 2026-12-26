@@ -9,7 +9,7 @@ const R = Math.random, EMBER = [1, .6, .25], RED = [1, .1, .04], BLUE = [.15, .4
 
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
 const KICK = {
-  rivet: .5, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, torpedo: 3, plasma: 1.2, rail: 2.6,
+  mg: .6, thorn: 1, resin: 2.6, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, torpedo: 3, plasma: 1.2, rail: 2.6,
   ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, melee: -1, smash: -2.8, lash: -1.2,
   scatter: 2.2, gatling: .35, slug: .8, pulse: .15, arc: .5, cryo: .2,
 };
@@ -29,9 +29,8 @@ export const ON = {
       Y = (ts2?.y ?? this.groundY(e.tx, e.ty)) + (to ? (MODELS[to.def.id]?.h || 1) * .45 : .5),
       j = () => (R() - .5) * tr,
       X = e.tx + j(), Z = e.ty + j();
-    if (st && KICK[e.fx]) this.shove(st, -Math.cos(a), -Math.sin(a), KICK[e.fx] * (e.mz ? .15 : e.fx === 'rivet' || u.def.air ? .6 : 1));
+    if (st && KICK[e.fx]) this.shove(st, -Math.cos(a), -Math.sin(a), KICK[e.fx] * (e.mz ? .15 : e.fx === 'mg' || u.def.air ? .6 : 1));
     switch (e.fx) {
-      case 'rivet':
       case 'broadside':
         this.flash(x, y, z, .55, EMBER, .05);
         this.beam(x, y, z, X, Y, Z, .045, [1, .66, .28], .08, 2.2, TRACE);
@@ -42,8 +41,14 @@ export const ON = {
           x - Math.cos(a) * .3, y, z - Math.sin(a) * .3, -Math.sin(a) * (1 + R()), 1.6 + R(), Math.cos(a) * (1 + R()), .6, .05, .05, .8,
           .55, .2, 1, 12, .3
         );
-        if (e.fx === 'broadside') this.pSmoke.add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
+        this.pSmoke.add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
         break;
+      case 'thorn':
+      case 'bees':
+      case 'howl':
+      case 'dust':
+      case 'resin': this.hurled(e.fx, x, y, z, a); break;
+      case 'mg':
       case 'scatter':
       case 'gatling':
       case 'slug':
@@ -117,7 +122,7 @@ export const ON = {
         const org = to && MODELS[to.def.id]?.org, w = Math.max(.9, tr * 2.4),
           c0 = u?.def.f === 'm' ? [.75, 1, .45] : u?.def.f === 'r' ? [1, .35, .2] : [1, .85, .6];
         this.pAdd.add(X, Y, Z, 0, 0, 0, .16, w, w * 1.25, ...c0, .8, 0, 0, SLASH, 0, -a + (R() - .5) * 1.8);
-        if (org) this.goo(X, Y, Z, 3, 2, to.def.f === 'm' ? undefined : [.3, .025, .035], .1);
+        if (org) this.goo(X, Y, Z, 3, 2, [.3, .025, .035], .1);
         else this.spark(X, Y, Z, 4, to?.def.f === 'e' ? [.6, .85, 1] : EMBER, 2.4, .09);
         break;
       }
@@ -337,7 +342,8 @@ export const ON = {
       this.glow(e.x, e.y, 4, ACID, .5, .5);
       if (!e.air) this.burnt(e.x, e.y, 1.7, 1);
       this.smoke(e.x, G + .3, e.y, 1, 6, [.2, .32, .07], { life: 1.7, up: .7, a: .42 });
-    } else if (e.fx === 'acid' || e.fx === 'spore') {
+    } else if (this.landed(e, g)) return;
+    else if (e.fx === 'acid') {
       this.goo(e.x, g, e.y, 7, 2.6, undefined, .13);
       this.pAdd.add(e.x, g, e.y, 0, 0, 0, .2, .9, .4, ...ACID, .8);
       this.pSmoke.add(e.x, g, e.y, 0, .6, 0, .8, .25, .95, .24, .38, .08, .42);
@@ -405,7 +411,7 @@ export const ON = {
     if (!this.lit(e.x, e.y)) return;
     const g = this.groundY(e.x, e.y);
     this.gore(e.x, g + .6, e.y, 10, 0, 0, 2.4);
-    this.goo(e.x, g + .6, e.y, 8, 2.8);
+    this.petals(e.x, g + .6, e.y, 8, 2.6);
     this.bubble(e.x, g, e.y, 1.5, c.m, .4, 1.1, .4, 1);
     this.wave(e.x, g, e.y, 1.9, [.5, 1, .2], .45, .8);
   },
@@ -454,7 +460,7 @@ export const ON = {
       const g = this.groundY(e.x, e.y);
       this.dust(e.x, g, e.y, .8);
       this.chunks(e.x, g + .1, e.y, 5, 2.4, [.12, .09, .06], .1);
-      this.goo(e.x, g + .1, e.y, 6, 2);
+      this.petals(e.x, g + .1, e.y, 6, 2);
     }
   },
   tame(e) {
@@ -584,8 +590,8 @@ export const ON = {
         );
       }
     } else if (e.ab === 'brood') {
-      this.goo(e.x, g + .5, e.y, 26, 5);
-      this.wave(e.x, g, e.y, 2.4, ACID, .4, 1);
+      this.goo(e.x, g + .5, e.y, 18, 4, [.32, .08, .06]);
+      this.wave(e.x, g, e.y, 2.4, [.8, .2, .12], .4, 1);
     } else if (e.ab === 'vent') {
       this.wave(e.x, g, e.y, 3.2, [.7, .6, .5], .4, 1);
       for (let i = 0; i < 26; i++) {
@@ -624,7 +630,7 @@ export const ON = {
     if (!(this.lit(e.x, e.y))) return;
     const g = this.groundY(e.x, e.y);
     if (e.def[0] === 'm') {
-      this.goo(e.x, g + .3, e.y, 9, 2.8);
+      this.petals(e.x, g + .3, e.y, 9, 2.8);
       this.gore(e.x, g + .4, e.y, 5, 0, 0, 2);
     } else if (e.def[0] === 'r') this.spark(e.x, g + .5, e.y, 8, c.r, 2.4, .1);
     else if (e.def[0] === 'e') this.wave(e.x, g, e.y, 1.4, BLUE, .4, .8); else this.dust(e.x, g, e.y, .5);

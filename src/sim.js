@@ -36,7 +36,7 @@ export class Sim {
   constructor(map, players, seed = 1) {
     Object.assign(this, {
       map, N: map.N, tick: 0, nextId: 1, rand: rng(seed), list: [], byId: new Map(), proj: [], shards: [], zones: [], remains: [], drops: [], orbit: [],
-      nukes: [], events: [], log: null, over: null, due: [], eyes: [], patches: [], posts: [],
+      nukes: [], events: [], log: null, over: null, due: [], patches: [], posts: [],
     });
     const n2 = this.N * this.N;
     this.occ = new Int32Array(n2);
@@ -53,7 +53,7 @@ export class Sim {
       up: { atk: 0, arm: 0 }, busy: {}, know: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
       wild: !!p.wild, free: !!p.free, watch: !!p.watch, dev: !!p.dev, open: !!p.open, rich: !!p.rich, still: false, undying: false, land: 0,
       en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 },
-      mode: '', tier: 1, start: p.tier || 1, ready: {}, rush: 0,
+      mode: '', tier: 1, start: p.tier || 1, ready: {},
       stats: { kills: 0, lost: 0, mined: 0, fed: 0 }, dmgTaken: p.dmgTaken || 1,
     }));
     // What a side knows from the start: everything (know), or whatever belongs to the tiers it has already left behind
@@ -302,7 +302,7 @@ export class Sim {
   }
 
   // Developer mode: whoever tries things out does not want to wait or to save up
-  haste(p) { return p.dev ? 30 : p.rush > this.tick ? 1.6 : 1; }
+  haste(p) { return p.dev ? 30 : 1; }
   purse() { for (const p of this.players) if (p.dev || p.open || p.rich) p.res[0] = p.res[1] = 9999; }
 
   stepBuild(b) {
@@ -830,7 +830,6 @@ export class Sim {
       this.look(e, e.pl, e.prog < 1 ? 3 : e.def.si, e.def.air ? 99 : e.z + LV * .6);
     }
     for (const e of this.posts) if (e.own >= 0) this.look(e, e.own, e.def.si, e.def.id === 'x_mast' ? 99 : e.z + LV * .6);
-    if (this.eyes.length) this.watched();
     for (const e of this.list)
       if (e.kind === 'b' && !e.def.trap) for (const p of this.players) if (p.vis[this.ci(e.x, e.y)]) (e.spot ||= {})[p.id] = 1;
     for (const e of this.list) if (!e.dead && e.kind !== 'n' && this.hidden(e)) {
@@ -839,7 +838,6 @@ export class Sim {
       for (const o of this.near(e.x, e.y, HIDE.tower, o => this.hostile(o.pl, e.pl) && !o.def.trap && sees(o)))
         for (const p of this.players) if (p.ally === this.players[o.pl].ally) (e.known ||= {})[p.id] = 1;
     }
-    if (this.eyes.length) this.exposed();
   }
 
   // What the side of a player sees from a place: everything within R that is not higher than h

@@ -320,16 +320,6 @@
  },
  {
   "f": "s",
-  "tier": 1,
-  "n": "Overtime",
-  "type": "self",
-  "cd": 100,
-  "t": 20,
-  "d": "For 20 s everybody works harder: houses train 60% faster, and Scavengers run.",
-  "id": "overtime"
- },
- {
-  "f": "s",
   "tier": 2,
   "n": "Tunnel Crew",
   "type": "point",
@@ -359,17 +349,6 @@
  },
  {
   "f": "m",
-  "tier": 1,
-  "n": "Seedfall",
-  "type": "point",
-  "r": 5,
-  "cd": 90,
-  "t": 90,
-  "d": "Overgrows a place you can see, for 90 s: room for pods, speed and healing for your creatures, decay for foreign buildings.",
-  "id": "bloom"
- },
- {
-  "f": "m",
   "tier": 2,
   "n": "Blood Call",
   "type": "point",
@@ -391,16 +370,6 @@
   "dps": 28,
   "d": "Roots break out of the ground at a place you can see. They hold every enemy that stands there for 5 s, and squeeze: 28 damage/s.",
   "id": "grasp"
- },
- {
-  "f": "r",
-  "tier": 1,
-  "n": "Reserve Cells",
-  "type": "self",
-  "cd": 100,
-  "gain": 110,
-  "d": "Taps the emergency store of the core: 110 energy at once.",
-  "id": "surge"
  },
  {
   "f": "r",
@@ -432,18 +401,6 @@
   "t": 6,
   "d": "Switches off everything hostile at a place you can see: machines, towers and buildings stand still for 6 s, the living see only half as far.",
   "id": "blackout"
- },
- {
-  "f": "e",
-  "tier": 1,
-  "n": "Eye in Orbit",
-  "type": "point",
-  "r": 9,
-  "cd": 75,
-  "t": 14,
-  "blind": 1,
-  "d": "A satellite looks at any place on the map for 14 s. Traps and cloaked units cannot hide from it.",
-  "id": "survey"
  },
  {
   "f": "e",

@@ -82,10 +82,9 @@ void fragment() {
 		vec3 q = abs(fract(local_pos * 1.5 + .5) - .5) + step(vec3(.62), abs(local_normal)) * 9.;
 		if (world_pos.y < fx.y || min(q.x, min(q.y, q.z)) > .06) discard;
 	}
-	vec2 px = floor(FRAGCOORD.xy);
-	// ghosts of buildings and cloaked units are only half there
-	if (fx.z > 1.5 && fx.z < 4.5 && mod(px.x + px.y, 2.) < .5) discard;
-	if (fx.z > 5.5 && !frame && (mod(px.x + px.y, 3.) > .5 || fract(world_pos.y * 7. - time * .7) < .3)) discard;
+	// ghosts of buildings, cloaked units and plans of light are only half there: in fine stripes that lie in the world, not in the pixels
+	if (fx.z > 1.5 && fx.z < 4.5 && fract((world_pos.x + world_pos.z) * 3.5 + world_pos.y * 7.) < .5) discard;
+	if (fx.z > 5.5 && !frame && fract(world_pos.y * 8. - time * .7) > .3) discard;
 	vec3 c = tint, lx = dFdx(local_pos), ly = dFdy(local_pos), la = abs(local_normal);
 	float track = 0.;
 	if (mat.w < -4.5) { // links of a track: forward on top, back below, down at the front

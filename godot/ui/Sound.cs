@@ -22,7 +22,7 @@ public static class Sound {
   };
   // milliseconds between two equal sounds
   static readonly Dictionary<string, double> gap = new() {
-    ["saw"] = 110, ["laser"] = 45, ["rocket"] = 60, ["glob"] = 90, ["eat"] = 160, ["rivet"] = 45, ["broadside"] = 60, ["claw"] = 55, ["melee"] = 60, ["blade"] = 60, ["clang"] = 80, ["gore"] = 80,
+    ["saw"] = 110, ["laser"] = 45, ["rocket"] = 60, ["glob"] = 90, ["eat"] = 160, ["mg"] = 95, ["bees"] = 120, ["broadside"] = 60, ["claw"] = 55, ["melee"] = 60, ["blade"] = 60, ["clang"] = 80, ["gore"] = 80,
     ["glass"] = 80, ["shield"] = 70, ["flame"] = 160, ["steam"] = 200, ["shell"] = 70, ["impact"] = 70, ["boom"] = 120, ["alarm"] = 6000, ["err"] = 200,
     ["ebeam"] = 45, ["torch"] = 220, ["fall"] = 200, ["haul"] = 300, ["setdown"] = 150, ["podland"] = 90, ["hammer"] = 120, ["weld"] = 200, ["print"] = 200, ["grow"] = 250,
   };
@@ -55,12 +55,13 @@ public static class Sound {
     Bus("Sfx", "Master");
     Bus("Small", "Sfx");
     Bus("Heavy", "Sfx");
+    Bus("Ui", "Sfx"); // what the player does himself is never pushed aside
     Bus("Music", "Master");
     Bus("Voice", "Master");
     // distance takes the brightness away: three steps
     for (int i = 1; i < Far; i++) foreach (string s in new[] { "Small", "Heavy" }) Bus(s + i, s, new AudioEffectLowPassFilter { CutoffHz = i == 1 ? 5200 : 1700, Resonance = .3f });
     Level();
-    for (int i = 0; i < 40; i++) {
+    for (int i = 0; i < 64; i++) {
       AudioStreamPlayer2D p = new() { MaxDistance = 1e6f, Attenuation = 0.0001f, PanningStrength = 1 };
       players.Add(p);
       at.AddChild(p);
@@ -120,12 +121,15 @@ public static class Sound {
     N.t = t;
     N.i = (N.i + 1 + Tone.dice.Next(Math.Max(1, l.Length - 1))) % l.Length;
     v = Math.Min(1, v);
-    AudioStreamPlayer2D p = players[next++ % players.Count];
+    // one that is free, or the one that has been busy the longest: otherwise long sounds would be cut off in a big battle
+    AudioStreamPlayer2D? p = null;
+    for (int i = 0; i < players.Count && p == null; i++) if (!players[++next % players.Count].Playing) p = players[next % players.Count];
+    p ??= players.MaxBy(q => q.GetPlaybackPosition())!;
     int far = v > .6 ? 0 : v > .3 ? 1 : 2;
     p.Stream = l[N.i];
     p.PitchScale = plain.Contains(name) || name == "torch" ? 1 : (float)(.93 + Tone.R() * .14);
     p.VolumeDb = Db(v / (.75 + .25 * N.n)) + 6; // the middle of the picture is 6 dB quieter for the engine
-    p.Bus = (h > 0 ? "Heavy" : "Small") + (far > 0 ? far : "");
+    p.Bus = plain.Contains(name) ? "Ui" : (h > 0 ? "Heavy" : "Small") + (far > 0 ? far : "");
     Vector2 size = home.GetViewport().GetVisibleRect().Size;
     p.Position = new Vector2(size.X * (float)(.5 + Math.Clamp(pan, -.8, .8) * .5), size.Y / 2);
     p.Play();
@@ -136,7 +140,7 @@ public static class Sound {
     duck *= Math.Exp(-dt / .2);
     Voice.Step();
     quiet += ((Voice.Speaking ? 1 : 0) - quiet) * Math.Min(1, dt * 4); // whoever tells the story is not talked over
-    AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Small"), Db((1 - duck * .9) * (1 - quiet * .35)));
+    AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Small"), Db((1 - duck * .55) * (1 - quiet * .35)));
     AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Heavy"), Db(1 - quiet * .3));
     Music.Step(dt, (1 - duck * .75) * (1 - quiet * .5));
   }
@@ -279,12 +283,12 @@ public static class Voice {
 public static class Heard {
   // Sounds of impacts and abilities; everything else plays the sound named like its weapon
   static readonly Dictionary<string, string> hit = new() {
-    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["spore"] = "spore", ["glob"] = "splash", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap", ["bomblet"] = "pop",
+    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["glob"] = "splash", ["resin"] = "sizzle", ["thorn"] = "pierce", ["howl"] = "thud", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap", ["bomblet"] = "pop",
   }, cast = new() {
     ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
     ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
-    ["allguns"] = "siege", ["scream"] = "storm", ["dominate"] = "sweep", ["sap"] = "cast_m", ["wither"] = "collapse", ["overtime"] = "steam", ["tunnel"] = "collapse", ["thunder"] = "cannon", ["bloom"] = "spore", ["frenzy"] = "cast_m",
-    ["grasp"] = "collapse", ["surge"] = "zap", ["cargo"] = "rocket", ["blackout"] = "storm", ["survey"] = "cast_e", ["bulwark"] = "shield",
+    ["allguns"] = "siege", ["scream"] = "storm", ["dominate"] = "sweep", ["sap"] = "cast_m", ["wither"] = "collapse", ["tunnel"] = "collapse", ["thunder"] = "cannon", ["frenzy"] = "cast_m",
+    ["grasp"] = "collapse", ["cargo"] = "rocket", ["blackout"] = "storm", ["bulwark"] = "shield",
   };
   static readonly Dictionary<int, int> burning = []; // flamethrowers hiss once per burst, not once per flame
 

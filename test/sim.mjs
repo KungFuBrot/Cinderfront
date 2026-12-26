@@ -1,5 +1,6 @@
 // Fast checks: maps are connected, every definition is consistent, core rules work.
 import assert from 'assert';
+import fs from 'fs';
 import { AI } from '../src/ai.js';
 import { Sim } from '../src/sim.js';
 import { makeMap, MAPS } from '../src/map.js';
@@ -541,7 +542,7 @@ const F2 = { s: 's_sup', m: 'm_sup', e: 'e_sup' };
 for (const f of ['s', 'm', 'r', 'e']) {
   const m = makeMap(MAPS.cauldron.opts),
     s = new Sim(m, [{ faction: f, res: [3000, 3000] }, { faction: 's' }]), hq = s.base(0, m.bases[0]),
-    p = s.players[0], T = TIER.req[f], [A, B, C] = specials(f),
+    p = s.players[0], T = TIER.req[f], [B, C] = specials(f),
     great = Object.values(UNITS).find(u => u.only && u.f === f),
     top = Object.values(UNITS).find(u => u.f === f && u.tier === 3 && !u.only);
   run(s, 1);
@@ -563,7 +564,7 @@ for (const f of ['s', 'm', 'r', 'e']) {
   assert(s.raise(hq.id));
   run(s, TIER.t[3] + TIER.first + 2);
   assert(p.tier === 3 && !s.raise(hq.id), f + ' reaches tier III, and that is the end');
-  assert(s.special(0, A.id, hq.x, hq.y) && s.special(0, C.id, hq.x, hq.y), f + ' has three favours');
+  assert(specials(f).length === 2 && B.tier === 2 && C.tier === 3 && s.special(0, C.id, hq.x, hq.y), f + ' has two favours, none on tier I');
   assert.equal(trains(great.from).length, 1, 'the works build nothing else');
   assert(!trains(great.from).some(u => u !== great) && BUILDINGS[great.from].cradle && BUILDINGS[great.from].tier === 3);
   const y = s.build(great.from, 0, hq.x + 3, hq.y - 9);
@@ -594,11 +595,6 @@ for (const f of ['s', 'm', 'r', 'e']) {
   assert(g.length === 4 && s.players[0].sup === tank.def.sup, 'guests need no supply');
   run(s, ABILITIES.tunnel.t + 1);
   assert(!s.units(0, u => g.includes(u)).length, 'and leave again');
-  assert(s.special(1, 'bloom', 40, 40));
-  run(s, 1);
-  assert.equal(s.creep[s.ci(40, 40)], 2, 'overgrown at once');
-  run(s, ABILITIES.bloom.t + 2);
-  assert.equal(s.creep[s.ci(40, 40)], 0, 'and bare again');
 }
 // abilities of units have to be researched, each in the house that knows how
 for (const f in FACTIONS) {
@@ -823,5 +819,12 @@ for (const f in FACTIONS) {
   const scrap = s.remains.length;
   s.kill(b, 1);
   assert(!s.homes(0).length && s.remains.length === scrap, 'shot down, and nothing is left');
+}
+{ // the other version has a model with its movements and an icon for everything there is
+  const at = p => new URL('../godot/' + p, import.meta.url), have = new Set(JSON.parse(fs.readFileSync(at('assets/models/models.json'))).map(m => m.id)),
+    moves = fs.readFileSync(at('view/Anims.g.cs'), 'utf8'), missing = [];
+  for (const { id, house } of Object.values(DEF)) if (!house && !(have.has(id) && moves.includes(`["${id}"]`)
+      && [0, 1, 2].every(l => fs.existsSync(at(`assets/models/${id}.${l}.bin`))) && fs.statSync(at(`assets/icons/${id}.png`)).size > 500)) missing.push(id);
+  assert.deepEqual(missing, []);
 }
 console.log('sim ok');

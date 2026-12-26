@@ -29,7 +29,7 @@ public sealed partial class View {
         .05) : new Rgb(.42, .39, .36), .5, 0, 1.6);
     }
     if (f == 'm') {
-      Goo(x, g + .8, z, 46, 8);
+      Petals(x, g + .8, z, 46, 7, 1.2);
       for (int i = 0; i < 4; i++) Wave(x, g, z, 9, new Rgb(.62, .25, 1), .9, .9, i * .2);
     } else Spark(x, g + 1.4, z, 70, f == 'e' ? new Rgb(.6, .85, 1) : EMBER, 8, .12);
   }
@@ -53,27 +53,7 @@ public sealed partial class View {
     string ab = e.ab!;
     double g = GroundY(x, z);
     bool seen = Lit(x, z);
-    if (ab == "overtime") {
-      if (seen) {
-        foreach (var b in sim.Builds(e.pl)) {
-          if (Lit(b.x, b.y)) {
-            double h = GroundY(b.x, b.y);
-            Wave(b.x, h, b.y, b.r * 2.2, new Rgb(1, .62, .2), .7, .8);
-            Spark(b.x, h + b.def.size * .5, b.y, 10, EMBER, 4, .1);
-            for (int i = 0; i < 7; i++) pSmoke.Add(b.x + (R() - .5) * b.r, h + 1.6, b.y + (R() - .5) * b.r, .3, 2, 0, 1.6, .4, 1.6, .7, .68, .64, .4);
-          }
-        }
-      }
-    } else if (ab == "surge") {
-      if (seen) {
-        Crackle(x, g + 3, z, 2.6, 14, new Rgb(1, .35, .2), .5);
-        Wave(x, g, z, 7, SIGNAL, .7, 1.1);
-        Glow(x, z, 8, SIGNAL, .9, .8, 3);
-        foreach (var b in sim.Builds(e.pl, o => o.def.make != null || o.def.hq)) {
-          if (b.id != e.id) After(R() * .3, () => Crackle(b.x, GroundY(b.x, b.y) + 1.4, b.y, 1.3, 7, new Rgb(1, .35, .2), .35));
-        }
-      }
-    } else if (ab == "tunnel") {
+    if (ab == "tunnel") {
       if (seen) {
         for (int k = 0; k < 14; k++) {
           int i = k;
@@ -119,25 +99,6 @@ public sealed partial class View {
         Wave(x, g, z, r * 1.6, new Rgb(.1, .02, .02), 1.3, 1, .2);
         ShakeAt(x, z, .3);
       }
-    } else if (ab == "bloom") {
-      if (seen) {
-        for (int k = 0; k < 60; k++) {
-          int i = k;
-          After(R() * .7, () => {
-            double a = R() * 6.28;
-            double q = Sqrt(R()) * r;
-            double X = x + Cos(a) * q;
-            double Z = z + Sin(a) * q;
-            double Y = GroundY(X, Z);
-            pAdd.Add(X, Y + .2, Z, (R() - .5) * .6, 1 + R() * 1.5, (R() - .5) * .6, 1.2, .14, .03, .6, 1, .25, 1);
-            if (i % 4 == 0) Goo(X, Y + .2, Z, 4, 2.2, null, .1);
-          });
-        }
-      }
-      if (seen) {
-        Wave(x, g, z, r * 1.3, GREEN, 1.1, 1.1);
-        Glow(x, z, r * 2, GREEN, .5, 1.2);
-      }
     } else if (ab == "frenzy") {
       if (seen) {
         for (int i = 0; i < 3; i++) Wave(x, g, z, r * 1.2, new Rgb(1, .1, .08), .7, 1.1, i * .2);
@@ -173,11 +134,6 @@ public sealed partial class View {
           Crackle(o.x, h, o.y, o.r + .3, 6, new Rgb(1, .35, .25), .6);
         }
       }
-    } else if (ab == "survey") {
-      if (sim.players[e.pl].ally != sim.players[pl].ally) return true;
-      // only the owner sees the satellite
-      for (int i = 0; i < 3; i++) Wave(x, g, z, r, SKY, 1.4, .7, i * .3);
-      Beam(x, g, z, x, g + 30, z, .12, SKY, 1.2, 1.2);
     } else if (ab == "bulwark") {
       if (seen) {
         Beam(x, g, z, x, g + 30, z, .9, SKY, .7, 1.4);

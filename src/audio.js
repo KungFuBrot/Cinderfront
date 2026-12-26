@@ -12,7 +12,7 @@ export function start() {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return;
   }
-  ctx = new AudioContext();
+  ctx = new AudioContext({ latencyHint: .05 }); // a little more in advance, so that nothing stutters while the page is busy
   // only catches peaks, so that loud stays louder than quiet
   master = ctx.createDynamicsCompressor();
   Object.entries({ threshold: -7, knee: 5, ratio: 8, attack: .003, release: .14 }).forEach(([k, v]) => (master[k].value = v));
@@ -75,7 +75,7 @@ function slice() {
   } catch {}
 })();
 const GAP = {
-  saw: 110, laser: 45, ebeam: 45, torch: 220, fall: 200, haul: 300, setdown: 150, podland: 90, hammer: 120, weld: 200, print: 200, grow: 250, rocket: 60, glob: 90, eat: 160, rivet: 45, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80,
+  saw: 110, laser: 45, ebeam: 45, torch: 220, fall: 200, haul: 300, setdown: 150, podland: 90, hammer: 120, weld: 200, print: 200, grow: 250, rocket: 60, glob: 90, eat: 160, mg: 95, bees: 120, broadside: 60, claw: 55, melee: 60, blade: 60, clang: 80, gore: 80,
   glass: 80, shield: 70, flame: 160, steam: 200, shell: 70, impact: 70, boom: 120, alarm: 6000, err: 200,
 };
 // v = 1 close by .. 0 out of hearing. Distance also takes the brightness away, and a crowd of equal sounds gets quieter each.
@@ -99,14 +99,14 @@ export function play(name, v = 1, pan = 0) {
   f.Q.value = .3;
   g.gain.value = v / (.75 + .25 * N.n);
   p.pan.value = Math.max(-.8, Math.min(.8, pan));
-  s.connect(f).connect(g).connect(p).connect(h ? sfx : small);
+  s.connect(f).connect(g).connect(p).connect(h || ui ? sfx : small); // what the player does himself is never pushed aside
   s.start();
   if (h) duck(h * v);
 }
 // A heavy blow pushes everything else aside for a moment: that is what makes it feel loud
 function duck(k) {
   const t = ctx.currentTime;
-  for (const [b, m] of [[small, k], [bed, k * .8]]) {
+  for (const [b, m] of [[small, k * .6], [bed, k * .7]]) {
     const g = b.gain, now = g.value;
     g.cancelScheduledValues(t);
     g.setValueAtTime(now, t);

@@ -92,6 +92,7 @@ public static class Anims {
     ["s_bar"] = s_bar,
     ["s_tech"] = s_tech,
     ["s_fac"] = s_fac,
+    ["s_air"] = s_air,
     ["s_tur"] = s_tur,
     ["s_spit"] = s_spit,
     ["s_jaw"] = s_jaw,
@@ -785,6 +786,9 @@ public static class Anims {
   }
   static void s_gun_own(Rig P, Pose u) {
     Ready(P, u);
+    if (u.a < 0.34) {
+      P["armR"].x -= 0.035 * (1.0 - ((u.a / 0.082) % 1.0));
+    }
   }
   static void s_gun(Rig P, Pose u) {
     var w = (u.w * (4.9)) / 1.06;
@@ -1231,6 +1235,14 @@ public static class Anims {
     P["mag"].rz = Math.Sin(u.t * 1.7) * 0.07;
     P["mag"].rx = Math.Sin(u.t * 1.3) * 0.07;
     P["car"].ry = Math.Sin(u.t * 0.5) * 0.7;
+  }
+  static void s_air(Rig P, Pose u) {
+    P["ball"].y = (Math.Sin(u.t * 0.9) * 0.06) + (((u.wk) != 0 ? -0.12 * (1.0 - ((u.t * 0.05) % 1.0)) : 0.0));
+    P["ball"].rx = Math.Sin(u.t * 0.7) * 0.05;
+    P["ball"].rz = Math.Sin(u.t * 0.53) * 0.035;
+    P["ball"].s = (1.0 - ((u.wk * 0.14) * (1.0 - ((u.t * 0.05) % 1.0)))) + (Math.Sin(u.t * 1.9) * 0.008);
+    P["crane"].ry = (Math.Sin(u.t * 0.5) * 0.55) - 0.2;
+    P["fan"].rx = u.t * (0.6 + (u.wk * 11.0));
   }
   static void s_tur(Rig P, Pose u) {
     P["aim"].ry = (u.a < 4.0 ? -u.aim : (Math.Sin(u.t * 0.4) * 1.4) - 0.6);

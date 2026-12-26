@@ -71,7 +71,7 @@ public sealed partial class View {
       ArrayMesh mesh = new();
       mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
       world.AddChild(new MeshInstance3D {
-        Mesh = mesh, MaterialOverride = groundMat, CastShadow = hi - lo > 1 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+        Mesh = mesh, MaterialOverride = groundMat, Layers = 2, CastShadow = hi - lo > 1 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
       });
     }
 

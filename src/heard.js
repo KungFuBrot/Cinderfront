@@ -3,14 +3,14 @@ import { DEF } from './data.js';
 
 // Sounds of impacts and abilities; everything else plays the sound named like its weapon
 const HIT = {
-  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', spore: 'spore', glob: 'splash', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
+  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', thorn: 'pierce', howl: 'thud', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
 };
 const CAST = {
   pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
   detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance', dawn: 'charge',
-  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', sap: 'cast_m', wither: 'collapse', overtime: 'steam', tunnel: 'collapse',
+  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', sap: 'cast_m', wither: 'collapse', tunnel: 'collapse',
   thunder: 'cannon',
-  bloom: 'spore', frenzy: 'cast_m', grasp: 'collapse', surge: 'zap', cargo: 'rocket', blackout: 'storm', survey: 'cast_e', bulwark: 'shield',
+  frenzy: 'cast_m', grasp: 'collapse', cargo: 'rocket', blackout: 'storm', bulwark: 'shield',
 };
 const burning = new Map(); // flamethrowers hiss once per burst, not once per flame
 

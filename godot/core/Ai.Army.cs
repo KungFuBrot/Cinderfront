@@ -434,25 +434,12 @@ public partial class Ai {
       void Go(Entity? e) { if (e != null) s.Special(pl, A.id, e.x, e.y); }
       void If((Entity? best, double n) t, double more) { if (t.n > more) Go(t.best); }
       switch (A.id) {
-        case "overtime": if (s.Builds(pl, b => b.jobs.Count > 0 && Data.Trains(b.def.id).Count > 0).Count > 1 || p.res[0] < 90) s.Special(pl, A.id); break;
-        case "surge": if (p.res[1] < 60 || p.en.volt < .9) s.Special(pl, A.id); break;
         // next to the enemy's guns, or where we are fighting anyway
         case "tunnel" or "cargo": If(Thick(fight.Count > 0 ? men.FindAll(e => !e.def.air) : [], 4, Worth), 6); break;
         case "thunder" or "grasp" or "lance": If(Thick(land, A.r, Worth), A.id == "lance" ? 5 : 8); break;
         case "blackout": If(Thick(fight.Count > 3 ? foes : [], A.r, Worth), 11); break;
         case "frenzy": If(Thick(fight, A.r, e => e.def.sup * (1.5 - e.hp / e.hpMax)), 7); break;
         case "bulwark": If(Thick(fight.FindAll(e => T - e.hurtAt < 40), A.r, e => e.def.sup * (.4 + e.hp / e.hpMax)), 11); break;
-        case "bloom": { // under our own feet at the front, or on the lawn of a neighbour
-          Entity? at = fight.Count > 4 ? Thick(fight, 4, e => e.def.sup).best : null;
-          if (at != null && !at.def.air && s.creep[s.Ci(at.x, at.y)] == 0) Go(at);
-          break;
-        }
-        case "survey": { // look before we go
-          if (!L.wise || T <= 3 * 1200) break;
-          var e = Enemy();
-          if (p.vis[s.Ci(e.x, e.y)] == 0) s.Special(pl, A.id, e.x, e.y);
-          break;
-        }
       }
     }
   }

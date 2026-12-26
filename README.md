@@ -9,7 +9,7 @@ A dark real-time strategy game for Windows and the browser. The woods eat the ci
 - **Robots**: a swarm with one mind. The Central Core commands every machine at once. It starts with masses of cheap bodies, and builds its war machines once it has stored enough energy. Its buildings are shot down from orbit, and a steel needle burns whatever comes too close. Very late, one silo can fire an atomic bomb.
 - **Elites**: the ones who built the mind, lost control of it and fled into space. Cruisers set down their buildings, soldiers land in drop pods, and a cloaked agent marks targets for the fleet. Their flagship and barracks can take off and land somewhere else.
 
-Main buildings can be raised to three tiers. Every tier opens better units and brings a favour: an ability you can call in again and again, from a tunnel crew to a blackout.
+Main buildings can be raised to three tiers. Every tier opens better units, and the second and third each bring a favour: an ability you can call in again and again, from a tunnel crew to a blackout.
 
 Each faction can build one super unit at a time, in works of its own where you can watch it being put together: a tank with everybody's guns and two squeezed toads on it, a mammoth with a forest on its back, a giant mech, or a battle cruiser.
 
@@ -36,7 +36,7 @@ Then open http://localhost:5195.
 | Left click, drag | Select |
 | Right click | Move, attack, gather, salvage a wreck, set rally point |
 | Letter keys | Command grid at the bottom right |
-| J, K, L | Favours of your main building |
+| J, K | Favours of your main building |
 | Ctrl + number | Create a control group |
 | Esc | Cancel, pause |
 

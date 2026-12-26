@@ -19,7 +19,7 @@ export const tiers = {
     this.ev('raise', { id: b.id, pl: b.pl, x: b.x, y: b.y, lvl: n });
     return true;
   },
-  // It is done: thicker walls, better machines, and a favour that can be called in again and again
+  // It is done: thicker walls, better machines, and from tier II on a favour that can be called in again and again
   raised(b, n) {
     const p = this.players[b.pl], old = p.tier;
     this.setTier(b, n);
@@ -42,11 +42,8 @@ export const tiers = {
     if (!hq || p.tier < A.tier) return this.err(pl, `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[A.tier]}`);
     if ((p.ready[ab] || 0) > T) return this.err(pl, 'Not ready yet');
     if (A.en && p.res[1] < A.en) return this.err(pl, `Not enough ${FACTIONS[p.f].second}`);
-    if (A.type === 'self') {
-      x = hq.x;
-      y = hq.y;
-    } else if (!this.inside(x, y)) return false;
-    else if (!A.blind && !p.vis[this.ci(x, y)]) return this.err(pl, 'You have to see the target');
+    if (!this.inside(x, y)) return false;
+    if (!p.vis[this.ci(x, y)]) return this.err(pl, 'You have to see the target');
     if (A.en) p.res[1] -= A.en;
     p.ready[ab] = T + A.cd * TICK;
     this.ev('cast', { ab, id: hq.id, x, y, x0: hq.x, y0: hq.y, pl, r: A.r });
@@ -67,7 +64,6 @@ export const tiers = {
     this.count();
   },
   // ---------- Survivors ----------
-  overtime(p, A) { p.rush = this.tick + A.t * TICK; },
   tunnel(p, A, x, y) { this.later(1.4, () => this.guests(p.id, A.who, x, y, A.t)); },
   thunder(p, A, x, y) {
     this.zones.push({ k: 'thunder', x, y, r: A.r, from: this.tick + 30, end: this.tick + 30 + A.shells * 14, dps: 1, pl: p.id });
@@ -80,10 +76,6 @@ export const tiers = {
     }
   },
   // ---------- Mutants ----------
-  bloom(p, A, x, y) {
-    this.patches.push({ id: `p${this.tick}`, x, y, cr: A.r, pl: p.id, end: this.tick + A.t * TICK });
-    this.creepDirty = 1;
-  },
   frenzy(p, A, x, y) {
     for (const e of this.near(x, y, A.r, e => e.kind === 'u' && e.pl === p.id && !e.def.worker)) {
       e.hp = Math.min(e.hpMax, e.hp + e.hpMax * A.heal);
@@ -100,7 +92,6 @@ export const tiers = {
     });
   },
   // ---------- Robots ----------
-  surge(p, A) { p.res[1] += A.gain; },
   cargo(p, A, x, y) {
     this.zones.push({ k: 'cargo', x, y, r: A.r, from: this.tick + 30, end: this.tick + 31, dps: 1, pl: p.id });
     this.later(1.5, () => {
@@ -121,7 +112,6 @@ export const tiers = {
     else e.blind = T + A.t * TICK;
   },
   // ---------- Elites ----------
-  survey(p, A, x, y) { this.eyes.push({ pl: p.id, x, y, r: A.r, end: this.tick + A.t * TICK }); },
   lance(p, A, x, y) {
     this.zones.push({ k: 'lance', x, y, r: A.r, from: this.tick + 30, end: this.tick + 92, dps: A.dps, pl: p.id, ground: 1 });
   },
@@ -139,21 +129,6 @@ export const tiers = {
         for (const d of now) d.run();
       }
     }
-    if (this.eyes.length) this.eyes = this.eyes.filter(e => e.end > T);
-  },
-  // Places that are watched from orbit; nothing stays hidden there (exposed)
-  watched() {
-    const N = this.N;
-    for (const o of this.eyes) {
-      const ps = this.players.filter(p => p.ally === this.players[o.pl].ally);
-      for (let y = Math.max(0, Math.floor(o.y - o.r)); y <= Math.min(N - 1, o.y + o.r); y++)
-        for (let x = Math.max(0, Math.floor(o.x - o.r)); x <= Math.min(N - 1, o.x + o.r); x++)
-          if (hyp(x + .5 - o.x, y + .5 - o.y) <= o.r) for (const p of ps) p.vis[y * N + x] = p.seen[y * N + x] = 1;
-    }
-  },
-  exposed() {
-    for (const o of this.eyes) for (const e of this.near(o.x, o.y, o.r, e => e.kind !== 'n' && this.hidden(e) && this.hostile(o.pl, e.pl)))
-      for (const p of this.players) if (p.ally === this.players[o.pl].ally) (e.known ||= {})[p.id] = 1;
   },
   guestsOf(pl) { return this.units(pl, u => u.guest); },
 };

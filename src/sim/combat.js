@@ -202,7 +202,7 @@ export const combat = {
     p.hy = y;
     if (w.fx === 'flame') this.burn(x, y, .8, 25);
     if (w.fx === 'verdict') this.burn(x, y, 1, 20);
-    if (w.pool && !p.air) this.zones.push({ k: 'pool', x, y, r: w.pool.r, end: this.tick + w.pool.t * TICK, dps: w.pool.dps, pl: p.pl, ground: 1 });
+    if (w.pool && !p.air) this.zones.push({ k: 'pool', x, y, r: w.pool.r, end: this.tick + w.pool.t * TICK, dps: w.pool.dps, pl: p.pl, ground: 1, hot: w.fx === 'resin' });
     if (w.spl) for (const t of this.near(x, y, w.spl, t =>
         t.kind !== 'n' && this.hostile(p.pl, t.pl) && !!t.def.air === !!(e ? e.def.air : p.air))) {
       const d = Math.max(0, hyp(t.x - x, t.y - y) - t.r);

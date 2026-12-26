@@ -415,7 +415,7 @@ public sealed partial class Hud {
       if (!shut && left > 0) { float h = 46 * (float)Min(1, left / A.cd); c.DrawRect(new Rect2(r.Position + new Vector2(0, 46 - h), 48, h), new Color(0, 0, 0, .7f)); }
       if (shut || left > 0) c.Write(shut ? Rules.Roman[A.tier] : $"{Ceiling(left)}", r.End - new Vector2(4, 4), 12, Look.Brass2, null, HorizontalAlignment.Right, true);
       c.DrawRect(r, mode?.ab == A.id || (!shut && left == 0) ? Look.Accent : Look.Brass, false, mode?.ab == A.id ? 2 : 1);
-      c.Write("JKL"[i].ToString(), r.Position + new Vector2(4, 12), 12, Look.Brass2, null, HorizontalAlignment.Left, true);
+      c.Write("JK"[i].ToString(), r.Position + new Vector2(4, 12), 12, Look.Brass2, null, HorizontalAlignment.Left, true);
       i++;
     }
   }

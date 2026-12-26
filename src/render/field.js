@@ -242,7 +242,7 @@ export const field = {
         fx = p.w.fx;
       const y0 = this.groundY(p.x0, p.y0) + (p.a0 ? 3.4 : .7 + p.big * .8),
         y1 = this.groundY(p.tx, p.ty) + (p.air ? 3.4 : .6),
-        arc = fx === 'shell' ? 3.2 : fx === 'glob' ? 4.2 : fx === 'acid' ? 1.1 : fx === 'spore' ? .7 : fx === 'bomblet' ? 1.3 : 0,
+        arc = fx === 'shell' ? 3.2 : fx === 'glob' || fx === 'resin' ? 4.2 : fx === 'acid' ? 1.1 : fx === 'thorn' ? .4 : fx === 'bees' || fx === 'dust' ? .8 : fx === 'bomblet' ? 1.3 : 0,
         y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * arc;
       const X = dx / L, Z = dy / L, dyy = (y1 - y0) / tot;
       if (p.wait > 0) continue;
@@ -259,8 +259,9 @@ export const field = {
           D.add(x, y, z, 0, .2, 0, .9, .25, .9, .22, .2, .18, .45);
           this.lick(x - X * .3, y - .2, z - Z * .3, .35);
         } else if (R() < .6) D.add(x, y, z, 0, .2, 0, .6, .12, .5, .25, .22, .2, .35);
-      } else if (fx === 'acid' || fx === 'glob' || fx === 'spore') { // a wobbling drop that loses smaller ones
-        const b = fx === 'glob' ? 1 : fx === 'acid' ? .42 : .3, w = 1 + Math.sin(this.time * 31 + p.x0) * .12;
+      } else if (this.thrown(fx, p, x, y, z, X, Z, dyy)) continue;
+      else if (fx === 'acid' || fx === 'glob') { // a wobbling drop that loses smaller ones
+        const b = fx === 'glob' ? 1 : .42, w = 1 + Math.sin(this.time * 31 + p.x0) * .12;
         D.add(x, y, z, 0, 0, 0, .045, b * w, b * w, .45, .88, .13, 1, 0, 0, GOO);
         A.add(x, y, z, 0, 0, 0, .06, b * 1.9, b * 1.5, .4, .9, .12, .5);
         if (R() < (fx === 'glob' ? .9 : .35)) D.add(
@@ -612,13 +613,17 @@ export const field = {
         continue;
       }
       if (z.k === 'spores') {
-        if (R() < dt * 45) { const [x, y] = pt(); this.pSmoke.add(x, g + .3, y, .2, .5, 0, 1.6, .5, 1.7, .1, .2, .03, .4); }
-        if (R() < dt * 30) { const [x, y] = pt(); A.add(x, g + R() * 1.5, y, R() - .5, .5, R() - .5, .9, .13, .03, .7, 1, .3, 1); }
-        if (R() < dt * 5) this.glow(z.x, z.y, z.r * 1.8, [.35, .6, .1], .18, .4);
+        if (R() < dt * 45) { const [x, y] = pt(); this.pSmoke.add(x, g + .3, y, .2, .5, 0, 1.6, .5, 1.7, .3, .22, .24, .4); }
+        if (R() < dt * 30) { const [x, y] = pt(); A.add(x, g + R() * 1.5, y, R() - .5, .5, R() - .5, .9, .13, .03, 1, .74, .34, 1); }
+        if (R() < dt * 5) this.glow(z.x, z.y, z.r * 1.8, [.7, .45, .3], .18, .4);
       } else if (z.k === 'fallout') {
         if (R() < dt * 50) { const [x, y] = pt(); this.pSmoke.add(x, g + 2.5 + R() * 2, y, .3, -.7, .1, 2.2, .09, .07, .55, .53, .48, .8); }
         if (R() < dt * 26) { const [x, y] = pt(); A.add(x, g + .2 + R() * .8, y, 0, .3, 0, 1.4, .2, .05, .75, 1, .25, .7); }
         if (R() < dt * 9) { const [x, y] = pt(); this.pSmoke.add(x, g + .3, y, .2, .3, 0, 2.4, 1, 2.8, .34, .36, .2, .22); }
+      } else if (z.k === 'pool' && z.hot) { // boiling sap
+        this.glow(z.x, z.y, z.r * 1.7, [1, .48, .1], .3, .06);
+        if (R() < dt * 26) { const [x, y] = pt(), s = .14 + R() * .22; this.pSmoke.add(x, g + .05, y, 0, .12, 0, .6, s * .4, s, 1, .46, .07, 1, 0, 0, GOO); }
+        if (R() < dt * 12) { const [x, y] = pt(); this.pSmoke.add(x, g + .2, y, 0, 1, 0, 1.4, .3, 1.2, .6, .55, .5, .3); }
       } else if (z.k === 'pool') {
         this.burnt(z.x, z.y, z.r * .9, 1);
         if (R() < dt * 16) {

@@ -125,7 +125,7 @@ const HAND = new Set(['r_tech', 'r_spire']);
     out.push(`  static void ${id}(Rig P, Pose u) {\n${more}${st(f.body, 2)}  }`);
     return id;
   }
-  const table = Object.values(MODELS).filter(M => !M.id.endsWith('_air')).map(M => {
+  const table = Object.values(MODELS).filter(M => !M.id.endsWith('_aloft')).map(M => {
     if (HAND.has(M.id) && !M.anim.closure) return `    ["${M.id}"] = Moves.${M.id},`;
     return `    ["${M.id}"] = ${method(M.anim, M.id)},`;
   });

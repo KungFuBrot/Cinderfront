@@ -54,7 +54,7 @@ class Game {
     await prepare(1, k => ($('fade').querySelector('u').style.width = k * 100 + '%'));
     prepare(0);
     this.icons = this.view.icons(all);
-    for (const b of Object.values(BUILDINGS)) if (b.aloft) this.icons[b.id + '_air'] = this.icons[b.id];
+    for (const b of Object.values(BUILDINGS)) if (b.aloft) this.icons[b.id + '_aloft'] = this.icons[b.id];
     this.demo();
     this.home();
     requestAnimationFrame(t => this.loop(t));
@@ -547,9 +547,9 @@ class Game {
         + 'marks targets for a strike: three seconds that she has to survive.</p><p>Late in a match every faction can build one '
         + 'super unit. It is expensive, comes out of works of its own, and you can only have one at a time.</p></div><div>'
         + '<h4>Three tiers</h4><p>Raise your main building to tier II and III: select it and press the button with the steps. Every '
-        + 'tier opens better units and buildings, the third one also the works for the super unit. With each tier comes a <b>favour</b>, '
-        + 'an ability that belongs to you and not to a building. The three buttons above the command grid show when they are ready '
-        + '(J, K, L). Nobody is trained in the main building while it is being raised, so do it when the enemy is busy.</p></div><div>'
+        + 'tier opens better units and buildings, the third one also the works for the super unit. Tier II and tier III each bring a <b>favour</b>, '
+        + 'an ability that belongs to you and not to a building. The two buttons above the command grid show when they are ready '
+        + '(J, K). Nobody is trained in the main building while it is being raised, so do it when the enemy is busy.</p></div><div>'
         + '<h4>High ground and outposts</h4><p>Whoever shoots down from a height reaches farther, and shots up at him do a quarter less '
         + 'damage. Shells and acid globs fly in an arc and do not care. A small arrow next to the health bar shows how your units stand. '
         + 'On skirmish maps there are <b>outposts</b>: the Radio Mast sees far, the Fortress Howitzer shells everybody who comes near, the '

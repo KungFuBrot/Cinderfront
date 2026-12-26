@@ -14,7 +14,7 @@
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 // Saved games only run with the rules they were played with. One more whenever a number, a rule or a map changes; test/replay.mjs notices it.
 // The same number stands in godot/core/Rules.cs
-export const RULES = 1;
+export const RULES = 2;
 
 // Rules that belong to one faction only
 // Survivors: share of the price gained by stripping / paid for restoring, health of a restored machine, seconds a wreck lasts, health share
@@ -63,7 +63,7 @@ export const MASS = {
 export const SPREAD = { ahead: 2.5, free: .5, each: 4, most: 4, dead: 9, keep: .6, hot: .5 };
 // High ground: difference in height that counts, extra range for shots down, share of the damage that shots up do. Shells and globs come
 // down from above and do not care
-export const HIGH = { step: 1.2, rg: 1.5, up: .75, lob: ['shell', 'glob'] };
+export const HIGH = { step: 1.2, rg: 1.5, up: .75, lob: ['shell', 'glob', 'resin'] };
 // Outposts: how close soldiers have to stand, seconds to take one, seconds to throw out whoever holds it
 export const POST = { r: 3.4, take: 8, lose: 5 };
 // hidden things (traps, cloaked units): cells from which units and towers notice them, ticks a shot gives them away, most traps per player
@@ -148,8 +148,8 @@ export const UNITS = {
   },
   s_gun: {
     n: 'Riveter', hp: 185, sp: 2.7, r: .4, si: 9, cost: [70, 0], sup: 1.5, t: 14, tags: ['light', 'bio'], from: 's_bar',
-    w: [{ dmg: 6, rg: 5, cd: .7, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet' }], ab: ['stim'],
-    d: 'A man in a coat with a plate tied on. His home-made rifle hits ground and air.',
+    w: [{ dmg: 6, rg: 5, cd: .7, vs: 'ga', bonus: { mech: 3 }, fx: 'mg' }], ab: ['stim'],
+    d: 'A coat, a plate tied on, and a heavy machine gun that eats rivets. Hits ground and air.',
   },
   s_burn: {
     n: 'Boilerbreaker', hp: 375, ar: 2, sp: 2.5, r: .6, si: 8, cost: [140, 35], sup: 3, t: 20, tags: ['armored', 'bio'], from: 's_bar',
@@ -197,7 +197,7 @@ export const UNITS = {
       })),
       // side guns
       ...[[1, 2.43, .62], [-.54, 2.43, -.4], [2.25, 1.58, -.5], [2.25, 1.58, .5]].map((at, i) => ({
-        dmg: 4, rg: 6.5, cd: .5 + i * .04, vs: 'ga', bonus: { mech: 3 }, fx: 'rivet', at,
+        dmg: 4, rg: 6.5, cd: .5 + i * .04, vs: 'ga', bonus: { mech: 3 }, fx: 'mg', at,
       })),
       // machine guns
       { dmg: 17, rg: 8, cd: 2, vs: 'ga', bonus: { armored: 13 }, fx: 'harpoon', v: 20, at: [1.65, 2.47, -.52] },
@@ -254,24 +254,25 @@ export const UNITS = {
   },
   m_spore: {
     n: 'Spore Stag', body: 'Large', gene: 'Spores', hp: 410, sp: 2.6, r: .75, si: 10, cost: [140, 175], sup: 4, t: 42, tags: ['bio'],
-    from: 'm_hq', req: ['m_den', 'm_aci'], w: [{ dmg: 9, rg: 5, cd: 1.4, vs: 'ga', fx: 'acid', v: 14 }], ab: ['spores', 'brood'],
-    d: 'Mushrooms grow in its antlers. Spreads spore clouds, and drops leeches.',
+    from: 'm_hq', req: ['m_den', 'm_aci'], w: [{ dmg: 9, rg: 5, cd: 1.4, vs: 'ga', fx: 'bees', v: 14 }], ab: ['spores', 'brood'],
+    d: 'Mushrooms and a nest of hornets in its antlers. Sends out the hornets, spreads spore clouds, and drops leeches.',
   },
   m_moth: {
-    n: 'Acid Bat', body: 'Flying', gene: 'Acid', hp: 280, sp: 4.7, r: .72, si: 10, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'],
-    from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 10, rg: 3.4, cd: 1, vs: 'ga', spl: .9, fx: 'spore', v: 18 }], d: 'Nimble bat for raids.',
+    n: 'Howler Bat', body: 'Flying', gene: 'Voice', hp: 280, sp: 4.7, r: .72, si: 10, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'],
+    from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 10, rg: 3.4, cd: 1, vs: 'ga', spl: .9, fx: 'howl', v: 18 }],
+    d: 'Nimble bat for raids. Its scream shakes things to pieces.',
   },
   m_veil: {
     n: 'Veil Moth', body: 'Flying', gene: 'Dust', hp: 295, sp: 3.4, r: .75, si: 11, cost: [140, 140], sup: 3, t: 35,
     tags: ['light', 'bio'],
-    from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 4, rg: 5.5, cd: 1.6, vs: 'g', spl: 1.8, blind: 3, fx: 'spore', v: 14 }],
+    from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 4, rg: 5.5, cd: 1.6, vs: 'g', spl: 1.8, blind: 3, fx: 'dust', v: 14 }],
     d: 'Its dust eats the light. Whoever stands in it shoots only half as far.',
   },
   m_vat: {
-    n: 'Vat Tortoise', body: 'Giant', gene: 'Boiling acid', hp: 910, ar: 2, sp: 2.2, r: 1.15, si: 10, cost: [315, 280], sup: 8, t: 65,
+    n: 'Vat Tortoise', body: 'Giant', gene: 'Boiling sap', hp: 910, ar: 2, sp: 2.2, r: 1.15, si: 10, cost: [315, 280], sup: 8, t: 65,
     tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_aci'],
-    w: [{ dmg: 30, rg: 9, cd: 2.4, vs: 'g', spl: 1.7, bonus: { armored: 14, building: 25 }, pool: { r: 1.3, dps: 9, t: 3 }, fx: 'glob', v: 13 }],
-    ab: ['pool'], d: 'Carries a pool of acid on its back and throws it over the front line. A puddle stays where it lands.',
+    w: [{ dmg: 30, rg: 9, cd: 2.4, vs: 'g', spl: 1.7, bonus: { armored: 14, building: 25 }, pool: { r: 1.3, dps: 9, t: 3 }, fx: 'resin', v: 13 }],
+    ab: ['pool'], d: 'Carries a pot of boiling sap on its back and throws it over the front line. A hot puddle stays where it lands.',
   },
   m_deep: {
     n: 'Deep One', body: 'Pool', gene: 'Telepathy', hp: 640, ar: 1, sp: 2.5, r: 1.05, si: 12, cost: [210, 280], sup: 6, t: 48,
@@ -284,12 +285,12 @@ export const UNITS = {
     w: [{ dmg: 58, rg: 1.3, cd: 1.35, vs: 'g', spl: 2.4, push: 2.2, fx: 'smash' }],
     guns: [
       ...[[-.1, 3.8, .55], [-.3, 4.2, .2], [.1, 3.7, -.55]].map((at, i) => ({
-        dmg: 19, rg: 8, cd: 1.15 + i * .1, vs: 'ga', spl: .9, bonus: { mech: 5 }, fx: 'spore', v: 17, at,
+        dmg: 19, rg: 8, cd: 1.15 + i * .1, vs: 'ga', spl: .9, bonus: { mech: 5 }, fx: 'thorn', v: 17, at,
       })),
     ],
     tread: { each: 1.5, r: 3.4, heal: 12, dmg: 10, lawn: 1.9, last: 16 }, ab: ['stampede'],
     d: 'Super unit, only one at a time. The last forest walks on its back. Every step makes the ground bloom and heals your creatures around '
-      + 'it, and takes the life of every enemy who stands too close. The tree throws seeds at whatever flies.',
+      + 'it, and takes the life of every enemy who stands too close. The tree throws thorns at whatever flies.',
   },
   m_brood: {
     n: 'Leech', hp: 65, sp: 4, r: .3, si: 6, cost: [0, 0], sup: 0, t: 1, tags: ['light', 'bio'],
@@ -371,8 +372,8 @@ export const UNITS = {
   },
   e_guard: {
     n: 'Vanguard', hp: 240, ar: 1, sp: 2.8, r: .5, si: 10, cost: [140, 0], sup: 3, t: 22, tags: ['light', 'bio'], from: 'e_bar',
-    w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, fx: 'plasma', v: 26 }], ab: ['recall'],
-    d: 'Bred for war and sealed into powered armour. Plasma rifle against ground and air.',
+    w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, bonus: { mech: 3 }, fx: 'plasma', v: 26 }], ab: ['recall'],
+    d: 'Bred for war and sealed into powered armour. The plasma rifle hits ground and air, and burns best through metal.',
   },
   e_rail: {
     n: 'Spectre', hp: 180, sp: 2.9, r: .45, si: 12, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'], from: 'e_bar',
@@ -455,8 +456,8 @@ export const BUILDINGS = {
   },
   s_tur: {
     n: 'Rivet Tower', hp: 320, ar: 1, size: 2, cost: [80, 0], t: 16, steep: 1, si: 10, req: 's_bar',
-    w: [{ dmg: 20, rg: 7, cd: .8, vs: 'ga', fx: 'rivet' }],
-    d: 'Defence against ground and air. Survivors put up towers wherever they can stand.',
+    w: [{ dmg: 20, rg: 7, cd: .8, vs: 'ga', fx: 'mg' }],
+    d: 'A twin machine gun against ground and air. Survivors put up towers wherever they can stand.',
   },
   s_spit: {
     n: 'Toad Press', hp: 340, ar: 1, size: 2, cost: [110, 40], t: 20, si: 10, steep: 1, req: 's_tech',
@@ -513,7 +514,7 @@ export const BUILDINGS = {
   },
   m_tur: {
     n: 'Scourge Thorn', hp: 300, ar: 1, size: 2, cost: [90, 0], t: 20, si: 10, req: 'm_pit',
-    w: [{ dmg: 25, rg: 7, cd: 1.2, vs: 'ga', rust: 1, fx: 'acid', v: 18 }], d: 'Defence against ground and air. Its acid eats armour.',
+    w: [{ dmg: 25, rg: 7, cd: 1.2, vs: 'ga', rust: 1, fx: 'thorn', v: 18 }], d: 'Defence against ground and air. Its thorns break armour open.',
   },
   m_pod: { n: 'Pod', hp: 110, size: 1, cost: [0, 0], t: 1, si: 3, pod: 1, special: 1, d: 'Something is growing in there.' },
   r_hq: {
@@ -648,8 +649,8 @@ export const DEF = { ...UNITS, ...BUILDINGS };
 for (const d of Object.values(DEF)) d.tier = 1;
 for (const n of [2, 3]) for (const id of STEP[n].split(' ')) DEF[id].tier = n;
 // What a house is while it flies. Nobody trains it and it is in no list, only DEF knows it
-for (const b of Object.values(BUILDINGS)) if (b.aloft) DEF[b.id + '_air'] = {
-  id: b.id + '_air', kind: 'u', f: b.f, house: b.id, n: b.n, d: 'In the air. It can only move, and land where there is room for it.', hp: b.hp, ar: b.ar,
+for (const b of Object.values(BUILDINGS)) if (b.aloft) DEF[b.id + '_aloft'] = {
+  id: b.id + '_aloft', kind: 'u', f: b.f, house: b.id, n: b.n, d: 'In the air. It can only move, and land where there is room for it.', hp: b.hp, ar: b.ar,
   sp: ALOFT.sp, r: b.size * .42, si: b.si, cost: b.cost, sup: 0, t: b.t, tier: b.tier, tags: ['armored', 'mech', 'massive'], air: 1,
 };
 
@@ -791,12 +792,7 @@ export const ABILITIES = {
     n: 'Field Assembly', type: 'self', cd: 26, en: 40,
     d: 'Puts 3 Automatons on the field within 4 s, if there is supply for them. Costs 40 energy.',
   },
-  // Favours: one per tier, called in by the player. cd counts for the player, not for a building. blind: the place need not be in sight,
-  // who: troops that come to help for t seconds, without supply
-  overtime: {
-    f: 's', tier: 1, n: 'Overtime', type: 'self', cd: 100, t: 20,
-    d: 'For 20 s everybody works harder: houses train 60% faster, and Scavengers run.',
-  },
+  // Favours: one for tier II and one for tier III, called in by the player. cd counts for the player, not for a building. who: troops that come to help for t seconds, without supply
   tunnel: {
     f: 's', tier: 2, n: 'Tunnel Crew', type: 'point', r: 2, cd: 120, t: 45, who: ['s_gun', 's_gun', 's_gun', 's_burn'],
     d: 'Old miners know every shaft. Three Riveters and a Boilerbreaker dig themselves out at any place you can see and stay for 45 s.',
@@ -804,10 +800,6 @@ export const ABILITIES = {
   thunder: {
     f: 's', tier: 3, n: 'Old Thunder', type: 'point', r: 3.4, cd: 150, shells: 6, dmg: 95,
     d: 'The great gun on the roof of the Bastion fires six shells at a place you can see. 95 damage each, to everything that hugs the ground.',
-  },
-  bloom: {
-    f: 'm', tier: 1, n: 'Seedfall', type: 'point', r: 5, cd: 90, t: 90,
-    d: 'Overgrows a place you can see, for 90 s: room for pods, speed and healing for your creatures, decay for foreign buildings.',
   },
   frenzy: {
     f: 'm', tier: 2, n: 'Blood Call', type: 'point', r: 5.5, cd: 110, t: 8, heal: .3,
@@ -817,9 +809,6 @@ export const ABILITIES = {
     f: 'm', tier: 3, n: 'The Ground Opens', type: 'point', r: 3.6, cd: 150, t: 5, dps: 28,
     d: 'Roots break out of the ground at a place you can see. They hold every enemy that stands there for 5 s, and squeeze: 28 damage/s.',
   },
-  surge: {
-    f: 'r', tier: 1, n: 'Reserve Cells', type: 'self', cd: 100, gain: 110, d: 'Taps the emergency store of the core: 110 energy at once.',
-  },
   cargo: {
     f: 'r', tier: 2, n: 'Swarm Slug', type: 'point', r: 2.2, cd: 120, t: 45, dmg: 45,
     who: ['r_mite', 'r_mite', 'r_mite', 'r_mite', 'r_mite', 'r_mite'],
@@ -828,10 +817,6 @@ export const ABILITIES = {
   blackout: {
     f: 'r', tier: 3, n: 'Blackout', type: 'point', r: 4.8, cd: 150, t: 6,
     d: 'Switches off everything hostile at a place you can see: machines, towers and buildings stand still for 6 s, the living see only half as far.',
-  },
-  survey: {
-    f: 'e', tier: 1, n: 'Eye in Orbit', type: 'point', r: 9, cd: 75, t: 14, blind: 1,
-    d: 'A satellite looks at any place on the map for 14 s. Traps and cloaked units cannot hide from it.',
   },
   lance: {
     f: 'e', tier: 2, n: 'Orbital Lance', type: 'point', r: 2.2, cd: 60, en: 50, dps: 100,

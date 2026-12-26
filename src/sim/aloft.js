@@ -11,7 +11,7 @@ export const aloft = {
     const b = this.get(bid), T = this.tick;
     if (!b || b.kind !== 'b' || !b.def.aloft || b.prog < 1 || b.stun > T) return false;
     if (b.q.length) return this.err(b.pl, 'Finish or cancel what is being made here first');
-    const d = DEF[b.def.id + '_air'];
+    const d = DEF[b.def.id + '_aloft'];
     this.stamp(b.x, b.y, b.def.size, 0);
     Object.assign(b, { kind: 'u', def: d, r: d.r, gx: b.x, gy: b.y, busy: T + ALOFT.up * TICK, tgt: 0, wp: null, best: 0 });
     this.ev('aloft', { id: b.id, x: b.x, y: b.y, size: BUILDINGS[d.house].size, pl: b.pl });

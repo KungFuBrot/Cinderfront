@@ -84,7 +84,7 @@ public sealed partial class View : Node3D {
     };
     AddChild(new WorldEnvironment { Environment = env });
     sun = new DirectionalLight3D { DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal, ShadowBias = .05f, ShadowNormalBias = 1.2f, LightAngularDistance = 0 };
-    rim = new DirectionalLight3D { LightEnergy = 1.5f / 3.1416f, ShadowEnabled = false };
+    rim = new DirectionalLight3D { LightEnergy = 1.5f / 3.1416f, ShadowEnabled = false, LightCullMask = 1 }; // ground and plants reckon it themselves, that is cheaper
     AddChild(sun);
     AddChild(rim);
     rim.LookAtFromPosition(new Vector3(-20, 14, -30), Vector3.Zero);
@@ -106,6 +106,8 @@ public sealed partial class View : Node3D {
       m.SetShaderParameter("sky_color", Hex(th.sky));
       m.SetShaderParameter("ground_color", Hex(th.gnd));
       m.SetShaderParameter("hemisphere", 1.5f / 3.1416f);
+      m.SetShaderParameter("rim_color", Hex(th.rim));
+      m.SetShaderParameter("rim_dir", new Vector3(-20, 14, -30).Normalized());
     }
     mats.Add(m);
     return m;
@@ -189,10 +191,11 @@ public sealed partial class View : Node3D {
     gfx = g;
     Viewport v = GetViewport();
     v.Scaling3DScale = (float)g.Scale;
-    v.Msaa3D = g.edges > 1 ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled;
+    v.Msaa3D = g.edges switch { 3 => Viewport.Msaa.Msaa4X, 2 => Viewport.Msaa.Msaa2X, _ => Viewport.Msaa.Disabled };
     v.ScreenSpaceAA = g.edges == 1 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled;
     sun.ShadowEnabled = g.shadows > 0;
     RenderingServer.DirectionalShadowAtlasSetSize(Gfx.ShadowSize[g.shadows], false);
+    RenderingServer.DirectionalSoftShadowFilterSetQuality(RenderingServer.ShadowQuality.Hard); // the softer kinds scatter dots over everything that lies in the shade
     env.GlowEnabled = g.glow > 0;
     if (sim == null) return;
     pAdd.keep = pSmoke.keep = Gfx.Particles[g.effects];
@@ -232,9 +235,9 @@ public sealed partial class View : Node3D {
     paceT += dt;
     paceN++;
     if (paceT < .5) return;
-    double fps = paceN / paceT, want = Engine.MaxFps is > 0 and < 45 ? Engine.MaxFps * .9 : 34;
+    double fps = paceN / paceT, want = Engine.MaxFps is > 0 and < 34 ? Engine.MaxFps * .8 : 27; // a sharp picture is worth more than a few more of them
     (paceT, paceN) = (0, 0);
-    double next = fps < want ? Max(.7, gfx.auto - .06) : fps > want * 1.3 && ++paceUp > 6 ? Min(1, gfx.auto + .05) : gfx.auto;
+    double next = fps < want ? Max(.85, gfx.auto - .05) : fps > want * 1.3 && ++paceUp > 6 ? Min(1, gfx.auto + .05) : gfx.auto;
     if (next == gfx.auto) return;
     paceUp = 0;
     gfx.auto = next;

@@ -146,6 +146,42 @@ const S = {
       hiss(b, { t: .025, v: .16, a: .01, d: .035, type: 'hp', f0: 3200 });
     },
   ],
+  mg: [ // a machine gun that means it: four hard blows, steel on steel in between, and the answer from the hills
+    .75, 6, .13,
+    b => {
+      const q = R(.94, 1.06);
+      for (let i = 0; i < 4; i++) {
+        const t = i * .082, v = i ? R(.86, 1) : 1.08;
+        hiss(b, { t, v: 1.3 * v, d: .0025, type: 'hp', f0: 2400 });
+        hiss(b, { t, v: 1.8 * v, d: .015, f0: 6200 * q, f1: 480, fd: .011 });
+        hiss(b, { t, v: 1.7 * v, d: .021, type: 'bp', f0: 1280 * q, f1: 520 * q, fd: .02, q: .9 });
+        thump(b, { t, v: 1.7 * v, d: .027, f0: 205 * q, f1: 64, fd: .013 });
+        ring(b, { t: t + .03, v: .1, f: R(1750, 2050), L: BRASS, d: .09 });
+      }
+      drive(b, 3.2);
+      echo(b, [[.11, .2, .2], [.25, .11, .12]]);
+    },
+  ],
+  thorn: [ // a branch that was bent, and lets go
+    .4, 5, .08,
+    b => { thump(b, { v: 1, a: .001, d: .022, f0: R(300, 360), f1: 130, fd: .02 }); hiss(b, { v: 1, a: .004, d: .04, type: 'bp', f0: 2100, f1: 700, fd: .06, q: 1.1 }); thump(b, { t: .03, v: .4, d: .05, f0: 150, f1: 95 }); },
+  ],
+  bees: [ // a nest wakes up and leaves
+    .8, 4, .05,
+    b => { for (const [f, v] of [[R(205, 225), .6], [R(238, 262), .5]]) chirp(b, { v, a: .13, hold: .1, d: .1, f0: f * 1.12, f1: f, fd: .25, h: 7, soft: 1.1, det: .013 }); hiss(b, { v: .35, a: .12, d: .16, type: 'bp', f0: 2600, f1: 1800, q: .8 }); },
+  ],
+  howl: [ // too high for most, and it still hurts
+    .6, 5, .085,
+    b => {
+      const q = R(.92, 1.1);
+      chirp(b, { v: 1, a: .012, hold: .04, d: .07, f0: 3300 * q, f1: 1250 * q, fd: .11, h: 3, soft: 1.6, det: .021 });
+      hiss(b, { v: .6, a: .012, d: .08, type: 'bp', f0: 3000, f1: 1200, fd: .1, q: 1.4 });
+      echo(b, [[.08, .24, .3], [.17, .12, .2]]);
+    },
+  ],
+  dust: [ // a wingbeat full of powder
+    .6, 4, .05, b => { hiss(b, { v: 1, a: .07, d: .11, type: 'bp', f0: 1500, f1: 480, fd: .18, q: .6 }); shards(b, 3, .05, .25, .05); },
+  ],
   broadside: [.45, 5, .1, b => { gun(b, .22); echo(b, [[.09, .3]]); }],
   cannon: [
     1.1, 4, .24,
@@ -333,7 +369,10 @@ const S = {
       hiss(b, { t: .02, v: .28, a: .02, d: .2, type: 'hp', f0: 3600, am: .9, amf: 90 });
     },
   ],
-  spore: [.6, 3, .06, b => { hiss(b, { v: 1, a: .03, d: .09, f0: 900, f1: 350 }); drops(b, 3, .02, .15, .2); }],
+  spore: [ // something ripe opens: a soft plop and a breath
+    .7, 4, .09,
+    b => { thump(b, { v: 1, a: .004, d: .035, f0: R(190, 240), f1: R(420, 520), fd: .03 }); hiss(b, { t: .02, v: .5, a: .04, d: .13, type: 'bp', f0: R(1100, 1500), f1: 500, fd: .2, q: .8 }); },
+  ],
   gore: [
     .35, 6, .1,
     b => {
@@ -403,7 +442,7 @@ const S = {
       hiss(b, { v: .4, d: .004, type: 'hp', f0: 2600 });
       chirp(b, { v: .7, a: .006, hold: .12, d: .07, f0: 980 * q, f1: 440 * q, fd: .03, h: 6, soft: 1.1, det: .011 });
       chirp(b, { v: .7, a: .006, hold: .12, d: .09, f0: 330, f1: 110 * q, fd: .02, h: 6, soft: .9, det: .007 });
-      hiss(b, { v: .5, a: .01, d: .11, type: 'bp', f0: 2600, f1: 1500, q: 1.4, am: .6, amf: 110 });
+      hiss(b, { v: .5, a: .01, d: .11, type: 'bp', f0: 2600, f1: 1500, q: 1.4 });
       thump(b, { v: .5, d: .05, f0: 190, f1: 80 });
       drive(b, 1.5);
       echo(b, [[.08, .18, .25]]);
@@ -418,7 +457,7 @@ const S = {
       hiss(b, { t: .2, v: 1.5, d: .09, f0: 5600, f1: 600, fd: .07 });
       thump(b, { t: .2, v: 1.3, d: .16, f0: 200, f1: 48 });
       chirp(b, { t: .2, v: 1, a: .004, hold: .3, d: .22, f0: 900, f1: 110, fd: .05, h: 9, soft: .85, det: .012 });
-      hiss(b, { t: .2, v: .6, a: .02, d: .32, type: 'bp', f0: 1900, f1: 1100, q: .9, am: .7, amf: 60 });
+      hiss(b, { t: .2, v: .6, a: .02, d: .32, type: 'bp', f0: 1900, f1: 1100, q: .9, am: .2, amf: 60 });
       drive(b, 1.8);
       echo(b, [[.13, .2, .2]]);
     },
@@ -521,8 +560,14 @@ const S = {
     },
   ],
   // ---- interface: small mechanical noises, quiet and dry ----
-  click: [.08, 1, .04, b => { ring(b, { v: .4, f: 1150, d: .12 }); hiss(b, { v: .9, d: .004, type: 'bp', f0: 2400 }); }],
-  order: [.12, 1, .035, b => { thump(b, { v: .8, d: .02, f0: 260, f1: 170 }); hiss(b, { v: .5, d: .005, type: 'bp', f0: 1800 }); }],
+  click: [ // a fingertip on a wooden key: one soft knock and nothing after it
+    .16, 1, .036,
+    b => { thump(b, { v: 1, a: .0015, d: .016, f0: 720, f1: 430, fd: .012 }); thump(b, { v: .4, a: .001, d: .009, f0: 1750, f1: 1300, fd: .01 }); thump(b, { v: .5, d: .022, f0: 210, f1: 150 }); },
+  ],
+  order: [ // understood: two short notes, the second a little higher
+    .3, 1, .036,
+    b => { for (const [t, f, v] of [[0, 392, .8], [.062, 587, 1]]) { thump(b, { t, v, a: .003, d: .034, f0: f * 1.06, f1: f, fd: .01 }); thump(b, { t, v: v * .25, a: .002, d: .018, f0: f * 3, f1: f * 3 }); } },
+  ],
   err: [
     .35, 1, .06,
     b => { for (const t of [0, .1]) { thump(b, { t, v: 1, d: .035, f0: 170, f1: 105 }); ring(b, { t, v: .2, f: 230, d: .4 }); } },
@@ -546,8 +591,8 @@ const S = {
       echo(b, [[.12, .3, .2]]);
     },
   ],
-  radio: [
-    .3, 1, .05, b => { hiss(b, { v: .7, d: .05, type: 'bp', f0: 1500, q: 1.5, am: .8, amf: 90 }); ring(b, { v: .3, f: 900, d: .15 }); },
+  radio: [ // somebody presses the key of a radio
+    .32, 1, .045, b => { hiss(b, { v: .5, a: .004, d: .035, type: 'bp', f0: 1500, q: 1.2 }); thump(b, { v: .7, a: .004, d: .05, f0: 880, f1: 870 }); thump(b, { t: .09, v: .6, a: .004, d: .05, f0: 1175, f1: 1165 }); },
   ],
   objective: [
     3, 1, .1,
@@ -557,12 +602,11 @@ const S = {
       ring(b, { t: .6, v: .6, f: 392, L: BRASS, d: 2 });
     },
   ],
-  sel_s: [
-    .35, 1, .045,
-    b => { ring(b, { v: .5, f: 330, d: .5 }); hiss(b, { t: .03, v: .4, a: .01, d: .05, type: 'bp', f0: 3400, f1: 2200, q: .6 }); },
+  sel_s: [ // a boot on gravel, and a strap
+    .4, 1, .045, b => { thump(b, { v: 1, a: .003, d: .03, f0: 170, f1: 95 }); hiss(b, { v: .7, a: .006, d: .035, type: 'bp', f0: 1300, f1: 700, q: .8 }); ring(b, { t: .07, v: .12, f: 1480, L: BRASS, d: .22 }); },
   ],
-  sel_m: [
-    .4, 1, .045, b => { hiss(b, { v: 1, a: .04, d: .06, type: 'bp', f0: 380, f1: 260, q: 3, am: .5, amf: 30 }); drops(b, 4, .02, .2, .3); },
+  sel_m: [ // a short breath through a large nose
+    .5, 1, .05, b => { hiss(b, { v: 1, a: .06, d: .07, type: 'bp', f0: 300, f1: 210, fd: .15, q: 2 }); thump(b, { v: .6, a: .05, d: .08, f0: 105, f1: 72, fd: .12 }); },
   ],
   sel_e: [.6, 1, .04, b => { ring(b, { v: .5, f: 880, L: GLASS, d: 1.2 }); ring(b, { t: .07, v: .5, f: 1318, L: GLASS, d: 1.4 }); }],
   cast_e: [
@@ -708,8 +752,8 @@ const S = {
     b => {
       chirp(b, { v: .8, a: .001, hold: 1, f0: 110, f1: 110, h: 9, soft: .9, det: .009 });
       chirp(b, { v: .35, a: .001, hold: 1, f0: 330, f1: 330, h: 5, soft: 1.1, det: .013 });
-      hiss(b, { v: .55, d: 3, type: 'bp', f0: 1500, f1: 1500, q: .9, am: .75, amf: 42 });
-      hiss(b, { v: .5, d: 3, f0: 320, am: .5, amf: 24 });
+      hiss(b, { v: .55, d: 3, type: 'bp', f0: 1500, f1: 1500, q: .9, am: .2, amf: 42 });
+      hiss(b, { v: .5, d: 3, f0: 320 });
       drive(b, 1.4);
       for (let i = 0; i < b.length; i++) b[i] *= sin(Math.PI * i / b.length) ** 2;
     },
@@ -743,7 +787,7 @@ const S = {
   haul: [ // a ship comes in, hangs on its engines, and lets something down
     4.8, 1, .19,
     b => {
-      hiss(b, { v: 1.1, a: 2, d: .8, type: 'bp', f0: 260, f1: 1000, fd: 1.6, q: .7, am: .25, amf: 18 });
+      hiss(b, { v: 1.1, a: 2, d: .8, type: 'bp', f0: 260, f1: 1000, fd: 1.6, q: .7 });
       hiss(b, { v: .8, a: 1.9, d: 1, f0: 140, f1: 300, fd: 2 });
       chirp(b, { v: .4, a: 1.9, hold: 1.4, d: .35, f0: 58, f1: 92, fd: 1.5, h: 6, soft: 1, det: .01 });
       chirp(b, { t: 2.1, v: .2, a: .25, hold: 1.5, d: .25, f0: 392, f1: 294, fd: 1.4, h: 3, soft: 1.5, det: .006 });
@@ -757,7 +801,7 @@ const S = {
       hiss(b, { t: .03, v: .8, a: .03, d: .22, type: 'bp', f0: 3600, f1: 1500, fd: .4, q: .5 });
       ring(b, { t: .42, v: .3, f: 587, L: BRASS, d: .9 });
       ring(b, { t: .57, v: .3, f: 880, L: BRASS, d: 1.1 });
-      hiss(b, { t: .5, v: .8, a: .7, d: .5, type: 'bp', f0: 800, f1: 260, fd: 1, q: .8, am: .2, amf: 16 });
+      hiss(b, { t: .5, v: .8, a: .7, d: .5, type: 'bp', f0: 800, f1: 260, fd: 1, q: .8 });
     },
   ],
   liftoff: [
@@ -765,7 +809,7 @@ const S = {
     b => {
       thump(b, { v: .8, d: .1, f0: 130, f1: 55 });
       ring(b, { v: .2, f: 150, d: 1 });
-      hiss(b, { v: 1.2, a: .9, d: .6, f0: 240, f1: 1300, fd: 1.2, am: .3, amf: 24 });
+      hiss(b, { v: 1.2, a: .9, d: .6, f0: 240, f1: 1300, fd: 1.2 });
       hiss(b, { v: .7, a: .8, d: .7, type: 'bp', f0: 900, f1: 2200, fd: 1, q: .7 });
       chirp(b, { v: .45, a: .8, hold: .3, d: .5, f0: 48, f1: 124, fd: .9, h: 6, soft: 1, det: .01 });
     },
@@ -780,33 +824,33 @@ const S = {
     },
   ],
   hammer: [.5, 5, .05, b => { ring(b, { v: .6, f: R(520, 760), d: .7 }); thump(b, { v: .8, d: .03, f0: 230, f1: 110 }); hiss(b, { v: .7, d: .006, type: 'bp', f0: 2200 }); if (rnd() < .5) thump(b, { t: .16, v: .4, d: .03, f0: 210, f1: 110 }); }],
-  weld: [
+  weld: [ // a flame that bites into steel, and two sparks
     .8, 4, .045,
-    b => { volt(b, { v: .5, a: .03, d: .16, f0: 118, f1: 104, r: 1.01, i0: 3, i1: 2 }); many(16, 0, .5, (t, l) => hiss(b, { t, v: .9 * l, d: .004, type: 'hp', f0: 3000 })); },
+    b => { hiss(b, { v: 1, a: .05, d: .16, type: 'bp', f0: 2600, f1: 1700, fd: .3, q: .7 }); hiss(b, { v: .6, a: .05, d: .16, f0: 420 }); for (const t of [R(.05, .15), R(.2, .35)]) ring(b, { t, v: .12, f: R(1500, 2400), L: GLASS, d: .3 }); },
   ],
   print: [
     .9, 4, .04,
     b => { const f = pickOf([660, 784, 880, 988]); for (let i = 0; i < 4; i++) chirp(b, { t: i * .09, v: .5, a: .01, d: .06, f0: f * (1 + i * .25), f1: f * (1 + i * .25), h: 2, soft: 1.6, det: .004 }); hiss(b, { v: .25, a: .1, d: .2, type: 'bp', f0: 3000, f1: 5200, q: 2 }); },
   ],
-  grow: [ // wood that stretches, and leaves that come open
-    1.1, 5, .05,
+  grow: [ // wood that stretches slowly, and a leaf that comes open
+    1.1, 5, .045,
     b => {
-      hiss(b, { v: 1, a: .15, d: .18, type: 'bp', f0: R(240, 330), f1: R(380, 520), fd: .3, q: 6, am: .7, amf: 24 });
-      many(7, .1, .7, (t, l) => hiss(b, { t, v: .5 * l, a: .01, d: .02, type: 'hp', f0: 3200 }));
-      drops(b, 3, .1, .6, .25);
+      hiss(b, { v: 1, a: .25, d: .2, type: 'bp', f0: R(240, 330), f1: R(380, 520), fd: .3, q: 3 });
+      thump(b, { t: R(.3, .5), v: .5, a: .004, d: .03, f0: R(200, 260), f1: R(420, 520), fd: .03 });
+      hiss(b, { t: R(.45, .6), v: .3, a: .04, d: .08, type: 'hp', f0: 3000 });
     },
   ],
 
   eat: [
     .5, 4, .06,
     b => {
-      rubble(b, 14, 0, .3, .5, 1500);
-      hiss(b, { v: .6, a: .02, d: .12, type: 'bp', f0: 900, f1: 500, fd: .15, q: 1.5, am: .8, amf: 45 });
+      rubble(b, 6, 0, .3, .45, 1500);
+      hiss(b, { v: .8, a: .02, d: .12, type: 'bp', f0: 900, f1: 500, fd: .15, q: 1.2 });
     },
   ],
 };
 // Weapons that share a sound with another one
-export const ALIAS = { plasma: 'bolt', rail: 'ray', nova: 'ray', lash: 'claw', mind: 'spore', torpedo: 'rocket' };
+export const ALIAS = { plasma: 'bolt', rail: 'ray', nova: 'ray', lash: 'claw', mind: 'spore', torpedo: 'rocket', resin: 'glob' };
 export const NAMES = Object.keys(S), variants = n => S[n][1];
 // How loud a listener finds it: the strongest 60 ms, without the lowest bass
 export function loudness(b) {

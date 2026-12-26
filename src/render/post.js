@@ -75,10 +75,10 @@ void main(){
 }`;
 
 export class Post {
-  // edges: 0 = as they are, 1 = smoothed afterwards, 2 = real multisampling
+  // edges: 0 = as they are, 1 = smoothed afterwards, 2 and 3 = real multisampling
   constructor(r, edges, bloom) {
     this.r = r;
-    const samples = edges > 1 ? 4 : 0;
+    const samples = [0, 0, 2, 4][edges];
     const opt = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, depthBuffer: false };
     this.main = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true, samples });
     this.mip = Array.from({ length: bloom ? LEVELS : 1 }, () => new THREE.WebGLRenderTarget(4, 4, opt));

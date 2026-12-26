@@ -215,10 +215,10 @@
     "rg": 7,
     "cd": 0.8,
     "vs": "ga",
-    "fx": "rivet"
+    "fx": "mg"
    }
   ],
-  "d": "Defence against ground and air. Survivors put up towers wherever they can stand.",
+  "d": "A twin machine gun against ground and air. Survivors put up towers wherever they can stand.",
   "id": "s_tur",
   "f": "s",
   "kind": "b",
@@ -643,11 +643,11 @@
     "cd": 1.2,
     "vs": "ga",
     "rust": 1,
-    "fx": "acid",
+    "fx": "thorn",
     "v": 18
    }
   ],
-  "d": "Defence against ground and air. Its acid eats armour.",
+  "d": "Defence against ground and air. Its thorns break armour open.",
   "id": "m_tur",
   "f": "m",
   "kind": "b",

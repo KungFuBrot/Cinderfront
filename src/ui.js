@@ -505,7 +505,7 @@ export class UI {
       if (h.length) { this.hqi = ((this.hqi ?? -1) + 1) % h.length; this.center(h[this.hqi].x, h[this.hqi].y); }
       return;
     }
-    const v = ['KeyJ', 'KeyK', 'KeyL'].indexOf(e.code);
+    const v = ['KeyJ', 'KeyK'].indexOf(e.code);
     if (v >= 0 && !e.ctrlKey && !e.altKey && !e.metaKey) { this.favour(specials(this.p.f)[v]); return; }
     const i = KEYS.indexOf(e.code);
     if (i >= 0 && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); this.press(i, e.shiftKey); }
@@ -518,7 +518,7 @@ export class UI {
     play('click');
     if (this.mode?.ab === A.id) { this.mode = null; return; }
     const wait = (p.ready[A.id] || 0) > s.tick, poor = A.en && p.res[1] < A.en;
-    if (A.type === 'self' || p.tier < A.tier || wait || poor) {
+    if (p.tier < A.tier || wait || poor) {
       if (s.special(this.pl, A.id, 0, 0)) play('order');
       return;
     }

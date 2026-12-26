@@ -1,8 +1,9 @@
-// View, part: the newer weapons. Blunderbuss, lightning, rotary cannon, laser gatling, autocannon, cold, and the beam that never goes out
-import { STAR, STREAK, CHUNK, FIRE } from './particles.js';
-import { TRACE } from './light.js';
+// View, part: the newer weapons. Machine gun, blunderbuss, lightning, rotary cannon, laser gatling, autocannon, cold, the beam that never goes
+// out, and what the Mutants throw: thorns, hornets, a scream, dust and boiling sap
+import { STAR, STREAK, CHUNK, FIRE, GOO, RING } from './particles.js';
+import { TRACE, ROPE } from './light.js';
 
-const R = Math.random, VOLT = [.35, .6, 1], ICE = [.72, .9, 1], HOT = [1, .2, .05];
+const R = Math.random, SAP = [1, .5, .1], VOLT = [.35, .6, 1], ICE = [.72, .9, 1], HOT = [1, .2, .05];
 
 export const arsenal = {
   // from the muzzle x, y, z to X, Y, Z in the direction a
@@ -12,6 +13,19 @@ export const arsenal = {
       x - C * .4, y, z - N * .4, -N * (1 + R()) * v, 1.7 + R(), C * (1 + R()) * v, .7, s, s, .8, .55, .2, 1, 12, .3, CHUNK
     );
     switch (fx) {
+      case 'mg': // a burst of four, see the sound of the same name
+        this.glow(x, z, 2.4, [1, .5, .18], .4, .3);
+        for (let i = 0; i < 4; i++) this.after(i * .082, () => {
+          const ex = X + (R() - .5) * .5, ey = Y + (R() - .5) * .4, ez = Z + (R() - .5) * .5;
+          this.flash(x, y, z, .75 + R() * .4, [1, .7, .34], .045);
+          this.pAdd.add(x + C * .14, y, z + N * .14, 0, 0, 0, .045, .95, .6, 1, .74, .36, 1, 0, 0, STAR);
+          this.beam(x, y, z, ex, ey, ez, .034, [1, .76, .38], .055, 2.7, TRACE);
+          this.spark(ex, ey, ez, 3, [1, .75, .4], 3, .09);
+          this.pSmoke.add(ex, ey, ez, 0, .5, 0, .4, .1, .5, .32, .28, .24, .45);
+          shell(.055);
+          if (i === 3) this.pSmoke.add(x, y, z, C, .7, N, .8, .12, .6, .42, .4, .38, .35);
+        });
+        break;
       case 'scatter': // nails and glass, a hand wide at the muzzle and a door wide at the end
         this.flash(x, y, z, 1.7, [1, .68, .3], .07);
         this.fire(x + C * .3, y - .1, z + N * .3, .3, 2, [1, .5, .14]);
@@ -58,6 +72,68 @@ export const arsenal = {
         this.glow(X, Z, 2, ICE, .3, .3);
         break;
     }
+  },
+  // What leaves the mouth of a Mutant, x, y, z, in the direction a
+  hurled(fx, x, y, z, a) {
+    const C = Math.cos(a), N = Math.sin(a);
+    if (fx === 'thorn') this.petals(x, y, z, 3, 1.8, .15);
+    else if (fx === 'howl') for (let i = 0; i < 2; i++) this.pAdd.add(x, y, z, C * (2 + i * 2), 0, N * (2 + i * 2), .24, .25, 1.1 + i * .4, .7, .82, 1, .5, 0, 0, RING);
+    else if (fx === 'dust') for (let i = 0; i < 6; i++) this.pSmoke.add(x, y, z, C * R() * 2 + R() - .5, .3, N * R() * 2 + R() - .5, .9, .2, .9, .66, .55, .36, .4, 0, 1.2);
+    else if (fx === 'resin') { this.goo(x, y, z, 5, 2.2, SAP, .13, C * 2, N * 2); this.pSmoke.add(x, y, z, 0, 1, 0, 1, .3, 1.2, .6, .55, .5, .4); }
+  },
+  // On its way: X, Z the direction, dy how it rises. Returns false if it is none of them
+  thrown(fx, p, x, y, z, X, Z, dy) {
+    const A = this.pAdd, D = this.pSmoke, T = this.time;
+    if (fx === 'thorn') {
+      const b = p.big > .9 ? 1.25 : 1;
+      this.beam(x - X * .75 * b, y - dy * .75, z - Z * .75 * b, x - X * .1, y, z - Z * .1, .06 * b, [.36, .24, .12], .04, 1, ROPE);
+      this.beam(x - X * .3 * b, y - dy * .3, z - Z * .3 * b, x + X * .22 * b, y + dy * .2, z + Z * .22 * b, .03 * b, [.86, .78, .55], .04, 1.2, ROPE);
+      if (R() < .12) this.petals(x, y, z, 1, .8, .1);
+    } else if (fx === 'bees') for (let i = 0; i < 9; i++) { // each one flies its own circles
+      const q = T * (17 + i * 2.3) + i * 2.4 + p.x0, r = .16 + (i % 3) * .11, bx = x + Math.cos(q) * r - X * (i % 4) * .14, by = y + Math.sin(q * 1.3) * r * .8, bz = z + Math.sin(q) * r - Z * (i % 4) * .14;
+      D.add(bx, by, bz, 0, 0, 0, .045, .075, .075, i % 2 ? .75 : .1, i % 2 ? .48 : .07, .03, 1, 0, 0, CHUNK);
+    }
+    else if (fx === 'howl') { if (!(p.ring > T)) { p.ring = T + .035; A.add(x, y, z, X * 2, 0, Z * 2, .2, .3, 1, .7, .82, 1, .42, 0, 0, RING); } }
+    else if (fx === 'dust') {
+      D.add(x, y, z, (R() - .5) * .8, .15, (R() - .5) * .8, .9, .3, .95, .68, .57, .38, .42);
+      if (R() < .5) A.add(x, y, z, R() - .5, R() * .5, R() - .5, .5, .06, .02, 1, .85, .5, .9, 0, .5, STREAK);
+    } else if (fx === 'resin') {
+      const w = 1 + Math.sin(T * 31 + p.x0) * .1;
+      D.add(x, y, z, 0, 0, 0, .045, .95 * w, .95 * w, 1, .46, .07, 1, 0, 0, GOO);
+      A.add(x, y, z, 0, 0, 0, .06, 1.9, 1.5, ...SAP, .55);
+      if (R() < .8) D.add(x - X * .4, y, z - Z * .4, X + (R() - .5) * 2, .5, Z + (R() - .5) * 2, .55, .15 + R() * .2, .04, .95, .42, .07, 1, 7, .4, GOO);
+      D.add(x, y, z, 0, .5, 0, .8, .4, 1.2, .5, .45, .4, .26);
+    } else return false;
+    return true;
+  },
+  // It has arrived, g: how high up. Returns false if it was none of them
+  landed(e, g) {
+    const { x, y: z, fx } = e;
+    if (fx === 'thorn') {
+      this.chunks(x, g, z, 6, 3, [.36, .25, .13], .1);
+      this.spark(x, g, z, 4, [1, .85, .5], 2.6, .08);
+      this.dust(x, g - .4, z, .5);
+    } else if (fx === 'bees') for (let i = 0; i < 16; i++) this.after(R() * .5, () => {
+      const q = R() * 6.28, v = 2 + R() * 2;
+      this.pSmoke.add(x + Math.cos(q) * .5, g + R() * .7 - .2, z + Math.sin(q) * .5, -Math.sin(q) * v, (R() - .5) * 2, Math.cos(q) * v, .3, .08, .07, i % 2 ? .75 : .1, i % 2 ? .48 : .07, .03, 1, 0, 2, CHUNK);
+    });
+    else if (fx === 'howl') {
+      this.pAdd.add(x, g, z, 0, 0, 0, .25, .4, 2.2, .7, .82, 1, .7, 0, 0, RING);
+      this.wave(x, g - .5, z, 1.7, [.6, .72, 1], .3, .7);
+      this.spark(x, g, z, 3, [.8, .9, 1], 2, .07);
+    } else if (fx === 'dust') {
+      for (let i = 0; i < 11; i++) { const q = R() * 6.28, r = R() * 1.2; this.pSmoke.add(x + Math.cos(q) * r, g - .2 + R() * .6, z + Math.sin(q) * r, Math.cos(q) * .5, .25, Math.sin(q) * .5, 1.5 + R(), .5, 1.7, .68, .57, .38, .36); }
+      for (let i = 0; i < 6; i++) this.pAdd.add(x + (R() - .5) * 2, g + R(), z + (R() - .5) * 2, 0, .3, 0, 1, .08, .02, 1, .85, .5, .8);
+    } else if (fx === 'resin') {
+      const G = g - .5;
+      this.wave(x, G, z, 2.8, SAP, .4, 1);
+      this.shakeAt(x, z, .2);
+      this.goo(x, G + .2, z, 26, 5.5, [1, .46, .07], .24);
+      this.glow(x, z, 4, SAP, .6, .6);
+      if (!e.air) this.burnt(x, z, 1.5);
+      this.smoke(x, G + .3, z, 1, 7, [.62, .57, .52], { life: 1.7, up: 1.1, a: .4 });
+    } else return false;
+    return true;
   },
   // Lightning between two points
   leapt(x, y, z, X, Y, Z) {

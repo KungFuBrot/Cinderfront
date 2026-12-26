@@ -354,7 +354,6 @@ public sealed partial class Sim {
       Look(e, e.pl, e.prog < 1 ? 3 : e.def.si, e.def.air ? 99 : e.z + Rules.Level * .6);
     }
     foreach (Entity e in posts) if (e.own >= 0) Look(e, e.own, e.def.si, e.def.id == "x_mast" ? 99 : e.z + Rules.Level * .6);
-    if (eyes.Count > 0) Watched();
     foreach (Entity e in list) if (e.kind == Kind.Building && e.def.trap == null)
       foreach (Player p in players) if (p.vis[Ci(e.x, e.y)] != 0) e.spot |= 1u << p.id;
     foreach (Entity e in list) if (!e.dead && e.kind != Kind.Node && Hidden(e)) {
@@ -363,7 +362,6 @@ public sealed partial class Sim {
           && (o.kind == Kind.Building ? o.def.w != null && o.prog >= 1 : M.Hyp(o.x - e.x, o.y - e.y) < (o.def.nose > 0 ? o.def.nose : Hide.Near) + o.r)))
         foreach (Player p in players) if (p.ally == players[o.pl].ally) e.known |= 1u << p.id;
     }
-    if (eyes.Count > 0) Exposed();
   }
   // What the side of a player sees from a place: everything within R that is not higher than h
   void Look(Entity e, int pl, double R, double h) {

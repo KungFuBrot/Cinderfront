@@ -273,7 +273,7 @@ export const card = {
           .map(
             (A, i) => {
               const left = Math.max(0, (p.ready[A.id] || 0) - s.tick) / TICK, shut = p.tier < A.tier;
-              return `<button data-f="${i}" class="${shut ? 'lock' : left ? 'wait' : 'ready'} ${this.mode?.ab === A.id ? 'act' : ''}" aria-label="${A.n}">${glyph(A.id)}<kbd>${'JKL'[i]}</kbd>`
+              return `<button data-f="${i}" class="${shut ? 'lock' : left ? 'wait' : 'ready'} ${this.mode?.ab === A.id ? 'act' : ''}" aria-label="${A.n}">${glyph(A.id)}<kbd>${'JK'[i]}</kbd>`
                 + (shut
                   ? `<b>${ROMAN[A.tier]}</b>`
                   : left ? `<s style="height:${Math.round(Math.min(1, left / A.cd) * 100)}%"></s><b>${Math.ceil(left)}</b>`

@@ -145,7 +145,7 @@ public sealed partial class Hud {
         if (!q) mode = null;
         return;
       case "favour":
-        if (!Data.Abilities[m.ab].blind && !view.Lit(g.x, g.y)) { Err("You have to see the target"); return; }
+        if (!view.Lit(g.x, g.y)) { Err("You have to see the target"); return; }
         if (!Give(new Act { what = Ask.Favour, s = m.ab, x = g.x, y = g.y })) return;
         Done(g.x, g.y, Cyan);
         mode = null;
@@ -183,7 +183,7 @@ public sealed partial class Hud {
     if (P.watch) return;
     Sound.Play("click");
     if (mode?.ab == A.id) { mode = null; return; }
-    if (A.type == "self" || P.tier < A.tier || P.Ready(A.id) > sim.tick || P.res[1] < A.en) {
+    if (P.tier < A.tier || P.Ready(A.id) > sim.tick || P.res[1] < A.en) {
       if (Give(new Act { what = Ask.Favour, s = A.id })) Sound.Play("order");
       return;
     }

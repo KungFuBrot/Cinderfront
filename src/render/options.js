@@ -6,7 +6,7 @@ export const OPTIONS = [
   ['shadows', 'Shadows', ['Off', 'Low', 'Medium', 'High', 'Very high']],
   ['effects', 'Smoke and explosions', ['Few', 'Reduced', 'Full']],
   ['nature', 'Plants and animals', ['Few', 'Reduced', 'Full']],
-  ['edges', 'Smooth edges', ['Off', 'Fast', 'Best']],
+  ['edges', 'Smooth edges', ['Off', 'Fast', 'Good', 'Best']],
   ['glow', 'Glow', ['Off', 'On']],
 ];
 const all = l => Object.fromEntries(OPTIONS.map(([k], i) => [k, l[i]]));
@@ -14,9 +14,9 @@ const all = l => Object.fromEntries(OPTIONS.map(([k], i) => [k, l[i]]));
 export const PRESETS = {
   min: { n: 'Very low', cap: .75, ...all([0, 0, 0, 0, 0, 0, 0]) },
   low: { n: 'Low', cap: 1, ...all([1, 0, 1, 1, 1, 1, 0]) },
-  mid: { n: 'Medium', cap: 2, ...all([2, 1, 2, 2, 2, 1, 1]) },
-  high: { n: 'High', cap: 2, ...all([3, 1, 3, 2, 2, 2, 1]) },
-  max: { n: 'Very high', cap: 2, ...all([4, 1, 4, 2, 2, 2, 1]) },
+  mid: { n: 'Medium', cap: 2, ...all([2, 1, 2, 2, 2, 2, 1]) },
+  high: { n: 'High', cap: 2, ...all([3, 1, 3, 2, 2, 3, 1]) },
+  max: { n: 'Very high', cap: 2, ...all([4, 1, 4, 2, 2, 3, 1]) },
 };
 // Pixels per world unit from which the finest and the middle level are used, and how many corners one picture may have
 export const MODELS_AT = [

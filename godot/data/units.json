@@ -59,13 +59,13 @@
     "bonus": {
      "mech": 3
     },
-    "fx": "rivet"
+    "fx": "mg"
    }
   ],
   "ab": [
    "stim"
   ],
-  "d": "A man in a coat with a plate tied on. His home-made rifle hits ground and air.",
+  "d": "A coat, a plate tied on, and a heavy machine gun that eats rivets. Hits ground and air.",
   "id": "s_gun",
   "f": "s",
   "kind": "u",
@@ -454,7 +454,7 @@
     "bonus": {
      "mech": 3
     },
-    "fx": "rivet",
+    "fx": "mg",
     "at": [
      1,
      2.43,
@@ -469,7 +469,7 @@
     "bonus": {
      "mech": 3
     },
-    "fx": "rivet",
+    "fx": "mg",
     "at": [
      -0.54,
      2.43,
@@ -484,7 +484,7 @@
     "bonus": {
      "mech": 3
     },
-    "fx": "rivet",
+    "fx": "mg",
     "at": [
      2.25,
      1.58,
@@ -499,7 +499,7 @@
     "bonus": {
      "mech": 3
     },
-    "fx": "rivet",
+    "fx": "mg",
     "at": [
      2.25,
      1.58,
@@ -944,7 +944,7 @@
     "rg": 5,
     "cd": 1.4,
     "vs": "ga",
-    "fx": "acid",
+    "fx": "bees",
     "v": 14
    }
   ],
@@ -952,7 +952,7 @@
    "spores",
    "brood"
   ],
-  "d": "Mushrooms grow in its antlers. Spreads spore clouds, and drops leeches.",
+  "d": "Mushrooms and a nest of hornets in its antlers. Sends out the hornets, spreads spore clouds, and drops leeches.",
   "id": "m_spore",
   "f": "m",
   "kind": "u",
@@ -960,9 +960,9 @@
   "tier": 2
  },
  {
-  "n": "Acid Bat",
+  "n": "Howler Bat",
   "body": "Flying",
-  "gene": "Acid",
+  "gene": "Voice",
   "hp": 280,
   "sp": 4.7,
   "r": 0.72,
@@ -989,11 +989,11 @@
     "cd": 1,
     "vs": "ga",
     "spl": 0.9,
-    "fx": "spore",
+    "fx": "howl",
     "v": 18
    }
   ],
-  "d": "Nimble bat for raids.",
+  "d": "Nimble bat for raids. Its scream shakes things to pieces.",
   "id": "m_moth",
   "f": "m",
   "kind": "u",
@@ -1031,7 +1031,7 @@
     "vs": "g",
     "spl": 1.8,
     "blind": 3,
-    "fx": "spore",
+    "fx": "dust",
     "v": 14
    }
   ],
@@ -1045,7 +1045,7 @@
  {
   "n": "Vat Tortoise",
   "body": "Giant",
-  "gene": "Boiling acid",
+  "gene": "Boiling sap",
   "hp": 910,
   "ar": 2,
   "sp": 2.2,
@@ -1083,14 +1083,14 @@
      "dps": 9,
      "t": 3
     },
-    "fx": "glob",
+    "fx": "resin",
     "v": 13
    }
   ],
   "ab": [
    "pool"
   ],
-  "d": "Carries a pool of acid on its back and throws it over the front line. A puddle stays where it lands.",
+  "d": "Carries a pot of boiling sap on its back and throws it over the front line. A hot puddle stays where it lands.",
   "id": "m_vat",
   "f": "m",
   "kind": "u",
@@ -1187,7 +1187,7 @@
     "bonus": {
      "mech": 5
     },
-    "fx": "spore",
+    "fx": "thorn",
     "v": 17,
     "at": [
      -0.1,
@@ -1204,7 +1204,7 @@
     "bonus": {
      "mech": 5
     },
-    "fx": "spore",
+    "fx": "thorn",
     "v": 17,
     "at": [
      -0.3,
@@ -1221,7 +1221,7 @@
     "bonus": {
      "mech": 5
     },
-    "fx": "spore",
+    "fx": "thorn",
     "v": 17,
     "at": [
      0.1,
@@ -1241,7 +1241,7 @@
   "ab": [
    "stampede"
   ],
-  "d": "Super unit, only one at a time. The last forest walks on its back. Every step makes the ground bloom and heals your creatures around it, and takes the life of every enemy who stands too close. The tree throws seeds at whatever flies.",
+  "d": "Super unit, only one at a time. The last forest walks on its back. Every step makes the ground bloom and heals your creatures around it, and takes the life of every enemy who stands too close. The tree throws thorns at whatever flies.",
   "id": "m_col",
   "f": "m",
   "kind": "u",
@@ -1887,6 +1887,9 @@
     "cd": 1,
     "vs": "ga",
     "spl": 0.4,
+    "bonus": {
+     "mech": 3
+    },
     "fx": "plasma",
     "v": 26
    }
@@ -1894,7 +1897,7 @@
   "ab": [
    "recall"
   ],
-  "d": "Bred for war and sealed into powered armour. Plasma rifle against ground and air.",
+  "d": "Bred for war and sealed into powered armour. The plasma rifle hits ground and air, and burns best through metal.",
   "id": "e_guard",
   "f": "e",
   "kind": "u",

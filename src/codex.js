@@ -6,8 +6,8 @@ import { voice } from './voice.js';
 
 // Names for the extra guns of the super units
 const GUN = {
-  cannon: 'Side gun', rivet: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon',
-  rocket: 'Rocket rack', torpedo: 'Great rocket', spore: 'Seed pod', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret',
+  cannon: 'Side gun', mg: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon',
+  rocket: 'Rocket rack', torpedo: 'Great rocket', thorn: 'Thorns', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret',
   slug: 'Autocannon', cryo: 'Cold projector',
 };
 // What a weapon does besides its damage
@@ -55,7 +55,7 @@ const LORE = {
     + 'since. He used to fell trees as well. One of them has forgiven him.',
   m_shell: 'The zoo of Varn had one rhinoceros and one keeper who gave it well water. The bones kept growing until they met on the outside.',
   m_spore: 'Where it has walked, there are mushrooms a week later. Where it has stood, there is nobody left to pick them.',
-  m_moth: 'Sleeps in chimneys, hunts at noon, and what it drops eats through roofs.',
+  m_moth: 'Sleeps in chimneys, hunts at noon, and its voice takes the tiles off the roofs.',
   m_veil: 'The dust on its wings swallows light. Under it a gunner sees his own hands and nothing else. The answer to every siege tank.',
   m_col: 'It lay down next to a locomotive in the first winter, and a forest grew over it. In spring it got up and took the forest along. '
     + 'Flowers open where it has stepped. Whoever was standing there feeds them.',

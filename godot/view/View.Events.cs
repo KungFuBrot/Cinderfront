@@ -11,7 +11,7 @@ namespace Cinderfront;
 public sealed partial class View {
   // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
   static readonly Dictionary<string, double> Kick = new() {
-    ["rivet"] = .5, ["broadside"] = .25, ["cannon"] = 2.4, ["shell"] = 3, ["harpoon"] = 2.6, ["acid"] = 1, ["glob"] = 2.6, ["laser"] = .35, ["rocket"] = 1.6, ["torpedo"] = 3, ["plasma"] = 1.2,
+    ["mg"] = .6, ["thorn"] = 1, ["resin"] = 2.6, ["broadside"] = .25, ["cannon"] = 2.4, ["shell"] = 3, ["harpoon"] = 2.6, ["acid"] = 1, ["glob"] = 2.6, ["laser"] = .35, ["rocket"] = 1.6, ["torpedo"] = 3, ["plasma"] = 1.2,
     ["rail"] = 2.6, ["ebeam"] = .3, ["nova"] = 1.6, ["beam"] = .2, ["claw"] = -1.6, ["melee"] = -1, ["smash"] = -2.8, ["lash"] = -1.2,
     ["scatter"] = 2.2, ["gatling"] = .35, ["slug"] = .8, ["pulse"] = .15, ["arc"] = .5, ["cryo"] = .2,
   };
@@ -75,9 +75,8 @@ public sealed partial class View {
     Func<double> j = () => (R() - .5) * tr;
     double X = e.tx + j();
     double Z = e.ty + j();
-    if (st != null && Kick.TryGetValue(e.fx!, out double kick)) Shove(st, -Cos(a), -Sin(a), kick * (e.mz != null ? .15 : e.fx == "rivet" || u?.def.air == true ? .6 : 1));
+    if (st != null && Kick.TryGetValue(e.fx!, out double kick)) Shove(st, -Cos(a), -Sin(a), kick * (e.mz != null ? .15 : e.fx == "mg" || u?.def.air == true ? .6 : 1));
     switch (e.fx) {
-      case "rivet":
       case "broadside":
         Flash(x, y, z, .55, EMBER, .05);
         Beam(x, y, z, X, Y, Z, .045, new Rgb(1, .66, .28), .08, 2.2, TRACE);
@@ -87,9 +86,10 @@ public sealed partial class View {
         if (R() < .5) {
           pSmoke.Add(x - Cos(a) * .3, y, z - Sin(a) * .3, -Sin(a) * (1 + R()), 1.6 + R(), Cos(a) * (1 + R()), .6, .05, .05, .8, .55, .2, 1, 12, .3);
         }
-        if (e.fx == "broadside") pSmoke.Add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
+        pSmoke.Add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
         break;
-      case "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo": Volley(e.fx, x, y, z, X, Y, Z, a); break;
+      case "thorn" or "bees" or "howl" or "dust" or "resin": Hurled(e.fx, x, y, z, a); break;
+      case "mg" or "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo": Volley(e.fx, x, y, z, X, Y, Z, a); break;
       // see flamer()
       case "flame":
         if (e.mz != null) {
@@ -160,7 +160,7 @@ public sealed partial class View {
         double w = Max(.9, tr * 2.4);
         Rgb c0 = u?.def.F == 'm' ? new Rgb(.75, 1, .45) : u?.def.F == 'r' ? new Rgb(1, .35, .2) : new Rgb(1, .85, .6);
         pAdd.Add(X, Y, Z, 0, 0, 0, .16, w, w * 1.25, c0, .8, 0, 0, SLASH, 0, -a + (R() - .5) * 1.8);
-        if (org) Goo(X, Y, Z, 3, 2, to.def.F == 'm' ? null : new Rgb(.3, .025, .035), .1);
+        if (org) Goo(X, Y, Z, 3, 2, new Rgb(.3, .025, .035), .1);
         else Spark(X, Y, Z, 4, to?.def.F == 'e' ? new Rgb(.6, .85, 1) : EMBER, 2.4, .09);
         break;
       }
@@ -389,7 +389,8 @@ public sealed partial class View {
       Glow(e.x, e.y, 4, ACID, .5, .5);
       if (!e.air) Burnt(e.x, e.y, 1.7, 1);
       Smoke(e.x, G + .3, e.y, 1, 6, new Rgb(.2, .32, .07), life: 1.7, up: .7, a: .42);
-    } else if (e.fx == "acid" || e.fx == "spore") {
+    } else if (Landed(e, g)) return;
+    else if (e.fx == "acid") {
       Goo(e.x, g, e.y, 7, 2.6, null, .13);
       pAdd.Add(e.x, g, e.y, 0, 0, 0, .2, .9, .4, ACID, .8);
       pSmoke.Add(e.x, g, e.y, 0, .6, 0, .8, .25, .95, .24, .38, .08, .42);
@@ -457,7 +458,7 @@ public sealed partial class View {
     if (!Lit(e.x, e.y)) return;
     double g = GroundY(e.x, e.y);
     Gore(e.x, g + .6, e.y, 10, 0, 0, 2.4);
-    Goo(e.x, g + .6, e.y, 8, 2.8);
+    Petals(e.x, g + .6, e.y, 8, 2.6);
     Bubble(e.x, g, e.y, 1.5, Fx.m, .4, 1.1, .4, 1);
     Wave(e.x, g, e.y, 1.9, new Rgb(.5, 1, .2), .45, .8);
   }
@@ -507,7 +508,7 @@ public sealed partial class View {
       double g = GroundY(e.x, e.y);
       Dust(e.x, g, e.y, .8);
       Chunks(e.x, g + .1, e.y, 5, 2.4, new Rgb(.12, .09, .06), .1);
-      Goo(e.x, g + .1, e.y, 6, 2);
+      Petals(e.x, g + .1, e.y, 6, 2);
     }
   }
   void OnTame(Ev e) {
@@ -648,8 +649,8 @@ public sealed partial class View {
         pSmoke.Add(e.x + Cos(a) * 1.6, g + .3, e.y + Sin(a) * 1.6, Cos(a), 1.2, Sin(a), 1.2, .5, 1.6, .7, .7, .72, .5);
       }
     } else if (e.ab == "brood") {
-      Goo(e.x, g + .5, e.y, 26, 5);
-      Wave(e.x, g, e.y, 2.4, ACID, .4, 1);
+      Goo(e.x, g + .5, e.y, 18, 4, new Rgb(.32, .08, .06));
+      Wave(e.x, g, e.y, 2.4, new Rgb(.8, .2, .12), .4, 1);
     } else if (e.ab == "vent") {
       Wave(e.x, g, e.y, 3.2, new Rgb(.7, .6, .5), .4, 1);
       for (int i = 0; i < 26; i++) {
@@ -691,7 +692,7 @@ public sealed partial class View {
     if (!Lit(e.x, e.y)) return;
     double g = GroundY(e.x, e.y);
     if (e.def[0] == 'm') {
-      Goo(e.x, g + .3, e.y, 9, 2.8);
+      Petals(e.x, g + .3, e.y, 9, 2.8);
       Gore(e.x, g + .4, e.y, 5, 0, 0, 2);
     } else if (e.def[0] == 'r') Spark(e.x, g + .5, e.y, 8, Fx.r, 2.4, .1);
     else if (e.def[0] == 'e') Wave(e.x, g, e.y, 1.4, BLUE, .4, .8);

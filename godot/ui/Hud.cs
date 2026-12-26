@@ -272,7 +272,7 @@ public sealed partial class Hud : Control {
         return true;
     }
     if (ctrl) return false;
-    int v = Array.IndexOf([Key.J, Key.K, Key.L], c), i = Array.IndexOf(keys, c);
+    int v = Array.IndexOf([Key.J, Key.K], c), i = Array.IndexOf(keys, c);
     if (v >= 0 && Data.Specials(P.f) is var fav && v < fav.Count) { AskFavour(fav[v]); return true; }
     if (i < 0) return false;
     PressCard(i, k.ShiftPressed);

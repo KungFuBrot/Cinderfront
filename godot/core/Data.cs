@@ -113,7 +113,7 @@ public sealed class Ability {
   public double cd, hp, r, dmg, rg, dps, en, ore;
   /// <summary>Seconds it lasts, seconds until it is ready for the first time.</summary>
   public double t, first, wreck, ash, heal, gain;
-  public bool each, set, blind;
+  public bool each, set;
   public int shells;
   public Off? off;
   public Cloud? fallout;
@@ -162,7 +162,7 @@ public static class Data {
     }
     foreach (Def b in Buildings) if (b.aloft) { // nobody trains it and it is in no list, only All knows it
       Def d = new() {
-        id = b.id + "_air", kind = "u", f = b.f, house = b.id, n = b.n, d = "In the air. It can only move, and land where there is room for it.", hp = b.hp, ar = b.ar,
+        id = b.id + "_aloft", kind = "u", f = b.f, house = b.id, n = b.n, d = "In the air. It can only move, and land where there is room for it.", hp = b.hp, ar = b.ar,
         sp = Aloft.Sp, r = b.size * .42, si = b.si, cost = b.cost, t = b.t, tier = b.tier, tags = ["armored", "mech", "massive"], air = true,
       };
       d.Ready();

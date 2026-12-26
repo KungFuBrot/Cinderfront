@@ -144,8 +144,9 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           // what is being built comes plate by plate, not as if a curtain was lifted
           if(vFx.x<900.&&(vFx.z<.2||vFx.z>4.5&&vFx.z<5.5))edge-=.75*fract(sin(dot(floor(vL*vec3(3.3,3.7,3.3)+.5),vec3(12.9,78.2,37.7)))*4375.5);
           if(edge<0.)discard;
-          if(vFx.z>1.5&&vFx.z<4.5&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5)discard;
-          if(vFx.z>5.5&&vFx.z<6.5&&(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),3.)>.5||fract(vW.y*7.-uT*.7)<.3))discard;
+          // fine stripes that lie in the world, not in the pixels
+          if(vFx.z>1.5&&vFx.z<4.5&&fract((vW.x+vW.z)*3.5+vW.y*7.)<.5)discard;
+          if(vFx.z>5.5&&vFx.z<6.5&&fract(vW.y*8.-uT*.7)>.3)discard;
           vec3 la=abs(vLn);
           if(vFx.z>6.5){ // only the frame: beams along the lines of a grid, above the height that is finished
             vec3 q=abs(fract(vL*1.5+.5)-.5)+step(.62,la)*9.;
@@ -318,9 +319,9 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
     this.avg = (this.avg || .02) * .96 + Math.min(.1, dt) * .04;
     this.slow += dt;
     if (this.slow < 1.5 || this.res !== 'auto') return;
-    const old = this.rs, lo = Math.min(1, .8 / (devicePixelRatio || 1)), up = Math.min(1, old + .06),
+    const old = this.rs, lo = Math.min(1, .9 / (devicePixelRatio || 1)), up = Math.min(1, old + .06),
       few = this.rate === 30; // then there is time left that dt does not show
-    if (this.avg > (few ? .041 : .038)) {
+    if (this.avg > (few ? .044 : .042)) { // a sharp picture is worth more than a few more of them
       this.rs = Math.max(lo, old * Math.max(.8, Math.sqrt(.033 / this.avg)));
       this.rest = this.time + 25; // do not try again at once, or the picture keeps changing
     } else if (this.time > (this.rest || 0) && (few ? this.avg < .0355 : this.avg * (up / old) ** 2 < .029)) this.rs = up;
@@ -432,7 +433,7 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
       const P = M.P, k = u.talk, w = Math.sin(u.t * 23) * Math.sin(u.t * 7.3);
       if (P.jaw) P.jaw.rz -= Math.abs(w) * .5 * k;
       const h = P.head || P.bust || P.tur || P.body || P.hull;
-      if (h) { h.rz += w * .07 * k; h.ry += Math.sin(u.t * 3.1) * .12 * k; }
+      if (h) { h.rz += Math.sin(u.t * 3.7) * .025 * k; h.ry += Math.sin(u.t * 2.3) * .04 * k; }
     }
     tq.setFromEuler(te.set(tilt, -yaw, 0, 'YXZ'));
     if (lx || lz) { const l = Math.hypot(lx, lz); tq.premultiply(tq2.setFromAxisAngle(ts.set(lz / l, 0, -lx / l), Math.min(.6, l))); }

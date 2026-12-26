@@ -207,7 +207,7 @@ public sealed partial class Sim {
     p.hy = y;
     if (w.fx == "flame") Burn(x, y, .8, 25);
     if (w.fx == "verdict") Burn(x, y, 1, 20);
-    if (w.pool != null && !p.air) zones.Add(new Zone { k = "pool", x = x, y = y, r = w.pool.r, end = tick + w.pool.t * Rules.Tick, dps = w.pool.dps, pl = p.pl, ground = true });
+    if (w.pool != null && !p.air) zones.Add(new Zone { k = "pool", x = x, y = y, r = w.pool.r, end = tick + w.pool.t * Rules.Tick, dps = w.pool.dps, pl = p.pl, ground = true, hot = w.fx == "resin" });
     if (w.spl > 0) {
       bool air = e != null ? e.def.air : p.air;
       foreach (Entity t in Near(x, y, w.spl, t => t.kind != Kind.Node && Hostile(p.pl, t.pl) && t.def.air == air)) {

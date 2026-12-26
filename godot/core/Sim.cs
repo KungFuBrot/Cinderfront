@@ -20,7 +20,6 @@ public sealed partial class Sim {
   public List<Drop> drops = [];
   public List<InOrbit> orbit = [];
   public List<Nuke> nukes = [];
-  public List<Eye> eyes = [];
   public List<Patch> patches = [];
   public List<(int at, Action run)> due = [];
   public readonly List<Entity> posts = [];
@@ -293,7 +292,7 @@ public sealed partial class Sim {
   }
 
   /// <summary>How much faster things are built: developer mode, or the favour of the Survivors.</summary>
-  double Haste(Player p) => p.dev ? 30 : p.rush > tick ? 1.6 : 1;
+  double Haste(Player p) => p.dev ? 30 : 1;
 
   void StepBuild(Entity b) {
     Def d = b.def;

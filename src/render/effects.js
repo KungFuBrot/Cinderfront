@@ -312,7 +312,6 @@ export const effects = {
     if (bd && !DEF[e.def].trap && e.def !== 'm_pod') { this.collapse(e.x, g, e.y, n, D.h, f, org); return; }
     if (org) {
       this.gore(e.x, Y, e.y, 12 + pw * 14, dx * pw, dz * pw, 3.2, f === 'm');
-      if (f === 'm') this.goo(e.x, Y, e.y, 4, 3);
       if (e.def === 'm_burst') {
         this.boom(e.x, Y, e.y, 1.3, C, [.2, .32, .07]);
         this.goo(e.x, Y, e.y, 26, 5.5);

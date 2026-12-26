@@ -36,7 +36,7 @@ export const portraits = {
     if (q.acc < (o ? .015 : this.avg > .03 ? .06 : .03)) return;
     dt = Math.min(.1, q.acc);
     q.acc = 0;
-    q.t += dt;
+    q.t += dt * (!o && d?.kind === 'u' ? .35 + .4 * q.talk : 1); // up close every breath looks like shaking: units take their time
     const idle = !e || (s.tick - (e.shotAt ?? -999)) * DT > 4,
       busy = o ? o.mode === 'work' : e ? (e.kind === 'b' ? !!e.q?.length : s.tick - (e.work || -99) < 4) : 0;
     const sg = e?.sieged || o?.mode === 'siege', wp = d?.w && (sg ? d.siege : d.w[0]),
@@ -49,10 +49,8 @@ export const portraits = {
     q.sg = Math.max(0, Math.min(1, q.sg + (sg ? dt : -dt) / 1.4));
     q.talk += (talk - q.talk) * Math.min(1, dt * 12);
     q.tier = (q.tier ?? 1) + ((o ? { tier2: 2, tier3: 3 }[o.mode] || 1 : e?.tier || 1) - (q.tier ?? 1)) * Math.min(1, dt * 3);
-    const beat = (q.t + 3) % 8,
-      flourish = !o && idle && q.mv < .1 && d?.kind === 'u' && (d.f === 'm' || d.tags.includes('bio')) && !d.w?.[0].suicide && beat < .8,
-      u = {
-        t: q.t, w: q.w, mv: q.mv, a: hit ? q.at : !e || idle ? (flourish ? beat : 9) : (s.tick + this.alpha - e.shotAt) * DT, wk: q.wk,
+    const u = {
+        t: q.t, w: q.w, mv: q.mv, a: hit ? q.at : !e || idle ? 9 : (s.tick + this.alpha - e.shotAt) * DT, wk: q.wk,
         sg: q.sg, tw: 0, aim: -.6, shots: e?.shots || q.shots || 0, belt: q.t * .2, brace: e?.brace > s.tick, eat: o?.mode === 'work',
         load: o
           ? (o.mode === 'work' ? (q.t * .12) % 1.25 : 1)
@@ -62,7 +60,7 @@ export const portraits = {
         made: (q.t * .07) % 1, fire: q.fire || 0, hp: e ? e.hp / e.hpMax : 1, talk: q.talk,
       };
     if (d?.w?.[0].fx === 'flame') q.fire = Math.max(0, Math.min(
-      1, (q.fire || 0) + (u.a < d.w[0].cd * 1.35 && !flourish ? dt * 9 : -dt * 5)
+      1, (q.fire || 0) + (u.a < d.w[0].cd * 1.35 ? dt * 9 : -dt * 5)
     ));
     const was = [this.scene, this.batch, this.mat, this.uni.uFow.value], cam = this.pCam, r = this.r, pr = r.getPixelRatio();
     this.scene = this.pS;
@@ -76,6 +74,7 @@ export const portraits = {
       const mats = this.solve(b, 0, 0, 0, -.65, 1, { ...u, t: 1.2, w: .4, mv: 0, a: 9, wk: 0, sg: 0, talk: 0 }),
         box = this.bounds(b, mats, b.shown);
       F = this.pF[id] = {
+        calm: mats.map(m => m.elements.slice()),
         c: box.getCenter(new V3()), z: box.getSize(new V3()).length(), y: box.min.y,
         w: Math.max(box.max.x - box.min.x, box.max.z - box.min.z),
       };
@@ -85,6 +84,10 @@ export const portraits = {
     const own = e?.t === 'post' ? e.own : e?.pl,
       c = e && (e.kind !== 'n' || own >= 0) ? this.teamCol(own) : (col.set(FACTIONS[id[0]]?.color ?? 0x8090a0), [col.r, col.g, col.b]),
       mats = this.solve(b, 0, 0, 0, -.65, 1, u);
+    if (!o && d?.kind === 'u') mats.forEach((m, i) => { // it lives, but it holds still
+      const k = .25 + .4 * q.talk, A = F.calm[i];
+      for (let j = 0; j < 16; j++) m.elements[j] = A[j] + (m.elements[j] - A[j]) * k;
+    });
     this.put(b, mats, c, 999, e ? Math.max(0, 1 - (s.tick + this.alpha - (e.hurtAt ?? -99)) * .16) * .22 : 0, 0, .3);
     for (const m of b.meshes) m.instanceMatrix.needsUpdate = true;
     b.team.needsUpdate = b.fx.needsUpdate = true;
@@ -103,7 +106,7 @@ export const portraits = {
       this.pDisc.position.set(F.c.x, F.y - .06 - (d?.air ? .5 : 0), F.c.z);
     }
     const un = d?.kind === 'u', D = o ? F.z * 1.75 * o.zoom : F.z * (un ? 1.08 : 1.6) * (1 + q.sg * .3),
-      a = o ? o.yaw : 1.2 + Math.sin(q.t * .37) * .3, h = o ? o.pitch : .42 + Math.sin(q.t * .23) * .06;
+      a = o ? o.yaw : 1.2, h = o ? o.pitch : .42;
     cam.position.set(F.c.x + Math.cos(a) * Math.cos(h) * D, F.c.y + Math.sin(h) * D, F.c.z + Math.sin(a) * Math.cos(h) * D);
     cam.lookAt(F.c.x, F.c.y + F.z * (un && !o ? .05 : 0) + q.sg * .1, F.c.z);
     const V = cv.width, W = Math.min(V * 2, this.canvas.width, this.canvas.height); // twice the size, for smooth edges

@@ -1,6 +1,6 @@
 // Plants and stones: plain light, no reflections. There are thousands of them
 shader_type spatial;
-render_mode ambient_light_disabled;
+render_mode ambient_light_disabled, specular_disabled, diffuse_lambert;
 #include "res://shaders/common.gdshaderinc"
 uniform sampler2D wear_tex : filter_linear_mipmap, repeat_enable;
 uniform bool leafy = true;
@@ -38,7 +38,7 @@ void fragment() {
 	}
 	float s = seen(world_pos.xz);
 	ALBEDO = c * s;
-	EMISSION = (c * glow + c * mix(ground_color, sky_color, normalize(up).y * .5 + .5) * hemisphere) * s;
+	EMISSION = (c * glow + c * (mix(ground_color, sky_color, normalize(up).y * .5 + .5) + rim_color * max(0., dot(normalize(up), rim_dir))) * hemisphere) * s;
 	ROUGHNESS = 1.;
 	SPECULAR = 0.;
 }

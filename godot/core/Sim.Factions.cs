@@ -403,9 +403,8 @@ public sealed partial class Sim {
     if (hq == null || p.tier < A.tier) return Err(pl, $"Requires: {Data.All[Data.Factions[p.f].hq].n} {Rules.Roman[A.tier]}");
     if (p.Ready(ab) > T) return Err(pl, "Not ready yet");
     if (A.en > 0 && p.res[1] < A.en) return Err(pl, $"Not enough {Data.Factions[p.f].second}");
-    if (A.type == "self") (x, y) = (hq.x, hq.y);
-    else if (!Inside(x, y)) return false;
-    else if (!A.blind && p.vis[Ci(x, y)] == 0) return Err(pl, "You have to see the target");
+    if (!Inside(x, y)) return false;
+    if (p.vis[Ci(x, y)] == 0) return Err(pl, "You have to see the target");
     if (A.en > 0) p.res[1] -= A.en;
     p.ready[ab] = T + A.cd * Rules.Tick;
     Say(new Ev { t = "cast", ab = ab, id = hq.id, x = x, y = y, x0 = hq.x, y0 = hq.y, pl = pl, r = A.r });
@@ -413,7 +412,6 @@ public sealed partial class Sim {
       k = ab, x = x, y = y, r = A.r, from = from, end = end, dps = dps, pl = pl, ground = ground, slow = slow,
     };
     switch (ab) {
-      case "overtime": p.rush = T + A.t * Rules.Tick; break;
       case "tunnel": After(1.4, () => Guests(pl, A.who!, x, y, A.t)); break;
       case "thunder":
         zones.Add(Z(T + 30, T + 30 + A.shells * 14, 1));
@@ -424,10 +422,6 @@ public sealed partial class Sim {
             Land(new Hit { w = new Weapon { dmg = A.dmg, spl = 2.1, fx = "shell", push = 1.6 }, pl = pl }, null, X, Y);
           });
         }
-        break;
-      case "bloom":
-        patches.Add(new Patch { id = $"p{T}", x = x, y = y, cr = A.r, pl = pl, end = T + A.t * Rules.Tick });
-        creepDirty = true;
         break;
       case "frenzy":
         foreach (Entity e in Near(x, y, A.r, e => e.kind == Kind.Unit && e.pl == pl && !e.def.worker)) {
@@ -442,7 +436,6 @@ public sealed partial class Sim {
             e.held = tick + (e.def.Has(Tag.Massive) ? A.t / 2 : A.t) * Rules.Tick;
         });
         break;
-      case "surge": p.res[1] += A.gain; break;
       case "cargo":
         zones.Add(Z(T + 30, T + 31, 1));
         After(1.5, () => {
@@ -460,7 +453,6 @@ public sealed partial class Sim {
           if (e.kind == Kind.Building || e.def.Has(Tag.Mech)) e.stun = T + (e.def.Has(Tag.Massive) ? A.t / 2 : A.t) * Rules.Tick;
           else e.blind = T + A.t * Rules.Tick;
         break;
-      case "survey": eyes.Add(new Eye { pl = pl, x = x, y = y, r = A.r, end = T + A.t * Rules.Tick }); break;
       case "lance": zones.Add(Z(T + 30, T + 92, A.dps, true)); break;
       case "bulwark":
         zones.Add(Z(0, T + A.t * Rules.Tick, 0));
@@ -479,7 +471,6 @@ public sealed partial class Sim {
         foreach (var (_, run) in now) run();
       }
     }
-    if (eyes.Count > 0) eyes.RemoveAll(e => !(e.end > tick));
   }
   // Troops that only help out: they need no supply and leave again
   void Guests(int pl, string[] l, double x, double y, double t) {
@@ -492,15 +483,5 @@ public sealed partial class Sim {
       u.q = [new Order { t = Do.Attackmove, x = X, y = Y }];
     }
     Count();
-  }
-  // Places that are watched from orbit; nothing stays hidden there
-  void Watched() {
-    foreach (Eye o in eyes) foreach (Player p in players) if (p.ally == players[o.pl].ally)
-      for (int y = Math.Max(0, M.Floor(o.y - o.r)); y <= Math.Min(N - 1, o.y + o.r); y++) for (int x = Math.Max(0, M.Floor(o.x - o.r)); x <= Math.Min(N - 1, o.x + o.r); x++)
-        if (M.Hyp(x + .5 - o.x, y + .5 - o.y) <= o.r) p.vis[y * N + x] = p.seen[y * N + x] = 1;
-  }
-  void Exposed() {
-    foreach (Eye o in eyes) foreach (Entity e in Near(o.x, o.y, o.r, e => e.kind != Kind.Node && Hidden(e) && Hostile(o.pl, e.pl)))
-      foreach (Player p in players) if (p.ally == players[o.pl].ally) e.known |= 1u << p.id;
   }
 }

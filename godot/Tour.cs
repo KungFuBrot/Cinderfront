@@ -73,6 +73,18 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         break;
       }
       case "raise": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true } && q.Building).ToArray()) q.jobs.Insert(0, new Job { tier = (int)D(a[0]), t = D(a[1]) * 100, T = 100 }); break;
+      case "zoo": { // on the proving ground: one of everything there is, houses in the air included
+        int k = 0;
+        foreach (Def d in Data.All.Values) {
+          if (d.cost == null || d.kind is not ("u" or "b")) continue;
+          double x = 6 + k % 14 * 5.6, y = 6 + k / 14 * 6;
+          k++;
+          int me = Proving.Owner("smre".Contains(d.F) ? d.F : 's', 0);
+          if (d.building) sim!.Build(d, me, Math.Floor(x) + .5 * (d.size % 2), Math.Floor(y) + .5 * (d.size % 2)); else sim!.Spawn(d, me, x, y);
+        }
+        GD.Print($"fps - {k} different things");
+        break;
+      }
       case "pod": sim!.drops.Add(new Drop { def = Data.All[a[0]].id, pl = (int)D(a[1]), x = D(a[2]), y = D(a[3]), at = sim.tick + 40, id = 90000 + sim.tick }); break;
       case "cargo": foreach (Entity q in sim!.list.Where(q => q.def is { worker: true })) { q.load = 5; q.loadKind = (int)D(a[0]); } break;
       case "tiers": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true })) q.tier = (int)D(a[0]); break;
@@ -119,6 +131,12 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         double l = 0, r = 0, peak = 0;
         foreach (Vector2 q in n > 0 ? ear.GetBuffer(n) : []) { l += q.X * q.X; r += q.Y * q.Y; peak = Math.Max(peak, Math.Max(Math.Abs(q.X), Math.Abs(q.Y))); }
         GD.Print($"fps - {a.FirstOrDefault()}: {n / 44100.0:0.00} s, left {Math.Sqrt(l / Math.Max(1, n)):0.0000}, right {Math.Sqrt(r / Math.Max(1, n)):0.0000}, peak {peak:0.00}");
+        break;
+      }
+      case "rec": { // what was heard since the last time, as a file
+        int n = ear.GetFramesAvailable();
+        using System.IO.BinaryWriter w = new(System.IO.File.Create($"{o["out"]}/{a[0]}.raw"));
+        foreach (Vector2 q in n > 0 ? ear.GetBuffer(n) : []) { w.Write(q.X); w.Write(q.Y); }
         break;
       }
       case "sound": Sound.Play(a[0], a.Length > 1 ? D(a[1]) : 1, a.Length > 2 ? D(a[2]) : 0); break;

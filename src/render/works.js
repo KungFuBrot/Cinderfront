@@ -105,7 +105,7 @@ export const works = {
       );
     }
     if (f === 'm') {
-      this.goo(x, g + .8, z, 46, 8);
+      this.petals(x, g + .8, z, 46, 7, 1.2);
       for (let i = 0; i < 4; i++) this.wave(x, g, z, 9, [.62, .25, 1], .9, .9, i * .2);
     } else this.spark(x, g + 1.4, z, 70, f === 'e' ? [.6, .85, 1] : EMBER, 8, .12);
   },
@@ -162,24 +162,7 @@ export const works = {
   // Somebody has called in a favour. Returns true if this was one
   favour(e) {
     const { x, y: z, ab, r } = e, g = this.groundY(x, z), seen = this.lit(x, z);
-    if (ab === 'overtime') {
-      if (seen) for (const b of this.sim.builds(e.pl)) if (this.lit(b.x, b.y)) {
-        const h = this.groundY(b.x, b.y);
-        this.wave(b.x, h, b.y, b.r * 2.2, [1, .62, .2], .7, .8);
-        this.spark(b.x, h + b.def.size * .5, b.y, 10, EMBER, 4, .1);
-        for (let i = 0; i < 7; i++) this.pSmoke.add(
-          b.x + (R() - .5) * b.r, h + 1.6, b.y + (R() - .5) * b.r, .3, 2, 0, 1.6, .4, 1.6, .7, .68, .64, .4
-        );
-      }
-    } else if (ab === 'surge') {
-      if (seen) {
-        this.crackle(x, g + 3, z, 2.6, 14, [1, .35, .2], .5);
-        this.wave(x, g, z, 7, RED, .7, 1.1);
-        this.glow(x, z, 8, RED, .9, .8, 3);
-        for (const b of this.sim.builds(e.pl, b => b.def.make || b.def.hq))
-          if (b.id !== e.id) this.after(R() * .3, () => this.crackle(b.x, this.groundY(b.x, b.y) + 1.4, b.y, 1.3, 7, [1, .35, .2], .35));
-      }
-    } else if (ab === 'tunnel') {
+    if (ab === 'tunnel') {
       if (seen) for (let i = 0; i < 14; i++) this.after(i * .1, () => {
         const a = R() * 6.28, q = R() * 1.3;
         this.chunks(x + cos(a) * q, g + .1, z + sin(a) * q, 5, 4.5, [.16, .12, .08], .2);
@@ -216,13 +199,6 @@ export const works = {
         this.wave(x, g, z, r * 1.6, [.1, .02, .02], 1.3, 1, .2);
         this.shakeAt(x, z, .3);
       }
-    } else if (ab === 'bloom') {
-      if (seen) for (let i = 0; i < 60; i++) this.after(R() * .7, () => {
-        const a = R() * 6.28, q = Math.sqrt(R()) * r, X = x + cos(a) * q, Z = z + sin(a) * q, Y = this.groundY(X, Z);
-        this.pAdd.add(X, Y + .2, Z, (R() - .5) * .6, 1 + R() * 1.5, (R() - .5) * .6, 1.2, .14, .03, .6, 1, .25, 1);
-        if (i % 4 === 0) this.goo(X, Y + .2, Z, 4, 2.2, undefined, .1);
-      });
-      if (seen) { this.wave(x, g, z, r * 1.3, GREEN, 1.1, 1.1); this.glow(x, z, r * 2, GREEN, .5, 1.2); }
     } else if (ab === 'frenzy') {
       if (seen) {
         for (let i = 0; i < 3; i++) this.wave(x, g, z, r * 1.2, [1, .1, .08], .7, 1.1, i * .2);
@@ -253,10 +229,6 @@ export const works = {
           this.crackle(o.x, h, o.y, o.r + .3, 6, [1, .35, .25], .6);
         }
       }
-    } else if (ab === 'survey') {
-      if (this.sim.players[e.pl].ally !== this.sim.players[this.pl]?.ally) return true; // only the owner sees the satellite
-      for (let i = 0; i < 3; i++) this.wave(x, g, z, r, BLUE, 1.4, .7, i * .3);
-      this.beam(x, g, z, x, g + 30, z, .12, BLUE, 1.2, 1.2);
     } else if (ab === 'bulwark') {
       if (seen) {
         this.beam(x, g, z, x, g + 30, z, .9, BLUE, .7, 1.4);

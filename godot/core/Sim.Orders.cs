@@ -235,7 +235,7 @@ public sealed partial class Sim {
       Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = d, fx = fx });
     }
     void AddZone(double seconds, bool ground, bool slow = false) => zones.Add(new Zone {
-      k = ab, x = x, y = y, r = A.r, end = T + seconds, dps = A.dps, pl = u.pl, ground = ground, slow = slow,
+      k = ab, x = x, y = y, r = A.r, end = T + seconds, dps = A.dps, pl = u.pl, ground = ground, slow = slow, hot = ab == "pool" && u.def.w![0].fx == "resin",
     });
     switch (ab) {
       case "stim": if (u.hp > A.hp + 2) { u.hp -= A.hp; u.stim = T + 6 * Rules.Tick; } break;

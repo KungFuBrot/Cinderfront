@@ -26,7 +26,9 @@ public sealed partial class Portrait : SubViewport {
   State st = new();
   int of;
   double at = 9, talk, tier = 1, acc = 1;
-  Vector3 mid, lo;
+  Vector3 mid, lo, rest;
+  int held = -1;
+  Mat[] calm = [];
   float diag, wide;
   bool face;
   double fromSide;
@@ -90,6 +92,9 @@ public sealed partial class Portrait : SubViewport {
     if (a.X > b.X) (a, b) = M.Bounds(m);
     mid = (a + b) / 2;
     lo = a;
+    held = face ? Max(0, k) : -1;
+    calm = [.. m];
+    if (held >= 0) rest = new(m[held].x, m[held].y, m[held].z);
     diag = (b - a).Length() * (float)(face ? near : 1);
     wide = MathF.Max(b.X - a.X, b.Z - a.Z);
   }
@@ -101,7 +106,8 @@ public sealed partial class Portrait : SubViewport {
     acc = 0;
     Model M = batch.M;
     Def? d = Data.All.GetValueOrDefault(id);
-    u.t += dt;
+    // up close every breath looks like shaking: faces take their time, and the camera stays on them
+    u.t += dt * (o == null && face ? .35 + .4 * talk : 1);
     bool idle = e == null || (s!.tick - e.shotAt) * Rules.Dt > 4, busy = o != null ? o.mode == "work" : e != null && (e.Building ? e.jobs.Count > 0 : s!.tick - e.work < 4), dug = e?.sieged ?? o?.mode == "siege";
     Weapon? w = d?.w != null ? dug ? d.siege : d.w[0] : null;
     bool hit = o != null && w != null && (o.mode == "attack" || (dug && u.sg == 1));
@@ -127,6 +133,7 @@ public sealed partial class Portrait : SubViewport {
     if (d?.w != null && d.w[0].fx == "flame") u.fire = Clamp(u.fire + (u.a < d.w[0].cd * 1.35 ? dt * 9 : -dt * 5), 0, 1);
 
     Mat[] m = View.Solve(batch, 0, 0, 0, 0, 1, u);
+    if (o == null && face) for (int i = 0; i < m.Length; i++) m[i] = Mat.Mix(calm[i], m[i], (float)(.25 + .4 * talk)); // it lives, but it holds still
     batch.n = 0;
     batch.want = 2;
     batch.Put(bones.Add(M.rig, m), team.Array, 999, e != null ? Max(0, 1 - (s!.tick + alpha - e.hurtAt) * .16) * .22 : 0, 0, .3);
@@ -145,13 +152,13 @@ public sealed partial class Portrait : SubViewport {
       disc.Scale = new(wide * .54f, 1, wide * .54f);
       disc.Position = new(mid.X, lo.Y - .06f - (d?.air == true ? .5f : 0), mid.Z);
     }
-    double D = o != null ? diag * 1.95 * o.zoom : diag * (face ? 2 : 1.75) * (1 + u.sg * .3), yaw = o?.yaw ?? (face ? fromSide + Sin(u.t * .37) * .14 : .75 + Sin(u.t * .37) * .2), h = o?.pitch ?? (face ? .1 : .42) + Sin(u.t * .23) * .05;
-    Look(yaw, h, D);
+    double D = o != null ? diag * 1.95 * o.zoom : diag * (face ? 2 : 1.75) * (1 + u.sg * .3), yaw = o?.yaw ?? (face ? fromSide : .75), h = o?.pitch ?? (face ? .1 : .42);
+    Look(yaw, h, D, o == null && held >= 0 ? new Vector3(m[held].x, m[held].y, m[held].z) - rest : default);
     RenderTargetUpdateMode = UpdateMode.Once;
   }
-  void Look(double yaw, double h, double D) {
+  void Look(double yaw, double h, double D, Vector3 off = default) {
     Vector3 to = new((float)(Cos(yaw) * Cos(h)), (float)Sin(h), (float)(Sin(yaw) * Cos(h)));
-    cam.LookAtFromPosition(mid + to * (float)D, mid);
+    cam.LookAtFromPosition(mid + off + to * (float)D, mid + off);
     // the light comes along, so that a face is never in the dark
     key.LookAtFromPosition(to.Rotated(Vector3.Up, -.75f) + new Vector3(0, .75f, 0), Vector3.Zero);
     rim.LookAtFromPosition(to.Rotated(Vector3.Up, 2.5f) + new Vector3(0, .5f, 0), Vector3.Zero);

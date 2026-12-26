@@ -1,6 +1,6 @@
 # Sound effects
 
-`sfx/sfx.mp3` holds all recorded effects in one file, `sfx/sfx.json` says where each version starts. `tools/sfx.py` cuts, pitches and mixes them; every sound is one entry in its table `S`. Effects without an entry in `sfx.json` are synthesised by `src/foley.js`: all lasers, and everything that lands, takes off or is being built.
+`sfx/sfx.mp3` holds all recorded effects in one file, `sfx/sfx.json` says where each version starts. `tools/sfx.py` cuts, pitches and mixes them; every sound is one entry in its table `S`. Effects without an entry in `sfx.json` are synthesised by `src/foley.js`: all lasers, the machine gun, everything that lands, takes off or is being built, and the sounds of the interface. Nothing may rattle between 14 and 70 times a second unless it is a gun: that sounds like a broken loudspeaker.
 
 To rebuild: put the recordings below into one folder (archives unpacked, spaces in file names replaced by `_`), then
 

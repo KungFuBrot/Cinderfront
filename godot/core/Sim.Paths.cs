@@ -94,7 +94,6 @@ public sealed partial class Sim {
     Player P = players[u.pl];
     double V = P.en.volt;
     if (P.mode == "hunt") s *= Mind.Speed;
-    if (P.rush > tick && u.def.worker) s *= 1.4;
     return V < 1 ? s * (.35 + .65 * V) : s;
   }
 

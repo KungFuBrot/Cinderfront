@@ -359,7 +359,7 @@ public sealed partial class Sim {
     foreach (Entity e in list) if (!e.dead && e.kind != Kind.Node && Hidden(e)) {
       e.known = 0;
       foreach (Entity o in Near(e.x, e.y, Hide.Tower, o => Hostile(o.pl, e.pl) && o.def.trap == null
-          && (o.kind == Kind.Building ? o.def.w != null && o.prog >= 1 : M.Hyp(o.x - e.x, o.y - e.y) < Hide.Near + o.r)))
+          && (o.kind == Kind.Building ? o.def.w != null && o.prog >= 1 : M.Hyp(o.x - e.x, o.y - e.y) < (o.def.nose > 0 ? o.def.nose : Hide.Near) + o.r)))
         foreach (Player p in players) if (p.ally == players[o.pl].ally) e.known |= 1u << p.id;
     }
     if (eyes.Count > 0) Exposed();

@@ -182,7 +182,8 @@
     "fx": "claw"
    }
   ],
-  "d": "Some are dogs, some are machines that were taught to sit. They bite the same.",
+  "nose": 5,
+  "d": "Some are dogs, some are machines that were taught to sit. They bite the same, and they smell traps and cloaked units five cells away.",
   "id": "s_hound",
   "f": "s",
   "kind": "u",
@@ -191,17 +192,17 @@
  },
  {
   "n": "Stilt Hunter",
-  "hp": 395,
+  "hp": 460,
   "ar": 1,
   "sp": 3.1,
   "r": 0.7,
   "si": 10,
   "cost": [
-   175,
-   70
+   160,
+   60
   ],
-  "sup": 4,
-  "t": 25,
+  "sup": 3.5,
+  "t": 23,
   "tags": [
    "armored",
    "mech"
@@ -209,12 +210,12 @@
   "from": "s_fac",
   "w": [
    {
-    "dmg": 15,
+    "dmg": 20,
     "rg": 6.5,
     "cd": 1.4,
     "vs": "ga",
     "bonus": {
-     "armored": 16
+     "armored": 12
     },
     "slow": 1,
     "fx": "harpoon",
@@ -1478,11 +1479,11 @@
   "r": 0.78,
   "si": 10,
   "cost": [
-   210,
-   155
+   190,
+   130
   ],
-  "sup": 4,
-  "t": 38,
+  "sup": 3.5,
+  "t": 34,
   "tags": [
    "armored",
    "mech"
@@ -1658,11 +1659,11 @@
   "r": 1.25,
   "si": 10,
   "cost": [
-   315,
-   260
+   265,
+   190
   ],
-  "sup": 6.5,
-  "t": 54,
+  "sup": 5.5,
+  "t": 46,
   "tags": [
    "armored",
    "mech"
@@ -1670,12 +1671,12 @@
   "from": "r_heavy",
   "w": [
    {
-    "dmg": 9,
-    "rg": 7.5,
+    "dmg": 12,
+    "rg": 8,
     "cd": 0.2,
     "vs": "g",
-    "spl": 0.75,
-    "sweep": 3.4,
+    "spl": 0.85,
+    "sweep": 4,
     "trail": 4,
     "fire": {
      "dps": 8,
@@ -1696,7 +1697,7 @@
    "stop": 0.3,
    "turn": 3
   },
-  "tier": 3
+  "tier": 2
  },
  {
   "n": "Titan",
@@ -1919,14 +1920,14 @@
   "from": "e_bar",
   "w": [
    {
-    "dmg": 32,
+    "dmg": 25,
     "rg": 9,
     "cd": 2.4,
     "vs": "ga",
     "bonus": {
-     "armored": 16
+     "armored": 23
     },
-    "line": 0.5,
+    "line": 0.4,
     "fx": "rail"
    }
   ],
@@ -1983,7 +1984,7 @@
  },
  {
   "n": "Paladin",
-  "hp": 740,
+  "hp": 680,
   "ar": 3,
   "sp": 2.5,
   "r": 0.85,
@@ -2001,7 +2002,7 @@
   "from": "e_fac",
   "w": [
    {
-    "dmg": 9,
+    "dmg": 8.5,
     "rg": 6,
     "cd": 0.42,
     "vs": "ga",

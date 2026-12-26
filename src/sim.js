@@ -829,7 +829,7 @@ export class Sim {
       if (e.kind === 'b' && !e.def.trap) for (const p of this.players) if (p.vis[this.ci(e.x, e.y)]) (e.spot ||= {})[p.id] = 1;
     for (const e of this.list) if (!e.dead && e.kind !== 'n' && this.hidden(e)) {
       e.known = null;
-      const sees = o => (o.kind === 'b' ? o.def.w && o.prog >= 1 : hyp(o.x - e.x, o.y - e.y) < HIDE.near + o.r);
+      const sees = o => (o.kind === 'b' ? o.def.w && o.prog >= 1 : hyp(o.x - e.x, o.y - e.y) < (o.def.nose || HIDE.near) + o.r);
       for (const o of this.near(e.x, e.y, HIDE.tower, o => this.hostile(o.pl, e.pl) && !o.def.trap && sees(o)))
         for (const p of this.players) if (p.ally === this.players[o.pl].ally) (e.known ||= {})[p.id] = 1;
     }

@@ -438,6 +438,13 @@ const flat = (players, seed) => new Sim(
   s.kill(g2, null, true);
   run(s, .5);
   assert(!s.sees(1, u));
+  const dog = s.spawn('s_hound', 1, 24.5, 30);
+  s.order([dog.id], { t: 'hold' });
+  run(s, .3);
+  assert(s.sees(1, u), 'a hound smells her from further away');
+  s.kill(dog, null, true);
+  run(s, .3);
+  assert(!s.sees(1, u));
   s.ability([u.id], 'snipe', 27, 30);
   run(s, .3);
   assert(g.dead, 'one perfect shot');

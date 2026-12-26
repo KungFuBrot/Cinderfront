@@ -8,7 +8,8 @@
 //             puddle that stays, bomb the small ones it sheds, sweep cells per second of a beam that never goes out, trail seconds the
 //             ground burns behind it}
 // cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
-// main building has to be, cradle = makes its creature or machine in front of everybody, tread = what every step of it does.
+// main building has to be, cradle = makes its creature or machine in front of everybody, tread = what every step of it does, nose = cells
+// from which it notices hidden things (others: HIDE.near).
 
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 
@@ -157,11 +158,12 @@ export const UNITS = {
   },
   s_hound: {
     n: 'Hound', hp: 110, sp: 4.1, r: .42, si: 8, cost: [0, 0], sup: .5, t: 1, tags: ['light', 'bio'],
-    w: [{ dmg: 6, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], d: 'Some are dogs, some are machines that were taught to sit. They bite the same.',
+    w: [{ dmg: 6, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], nose: 5,
+    d: 'Some are dogs, some are machines that were taught to sit. They bite the same, and they smell traps and cloaked units five cells away.',
   },
   s_walk: {
-    n: 'Stilt Hunter', hp: 395, ar: 1, sp: 3.1, r: .7, si: 10, cost: [175, 70], sup: 4, t: 25, tags: ['armored', 'mech'], from: 's_fac',
-    w: [{ dmg: 15, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 16 }, slow: 1, fx: 'harpoon', v: 20 }], ab: ['snare'],
+    n: 'Stilt Hunter', hp: 460, ar: 1, sp: 3.1, r: .7, si: 10, cost: [160, 60], sup: 3.5, t: 23, tags: ['armored', 'mech'], from: 's_fac',
+    w: [{ dmg: 20, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 12 }, slow: 1, fx: 'harpoon', v: 20 }], ab: ['snare'],
     d: 'A rider in a saddle on two Tripod legs, with a harpoon made of tusk. Against armour and aircraft. Whoever has it in him drags the rope.',
   },
   s_beast: {
@@ -315,7 +317,7 @@ export const UNITS = {
     air: 1, heal: { rate: 18, rg: 4.5 }, d: 'Flying repair drone. Keeps the line standing.',
   },
   r_tri: {
-    n: 'Tripod', hp: 390, ar: 1, sp: 2.7, r: .78, si: 10, cost: [210, 155], sup: 4, t: 38, tags: ['armored', 'mech'], from: 'r_heavy',
+    n: 'Tripod', hp: 390, ar: 1, sp: 2.7, r: .78, si: 10, cost: [190, 130], sup: 3.5, t: 34, tags: ['armored', 'mech'], from: 'r_heavy',
     w: [{ dmg: 10, rg: 6.8, cd: .5, vs: 'ga', bonus: { armored: 3 }, heat: .22, fx: 'beam' }], ab: ['sear'],
     d: 'Walks on three legs. Its beam burns hotter the longer it stays on one target.',
   },
@@ -339,8 +341,8 @@ export const UNITS = {
       + 'aircraft, merciless to everything below.',
   },
   r_tetra: {
-    n: 'Tetrapod', hp: 800, ar: 2, sp: 2.2, r: 1.25, si: 10, cost: [315, 260], sup: 6.5, t: 54, tags: ['armored', 'mech'], from: 'r_heavy',
-    w: [{ dmg: 9, rg: 7.5, cd: .2, vs: 'g', spl: .75, sweep: 3.4, trail: 4, fire: { dps: 8, t: 2 }, fx: 'sweep' }], ab: ['sear'],
+    n: 'Tetrapod', hp: 800, ar: 2, sp: 2.2, r: 1.25, si: 10, cost: [265, 190], sup: 5.5, t: 46, tags: ['armored', 'mech'], from: 'r_heavy',
+    w: [{ dmg: 12, rg: 8, cd: .2, vs: 'g', spl: .85, sweep: 4, trail: 4, fire: { dps: 8, t: 2 }, fx: 'sweep' }], ab: ['sear'],
     d: 'The Tripod, calculated again: larger, one leg more, and a laser that never goes out. Its spot crawls across the ground after its '
       + 'victims, and the ground burns behind it. It cannot look up.',
   },
@@ -369,7 +371,7 @@ export const UNITS = {
   },
   e_rail: {
     n: 'Spectre', hp: 180, sp: 2.9, r: .45, si: 12, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'], from: 'e_bar',
-    w: [{ dmg: 32, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 16 }, line: .5, fx: 'rail' }], ab: ['cloak', 'snipe', 'strike', 'recall'],
+    w: [{ dmg: 25, rg: 9, cd: 2.4, vs: 'ga', bonus: { armored: 23 }, line: .4, fx: 'rail' }], ab: ['cloak', 'snipe', 'strike', 'recall'],
     d: 'Agent in a suit that bends light. Shoots from very far, right through whoever stands behind, and marks targets for the fleet.',
   },
   e_aegis: {
@@ -378,8 +380,8 @@ export const UNITS = {
     d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage. The lightning of his coil jumps on twice.',
   },
   e_exo: {
-    n: 'Paladin', hp: 740, ar: 3, sp: 2.5, r: .85, si: 10, cost: [230, 150], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
-    w: [{ dmg: 9, rg: 6, cd: .42, vs: 'ga', spin: .5, fx: 'gatling' }],
+    n: 'Paladin', hp: 680, ar: 3, sp: 2.5, r: .85, si: 10, cost: [230, 150], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
+    w: [{ dmg: 8.5, rg: 6, cd: .42, vs: 'ga', spin: .5, fx: 'gatling' }],
     guns: [{ dmg: 5, rg: 4.5, cd: .9, vs: 'g', spl: .9, slow: 1.3, fx: 'cryo', at: [.72, 1.2, -.75] }], ab: ['leap', 'recall'],
     d: 'An exosuit, twice as tall as the soldier inside. The rotary cannon gets faster the longer it fires, the cold projector on the '
       + 'other arm slows whoever comes close, and jets carry it over the front line.',
@@ -480,19 +482,19 @@ export const BUILDINGS = {
   },
   m_gas: { n: 'Aether Leech', hp: 480, size: 3, cost: [50, 0], t: 20, si: 7, gas: 1, free: 1, d: 'Sucks aether from a well.' },
   m_pit: {
-    n: 'Rat Pit', hp: 800, ar: 1, size: 3, cost: [125, 0], t: 34, si: 8, req: 'm_sup', d: 'Unlocks the Gnaw Rat, and teaches it to leap.',
+    n: 'Rat Pit', hp: 800, ar: 1, size: 3, cost: [90, 0], t: 34, si: 8, req: 'm_sup', d: 'Unlocks the Gnaw Rat, and teaches it to leap.',
   },
   m_aci: {
-    n: 'Gland Garden', hp: 700, ar: 1, size: 3, cost: [100, 50], t: 30, si: 8, req: 'm_pit',
+    n: 'Gland Garden', hp: 700, ar: 1, size: 3, cost: [75, 40], t: 30, si: 8, req: 'm_pit',
     d: 'Unlocks the Bile Toad and the Bloated Man, and everything else that carries acid or spores. Breeds their abilities, too.',
   },
   m_den: {
-    n: 'Muscle Den', hp: 750, ar: 1, size: 3, cost: [125, 50], t: 32, si: 8, req: 'm_pit', up: 1,
+    n: 'Muscle Den', hp: 750, ar: 1, size: 3, cost: [90, 30], t: 32, si: 8, req: 'm_pit', up: 1,
     d: 'Unlocks the Hewer and other large creatures. Upgrades, and the Ground Slam.',
   },
-  m_nest: { n: 'Roost', hp: 800, ar: 1, size: 3, cost: [150, 125], t: 42, si: 9, req: 'm_aci', d: 'Unlocks bats and moths.' },
+  m_nest: { n: 'Roost', hp: 800, ar: 1, size: 3, cost: [110, 75], t: 42, si: 9, req: 'm_aci', d: 'Unlocks bats and moths.' },
   m_bone: {
-    n: 'Bone Crypt', hp: 900, ar: 1, size: 3, cost: [175, 150], t: 48, si: 8, req: 'm_den',
+    n: 'Bone Crypt', hp: 900, ar: 1, size: 3, cost: [140, 100], t: 48, si: 8, req: 'm_den',
     d: 'Unlocks the Bone Rhino and the giants, and wakes what the giants can do.',
   },
   m_womb: {
@@ -634,8 +636,8 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
 }
 // What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
 const STEP = {
-  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_heavy r_spire e_rail e_aegis e_exo e_tank e_wing e_fac e_port',
-  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb m_tree r_tetra r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
+  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_tetra r_heavy r_spire e_rail e_aegis e_exo e_tank e_wing e_fac e_port',
+  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb m_tree r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
 };
 export const DEF = { ...UNITS, ...BUILDINGS };
 for (const d of Object.values(DEF)) d.tier = 1;
@@ -747,7 +749,7 @@ export const ABILITIES = {
   },
   cloak: {
     n: 'Vanish', type: 'self', cd: 26, en: 15, t: 14,
-    d: 'The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers from five. A shot gives it '
+    d: 'The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers and hounds from five. A shot gives it '
       + 'away for a moment. Costs 15 aether.',
   },
   snipe: {

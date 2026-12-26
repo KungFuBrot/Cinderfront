@@ -69,7 +69,7 @@ public sealed class Def {
   /// <summary>Units: how many come from one order; who comes along; seconds of life; who fires together; radius of the shield.</summary>
   public int pair = 1;
   public JsonElement? with;
-  public double life, rank, aura;
+  public double life, rank, aura, nose;
   public Heal? heal;
   /// <summary>What every step of it does.</summary>
   public Tread? tread;

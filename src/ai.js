@@ -43,20 +43,20 @@ const SWARMED = [
 const MIX = {
   s: { s_gun: 8, s_burn: 3, s_catch: 1, s_walk: 1.5, s_beast: 1.5, s_tank: 6, s_ship: 2.5, s_fort: .4 },
   m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_shell: 2, m_spore: 2, m_moth: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: .4 },
-  r: { r_mite: 12, r_auto: 11, r_tri: 4, r_tetra: 1.6, r_weld: 1, r_moloch: 1.4, r_bomb: 2.4, r_titan: .4 },
+  r: { r_mite: 12, r_auto: 10, r_tri: 2.5, r_tetra: 3, r_weld: 1, r_moloch: 1.4, r_bomb: 3, r_titan: .4 },
   e: { e_guard: 7, e_rail: 1.6, e_aegis: 1, e_exo: 2.5, e_tank: 4, e_wing: 1.2, e_frig: 2.4, e_dread: .4 },
 };
 const VERSUS = {
   s: {
     m: { s_gun: 6, s_burn: 4, s_walk: .5, s_tank: 7, s_ship: 3 }, r: { s_walk: 1.2, s_beast: .8, s_catch: .5, s_tank: 5 },
-    e: { s_burn: 4, s_tank: 8 },
+    e: { s_gun: 5, s_burn: 8, s_catch: 2.5, s_walk: .5, s_beast: 1.5, s_tank: 3 },
   },
   m: {
-    s: { m_claw: 4, m_acid: 10, m_spore: 2.5, m_brute: 2, m_moth: 2, m_veil: 1 },
-    r: { m_claw: 2, m_acid: 10, m_shell: 3, m_vat: 2, m_burst: .5, m_moth: .5, m_veil: .3 },
+    s: { m_claw: 6, m_acid: 4, m_spore: 4, m_brute: .5, m_moth: 3, m_veil: 1 },
+    r: { m_claw: 2, m_acid: 10, m_spore: 2, m_brute: .7, m_shell: 2, m_vat: 2, m_burst: 0, m_moth: .3, m_veil: .3 },
     e: { m_claw: 2.5, m_spore: 2.5, m_burst: .5, m_moth: .4, m_veil: .2 },
   },
-  r: { s: { r_mite: 16, r_auto: 12, r_moloch: 1.7, r_tetra: 2 }, m: { r_mite: 8, r_tri: 3, r_moloch: 2, r_tetra: 2.4 }, e: { r_mite: 6, r_tri: 5 } },
+  r: { s: { r_mite: 5, r_auto: 7, r_tri: 2, r_tetra: 4.5, r_moloch: 1.6, r_bomb: 4 }, m: { r_mite: 8, r_tri: 3, r_moloch: 2, r_tetra: 1.6 }, e: { r_mite: 10, r_tetra: 3.5 } },
   e: { m: { e_tank: 6, e_aegis: 1.5, e_rail: .8 }, r: { e_tank: 5, e_frig: 3, e_rail: .8, e_wing: .8 }, s: { e_wing: .7, e_rail: 1.8 } },
 };
 const fights = u => !u.def.worker && u.def.id !== 'r_thresh';
@@ -402,6 +402,13 @@ export class AI {
       Math.max(hold[0], ABILITIES.sunfall.ore), Math.max(hold[1], ABILITIES.sunfall.en * (save ? 1.2 : 2.4)),
     ];
     const ratio = u => (cnt[u.id] || 0) / this.mix[u.id];
+    // Robots get aether without lifting a hand, and their small ones need none: ore for the large one we lack most is put aside
+    const lack = () => this.L.wise && this.f === 'r'
+      ? bs.filter(b => b.prog >= 1 && !b.q.length && !(b.hush > s.tick)).flatMap(b => trains(b.def.id))
+        .filter(u =>
+          u.cost[1] && !u.only && this.mix[u.id] && s.may(pl, u) && p.sup + s.supOf(u) <= p.cap && p.res[1] >= hold[1] + u.cost[1])
+        .sort((a, c) => ratio(a) - ratio(c))[0]
+      : null;
     for (const b of bs) {
       if (b.prog < 1) continue;
       for (let k = 0; k < 6; k++) {
@@ -411,10 +418,12 @@ export class AI {
         const opt = trains(b.def.id)
             .filter(u => this.mix[u.id] && s.may(pl, u) && !(u.only && s.taken(pl, u.id)) && p.sup + s.supOf(u) <= p.cap)
             .sort((a, c) => ratio(a) - ratio(c)),
+          first = lack(),
+          kept = u => first && ratio(first) < ratio(u) ? first.cost[0] : 0,
           pays = u =>
             u.only
               ? p.res[0] >= u.cost[0] && p.res[1] >= u.cost[1]
-              : p.res[0] - u.cost[0] >= hold[0] + due && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * (save ? 1 : .5))
+              : p.res[0] - u.cost[0] >= hold[0] + due + kept(u) && (!u.cost[1] || p.res[1] - u.cost[1] >= hold[1] * (save ? 1 : .5))
                 && (u === opt[0] || !u.cost[1] || p.res[1] - u.cost[1] >= opt[0].cost[1] * .5);
         // changing an assembly line over takes time
         let u = opt.find(pays);

@@ -239,7 +239,7 @@
   "cd": 26,
   "en": 15,
   "t": 14,
-  "d": "The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers from five. A shot gives it away for a moment. Costs 15 aether.",
+  "d": "The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers and hounds from five. A shot gives it away for a moment. Costs 15 aether.",
   "id": "cloak"
  },
  {

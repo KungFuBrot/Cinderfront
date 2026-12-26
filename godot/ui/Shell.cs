@@ -95,7 +95,7 @@ public sealed partial class Shell : Node {
   // A battle between three computers runs behind the menu
   sealed class Battle : Mission {
     static readonly (string id, int n)[][] armies = [
-      [("s_gun", 9), ("s_tank", 2), ("s_burn", 3), ("s_walk", 2), ("s_catch", 1), ("s_hound", 3)], [("m_claw", 18), ("m_acid", 6), ("m_brute", 3), ("m_vat", 1), ("m_col", 1)],
+      [("s_gun", 9), ("s_tank", 2), ("s_burn", 3), ("s_walk", 2), ("s_catch", 1), ("s_hound", 3)], [("m_claw", 18), ("m_acid", 6), ("m_brute", 3), ("m_vat", 1), ("m_deep", 1)],
       [("r_auto", 9), ("r_tri", 4), ("r_thresh", 2), ("r_moloch", 1)],
     ];
     static readonly (double x, double y)[] camps = [(39, 60), (62, 60), (51, 41)];
@@ -150,7 +150,7 @@ public sealed partial class Shell : Node {
     ses = new Session(m, m is Duel d ? d.deal.Seed : (uint)Time.GetTicksUsec(), level, Say, t => { Sound.Play("objective"); hud?.Toast("Objective complete: " + t.Split(" (")[0]); });
     Develop();
     if (m is Duel) { room!.Begin(ses); (speed, stood) = (1, 0); prepare?.Invoke(ses); }
-    int me = m.Watching ? 2 : (m as Duel)?.me ?? 0; // in the arena the player only watches
+    int me = (m as Arena)?.Guest ?? (m as Duel)?.me ?? 0; // in the arena the player only watches
     view.reveal = m.Watching || m.Testing;
     view.Show(ses.sim, me);
     hud = new Hud(this, view, ses, me);
@@ -163,7 +163,7 @@ public sealed partial class Shell : Node {
     Music.Play(fac);
     Music.heat = 0;
     acc = endT = 0;
-    if (m.Watching) hud.Toast("The camera follows the fight. Move it yourself, or press Space to let it follow again.");
+    if (m.Watching) hud.Toast("The camera follows the fight. Space: let it follow again. H: show or hide the panels.");
   });
   /// <summary>Developer mode only ever helps the person in front of the screen, and it can be switched in the middle of a match.</summary>
   void Develop() { if (ses != null && !demo && mis is { Watching: false, Testing: false } and not Duel) ses.sim.players[0].dev = dev; }

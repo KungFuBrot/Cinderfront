@@ -35,7 +35,7 @@ public partial class Ai {
   static readonly Dictionary<char, (string id, int n)[]> Plan = new() {
     ['s'] = Goals("s_sup:1 s_bar:1 s_gas:1 T:2 s_fac:1 s_bar:2 s_tech:1 s_tur:1 HQ:2 s_gas:2 s_fac:2 s_bar:3 s_tur:2 T:3 s_spit:1 s_air:1 s_gas:3 s_bar:4 HQ:3 "
       + "s_spit:2 SUPER:1 s_gas:4 s_fac:3 s_air:2"),
-    ['m'] = Goals("m_sup:1 m_pit:1 m_gas:1 m_aci:1 T:2 HQ:2 m_den:1 m_nest:1 m_gas:2 m_sup:4 T:3 m_tur:2 m_bone:1 m_sup:8 m_gas:4 HQ:3 SUPER:1 m_sup:11"),
+    ['m'] = Goals("m_sup:1 m_pit:1 m_gas:1 m_aci:1 T:2 HQ:2 m_den:1 m_nest:1 m_gas:2 m_sup:4 T:3 m_tur:2 m_bone:1 m_sup:8 m_womb:1 m_gas:4 HQ:3 SUPER:1 m_sup:11"),
     ['r'] = Goals("r_pow:1 r_line:1 r_gas:1 r_line:2 T:2 r_heavy:1 HQ:2 r_gas:2 r_pow:3 r_tech:1 r_tur:2 r_line:3 r_gas:4 r_spire:1 T:3 r_dock:1 r_heavy:2 HQ:3 "
       + "r_pow:6 r_spire:2 SUPER:1 r_silo:1"),
     ['e'] = Goals("e_sup:1 e_bar:1 e_gas:1 e_bar:2 T:2 e_fac:1 e_bar:3 e_tur:1 HQ:2 e_gas:2 e_tech:1 e_fac:2 e_port:1 e_bar:4 T:3 e_tur:3 e_gas:4 SUPER:1 e_port:2 HQ:3"),
@@ -48,14 +48,14 @@ public partial class Ai {
     .ToDictionary(g => g[0], g => double.Parse(g[1], System.Globalization.CultureInfo.InvariantCulture));
   static readonly Dictionary<char, Dictionary<string, double>> Mix = new() {
     ['s'] = Weights("s_gun:8 s_burn:3 s_catch:1 s_walk:1.5 s_beast:1.5 s_tank:6 s_ship:2.5 s_fort:.4"),
-    ['m'] = Weights("m_claw:5 m_acid:9 m_burst:1 m_brute:3 m_shell:2 m_spore:2 m_moth:1.5 m_veil:.6 m_col:1.6 m_vat:1 m_deep:.4"),
+    ['m'] = Weights("m_claw:5 m_acid:9 m_burst:1 m_brute:3 m_shell:2 m_spore:2 m_moth:1.5 m_veil:.6 m_vat:1.8 m_deep:.8 m_col:.4"),
     ['r'] = Weights("r_mite:12 r_auto:11 r_tri:4 r_weld:1 r_moloch:1.4 r_bomb:2.4 r_titan:.4"),
     ['e'] = Weights("e_guard:7 e_rail:1.6 e_aegis:1 e_tank:4 e_wing:1.2 e_frig:2.4 e_dread:.4"),
   };
   static readonly Dictionary<string, Dictionary<string, double>> Versus = new() {
     ["sm"] = Weights("s_gun:6 s_burn:4 s_walk:.5 s_tank:7 s_ship:3"), ["sr"] = Weights("s_walk:1.2 s_beast:.8 s_catch:.5 s_tank:5"),
     ["se"] = Weights("s_burn:4 s_tank:8"), ["ms"] = Weights("m_claw:4 m_acid:10 m_spore:2.5 m_brute:2 m_moth:2 m_veil:1"),
-    ["mr"] = Weights("m_claw:2 m_acid:10 m_shell:3 m_col:2 m_burst:.5 m_moth:.5 m_veil:.3"),
+    ["mr"] = Weights("m_claw:2 m_acid:10 m_shell:3 m_vat:2 m_burst:.5 m_moth:.5 m_veil:.3"),
     ["me"] = Weights("m_claw:2.5 m_spore:2.5 m_burst:.5 m_moth:.4 m_veil:.2"), ["rs"] = Weights("r_mite:16 r_auto:12 r_moloch:1.7"),
     ["rm"] = Weights("r_mite:8 r_tri:3 r_moloch:2"), ["re"] = Weights("r_mite:6 r_tri:5"), ["em"] = Weights("e_tank:6 e_aegis:1.5 e_rail:.8"),
     ["er"] = Weights("e_tank:5 e_frig:3 e_rail:.8 e_wing:.8"), ["es"] = Weights("e_wing:.7 e_rail:1.8"),

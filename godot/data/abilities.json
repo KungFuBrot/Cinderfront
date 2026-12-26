@@ -137,17 +137,42 @@
   "type": "point",
   "rg": 9,
   "r": 1.4,
-  "cd": 40,
-  "d": "Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units.",
+  "cd": 55,
+  "en": 75,
+  "d": "Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units. Costs 75 aether.",
   "id": "dominate"
  },
  {
   "n": "Silent Scream",
   "type": "self",
-  "r": 6.5,
+  "r": 5.5,
   "cd": 32,
-  "d": "A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed.",
+  "en": 40,
+  "d": "A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed. Costs 40 aether.",
   "id": "scream"
+ },
+ {
+  "n": "Sap of Life",
+  "type": "self",
+  "r": 9,
+  "cd": 45,
+  "en": 60,
+  "heal": 0.4,
+  "d": "All your units around the tree get back 40% of their health at once. Costs 60 aether.",
+  "id": "sap"
+ },
+ {
+  "n": "Last Breath",
+  "type": "point",
+  "r": 3.6,
+  "cd": 80,
+  "first": 40,
+  "en": 120,
+  "t": 4,
+  "dps": 90,
+  "ash": 60,
+  "d": "Draws the life out of any place you can see: plants, overgrowth, beasts and people, friend or foe, lose 90 health a second for 4 s, enemy machines a third of that. Half of it flows into the tree. Nothing grows there for a minute. Costs 120 aether.",
+  "id": "wither"
  },
  {
   "n": "Swarm Rush",

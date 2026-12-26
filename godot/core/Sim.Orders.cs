@@ -117,7 +117,7 @@ public sealed partial class Sim {
     if (!May(b.pl, d)) return No($"Requires: {Lacks(b.pl, d)}");
     if (d.only && Taken(b.pl, uid)) return No($"Only one {d.n} at a time");
     if (pod ? Pods(b.pl).Count >= Slots(b.pl) : b.jobs.Count >= 5) return No(pod ? "No room for another pod: spread the overgrowth" : "Queue is full");
-    if (p.sup + SupplyOf(d) > p.cap && !(d.only && p.room))
+    if (p.sup + SupplyOf(d) > p.cap && !((d.only || b.def.cradle) && p.room))
       return No(p.cap >= Rules.MaxSupply ? "Supply limit reached" : $"More supply needed: {Data.All[Data.Factions[p.f].supply].n}");
     if (!Pay(b.pl, d.cost, quiet)) return false;
     if (pod) return Sprout(b, d);
@@ -303,9 +303,18 @@ public sealed partial class Sim {
         Entity? e = Near(x, y, A.r, e => e.kind == Kind.Unit && Hostile(u.pl, e.pl) && !e.def.only && e.def.life == 0 && Sees(u.pl, e))
           .Best((a, b) => b.def.sup - a.def.sup);
         if (e != null && Tame(e, u.pl, true)) Say(new Ev { t = "mind", x0 = u.x, y0 = u.y, x = e.x, y = e.y, id = u.id, to = e.id });
-        else u.ab[ab] = T + 40;
+        else {
+          u.ab[ab] = T + 40;
+          p.res[1] += A.en;
+        }
         break;
       }
+      case "sap": foreach (Entity e in Near(u.x, u.y, A.r, e => e.Unit && e.pl == u.pl && !e.def.inert)) e.hp = Math.Min(e.hpMax, e.hp + e.hpMax * A.heal); break;
+      case "wither":
+        zones.Add(new Zone { k = ab, x = x, y = y, r = A.r, from = T + Rules.Tick, end = T + (1 + A.t) * Rules.Tick, dps = A.dps, pl = u.pl, sip = u.id });
+        After(1.5, () => Burn(x, y, A.r, A.ash));
+        foreach (Player q in players) if (Hostile(u.pl, q.id)) Say(new Ev { t = "marked", pl = q.id, x = x, y = y, ab = ab });
+        break;
       case "scream":
         foreach (Entity e in Near(u.x, u.y, A.r + u.r, e => e.kind == Kind.Unit && Hostile(u.pl, e.pl) && !e.def.inert))
           if (e.def.Has(Tag.Mech)) e.slow = T + 80; else e.stun = T + (e.def.only ? 20 : 60);

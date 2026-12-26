@@ -278,11 +278,11 @@ public static class Voice {
 public static class Heard {
   // Sounds of impacts and abilities; everything else plays the sound named like its weapon
   static readonly Dictionary<string, string> hit = new() {
-    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["spore"] = "spore", ["glob"] = "splash", ["rocket"] = "pop", ["plasma"] = "zap",
+    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["spore"] = "spore", ["glob"] = "splash", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap",
   }, cast = new() {
     ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
     ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
-    ["allguns"] = "siege", ["scream"] = "storm", ["dominate"] = "sweep", ["overtime"] = "steam", ["tunnel"] = "collapse", ["thunder"] = "cannon", ["bloom"] = "spore", ["frenzy"] = "cast_m",
+    ["allguns"] = "siege", ["scream"] = "storm", ["dominate"] = "sweep", ["sap"] = "cast_m", ["wither"] = "collapse", ["overtime"] = "steam", ["tunnel"] = "collapse", ["thunder"] = "cannon", ["bloom"] = "spore", ["frenzy"] = "cast_m",
     ["grasp"] = "collapse", ["surge"] = "zap", ["cargo"] = "rocket", ["blackout"] = "storm", ["survey"] = "cast_e", ["bulwark"] = "shield",
   };
   static readonly Dictionary<int, int> burning = []; // flamethrowers hiss once per burst, not once per flame
@@ -327,6 +327,7 @@ public static class Heard {
         foreach (string n in new[] { "boom", "boiler", "collapse", "storm" }) Sound.Play(n, Math.Max(v, .5) * loud, p);
         break;
       }
+      case "tread": { var (v, p) = At(w, e.x, e.y); Sound.Play("smash", v * .3 * loud, p); break; }
       case "rod": Here("lance", "boom", "collapse"); break;
       case "dawn": Here("verdict", "lance", "boom"); break;
       case "post":

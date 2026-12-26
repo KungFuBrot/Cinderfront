@@ -568,22 +568,53 @@
  },
  {
   "n": "Black Pool",
-  "hp": 1300,
+  "hp": 1000,
   "size": 5,
   "cost": [
-   250,
-   150
+   175,
+   125
   ],
-  "t": 50,
+  "t": 40,
   "si": 9,
-  "only": 1,
   "cradle": 1,
   "creep": 4,
-  "d": "Nobody knows how deep it is. The Deep One grows in it, and looks up from time to time.",
+  "req": [
+   "m_aci"
+  ],
+  "d": "Nobody knows how deep it is. Deep Ones grow in it, and look up from time to time.",
   "id": "m_womb",
   "f": "m",
   "kind": "b",
   "ar": 0,
+  "tags": [
+   "building",
+   "armored"
+  ],
+  "r": 2.5,
+  "tier": 3
+ },
+ {
+  "n": "Tree of Life",
+  "hp": 1500,
+  "ar": 1,
+  "size": 5,
+  "cost": [
+   275,
+   175
+  ],
+  "t": 55,
+  "si": 10,
+  "only": 1,
+  "cradle": 1,
+  "creep": 6,
+  "ab": [
+   "sap",
+   "wither"
+  ],
+  "d": "One half of it blooms, the other half is dead, and both are needed. The World Mammoth is born between its roots. It heals whoever stands around it, and drinks the life out of any place you can see.",
+  "id": "m_tree",
+  "f": "m",
+  "kind": "b",
   "tags": [
    "building",
    "armored"

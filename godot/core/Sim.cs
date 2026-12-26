@@ -51,7 +51,7 @@ public sealed partial class Sim {
     this.players = players.Select((p, i) => new Player {
       id = i, f = p.faction[0], ally = p.ally ?? i, name = p.name ?? Data.Factions[p.faction[0]].name, res = (double[])p.res.Clone(),
       color = p.color ?? -1, income = p.income, vis = new byte[N * N], seen = new byte[N * N], wild = p.wild, free = p.free, watch = p.watch,
-      dev = p.dev, open = p.open, tier = p.tier, start = p.tier, dmgTaken = p.dmgTaken,
+      dev = p.dev, open = p.open, rich = p.rich, tier = p.tier, start = p.tier, dmgTaken = p.dmgTaken,
       know = Data.Study[p.faction[0]].Values.Where(l => p.know || l.tier < p.tier).Select(l => l.ab).ToHashSet(),
     }).ToArray();
     foreach (NodeSite n in map.nodes) {
@@ -214,7 +214,7 @@ public sealed partial class Sim {
 
   // ---------- one tick ----------
   public void Step() {
-    foreach (Player p in players) if (p.dev || p.open) p.res[0] = p.res[1] = 9999;
+    foreach (Player p in players) if (p.dev || p.open || p.rich) p.res[0] = p.res[1] = 9999;
     int T = ++tick;
     foreach (List<Entity> g in grid.Values) { g.Clear(); spare.Push(g); }
     grid.Clear();
@@ -270,8 +270,9 @@ public sealed partial class Sim {
     if (T % 5 == 0) for (int i = 0; i < zones.Count; i++) {
       Zone z = zones[i];
       if (z.dps == 0 || z.from > T) continue;
-      foreach (Entity e in Near(z.x, z.y, z.r, e => (z.all ? e.def.Has(Tag.Bio) : Hostile(z.pl, e.pl)) && !(z.ground && e.def.air))) {
-        if (!e.def.inert) Damage(e, z.dps / 4 * (e.kind == Kind.Building && !z.ground ? .3 : 1), 0, Hostile(z.pl, e.pl) ? z.pl : -1);
+      foreach (Entity e in Near(z.x, z.y, z.r, e => (z.all ? e.def.Has(Tag.Bio) : Hostile(z.pl, e.pl) || z.sip != 0 && e.def.Has(Tag.Bio)) && !(z.ground && e.def.air))) {
+        if (z.sip != 0) Drink(z, e);
+        else if (!e.def.inert) Damage(e, z.dps / 4 * (e.kind == Kind.Building && !z.ground ? .3 : 1), 0, Hostile(z.pl, e.pl) ? z.pl : -1);
         if (z.slow) e.slow = T + 10;
       }
     }

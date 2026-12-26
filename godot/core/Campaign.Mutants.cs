@@ -11,7 +11,7 @@ sealed class M1 : Story {
     Squad(g, 0, "m_spore:1 m_brute:1 m_claw:12 m_acid:4", 14, 65, ang: -.8);
     pts = [
       new() { x = 30, y = 62, add = "m_claw:10 m_acid:4" }, new() { x = 40, y = 40, add = "m_acid:6 m_burst:6 m_brute:2" },
-      new() { x = 62, y = 44, add = "m_col:1 m_vat:1 m_claw:10" },
+      new() { x = 62, y = 44, add = "m_vat:2 m_brute:1 m_claw:10" },
     ];
     foreach (Point p in pts) (p.x, p.y) = s.FreeSpot(p.x, p.y);
     Mark(g, 2.4, 0xa8ff3a);
@@ -195,6 +195,9 @@ sealed class M4 : Story {
       }
       if (Count(g, 0, "m_deep") > 0) {
         awake = true;
+        Entity old = s.Units(0, u => u.def.id == "m_deep")[0]; // the first of them, and by far the largest
+        (old.scale, old.r, old.hpMax, old.might) = (1.9, old.r * 1.7, old.hpMax * 4.5, 2.2);
+        old.hp = old.hpMax;
         g.Done("rise");
         g.Aim("r", "Destroy the Central Core of the Robots");
         g.Aim("p", "Destroy the Last Bastion of the Survivors");

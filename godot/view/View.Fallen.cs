@@ -11,8 +11,8 @@ namespace Cinderfront;
 public sealed partial class View {
   // Seconds that a giant staggers before it goes down
   static readonly Dictionary<string, double> agony = new() {
-    ["s_tank"] = .55, ["s_ship"] = 1.5, ["m_col"] = .75, ["m_vat"] = .75, ["m_brute"] = .4, ["m_shell"] = .4, ["s_beast"] = .5, ["r_thresh"] = .35, ["r_tri"] = .4, ["r_bomb"] = .9,
-    ["r_moloch"] = 1.6, ["e_tank"] = .4, ["e_frig"] = 1.1, ["e_dread"] = 2.4, ["s_fort"] = 1.7, ["r_titan"] = 2, ["m_deep"] = 1.8,
+    ["s_tank"] = .55, ["s_ship"] = 1.5, ["m_col"] = 2, ["m_vat"] = .75, ["m_brute"] = .4, ["m_shell"] = .4, ["s_beast"] = .5, ["r_thresh"] = .35, ["r_tri"] = .4, ["r_bomb"] = .9,
+    ["r_moloch"] = 1.6, ["e_tank"] = .4, ["e_frig"] = 1.1, ["e_dread"] = 2.4, ["s_fort"] = 1.7, ["r_titan"] = 2, ["m_deep"] = .5,
   };
   static Vector3 V(Vector3 a, double k) => a * (float)k;
 
@@ -379,6 +379,19 @@ public sealed partial class View {
     char f = d.F;
     bool lit = Lit(x, z);
     calm.t = f == 'm' ? T : .4;
+    if (d.id == "m_col") { // in a drop of sap between the roots, no larger than the hollow lets it
+      double up = Ease(k), q = sc * (.12 + .34 * up), beat = Max(0, Sin(T * 3.2));
+      Put(b, Solve(b, x, g + 1.15 - up * .55 + Sin(T * 1.3) * .05, z, .9 + Sin(T * .3) * .3, q, calm), team, 999, beat * .16 * (1 - k * .5));
+      if (!lit) return;
+      Bubble(x, g + .35, z, .9 + up * 1.15, new(1, .74, .3), .1, .1 + beat * .05);
+      if (R() < dt * (8 + k * 14)) { // life comes down from the right, death from the left
+        int s = R() < .5 ? 1 : -1;
+        double a = (R() - .5) * 2.2 + (s > 0 ? 0 : PI), X = x + Cos(a) * 2.1, Z = z + Sin(a) * 2.1;
+        pAdd.Add(X, g + 1 + R() * 2, Z, (x - X) * .9, -.3, (z - Z) * .9, 1, .13, .04, s > 0 ? new(.55, 1, .35) : new(1, .16, .08), 1);
+      }
+      if (R() < dt * .9) Wave(x, g + .1, z, 2.6, new(.6, 1, .35), .9, .5);
+      return;
+    }
     if (f == 'm') {
       double up = Ease(k), Y = g - (1 - up) * b.M.h * sc * .92 + Sin(T * 1.3) * .06;
       Put(b, Solve(b, x, Y, z, 1.2 + Sin(T * .4) * .12, sc * (.55 + .45 * up), calm), team, 999, Max(0, Sin(T * 3.2)) * .12 * (1 - k));

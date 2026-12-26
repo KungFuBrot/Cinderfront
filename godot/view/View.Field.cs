@@ -91,6 +91,19 @@ public sealed partial class View {
           A.Add(x - X * .4, y, z - Z * .4, (R() - .5) * 1.5, (R() - .5) * 1.5, (R() - .5) * 1.5, .25, .05, .02, .5, .8, 1, 1, 0, .8, STREAK);
         }
         if (b > 1 && R() < .1) Bolt(x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, new Rgb(.45, .75, 1), .08, 1, .08);
+      } else if (fx == "torpedo") { // large enough to be seen: body, nose, fins, and a long tail of fire
+        double w = Cos(k * PI) * PI / tot * 1.1 + dyy, ry = y + Sin(k * PI) * 1.1;
+        void Rod(double a, double b, double r, Rgb c, double glow, int kind) => Beam(x + X * a, ry + w * a, z + Z * a, x + X * b, ry + w * b, z + Z * b, r, c, .04, glow, kind);
+        Rod(-1.1, .55, .25, new Rgb(.52, .5, .47), 1.1, ROPE);
+        Rod(.5, 1.05, .19, new Rgb(.85, .12, .08), 1.2, ROPE);
+        foreach (int fin in Both) Beam(x - X * 1.15, ry - w * 1.15, z - Z * 1.15, x - X * .7 - Z * fin * .42, ry - w * .7, z - Z * .7 + X * fin * .42, .06, new Rgb(.5, .24, .13), .04, 1, ROPE);
+        Rod(-1.1, -3, .3, new Rgb(1, .5, .15), 1.6, RAY);
+        A.Add(x - X * 1.3, ry - w * 1.3, z - Z * 1.3, 0, 0, 0, .06, 1.5, 1.1, 1, .62, .25, 1);
+        for (int i = 0; i < 2; i++) {
+          double q = 1.8 + i * .5;
+          D.Add(x - X * q, ry - w * q, z - Z * q, (R() - .5) * .8, .3, (R() - .5) * .8, 1.6 + R(), .32, 1.7, .4, .38, .37, .55);
+        }
+        Glow(x, z, 4, new Rgb(1, .45, .15), .35, .08);
       } else if (fx == "rocket") {
         double q = Sin(k * PI) * p.side * .8;
         double up = Sin(k * PI) * (p.a0 ? .3 : 1.6);

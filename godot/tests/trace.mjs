@@ -20,7 +20,7 @@ const at = x => {
 Math.atan2 = (y, x) => { if (x === 0 && y === 0) return 0; const X = Math.abs(x), Y = Math.abs(y); let r = X === 0 ? Math.PI / 2 : at(Y / X); if (x < 0) r = Math.PI - r; return y < 0 ? -r : r; };
 Math.hypot = (a, b) => Math.sqrt(a * a + b * b);
 const src = '../../src/', { Sim } = await import(src + 'sim.js'), { AI } = await import(src + 'ai.js'), { makeMap, MAPS } = await import(src + 'map.js'),
-  { WILD, wilds, MISSIONS, Session, skirmish } = await import(src + 'missions.js'), { arena, ARENAS } = await import(src + 'arena.js'), { UNITS } = await import(src + 'data.js');
+  { WILD, wilds, MISSIONS, Session, skirmish } = await import(src + 'missions.js'), { arena, feud, ARENAS } = await import(src + 'arena.js'), { UNITS } = await import(src + 'data.js');
 const [, , mode, ...a] = process.argv;
 if (mode === 'trial') { // every n-th unit or building through the test of the proving ground
   const { entries, measure, KINDS } = await import(src + 'range.js'), num = x => (x === null ? '-' : x.dps !== undefined ? x.dps : x.once + '!');
@@ -58,7 +58,7 @@ if (mode === 'duel') {
 } else {
   const [A, B, ground, seed, t, e, f] = a;
   ticks = +t; every = +e; from = +f || 0;
-  const mis = arena({ f: A, army: ARMY(A), level: 'normal' }, { f: B, army: ARMY(B), level: 'normal' }, ARENAS[ground]);
+  const sides = [A, B].map(f => ({ f, army: ARMY(f), level: 'normal' })), mis = mode === 'feud' ? feud(...sides, MAPS[ground], 1) : arena(...sides, ARENAS[ground]);
   g = new Session(mis, makeMap(mis.map), Sim, +seed);
   s = g.sim;
   step = () => g.step();

@@ -96,7 +96,7 @@ export const FACTIONS = {
     traits: [
       'Twelve creatures, each with its own way to kill', 'Pods sprout anywhere on overgrown ground',
       'Whoever eats the dead grows larger and stronger', 'Overgrowth: run faster, heal, and swallow foreign buildings',
-      'Super unit: The Deep One, which takes over other minds. It grows in a black pool',
+      'Super unit: The World Mammoth. It is born in the Tree of Life, and life and death follow its steps',
     ],
     worker: 'm_worker', hq: 'm_hq', supply: 'm_sup', gas: 'm_gas', second: 'aether',
   },

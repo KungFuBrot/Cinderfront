@@ -396,16 +396,14 @@
   "from": "s_yard",
   "w": [
    {
-    "dmg": 45,
-    "rg": 10,
-    "cd": 2.8,
-    "vs": "g",
-    "spl": 2,
+    "dmg": 95,
+    "rg": 12,
+    "cd": 4.1,
+    "vs": "ga",
     "bonus": {
-     "armored": 25
+     "armored": 40
     },
-    "fx": "shell",
-    "v": 18
+    "fx": "rail"
    }
   ],
   "guns": [
@@ -518,33 +516,39 @@
     ]
    },
    {
-    "dmg": 7,
-    "n": 4,
-    "rg": 9,
-    "cd": 3,
-    "vs": "ga",
-    "spl": 1,
-    "fx": "rocket",
-    "v": 15,
+    "dmg": 90,
+    "rg": 11,
+    "cd": 12,
+    "vs": "g",
+    "spl": 2.5,
+    "push": 1.6,
+    "bonus": {
+     "building": 60
+    },
+    "fx": "torpedo",
+    "v": 9,
     "at": [
-     -1.45,
-     1.95,
-     -1.28
+     1,
+     2.05,
+     -1.6
     ]
    },
    {
-    "dmg": 7,
-    "n": 4,
-    "rg": 9,
-    "cd": 3.3,
-    "vs": "ga",
-    "spl": 1,
-    "fx": "rocket",
-    "v": 15,
+    "dmg": 90,
+    "rg": 11,
+    "cd": 13.5,
+    "vs": "g",
+    "spl": 2.5,
+    "push": 1.6,
+    "bonus": {
+     "building": 60
+    },
+    "fx": "torpedo",
+    "v": 9,
     "at": [
-     -1.45,
-     1.95,
-     1.28
+     1,
+     2.05,
+     1.6
     ]
    },
    {
@@ -559,7 +563,7 @@
     "fx": "glob",
     "v": 13,
     "at": [
-     0.05,
+     -1.25,
      1.68,
      -1.3
     ]
@@ -576,7 +580,7 @@
     "fx": "glob",
     "v": 13,
     "at": [
-     0.05,
+     -1.25,
      1.68,
      1.3
     ]
@@ -629,7 +633,7 @@
   "ab": [
    "allguns"
   ],
-  "d": "Super unit, only one at a time. A tank as large as a house: great gun, side guns, machine guns, rockets, harpoon, flamethrowers, a stolen heat ray, and two toads that spit when somebody turns the wheel.",
+  "d": "Super unit, only one at a time. A tank as large as a house: a railgun from a fallen warship in the bow, a great rocket on each side, side guns, machine guns, harpoon, flamethrowers, a stolen heat ray, and two toads that spit when somebody turns the wheel.",
   "id": "s_fort",
   "f": "s",
   "kind": "u",
@@ -1023,55 +1027,6 @@
   "tier": 2
  },
  {
-  "n": "Plough Mammoth",
-  "body": "Giant",
-  "gene": "Tusks",
-  "hp": 1390,
-  "ar": 4,
-  "sp": 2.7,
-  "r": 1.2,
-  "si": 9,
-  "cost": [
-   385,
-   245
-  ],
-  "sup": 8,
-  "t": 62,
-  "tags": [
-   "armored",
-   "bio",
-   "massive"
-  ],
-  "from": "m_hq",
-  "req": [
-   "m_bone"
-  ],
-  "w": [
-   {
-    "dmg": 34,
-    "rg": 0.7,
-    "cd": 0.95,
-    "vs": "g",
-    "spl": 1.4,
-    "push": 1.4,
-    "fx": "smash"
-   }
-  ],
-  "ab": [
-   "stampede"
-  ],
-  "d": "A mammoth grown around a wrecked locomotive. A living battering ram.",
-  "id": "m_col",
-  "f": "m",
-  "kind": "u",
-  "mass": {
-   "acc": 1,
-   "stop": 0.7,
-   "turn": 2.6
-  },
-  "tier": 3
- },
- {
   "n": "Vat Tortoise",
   "body": "Giant",
   "gene": "Boiling acid",
@@ -1126,14 +1081,57 @@
   "tier": 3
  },
  {
-  "n": "The Deep One",
-  "body": "Giant",
+  "n": "Deep One",
+  "body": "Pool",
   "gene": "Telepathy",
-  "hp": 3345,
-  "ar": 3,
-  "sp": 2.1,
+  "hp": 640,
+  "ar": 1,
+  "sp": 2.5,
+  "r": 1.05,
+  "si": 12,
+  "cost": [
+   210,
+   280
+  ],
+  "sup": 6,
+  "t": 48,
+  "tags": [
+   "bio"
+  ],
+  "from": "m_womb",
+  "w": [
+   {
+    "dmg": 17,
+    "rg": 7,
+    "cd": 1.5,
+    "vs": "ga",
+    "fx": "mind"
+   }
+  ],
+  "ab": [
+   "dominate",
+   "scream"
+  ],
+  "d": "Spellcaster. It came up through the deepest shaft and whispers: it takes a will away, or freezes everybody who can hear.",
+  "id": "m_deep",
+  "f": "m",
+  "kind": "u",
+  "mass": {
+   "acc": 0.6,
+   "stop": 0.3,
+   "turn": 4
+  },
+  "tier": 3
+ },
+ {
+  "n": "World Mammoth",
+  "body": "Giant",
+  "gene": "Life and death",
+  "hp": 3350,
+  "ar": 4,
+  "sp": 2,
   "r": 2.4,
-  "si": 13,
+  "si": 12,
   "cost": [
    820,
    645
@@ -1146,82 +1144,90 @@
    "bio",
    "massive"
   ],
-  "from": "m_womb",
+  "from": "m_tree",
   "w": [
    {
-    "dmg": 34,
-    "rg": 2.8,
-    "cd": 1.1,
-    "vs": "ga",
-    "spl": 1.7,
-    "push": 2,
+    "dmg": 58,
+    "rg": 1.3,
+    "cd": 1.35,
+    "vs": "g",
+    "spl": 2.4,
+    "push": 2.2,
     "fx": "smash"
    }
   ],
   "guns": [
    {
-    "dmg": 17,
-    "rg": 3.4,
-    "cd": 1.2,
-    "vs": "ga",
-    "push": 1.6,
-    "fx": "lash",
-    "at": [
-     1.8,
-     1.7,
-     1
-    ]
-   },
-   {
-    "dmg": 17,
-    "rg": 3.4,
-    "cd": 1.3,
-    "vs": "ga",
-    "push": 1.6,
-    "fx": "lash",
-    "at": [
-     1.8,
-     1.7,
-     -1
-    ]
-   },
-   {
-    "dmg": 14,
+    "dmg": 19,
     "rg": 8,
-    "cd": 1.6,
+    "cd": 1.15,
     "vs": "ga",
-    "fx": "mind",
+    "spl": 0.9,
+    "bonus": {
+     "mech": 5
+    },
+    "fx": "spore",
+    "v": 17,
     "at": [
-     0.85,
-     3,
-     0.3
+     -0.1,
+     3.8,
+     0.55
     ]
    },
    {
-    "dmg": 14,
+    "dmg": 19,
     "rg": 8,
-    "cd": 1.9,
+    "cd": 1.25,
     "vs": "ga",
-    "fx": "mind",
+    "spl": 0.9,
+    "bonus": {
+     "mech": 5
+    },
+    "fx": "spore",
+    "v": 17,
     "at": [
-     0.85,
-     3,
-     -0.3
+     -0.3,
+     4.2,
+     0.2
+    ]
+   },
+   {
+    "dmg": 19,
+    "rg": 8,
+    "cd": 1.3499999999999999,
+    "vs": "ga",
+    "spl": 0.9,
+    "bonus": {
+     "mech": 5
+    },
+    "fx": "spore",
+    "v": 17,
+    "at": [
+     0.1,
+     3.7,
+     -0.55
     ]
    }
   ],
+  "tread": {
+   "each": 1.5,
+   "r": 3.4,
+   "heal": 12,
+   "dmg": 10,
+   "lawn": 1.9,
+   "last": 16
+  },
   "ab": [
-   "dominate",
-   "scream"
+   "stampede"
   ],
-  "d": "Super unit, only one at a time. It came up through the deepest shaft. Tentacles for the body, whispers for the mind.",
-  "id": "m_deep",
+  "d": "Super unit, only one at a time. The last forest walks on its back. Every step makes the ground bloom and heals your creatures around it, and takes the life of every enemy who stands too close. The tree throws seeds at whatever flies.",
+  "id": "m_col",
   "f": "m",
   "kind": "u",
   "mass": {
-   "acc": 1,
-   "stop": 0.6,
-   "turn": 1.8
+   "acc": 1.6,
+   "stop": 0.9,
+   "turn": 1.5
   },
   "tier": 3
  },

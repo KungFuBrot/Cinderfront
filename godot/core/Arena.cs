@@ -49,7 +49,7 @@ public sealed class General : Ai {
   protected override (double x, double y) Enemy() => front ?? home;
 }
 
-/// <summary>Two computer generals, two hand-picked armies, no bases. The player watches.</summary>
+/// <summary>Two computer generals, with two hand-picked armies or with a base each. The player watches.</summary>
 public sealed class Arena : Mission {
   public const int Limit = 80; // units per army
   static MapOptions Ground(string theme, double seed) => new() {
@@ -78,23 +78,39 @@ public sealed class Arena : Mission {
   public int[] sent = [0, 0], left = [0, 0];
   /// <summary>Where to look.</summary>
   public (double x, double y) focus = (36, 36);
+  /// <summary>Both start with a base and build up, like in a skirmish; ore and aether never run out.</summary>
+  public readonly bool bases, rich;
+  /// <summary>Whose eyes the spectator has.</summary>
+  public int Guest => players.Length - 1;
   int quiet;
   public override bool Free => true;
   public override bool Watching => true;
-  public Arena(Side a, Side b, string ground) {
+  public Arena(Side a, Side b, string ground, bool bases = false, bool rich = false) {
     sides = [a, b];
+    (this.bases, this.rich) = (bases, rich);
     f = a.f;
     title = "Arena";
-    (place, map) = (Grounds[ground].name, Grounds[ground].o());
-    players = [
-      new() { faction = a.f.ToString(), free = true, know = true, res = [0, 600] },
-      new() { faction = b.f.ToString(), free = true, know = true, res = [0, 600], color = a.f == b.f ? (a.f == 'r' ? 0x3a8adf : 0xd83a4a) : null },
-      new() { faction = a.f.ToString(), wild = true, ally = 99, watch = true }, // whoever watches: sees everything, owns nothing
-    ];
+    (place, map) = bases ? Maps.Skirmish[ground] : (Grounds[ground].name, Grounds[ground].o());
+    int? tint = a.f == b.f ? (a.f == 'r' ? 0x3a8adf : 0xd83a4a) : null;
+    PlayerOptions guest = new() { faction = a.f.ToString(), wild = true, ally = 99, watch = true }; // sees everything, owns nothing
+    players = bases
+      ? [new() { faction = a.f.ToString(), rich = rich }, new() { faction = b.f.ToString(), rich = rich, color = tint }, Wild.Player, guest]
+      : [
+        new() { faction = a.f.ToString(), free = true, know = true, res = [0, 600], rich = rich },
+        new() { faction = b.f.ToString(), free = true, know = true, res = [0, 600], rich = rich, color = tint }, guest,
+      ];
   }
   public string Name(int p) => sides[0].f == sides[1].f ? $"{Data.Factions[f].name} ({(p == 0 ? "left" : "right")})" : Data.Factions[sides[p].f].name;
   public override void Setup(Session g) {
     Sim s = g.sim;
+    if (bases) {
+      for (int p = 0; p < 2; p++) s.Base(p, s.map.bases[p]);
+      Wild.Settle(s, 2);
+      int one = s.Rand() < .5 ? 0 : 1;
+      foreach (int p in new[] { one, 1 - one }) g.ais.Add(new Ai(s, p, sides[p].level));
+      Tick(g);
+      return;
+    }
     sent = sides.Select(x => Size(x.army)).ToArray();
     List<(Def d, int p, double x, double y, double ang)> line = [];
     for (int p = 0; p < 2; p++) {
@@ -125,7 +141,31 @@ public sealed class Arena : Mission {
     foreach (int p in new[] { first, 1 - first }) g.ais.Add(new General(s, p, sides[p].level) { off = M.Floor(s.Rand() * 10) });
     Tick(g);
   }
+  void Feud(Session g) {
+    Sim s = g.sim;
+    for (int p = 0; p < 2; p++) {
+      left[p] = s.Builds(p).Count;
+      sent[p] = s.Units(p).Count;
+      g.Aim("side" + p, $"{Name(p)}: {left[p]} buildings, {sent[p]} units");
+    }
+    // where to look: at the blows; while it is quiet, at one base and then at the other
+    Entity? hot = null;
+    int most = 0;
+    foreach (Entity e in s.list) if (e.kind != Kind.Node && !e.dead && e.pl < 2 && s.tick - e.hurtAt < 40) {
+      int n = s.Near(e.x, e.y, 7, o => o.pl < 2 && s.tick - o.hurtAt < 40).Count;
+      if (n > most) (most, hot) = (n, e);
+    }
+    if (hot != null) {
+      focus = (hot.x, hot.y);
+      quiet = s.tick;
+    } else if (s.tick == 0 || s.tick - quiet > 100) {
+      List<Entity> l = s.Builds(s.tick / (14 * Rules.Tick) % 2);
+      if (l.Count > 0) focus = (l.Average(e => e.x), l.Average(e => e.y));
+    }
+    if (left[0] == 0 || left[1] == 0) g.result ??= new Result { winner = left[0] > 0 ? 0 : left[1] > 0 ? 1 : -1 };
+  }
   public override void Tick(Session g) {
+    if (bases) { Feud(g); return; }
     Sim s = g.sim;
     for (int p = 0; p < 2; p++) {
       left[p] = s.Units(p, u => u.def.life == 0 && !u.def.inert).Count;

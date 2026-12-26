@@ -9,7 +9,7 @@ namespace Cinderfront;
 /// <summary>Every unit and building of a faction with a moving model, a short text and its numbers.</summary>
 public sealed class Codex {
   static readonly Dictionary<string, string> guns = new() {
-    ["cannon"] = "Side gun", ["rivet"] = "Machine gun", ["glob"] = "Squeezed toad", ["flame"] = "Flamethrower", ["beam"] = "Stolen heat ray", ["harpoon"] = "Harpoon", ["rocket"] = "Rocket rack", ["laser"] = "Laser",
+    ["cannon"] = "Side gun", ["rivet"] = "Machine gun", ["glob"] = "Squeezed toad", ["flame"] = "Flamethrower", ["beam"] = "Stolen heat ray", ["harpoon"] = "Harpoon", ["rocket"] = "Rocket rack", ["torpedo"] = "Great rocket", ["spore"] = "Seed pod", ["laser"] = "Laser",
     ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret",
   }, kinds = new() { ["light"] = "Light", ["armored"] = "Armoured", ["bio"] = "Organic", ["mech"] = "Machine", ["massive"] = "Massive", ["building"] = "Building" };
   readonly Shell game;

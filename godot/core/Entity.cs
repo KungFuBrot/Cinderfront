@@ -41,6 +41,9 @@ public sealed class Entity {
   public double x, y, px, py, z = Rules.Level, r, ang, scale = 1, hp, hpMax;
   public double cd, born, shotAt = -99, hurtAt = -999, cr, aim;
   public int hurtBy, tgt, shots, busyBy;
+  /// <summary>The World Mammoth: where it last set down a foot, how many steps so far, and the blows it had struck by then.</summary>
+  public double sx = double.NaN, sy;
+  public int foot, trod;
   public int move;
   public double busy, work = -99;
   /// <summary>Cooldowns: ability and the tick from which it is ready.</summary>
@@ -114,8 +117,8 @@ public sealed class PlayerOptions {
   public int tier = 1;
   public int? color;
   public double income = 1, dmgTaken = 1;
-  /// <summary>wild: belongs to nobody; free: no base, no energy; watch: only looks; dev: endless money; open: no permits; know: all lessons.</summary>
-  public bool wild, free, watch, dev, open, know;
+  /// <summary>wild: belongs to nobody; free: no base, no energy; watch: only looks; dev: endless money; open: no permits; rich: money never runs out; know: all lessons.</summary>
+  public bool wild, free, watch, dev, open, rich, know;
 }
 public sealed class Player {
   public int id, ally, tier, start, color;
@@ -130,7 +133,7 @@ public sealed class Player {
   public Dictionary<string, int> have = [];
   public Dictionary<string, double> ready = [];
   public byte[] vis = [], seen = [];
-  public bool wild, free, watch, dev, open, still, undying;
+  public bool wild, free, watch, dev, open, rich, still, undying;
   public bool? head;
   public string mode = "";
   public Energy en = new();
@@ -147,7 +150,7 @@ public sealed class Shot : Hit {
   public bool a0, done;
 }
 /// <summary>A place where something goes on for a while: acid, smoke, fire from orbit.</summary>
-public sealed class Zone { public string k = ""; public double x, y, r, from, end, dps; public int pl; public bool ground, slow, all; }
+public sealed class Zone { public string k = ""; public double x, y, r, from, end, dps; public int pl, sip; public bool ground, slow, all; }
 /// <summary>The fallen: flesh, or with mech a wreck.</summary>
 public sealed class Remains { public int id; public double x, y, v, max, end, born, ang, fix, sink = -99; public bool mech, seen; public string? def; }
 /// <summary>Condition of a unit that comes back from orbit.</summary>

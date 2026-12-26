@@ -104,6 +104,23 @@ public sealed partial class View {
         }
       }
       if (seen) Wave(x, g, z, r * 1.2, new Rgb(1, .35, .1), 1.2, .7);
+    } else if (ab == "sap") {
+      if (seen) {
+        for (int i = 0; i < 4; i++) Wave(x, g, z, r, i % 2 != 0 ? new Rgb(1, .8, .3) : GREEN, 1.2, 1, i * .2);
+        Glow(x, z, r * 1.6, new Rgb(.6, 1, .3), .8, 1.4, 2);
+        for (int i = 0; i < 50; i++) After(R() * .9, () => { // petals rain from the living half
+          double a = R() * 6.28, q = R() * r * .8;
+          pAdd.Add(x + 1 + Cos(a) * 1.4, g + 6, z + Sin(a) * 1.4, Cos(a) * q * .7, -2.4, Sin(a) * q * .7, 1.7, .13, .05, 1, .62, .72, 1);
+        });
+        foreach (var u in sim.Near(x, z, r, o => o.Unit && o.pl == e.pl)) for (int i = 0; i < 10; i++) After(.3 + R() * .5, () =>
+          pAdd.Add(u.x + (R() - .5) * u.r * 2, GroundY(u.x, u.y) + .1 + R(), u.y + (R() - .5) * u.r * 2, 0, 1.4 + R(), 0, 1, .15, .04, .55, 1, .3, 1));
+      }
+    } else if (ab == "wither") {
+      if (seen) {
+        Wave(x, g, z, r * 1.25, new Rgb(.9, .08, .05), .9, 1);
+        Wave(x, g, z, r * 1.6, new Rgb(.1, .02, .02), 1.3, 1, .2);
+        ShakeAt(x, z, .3);
+      }
     } else if (ab == "bloom") {
       if (seen) {
         for (int k = 0; k < 60; k++) {
@@ -172,6 +189,46 @@ public sealed partial class View {
     } else if (ab != "lance") return false;
     return true;
   }
+  sealed class Sprout { public double x, z, t, a, k, seed; public int pl; }
+  // One step of the World Mammoth: flowers shoot up all around the foot, and before the next one falls they are dead
+  void Footfall(Ev e) {
+    if (!Lit(e.x, e.y)) return;
+    double g = GroundY(e.x, e.y);
+    int n = gfx.effects == 0 ? 4 : 9;
+    for (int i = 0; i < n && sprouts.Count < 90; i++) {
+      double a = i / (double)n * 6.28 + R() * .5, d = .7 + R() * 1.7;
+      sprouts.Add(new Sprout { x = e.x + Cos(a) * d, z = e.y + Sin(a) * d, t = -R() * .35, a = R() * 6.28, k = .9 + R() * .8, pl = e.pl, seed = R() });
+    }
+    Dust(e.x, g, e.y, 1.5);
+    Wave(e.x, g, e.y, 2.6, new Rgb(.55, 1, .3), .55, .9);
+    Wave(e.x, g, e.y, e.r, new Rgb(.85, .08, .05), 1.1, .5, .22);
+    ShakeAt(e.x, e.y, .16);
+    foreach (var u in sim.Near(e.x, e.y, e.r, o => o.Unit && o.id != e.id && !o.def.air)) { // it goes out of the one and into the other
+      double h = GroundY(u.x, u.y) + .5;
+      bool foe = sim.Hostile(e.pl, u.pl);
+      if (!foe && u.pl != e.pl) continue;
+      for (int i = 0; i < 4; i++) {
+        double q = R() * .5;
+        if (foe) pAdd.Add(u.x, h + q, u.y, (e.x - u.x) * .9, .8, (e.y - u.y) * .9, .9, .12, .03, 1, .14, .08, 1);
+        else pAdd.Add(u.x + (R() - .5) * u.r, h - .3 + q, u.y + (R() - .5) * u.r, 0, 1.3, 0, .9, .13, .03, .5, 1, .3, 1);
+      }
+    }
+  }
+  void DrawSprouts(double dt) {
+    if (sprouts.Count == 0) return;
+    Batch live = Get("fx_bloom"), dead = Get("fx_rot");
+    foreach (Sprout s in sprouts) {
+      s.t += dt;
+      if (s.t < 0) continue;
+      double y = GroundY(s.x, s.z), over = s.t < .3 ? Sin(Min(1, s.t / .3) * 1.9) * 1.06 : 1;
+      Rgb team = TeamCol(s.pl);
+      calm.t = time + s.seed * 9;
+      if (s.t < 1.7) Put(live, Solve(live, s.x, y, s.z, s.a, s.k * Max(.02, over) * (1 - Max(0, s.t - 1.45) * 1.6), calm), team, 999, Max(0, 1 - s.t * 3) * .4, 0, s.seed);
+      if (s.t > 1.4) Put(dead, Solve(dead, s.x, y - Max(0, s.t - 3.4) * .3, s.z, s.a, s.k * Min(1, (s.t - 1.4) * 4), calm), team, 999, 0, 0, s.seed);
+      if (s.t > 1.4 && s.t < 1.4 + dt * 1.5) pSmoke.Add(s.x, y + .3, s.z, 0, .5, 0, 1, .16, .5, .05, .04, .04, .6);
+    }
+    sprouts.RemoveAll(s => s.t >= 4.8);
+  }
   // Favours that last for a while: zones on the ground
   bool DrawFavour(Zone z, double dt, double g, Func<(double, double)> pt) {
     int T = sim.tick;
@@ -201,6 +258,23 @@ public sealed partial class View {
       if (R() < dt * 9) {
         var (x, y) = pt();
         Goo(x, g + .3, y, 3, 2.4, new Rgb(.4, .05, .05), .1);
+      }
+      return true;
+    }
+    if (z.k == "wither") { // everything that was alive there rises as light and goes home to the tree
+      double wait = z.from - T, k = wait > 0 ? 1 - wait / 20 : 1;
+      if (R() < dt * 6) Wave(z.x, g, z.y, z.r * (1.1 - R() * .5), new Rgb(.8, .06, .04), .6, .6);
+      Bubble(z.x, g, z.y, z.r, new Rgb(.5, .03, .03), .06, .35 * k, 1, .4);
+      for (int i = 0; i < 2; i++) if (R() < dt * 34 * k) {
+        var (x, y) = pt();
+        double Y = GroundY(x, y);
+        pSmoke.Add(x, Y + .1, y, (z.x - x) * .5, .9, (z.y - y) * .5, 1.5, .3, 1.3, .05, .035, .035, .55);
+        pAdd.Add(x, Y + .2, y, (z.x - x) * .7, 2.2 + R(), (z.y - y) * .7, 1.1, .13, .04, .5, 1, .28, 1);
+      }
+      if (R() < dt * 7) { var (x, y) = pt(); Burnt(x, y, .8 + R() * .6); }
+      if (wait <= 0 && R() < dt * 16 && sim.byId.TryGetValue(z.sip, out Entity? b)) {
+        double L = Max(1, M.Hyp(b.x - z.x, b.y - z.y)), v = 9 + R() * 5;
+        pAdd.Add(z.x, g + 2.4, z.y, (b.x - z.x) / L * v, 1.2 + R(), (b.y - z.y) / L * v, Min(2.2, L / v), .2, .08, .55, 1, .35, 1);
       }
       return true;
     }

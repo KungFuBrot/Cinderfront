@@ -58,6 +58,8 @@ public sealed class Def {
   public JsonElement? with;
   public double life, rank, aura;
   public Heal? heal;
+  /// <summary>What every step of it does.</summary>
+  public Tread? tread;
   public Mass? mass;
   public string? body, gene;
   // buildings
@@ -86,6 +88,8 @@ public sealed class Def {
   }
   [JsonIgnore] public IEnumerable<Weapon> Arms => (w ?? []).Concat(guns ?? []).Concat(siege != null ? [siege] : []);
 }
+
+public sealed class Tread { public double each, r, heal, dmg, lawn, last; }
 
 public sealed class Ability {
   public string id = "", n = "", d = "", type = "";
@@ -157,7 +161,7 @@ public static class Data {
   static string LabAt(char f, string ab) => f switch {
     's' => "s_tech", 'r' => "r_tech", 'e' => "e_tech",
     _ => ab switch {
-      "leap" => "m_pit", "pool" or "detonate" or "spores" or "brood" => "m_aci", "hurl" => "m_den", _ => "m_bone",
+      "leap" => "m_pit", "pool" or "detonate" or "spores" or "brood" => "m_aci", "hurl" => "m_den", "dominate" or "scream" => "m_womb", _ => "m_bone",
     },
   };
   static OrderedDictionary<string, Lesson> Lessons(char f) {

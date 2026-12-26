@@ -223,7 +223,7 @@ public sealed partial class Shell {
     b.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
   }
   // Every match gets a new mission object, because it keeps its own state
-  Mission Fresh() => mis switch { Arena a => new Arena(a.sides[0], a.sides[1], ar.map), Proving q => new Proving(q.f), Skirmish => new Skirmish(sk.f, sk.foe, sk.map, level), _ => Campaign.Get(mis!.id) };
+  Mission Fresh() => mis switch { Arena => Bout(), Proving q => new Proving(q.f), Skirmish => new Skirmish(sk.f, sk.foe, sk.map, level), _ => Campaign.Get(mis!.id) };
   void Again() => Start(Fresh());
   void Leave() {
     Mission m = mis!;

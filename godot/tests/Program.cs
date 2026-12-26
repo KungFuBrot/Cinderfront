@@ -178,7 +178,7 @@ static int Trace(string[] a) {
     };
   } else {
     (ticks, every, from) = (I(5), I(6), I(7));
-    g = new Session(new Arena(new Side { f = a[1][0], army = Army(a[1][0]) }, new Side { f = a[2][0], army = Army(a[2][0]) }, a[3]), uint.Parse(a[4]));
+    g = new Session(new Arena(new Side { f = a[1][0], army = Army(a[1][0]) }, new Side { f = a[2][0], army = Army(a[2][0]) }, a[3], a[0] == "feud", a[0] == "feud"), uint.Parse(a[4]));
     s = g.sim;
     step = g.Step;
   }

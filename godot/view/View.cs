@@ -49,6 +49,7 @@ public sealed partial class View : Node3D {
   readonly List<Push> shocks = [];
   readonly List<Later> queue = [];
   readonly List<Slug> slugs = [];
+  readonly List<Sprout> sprouts = [];
   readonly List<Cloud> mush = [];
   readonly List<Blip> marks = [];
   readonly List<Corpse> corpses = [];
@@ -120,7 +121,7 @@ public sealed partial class View : Node3D {
     batches.Clear();
     mats.Clear();
     states.Clear();
-    foreach (System.Collections.IList l in new System.Collections.IList[] { waves, scorch, glows, bubbles, flyers, shocks, queue, slugs, mush, marks, corpses }) l.Clear();
+    foreach (System.Collections.IList l in new System.Collections.IList[] { waves, scorch, glows, bubbles, flyers, shocks, queue, slugs, sprouts, mush, marks, corpses }) l.Clear();
     white = shake = 0;
     th = Themes[s.map.theme];
     env.BackgroundColor = Hex(th.fog).Darkened(.45f);
@@ -345,6 +346,7 @@ public sealed partial class View : Node3D {
     DrawFlyers(dt);
     DrawDrops();
     DrawSlugs();
+    DrawSprouts(dt);
     DrawNukes(dt);
     DrawPlants();
     DrawAnimals(dt);

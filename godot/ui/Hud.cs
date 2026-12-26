@@ -225,6 +225,7 @@ public sealed partial class Hud : Control {
       case Key.F2: Select(sim.Units(pl, u => !u.def.worker && u.def.id != "r_thresh").ConvertAll(u => u.id)); return true;
       case Key.Tab: sub++; return true;
       case Key.Delete: lab?.Drop(); return true;
+      case Key.H when ses.mis.Watching: Bare(!bare); return true;
       case Key.Space:
         if (ses.mis.Watching) follow = !follow; else if (lastSpot is var (x, y)) Center(x, y);
         return true;
@@ -268,8 +269,9 @@ public sealed partial class Hud : Control {
     if (game.Paused) dx = dy = 0; // against a friend the battle goes on behind the menu
     if (dx != 0 || dy != 0 || pan != null || mapDrag) follow = false;
     if (follow && ses.mis is Arena a) { // the camera goes where the blows fall
-      view.lookX += (a.focus.x - view.lookX) * Min(1, dt * .9);
-      view.lookZ += (a.focus.y + 1.5 - view.lookZ) * Min(1, dt * .9);
+      double k = M.Hyp(a.focus.x - view.lookX, a.focus.y - view.lookZ) > 30 ? 1 : Min(1, dt * .9); // to the other end of the map there is a cut
+      view.lookX += (a.focus.x - view.lookX) * k;
+      view.lookZ += (a.focus.y + 1.5 - view.lookZ) * k;
     }
     vx += (dx - vx) * Min(1, dt * 14);
     vy += (dy - vy) * Min(1, dt * 14);

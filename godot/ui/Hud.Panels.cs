@@ -40,6 +40,10 @@ public sealed partial class Hud {
   }
   static Panel Back(MouseFilterEnum m = MouseFilterEnum.Stop) => new() { MouseFilter = m, ThemeTypeVariation = "" };
 
+  // Spectators see the fight and nothing else, unless they ask for the panels
+  Control[] bars = [];
+  bool bare;
+  void Bare(bool on) { bare = on; foreach (Control c in bars) c.Visible = !on; }
   void Build() {
     overlay.MouseFilter = MouseFilterEnum.Ignore;
     overlay.draw = DrawOverlay;
@@ -90,6 +94,9 @@ public sealed partial class Hud {
     };
     crowd.over = p => { crowdOver = p is Vector2 q ? chips.FindIndex(x => x.r.HasPoint(q)) : -1; crowd.QueueRedraw(); };
     info.Add(Place(crowd, 160, 12, -12, -8, 0, 0, 1, 1));
+
+    bars = [res, goals, m, c, mid];
+    Bare(ses.mis.Watching);
 
     // above it: idle workers, groups, favours
     idle.draw = DrawIdle;
@@ -174,7 +181,7 @@ public sealed partial class Hud {
         break;
       case "post" or "raid": Outpost(e); break;
       case "marked" when me && (view.Lit(e.x, e.y) || sim.Near(e.x, e.y, 4, o => o.pl == pl).Count > 0):
-        Toast("Target laser! The fleet is about to fire");
+        Toast(e.ab == "wither" ? "Something is drinking the life out of the ground!" : "Target laser! The fleet is about to fire");
         Spot(e.x, e.y);
         break;
       case "built" when me:

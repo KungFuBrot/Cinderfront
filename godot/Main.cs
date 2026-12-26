@@ -5,14 +5,17 @@ namespace Cinderfront;
 
 /// <summary>The program: loads the data and shows the menu.</summary>
 public sealed partial class Main : Node {
+  /// <summary>The Android version: fingers instead of a mouse, and for now only arena, codex, intro film and settings.</summary>
+  public static bool Mobile;
   public override void _Ready() {
     System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture; // 1.5 and not 1,5
+    string[] args = OS.GetCmdlineUserArgs();
+    Mobile = OS.HasFeature("mobile") || System.Array.IndexOf(args, "mobile=1") >= 0;
     static string Read(string n) => FileAccess.GetFileAsString($"res://data/{n}.json");
     Data.Load(Read);
     Campaign.Load(Read);
     Look.Load(Read);
     Model.LoadAll();
-    string[] args = OS.GetCmdlineUserArgs();
     if (args.Length > 1 && args[0] == "licenses") { Licenses(args[1]); GetTree().Quit(); return; }
     if (args.Length > 0 && args[0] == "lab") { Lab.On = true; AddChild(new Lab(args)); return; }
     if (args.Length > 0 && args[0] == "tour") { Lab.On = true; AddChild(new Tour(args)); return; }

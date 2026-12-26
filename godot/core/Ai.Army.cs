@@ -213,13 +213,38 @@ public partial class Ai {
   // The minds behind the lines: directives of the core, and the warhead
   void Orders() {
     int T = s.tick;
-    if ((T + off) % 21 != 0 || f != 'r') return;
+    if ((T + off) % 21 != 0) return;
+    if (f == 'm') Grove();
+    if (f != 'r') return;
     Entity? h = s.Builds(pl, b => b.def.hq && b.prog >= 1).First();
     List<Entity> us = s.Units(pl, Fights);
     int hot = us.Count(u => T - u.shotAt < 40), hurt = us.Count(u => T - u.hurtAt < 40);
     string want = hot > 5 ? (hurt > hot * 1.2 ? "endure" : "burn") : "hunt";
     if (h != null && s.players[pl].mode != want) s.UseAbility([h.id], want);
     if (L.wise) Bomb();
+  }
+  // The Tree of Life heals when it is worth it, and drinks where many of them stand together
+  void Grove() {
+    int T = s.tick;
+    Player p = s.players[pl];
+    Ability H = Data.Abilities["sap"], A = Data.Abilities["wither"];
+    Entity? b = s.Builds(pl, b => b.def.id == "m_tree" && b.prog >= 1).First();
+    if (b == null) return;
+    if (b.Ready("sap") <= T && p.res[1] >= H.en
+        && Sum(s.Near(b.x, b.y, H.r, e => e.Unit && e.pl == pl && !e.def.inert), e => Math.Min(e.hpMax - e.hp, e.hpMax * H.heal)) > 500) {
+      s.UseAbility([b.id], "sap", b.x, b.y);
+      return;
+    }
+    if (!L.wise || b.Ready("wither") > T || p.res[1] < A.en + 40) return;
+    List<Entity> foes = s.list.FindAll(e => e.Unit && s.Hostile(pl, e.pl) && !e.def.inert && e.def.life == 0 && p.vis[s.Ci(e.x, e.y)] != 0);
+    static double Worth(Entity e) => Price(e.def) * (e.def.Has(Tag.Bio) ? 1 : .3);
+    Entity? best = null;
+    double bn = 420;
+    foreach (Entity e in foes) {
+      double n = Sum(foes, o => M.Hyp(o.x - e.x, o.y - e.y) < A.r * .85 ? Worth(o) : 0) - Sum(s.Near(e.x, e.y, A.r + .6, o => o.Unit && o.pl == pl), o => Worth(o) * 1.5);
+      if (n > bn) { bn = n; best = e; }
+    }
+    if (best != null) s.UseAbility([b.id], "wither", best.x, best.y);
   }
   // The warhead goes where it hurts most: houses and troops it knows about, and none of its own
   void Bomb() {
@@ -247,7 +272,7 @@ public partial class Ai {
     if (saw.Count > 60) foreach (Zone z in saw.Keys.ToArray()) if (z.end < T) saw.Remove(z);
     foreach (Zone z in s.zones.ToArray()) {
       bool big = z.k == "sunfall";
-      if (z.dps == 0 || !(big || s.Hostile(z.pl, pl)) || z.end - T < 12) continue;
+      if (z.dps == 0 || !(big || z.sip != 0 || s.Hostile(z.pl, pl)) || z.end - T < 12) continue;
       if (!saw.TryGetValue(z, out int since)) saw[z] = since = T;
       if (T - since < 9) continue;
       foreach (Entity u in s.Near(z.x, z.y, z.r + (big ? 1.5 : .3), e => e.kind == Kind.Unit && e.pl == pl && !e.sieged && !(z.ground && e.def.air) && !(e.away > T))) {

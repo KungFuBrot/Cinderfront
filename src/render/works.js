@@ -124,7 +124,7 @@ export const works = {
   // One step of the World Mammoth: flowers shoot up all around the foot, and before the next one falls they are dead
   footfall(e) {
     if (!this.lit(e.x, e.y)) return;
-    const g = this.groundY(e.x, e.y), n = this.gfx?.fx === 0 ? 4 : 9;
+    const g = this.groundY(e.x, e.y), n = this.gfx.effects === 0 ? 4 : 9;
     for (let i = 0; i < n && this.sprouts.length < 90; i++) {
       const a = i / n * 6.28 + R() * .5, d = .7 + R() * 1.7;
       this.sprouts.push({ x: e.x + cos(a) * d, z: e.y + sin(a) * d, t: -R() * .35, a: R() * 6.28, k: .9 + R() * .8, pl: e.pl, seed: R() });

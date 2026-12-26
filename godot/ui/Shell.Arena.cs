@@ -10,27 +10,34 @@ namespace Cinderfront;
 
 /// <summary>Arena and proving ground: choosing armies, the result of a fight, and the table of the big test.</summary>
 public sealed partial class Shell {
-  sealed class Fight { public string map = "basin"; public Core.Side[] sides = []; }
+  sealed class Fight { public string map = "basin", land = "cauldron"; public bool bases, rich; public Core.Side[] sides = []; }
   Fight ar = new();
   static readonly Random dice = new();
   static readonly JsonSerializerOptions fields = new() { IncludeFields = true };
   static Color Css(int c) => new((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f);
 
+  Arena Bout() => new(ar.sides[0], ar.sides[1], ar.bases ? ar.land : ar.map, ar.bases, ar.rich);
   void ArenaPage() {
     if (ar.sides.Length != 2) {
       try { ar = JsonSerializer.Deserialize<Fight>(Settings.Get("arena", ""), fields)!; } catch (JsonException) { }
-      if (ar.sides.Length != 2 || !Arena.Grounds.ContainsKey(ar.map)) ar = new Fight { sides = [.. "sr".Select(f => new Core.Side { f = f, army = Arena.Draft(f, 2400, dice.NextDouble) })] };
+      if (ar.sides.Length != 2 || !Arena.Grounds.ContainsKey(ar.map) || !Maps.Skirmish.ContainsKey(ar.land)) ar = new Fight { sides = [.. "sr".Select(f => new Core.Side { f = f, army = Arena.Draft(f, 2400, dice.NextDouble) })] };
     }
     Settings.Set("arena", JsonSerializer.Serialize(ar, fields));
     int at = scroll.ScrollVertical;
     Look.Set(ar.sides[0].f);
     VBoxContainer p = Page(Home, true, .7f, false);
-    Head(p, "Arena", "Two computer generals, two armies of your choice, no bases. You watch until one side has nobody left, or until you have seen enough. Hold Shift to change numbers by five.");
+    Head(p, "Arena", "Two computer generals, and you watch. " + (ar.bases
+      ? "Both start with a base, gather, build and attack until one of them has no building left."
+      : "Two armies of your choice, no bases, until one side has nobody left." + (Main.Mobile ? "" : " Hold Shift to change numbers by five.")));
+    GridContainer form = Form(p);
+    Field(form, "Kind of fight", Look.Pick([(false, "Two armies"), (true, "With bases")], ar.bases, v => { ar.bases = v; ArenaPage(); }));
+    Field(form, "Resources", Look.Pick([(false, "Normal"), (true, "Unlimited")], ar.rich, v => { ar.rich = v; ArenaPage(); }));
+    if (ar.bases) Field(form, "Ground", Look.Pick(Maps.Skirmish.Select(g => (g.Key, g.Value.Item1)), ar.land, v => { ar.land = v; ArenaPage(); }));
+    else Field(form, "Ground", Look.Pick(Arena.Grounds.Select(g => (g.Key, g.Value.name)), ar.map, v => { ar.map = v; ArenaPage(); }));
     HBoxContainer two = p.Add(new HBoxContainer().Gap(16));
     for (int i = 0; i < 2; i++) Army(two, i);
-    Field(Form(p), "Ground", Look.Pick(Arena.Grounds.Select(g => (g.Key, g.Value.name)), ar.map, v => { ar.map = v; ArenaPage(); }));
     HBoxContainer h = Buttons(p);
-    h.Add(Look.Btn("Let them fight", () => Start(new Arena(ar.sides[0], ar.sides[1], ar.map)), "Main")).Disabled = ar.sides.Any(s => s.army.Count == 0);
+    h.Add(Look.Btn("Let them fight", () => Start(Bout()), "Main")).Disabled = !ar.bases && ar.sides.Any(s => s.army.Count == 0);
     h.Add(Look.Btn("Back", Home));
     Callable.From(() => scroll.ScrollVertical = at).CallDeferred();
   }
@@ -39,11 +46,12 @@ public sealed partial class Shell {
     Color c = Css(Data.Factions[S.f].color);
     PanelContainer box = to.Add(new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
     VBoxContainer v = box.Add(new VBoxContainer().Gap(8));
-    v.Add(Look.Label(k > 0 ? "Right army" : "Left army", 20, c, Look.Head));
+    v.Add(Look.Label((k > 0 ? "Right " : "Left ") + (ar.bases ? "side" : "army"), 20, c, Look.Head));
     HBoxContainer pick = v.Add(new HBoxContainer().Gap(10));
     void Again(Action f) { f(); ArenaPage(); }
     pick.Add(Look.Pick(Proving.Sides.Select(f => (f, Data.Factions[f].name)), S.f, f => Again(() => { S.f = f; S.army = Arena.Draft(f, 2400, dice.NextDouble); }), 200));
     pick.Add(Look.Pick(levels.Select(l => (l.Key, l.Value)), S.level, l => Again(() => S.level = l), 130));
+    if (ar.bases) return;
     GridContainer g = v.Add(new GridContainer { Columns = 2 });
     g.AddThemeConstantOverride("h_separation", 18);
     foreach (Def d in Data.Fighters(S.f)) {
@@ -78,15 +86,15 @@ public sealed partial class Shell {
     Head(p, w < 0 ? "Nobody wins" : a.Name(w) + (a.Name(w).EndsWith('s') ? " win" : " wins"), r.why ?? $"{a.place}, after {Look.Clock(ses.time)} minutes");
     GridContainer g = p.Add(new GridContainer { Columns = 5 });
     g.AddThemeConstantOverride("h_separation", 30);
-    foreach (string t in new[] { "", "Sent", "Left", "Destroyed", "Value" }) g.Add(Look.Label(t, 15, Look.Dim, Look.Bold));
+    foreach (string t in a.bases ? new[] { "", "Units", "Buildings", "Destroyed", "Gathered" } : ["", "Sent", "Left", "Destroyed", "Value"]) g.Add(Look.Label(t, 15, Look.Dim, Look.Bold));
     for (int i = 0; i < 2; i++) {
       Player q = ses.sim.players[i];
       g.Add(Look.Label(a.Name(i), 19, Css(q.color >= 0 ? q.color : Data.Factions[q.f].color), Look.Head));
-      foreach (double v in new[] { a.sent[i], a.left[i], q.stats.kills, Math.Round(Arena.Worth(a.sides[i].army)) }) g.Add(Look.Label(v.ToString(), 17, null, i == w ? Look.Bold : Look.Body));
+      foreach (double v in new[] { a.sent[i], a.left[i], q.stats.kills, Math.Round(a.bases ? q.stats.mined : Arena.Worth(a.sides[i].army)) }) g.Add(Look.Label(v.ToString(), 17, null, i == w ? Look.Bold : Look.Body));
     }
     HBoxContainer h = Buttons(p);
     h.Add(Look.Btn("Once more", Again, "Main"));
-    h.Add(Look.Btn("Change the armies", Leave));
+    h.Add(Look.Btn("Change the fight", Leave));
     h.Add(Look.Btn("Main menu", () => Quit(Home)));
   }
 

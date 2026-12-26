@@ -60,6 +60,8 @@ public static class Anims {
     ["k_aether0"] = bush0,
     ["k_aether1"] = bush0,
     ["k_aether2"] = bush0,
+    ["fx_bloom"] = bush0,
+    ["fx_rot"] = bush0,
     ["s_worker"] = s_worker,
     ["s_gun"] = s_gun,
     ["s_burn"] = s_burn,
@@ -127,6 +129,7 @@ public static class Anims {
     ["r_forge"] = r_forge,
     ["e_dock"] = e_dock,
     ["fx_root"] = fx_root,
+    ["m_tree"] = m_tree,
     ["x_seal"] = x_seal,
     ["x_train"] = x_train,
     ["x_relic"] = bush0,
@@ -895,8 +898,6 @@ public static class Anims {
     P["eye"].ry = Twitch(u.t, 9.0, 1.8) * 0.9;
     P["fla"].ry = 0.1 + (Math.Sin(u.t * 1.3) * 0.2);
     P["flb"].ry = -0.1 + (Math.Sin((u.t * 1.1) + 1.0) * 0.2);
-    P["rka"].ry = Twitch(u.t, 6.0, 3.0) * 0.15;
-    P["rkb"].ry = Twitch(u.t, 10.0, 3.0) * 0.15;
     Func<double, double> at = (i) => (u.G != null ? u.G[(int)i] : u.a);
     Func<double, double, double> hit = (i, n) => Swing(at(i), n);
     Func<double, double, double> kk = (i, n) => Kick(at(i), n);
@@ -907,8 +908,14 @@ public static class Anims {
     P["mg3"].x = -kk(4.0, 0.1) * 0.05;
     P["mg4"].x = -kk(5.0, 0.1) * 0.05;
     P["har"].x = -kk(6.0, 0.4) * 0.12;
-    P["rka"].rz = kk(7.0, 0.5) * 0.08;
-    P["rkb"].rz = kk(8.0, 0.5) * 0.08;
+    foreach (var (n, i, s) in new (string, double, double)[] { ("a", 7.0, -1.0), ("b", 8.0, 1.0) }) {
+      var t = (u.G != null ? at(i) : 99.0);
+      var up = Math.Min(1.0, Max0(t - 5.0) / 2.5);
+      P["rk" + n].rz = 0.1 + (kk(i, 0.6) * 0.06);
+      P["ro" + n].s = (up > 0.0 ? 1.0 : 0.001);
+      P["ro" + n].y = (1.0 - up) * -0.5;
+      P["ro" + n].z = ((1.0 - up) * s) * 0.7;
+    }
     foreach (var (n, i) in new (string, double)[] { ("a", 9.0), ("b", 10.0) }) {
       var q = hit(i, 0.7);
       var fear = Nz(u.t * 5.0, i) * 0.02;
@@ -1569,6 +1576,24 @@ public static class Anims {
     P["b"].rz = (Math.Sin(u.t * 1.7) * 0.25) - 0.1;
     P["c"].rz = (Math.Sin((u.t * 2.1) + 1.0) * 0.4) - 0.3;
     P["d"].rz = (Math.Sin((u.t * 2.6) + 2.0) * 0.5) - 0.4;
+  }
+  static void m_tree_anim(Rig P, Pose u) {
+    var b = Lub(u.t * 0.5);
+    var w = u.wk;
+    P["live"].rz = (Math.Sin(u.t * 0.6) * 0.014) - (b * 0.004);
+    P["live"].rx = Nz(u.t * 0.4, 3.0) * 0.02;
+    P["live"].s = 1.0 + (b * 0.008);
+    P["dead"].rz = Math.Sin((u.t * 0.43) + 1.0) * 0.008;
+    P["dead"].rx = Nz(u.t * 0.9, 7.0) * 0.012;
+    P["sap"].s = (0.8 + (b * 0.06)) + (w * 0.5);
+    P["sap"].y = (-w * 0.5) + (Math.Sin(u.t * 1.3) * 0.04);
+    P["sap"].ry = u.t * 0.2;
+    P["fly"].ry = u.t * 0.5;
+    P["fly"].y = (Math.Sin(u.t * 1.7) * 0.3) + (Max0(Math.Sin(u.t * 0.5)) * 0.4);
+  }
+  static void m_tree(Rig P, Pose u) {
+    P["base"].s = 1.0 + (Math.Sin(u.t * 1.1) * 0.008);
+    m_tree_anim(P, u);
   }
   static void x_seal(Rig P, Pose u) {
     P["rot"].rx = u.t * 7.0;

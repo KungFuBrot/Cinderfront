@@ -79,6 +79,7 @@ public sealed partial class Sim {
       }
       return;
     }
+    if (d.tread != null) Tread(u, d.tread);
     if (u.trample > T && T % 5 == 0) foreach (Entity e in Near(u.x, u.y, u.r + .4, e => Hostile(u.pl, e.pl) && !e.def.air)) if (!e.def.inert) {
       Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = 14, fx = "smash" });
       Damage(e, 15, u.id, u.pl);

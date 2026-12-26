@@ -281,7 +281,15 @@ export const orders = {
         (a, b) => b.def.sup - a.def.sup
       )[0];
       if (e && this.tame(e, u.pl, 1)) this.ev('mind', { x0: u.x, y0: u.y, x: e.x, y: e.y, id: u.id, to: e.id });
-      else u.ab[ab] = T + 40;
+      else {
+        u.ab[ab] = T + 40;
+        p.res[1] += A.en;
+      }
+    } else if (ab === 'sap') for (const e of this.near(u.x, u.y, A.r, e => e.kind === 'u' && e.pl === u.pl && !e.def.inert)) e.hp = Math.min(e.hpMax, e.hp + e.hpMax * A.heal);
+    else if (ab === 'wither') {
+      this.zones.push({ k: ab, x, y, r: A.r, from: T + TICK, end: T + (1 + A.t) * TICK, dps: A.dps, pl: u.pl, sip: u.id });
+      this.later(1.5, () => this.burn(x, y, A.r, A.ash));
+      for (const q of this.players) if (this.hostile(u.pl, q.id)) this.ev('marked', { pl: q.id, x, y, ab });
     } else if (ab === 'scream') for (const e of this.near(u.x, u.y, A.r + u.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl) && !e.def.inert)) {
       if (has(e.def, 'mech')) e.slow = T + 80; else e.stun = T + (e.def.only ? 20 : 60);
     }

@@ -310,7 +310,7 @@ const flat = (players, seed) => new Sim(
 }
 { // super units: one at a time, guns that aim on their own, and a mind that takes over others
   for (const f in FACTIONS) assert.equal(Object.values(UNITS).filter(u => u.f === f && u.only).length, 1, f + ' has one super unit');
-  const s = flat([{ faction: 's', res: [9999, 9999] }, { faction: 'm' }]), F = s.build('s_yard', 0, 20.5, 20.5);
+  const s = flat([{ faction: 's', res: [9999, 9999] }, { faction: 'm', res: [0, 500] }]), F = s.build('s_yard', 0, 20.5, 20.5);
   for (const [b, x, y] of [['s_hq', 12, 12], ['s_air', 12, 28], ['s_tech', 28.5, 12.5], ['s_sup', 34, 12], ['s_bar', 36.5, 20.5]]) s.build(
     b, 0, x, y
   );
@@ -331,6 +331,42 @@ const flat = (players, seed) => new Sim(
   s.step();
   s.cast(D, 'scream', 20, 45);
   assert(v.stun > s.tick);
+}
+{ // the World Mammoth gives and takes with every step, and so does the tree it comes from
+  const s = flat([{ faction: 'm', res: [0, 999] }, { faction: 's' }]), T = s.build('m_tree', 0, 20.5, 20.5), M = s.spawn('m_col', 0, 26, 40);
+  s.build('s_hq', 1, 50, 52);
+  const friend = s.spawn('m_brute', 0, 29, 42.5), foe = s.spawn('s_beast', 1, 29, 37);
+  s.order([friend.id], { t: 'hold' });
+  friend.hp = 50;
+  foe.stun = 9999;
+  s.players[1].still = true;
+  s.order([M.id], { t: 'move', x: 34, y: 40 });
+  run(s, 4);
+  assert(M.foot > 2 && foe.hp < foe.hpMax, 'steps take');
+  assert(friend.hp > 50 + 2 * 12, 'steps give');
+  assert(s.creep[s.ci(M.x - 2, M.y)] === 1, 'the ground blooms behind it');
+  const near = s.spawn('m_claw', 0, 24, 24), far = s.spawn('m_claw', 0, 45, 24);
+  near.hp = far.hp = 10;
+  s.step();
+  s.ability([T.id], 'sap', T.x, T.y);
+  assert(near.hp > 20 && far.hp < 11, 'sap');
+  T.ab.wither = 0;
+  T.hp = 100;
+  const man = s.spawn('s_burn', 1, 26, 28), tank = s.spawn('s_tank', 1, 27, 28), hp = [man.hp, tank.hp];
+  s.step();
+  s.vision();
+  s.flora[s.ci(26, 27)] = 1;
+  s.ability([T.id], 'wither', 26, 28);
+  run(s, 6);
+  assert(hp[0] - man.hp > 100 && hp[1] - tank.hp < hp[0] - man.hp + 60 && hp[1] > tank.hp, 'life is drawn out');
+  assert(T.hp > 140 && !s.flora[s.ci(26, 27)], 'the tree drinks');
+}
+{ // the arena with bases: both build up, money never runs out if so wished, and somebody watches
+  const { feud } = await import('../src/arena.js'), { Session } = await import('../src/missions.js'), { MAPS } = await import('../src/map.js');
+  const mis = feud({ f: 's', level: 'normal' }, { f: 'm', level: 'normal' }, MAPS.cauldron, 1), g = new Session(mis, makeMap(mis.map), Sim, 3);
+  for (let i = 0; i < 90 * 20; i++) { g.step(); g.sim.events.length = 0; }
+  assert(g.sim.players[0].res[0] > 5000 && g.sim.players[1].res[1] > 5000, 'endless money');
+  assert(g.m.left[0] > 2 && g.m.left[1] > 2 && g.m.focus && !g.result, 'both have built something');
 }
 { // the codex has a text for everything it shows
   const src = (await import('fs')).readFileSync(new URL('../src/codex.js', import.meta.url), 'utf8');

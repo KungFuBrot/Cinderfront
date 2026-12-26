@@ -18,7 +18,7 @@ const PLAN = {
   ],
   m: [
     ['m_sup', 1], ['m_pit', 1], ['m_gas', 1], ['m_aci', 1], ['T', 2], ['HQ', 2], ['m_den', 1], ['m_nest', 1], ['m_gas', 2], ['m_sup', 4],
-    ['T', 3], ['m_tur', 2], ['m_bone', 1], ['m_sup', 8], ['m_gas', 4], ['HQ', 3], ['SUPER', 1], ['m_sup', 11],
+    ['T', 3], ['m_tur', 2], ['m_bone', 1], ['m_sup', 8], ['m_womb', 1], ['m_gas', 4], ['HQ', 3], ['SUPER', 1], ['m_sup', 11],
   ],
   r: [
     ['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['T', 2], ['r_heavy', 1], ['HQ', 2], ['r_gas', 2], ['r_pow', 3],
@@ -42,7 +42,7 @@ const SWARMED = [
 // of unit
 const MIX = {
   s: { s_gun: 8, s_burn: 3, s_catch: 1, s_walk: 1.5, s_beast: 1.5, s_tank: 6, s_ship: 2.5, s_fort: .4 },
-  m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_shell: 2, m_spore: 2, m_moth: 1.5, m_veil: .6, m_col: 1.6, m_vat: 1, m_deep: .4 },
+  m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_shell: 2, m_spore: 2, m_moth: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: .4 },
   r: { r_mite: 12, r_auto: 11, r_tri: 4, r_weld: 1, r_moloch: 1.4, r_bomb: 2.4, r_titan: .4 },
   e: { e_guard: 7, e_rail: 1.6, e_aegis: 1, e_tank: 4, e_wing: 1.2, e_frig: 2.4, e_dread: .4 },
 };
@@ -53,7 +53,7 @@ const VERSUS = {
   },
   m: {
     s: { m_claw: 4, m_acid: 10, m_spore: 2.5, m_brute: 2, m_moth: 2, m_veil: 1 },
-    r: { m_claw: 2, m_acid: 10, m_shell: 3, m_col: 2, m_burst: .5, m_moth: .5, m_veil: .3 },
+    r: { m_claw: 2, m_acid: 10, m_shell: 3, m_vat: 2, m_burst: .5, m_moth: .5, m_veil: .3 },
     e: { m_claw: 2.5, m_spore: 2.5, m_burst: .5, m_moth: .4, m_veil: .2 },
   },
   r: { s: { r_mite: 16, r_auto: 12, r_moloch: 1.7 }, m: { r_mite: 8, r_tri: 3, r_moloch: 2 }, e: { r_mite: 6, r_tri: 5 } },
@@ -668,7 +668,29 @@ export class AI {
         want = hot > 5 ? (hurt > hot * 1.2 ? 'endure' : 'burn') : 'hunt';
       if (h && p.mode !== want) s.ability([h.id], want);
       if (this.L.wise) this.bomb();
+    } else if (this.f === 'm') this.grove();
+  }
+
+  // The Tree of Life heals when it is worth it, and drinks where many of them stand together
+  grove() {
+    const s = this.s, pl = this.pl, T = s.tick, p = s.players[pl], H = ABILITIES.sap, A = ABILITIES.wither,
+      b = s.builds(pl, b => b.def.id === 'm_tree' && b.prog >= 1)[0];
+    if (!b) return;
+    if ((b.ab.sap || 0) <= T && p.res[1] >= H.en
+        && s.near(b.x, b.y, H.r, e => e.kind === 'u' && e.pl === pl && !e.def.inert).reduce((k, e) => k + Math.min(e.hpMax - e.hp, e.hpMax * H.heal), 0) > 500) {
+      s.ability([b.id], 'sap', b.x, b.y);
+      return;
     }
+    if (!this.L.wise || (b.ab.wither || 0) > T || p.res[1] < A.en + 40) return;
+    const foes = s.list.filter(e => e.kind === 'u' && s.hostile(pl, e.pl) && !e.def.inert && !e.def.life && p.vis[s.ci(e.x, e.y)]),
+      worth = e => price(e.def) * (has(e.def, 'bio') ? 1 : .3);
+    let best = null, bn = 420;
+    for (const e of foes) {
+      const n = foes.reduce((k, o) => k + (hyp(o.x - e.x, o.y - e.y) < A.r * .85 ? worth(o) : 0), 0)
+        - s.near(e.x, e.y, A.r + .6, o => o.kind === 'u' && o.pl === pl).reduce((k, o) => k + worth(o) * 1.5, 0);
+      if (n > bn) { bn = n; best = e; }
+    }
+    if (best) s.ability([b.id], 'wither', best.x, best.y);
   }
 
   // The warhead goes where it hurts most: houses and troops it knows about, and none of its own
@@ -701,7 +723,7 @@ export class AI {
     const s = this.s, T = s.tick;
     for (const z of s.zones) {
       const big = z.k === 'sunfall';
-      if (!z.dps || !(big || s.hostile(z.pl, this.pl)) || z.end - T < 12) continue;
+      if (!z.dps || !(big || z.sip || s.hostile(z.pl, this.pl)) || z.end - T < 12) continue;
       this.saw ||= new WeakMap();
       if (!this.saw.has(z)) this.saw.set(z, T);
       if (T - this.saw.get(z) < 9) continue;

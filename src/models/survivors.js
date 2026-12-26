@@ -3,7 +3,7 @@ import { clamp, L, B, S, R, pair, C, D, loft, T, X, chain, put, place, paint, E,
 import { thigh, shin, hips, jacket, collar, head, sleeve, arm } from '../people.js';
 import {
   biped, spike, sin, swing, PERSON, abs, kick, skull, quad, paw, def, both, ribs, bristles, orb, optic, pace, alive, BEAST, hose, twitch,
-  pod, threshHull, bags, tread, wash, PRESS, nz, wield, ready
+  pod, threshHull, bags, tread, wash, PRESS, nz, wield, ready, max0
 } from './kit.js';
 
 // People, and whatever they found: robot steel, mutant bone, planks, rope. No two pieces were made for each other.
@@ -760,13 +760,17 @@ def(
       B('wood', 1, .05, 1.1, -.08, .83, 0), C('gun', .25, .27, .1, -.35, .88, 0), C('rust', .2, .22, .07, -.35, .95, 0),
       L('iron', .018, .018, [-.44, .99, 0], [-.26, .99, 0]), L('leather', .02, .02, [-.6, .85, .3], [-.6, 1.2, .3]),
     ],
+    // the railgun of an Elite warship: two rails, coils that glow, and everything the village had to keep them from flying apart
     gun: [
-      'tur', [.72, .46, 0], ...barrel('iron', .19, 1.95, 4),
+      'tur', [.72, .46, 0], T('shellw', [1.0, .62], [.8, .5], .46, .15, -.2, 0), T('shelln', [.7, .66], [.6, .56], .16, .2, .12, 0), C('char', .2, .24, .4, .55, 0, 0, 0, 0, 1.57),
       ...pair(s => [
-        C('gun', .06, .06, .9, .4, .16, s * .16, 0, 0, 1.57), L('plate', .035, .035, [.4, .16, s * .16], [1.1, .13, s * .14]),
-        T('plate', [.5, .06], [.35, .05], .5, .12, 0, s * .3),
+        T('shellw', [2.7, .1], [2.5, .07], .3, 1.75, -.15, s * .17), B('shelln', 1.5, .1, .035, 1.4, .06, s * .235), B('gun', 2.75, .1, .05, 1.8, 0, s * .1), B('glowB', 2.5, .03, .014, 1.75, 0, s * .07),
+        L('char', .035, .035, [-.3, .1, s * .26], [.7, .14, s * .27]), L('copper', .026, .026, [-.3, .0, s * .31], [1.1, -.1, s * .25]),
+        T('team', [.42, .03], [.36, .03], .2, 2.55, -.08, s * .24), C('rust', .085, .085, .5, -.1, .2, s * .24, 0, 0, 1.57), S('glowB', .05, .18, .2, s * .24),
       ]),
-      B('wood', .5, .12, .3, .25, -.2, 0), C('rust', .235, .235, .3, 1.25, 0, 0, 0, 0, 1.57),
+      ...[.75, 1.2, 1.65, 2.1].map((x, i) => R(i % 2 ? 'gun' : 'rust', .27 - i * .015, .045, x, 0, 0, 0, 1.57)), ...[.98, 1.43, 1.88].map(x => R('glowB', .22, .02, x, 0, 0, 0, 1.57)),
+      ...[1.5, 1.56, 2.35, 2.41].map(x => R('rope', .235, .024, x, 0, 0, 0, 1.57)), T('gun', [.24, .54], [.18, .48], .4, 3.0, -.2, 0), S('glowB', .08, 3.1, 0, 0, .6, 1, 1),
+      L('wood', .035, .03, [.9, -.24, -.2], [.9, -.24, .2]), B('wood', .8, .07, .3, 1.0, -.26, 0),
     ],
     c1: [
       'hull', [1.0, .98, -.92], C('gun', .24, .3, .16, 0, 0, 0), T('plate', [.44, .44], [.3, .3], .26, 0, .18, 0),
@@ -776,17 +780,28 @@ def(
       'hull', [1.0, .98, .92], C('rust', .24, .3, .16, 0, 0, 0), ...plank('plate', .5, .36, .2, .2, 0, 0, 0, .1),
       ...place(barrel('rust', .085, .9, 2), .14, .18, 0),
     ],
-    // two toads over the hind tracks, two rocket racks behind them, two flamethrowers in front of everything
+    // two toads over the hind tracks, a great rocket on each side, two flamethrowers in front of everything
     ...Object.fromEntries([['a', -1], ['b', 1]].flatMap(([n, s]) => [
-      [`cage${n}`, ['hull', [-.42, .86, s * 1.3], ...place(PRESS.cage, 0, 0, 0, .92)]],
+      [`cage${n}`, ['hull', [-1.72, .86, s * 1.3], ...place(PRESS.cage, 0, 0, 0, .92)]],
       [`toad${n}`, [`cage${n}`, [0, .3, 0], ...put(PRESS.toad, 0, 0, 0, .92)]],
       [`plate${n}`, [`cage${n}`, [0, .56, 0], ...place(PRESS.plate, 0, 0, 0, .92)]],
-      [
+      [ // the launch rail, a girder on two trestles
         `rk${n}`,
         [
-          'hull', [-1.75, 1.1, s * 1.28], C('char', .14, .2, .3, 0, -.12, 0), T('gun', [.34, .3], [.3, .24], .2, -.04, .06, 0),
-          ...pod(.05, .28, 0, 3, 4, 1.75, 'gun', .22), T('rust', [.7, .9], [.5, .7], .06, -.02, .62, 0, 0, 0, .22),
-          ...pair(q => L('rope', .016, .016, [-.24, .5, q * .32], [-.3, -.06, q * .2])),
+          'hull', [-.25, 1.02, s * 1.6], B('iron', 2.3, .07, .16, .1, .02, 0), ...[-.8, 0, .8].map(x => B('rust', .1, .05, .5, x + .1, -.03, 0)),
+          ...[-.75, .75].flatMap(x => pair(q => L('iron', .035, .03, [x + .1, 0, q * .06], [x + .1 + q * .06, -.36, q * .2 - s * .12]))),
+          ...[-.6, .5].map(x => T('gun', [.12, .5], [.1, .56], .16, x + .1, .04, 0)), C('rust', .1, .13, .3, -1.15, .2, 0, 0, 0, 1.57),
+        ],
+      ],
+      [ // the rocket itself: gone while the next one is being heaved up
+        `ro${n}`,
+        [
+          `rk${n}`, [.1, .34, 0], C('plate', .25, .25, 1.55, -.1, 0, 0, 0, 0, 1.57, 14), C('team', .256, .256, .26, .4, 0, 0, 0, 0, 1.57, 14), C('rust', .256, .256, .2, -.55, 0, 0, 0, 0, 1.57, 14),
+          loft('signr', 'x', [[.66, .25, -.25, .25], [.86, .22, -.22, .22], [1.05, .15, -.15, .15], [1.2, .06, -.06, .06], [1.26, .01, -.01, .01]]), C('char', .16, .23, .2, -.96, 0, 0, 0, 0, -1.57, 12), S('glowO', .12, -1.02, 0, 0, .4, 1, 1),
+          ...[0, 1, 2, 3].map(i => { const a = i * 1.571 + .785; return B('rust', .46, .3, .025, -.78, ca(a) * .34, sa(a) * .34, a, 0, 0); }),
+          // somebody has painted a mouth on it
+          ...pair(q => [S('bone', .05, .84, .1, q * .2, 1, 1, .4), S('coal', .022, .87, .11, q * .222), ...[0, 1, 2, 3].map(i => L('bone', .025, .003, [.98 - i * .08, -.03, q * (.17 + i * .022)], [.97 - i * .08, -.1, q * (.165 + i * .022)]))]),
+          ...[-.25, .1].map(x => R('rope', .26, .018, x, 0, 0, 0, 1.57)),
         ],
       ],
       [
@@ -847,8 +862,6 @@ def(
     P.eye.ry = twitch(u.t, 9, 1.8) * .9;
     P.fla.ry = .1 + sin(u.t * 1.3) * .2;
     P.flb.ry = -.1 + sin(u.t * 1.1 + 1) * .2;
-    P.rka.ry = twitch(u.t, 6, 3) * .15;
-    P.rkb.ry = twitch(u.t, 10, 3) * .15;
     const at = i => (u.G ? u.G[i] : u.a), hit = (i, n) => swing(at(i), n), kk = (i, n) => kick(at(i), n);
     P.c1.x = -kk(0, .3) * .14;
     P.c2.x = -kk(1, .3) * .14;
@@ -857,8 +870,13 @@ def(
     P.mg3.x = -kk(4, .1) * .05;
     P.mg4.x = -kk(5, .1) * .05;
     P.har.x = -kk(6, .4) * .12;
-    P.rka.rz = kk(7, .5) * .08;
-    P.rkb.rz = kk(8, .5) * .08;
+    for (const [n, i, s] of [['a', 7, -1], ['b', 8, 1]]) {
+      const t = u.G ? at(i) : 99, up = Math.min(1, max0(t - 5) / 2.5); // five seconds of nothing, then the next one is heaved up from the side
+      P['rk' + n].rz = .1 + kk(i, .6) * .06;
+      P['ro' + n].s = up > 0 ? 1 : .001;
+      P['ro' + n].y = (1 - up) * -.5;
+      P['ro' + n].z = (1 - up) * s * .7;
+    }
     for (const [n, i] of [['a', 9], ['b', 10]]) {
       const q = hit(i, .7), fear = nz(u.t * 5, i) * .02;
       P['plate' + n].y = -q * .15 + sin(u.t * .7 + i) * .012;
@@ -872,7 +890,7 @@ def(
     P.mast.rz = sin(u.t * 1.6) * .02 - m * .03;
   },
   {
-    flesh: true, ...PERSON, body: 'machine', zone: null, hy: 0, diag: 1.9, h: 3.2, muzzle: [3.3, 1.7, 0],
+    flesh: true, ...PERSON, body: 'machine', zone: null, hy: 0, diag: 1.9, h: 3.2, muzzle: [4.2, 1.7, 0],
     smoke: [[-2.05, 2.1, -.85, .2], [-2.05, 2.1, .85, .2], [-1.8, 2.8, .5, .12]],
   }
 );

@@ -7,7 +7,7 @@ import { voice } from './voice.js';
 // Names for the extra guns of the super units
 const GUN = {
   cannon: 'Side gun', rivet: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon',
-  rocket: 'Rocket rack', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret',
+  rocket: 'Rocket rack', torpedo: 'Great rocket', spore: 'Seed pod', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret',
 };
 const LORE = {
   s_worker: 'Was a plumber. The claw on his arm used to belong to a Drudge, and he says it is the first tool that never got lost.',
@@ -22,7 +22,8 @@ const LORE = {
   s_tank: 'The hull harvested people, the plates come from a Moloch, the barrel from a mine. Harmless on the road, terrible once '
     + 'the supports are down. Right next to the tracks the great gun is blind.',
   s_ship: 'Forty-one bats, one mammoth and a Pallbearer. It should not fly. Nobody has told the crew.',
-  s_fort: 'It began as a tank. Then everybody brought something along: a gun, a door, a stove, two toads, an aunt. There is only '
+  s_fort: 'It began as a tank. Then everybody brought something along: a gun, a door, a stove, two toads, an aunt. The railgun fell '
+    + 'out of the sky and only needed a new trigger. There is only '
     + 'one Bertha, because there is nothing left to build a second one from.',
   s_hq: 'A fence, a stove and a light that never goes out. As long as it burns, somebody will find the way home.',
   s_sup: 'Eight bunks, sixteen sleepers, two shifts. The soup is better than it looks.',
@@ -49,11 +50,12 @@ const LORE = {
   m_spore: 'Where it has walked, there are mushrooms a week later. Where it has stood, there is nobody left to pick them.',
   m_moth: 'Sleeps in chimneys, hunts at noon, and what it drops eats through roofs.',
   m_veil: 'The dust on its wings swallows light. Under it a gunner sees his own hands and nothing else. The answer to every siege tank.',
-  m_col: 'It lay down next to a locomotive in the first winter. In spring it got up, and took the locomotive along, and the wood it '
-    + 'had been sleeping in.',
+  m_col: 'It lay down next to a locomotive in the first winter, and a forest grew over it. In spring it got up and took the forest along. '
+    + 'Flowers open where it has stepped. Whoever was standing there feeds them.',
   m_vat: 'Two hundred years old. It drank slowly, so it had time to make something of the poison. The frog on its head believes '
     + 'that it is in charge.',
-  m_deep: 'The miners broke into its cave on a Tuesday. It had been listening to them for eleven years, and it knew all their names.',
+  m_deep: 'The miners broke into its cave on a Tuesday. It had been listening to them for eleven years, and it knew all their names. '
+    + 'It was not alone down there.',
   m_brood: 'Falls out of the fur of a stag. It has sixteen seconds and spends them all biting.',
   m_pod: 'Warm to the touch. Do not touch.',
   m_hq: 'The first heart, sunk deep into the rock. It decides what the ground will bring forth next.',
@@ -98,6 +100,8 @@ const LORE = {
   e_dread: 'She carried the last nine hundred away from here. Every one of them has slept under that hull, and nobody is allowed to '
     + 'scratch it. When the light gathers in her bow, they stop talking.',
   r_forge: 'It has drawn itself a body eleven thousand times. This is the first drawing without an apology in the margin.',
+  m_tree: 'It was a dead oak behind a filling station. Then everything that had died there went into its roots, and one half of it began to '
+    + 'bloom. The other half remembers.',
   m_womb: 'The miners let down a lamp on two hundred metres of rope. Something at the bottom handed it back.',
   e_dock: 'No scaffolding, no noise, no smell of oil. The workers wear white. One of them has never seen a screw.',
   r_silo: 'It found the plans in a drawer marked NEVER. It asked what the word meant, and nobody was left to answer. The '

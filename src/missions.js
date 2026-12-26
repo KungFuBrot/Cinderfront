@@ -265,7 +265,7 @@ export const MISSIONS = {
       squad(g, 0, [['m_spore', 1], ['m_brute', 1], ['m_claw', 12], ['m_acid', 4]], 14, 65, { ang: -.8 });
       g.m.pts = [
         { x: 30, y: 62, add: [['m_claw', 10], ['m_acid', 4]] }, { x: 40, y: 40, add: [['m_acid', 6], ['m_burst', 6], ['m_brute', 2]] },
-        { x: 62, y: 44, add: [['m_col', 1], ['m_vat', 1], ['m_claw', 10]] },
+        { x: 62, y: 44, add: [['m_vat', 2], ['m_brute', 1], ['m_claw', 10]] },
       ];
       for (const p of g.m.pts) [p.x, p.y] = s.freeSpot(p.x, p.y);
       s.markers = g.m.pts.map(p => ({ x: p.x, y: p.y, r: 2.4, c: 0xa8ff3a }));

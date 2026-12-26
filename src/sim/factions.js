@@ -222,6 +222,31 @@ export const factions = {
     u.ate = this.tick;
     this.ev('eat', { id: u.id, x, y, v });
   },
+  // The World Mammoth: every step, and every blow, is one for the living and one against them
+  tread(u, W) {
+    if (u.sx === undefined) { u.sx = u.x; u.sy = u.y; u.trod = u.shots; }
+    if (hyp(u.x - u.sx, u.y - u.sy) < W.each && u.trod === u.shots) return;
+    u.sx = u.x;
+    u.sy = u.y;
+    u.trod = u.shots;
+    u.foot++;
+    const s = (u.foot % 2 ? 1 : -1) * u.r * .42, x = u.x + Math.cos(u.ang) * u.r * .4 - Math.sin(u.ang) * s, y = u.y + Math.sin(u.ang) * u.r * .4 + Math.cos(u.ang) * s;
+    for (const e of this.near(u.x, u.y, W.r + u.r, e => e.kind === 'u' && e !== u && !e.def.inert)) {
+      if (e.pl === u.pl) { if (has(e.def, 'bio')) e.hp = Math.min(e.hpMax, e.hp + W.heal); } else if (this.hostile(u.pl, e.pl) && !e.def.air) this.damage(e, W.dmg, u.id, u.pl);
+    }
+    if (u.foot % 2 === 0) {
+      this.patches.push({ id: `t${u.id}.${u.foot}`, x: u.x, y: u.y, cr: W.lawn, pl: u.pl, end: this.tick + W.last * TICK });
+      this.creepDirty = 1;
+    }
+    this.ev('tread', { id: u.id, x, y, pl: u.pl, r: W.r + u.r });
+  },
+  // Last Breath: whatever lives there loses it, and the tree drinks half of that
+  drink(z, e) {
+    if (e.def.inert || e.kind === 'n') return;
+    const hurt = z.dps / 4 * (has(e.def, 'bio') ? 1 : 1 / 3), was = e.hp, tree = this.get(z.sip);
+    this.damage(e, hurt, 0, this.hostile(z.pl, e.pl) ? z.pl : null);
+    if (tree) tree.hp = Math.min(tree.hpMax, tree.hp + Math.max(0, was - e.hp) * .5);
+  },
   // Fire and machines leave burnt ground: plants and overgrowth are gone, nothing grows back for a while
   burn(x, y, r, sec) {
     let n = 0;

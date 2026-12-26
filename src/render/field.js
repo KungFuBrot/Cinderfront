@@ -271,6 +271,16 @@ export const field = {
         if (b > 1 && R() < .1) this.bolt(
           x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, [.45, .75, 1], .08, 1, .08
         );
+      } else if (fx === 'torpedo') { // large enough to be seen: body, nose, fins, and a long tail of fire
+        const up = Math.sin(k * Math.PI) * 1.1, w = Math.cos(k * Math.PI) * Math.PI / tot * 1.1 + dyy, ry = y + up,
+          at = q => [x + X * q, ry + w * q, z + Z * q];
+        this.beam(...at(-1.1), ...at(.55), .25, [.52, .5, .47], .04, 1.1, ROPE);
+        this.beam(...at(.5), ...at(1.05), .19, [.85, .12, .08], .04, 1.2, ROPE);
+        for (const s of [-1, 1]) this.beam(...at(-1.15), x - X * .7 - Z * s * .42, ry - w * .7, z - Z * .7 + X * s * .42, .06, [.5, .24, .13], .04, 1, ROPE);
+        this.beam(...at(-1.1), ...at(-3), .3, [1, .5, .15], .04, 1.6, RAY);
+        A.add(...at(-1.3), 0, 0, 0, .06, 1.5, 1.1, 1, .62, .25, 1);
+        for (let i = 0; i < 2; i++) D.add(...at(-1.8 - i * .5), (R() - .5) * .8, .3, (R() - .5) * .8, 1.6 + R(), .32, 1.7, .4, .38, .37, .55);
+        this.glow(x, z, 4, [1, .45, .15], .35, .08);
       } else if (fx === 'rocket') {
         const q = Math.sin(k * Math.PI) * (p.side || 0) * .8, up = Math.sin(k * Math.PI) * (p.a0 ? .3 : 1.6),
           rx = x - Z * q, rz = z + X * q, ry = y + up,

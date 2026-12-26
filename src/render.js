@@ -608,6 +608,7 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
       };
     for (const e of s.list) if (!e.dead) this.drawEntity(e, dt, near, ring, core);
     this.runQueue();
+    this.drawSprouts(dt);
     this.drawBubbles(dt);
     this.drawFlyers(dt);
     this.drawDrops(near, ring);

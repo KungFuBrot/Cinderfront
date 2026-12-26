@@ -3,12 +3,12 @@ import { DEF } from './data.js';
 
 // Sounds of impacts and abilities; everything else plays the sound named like its weapon
 const HIT = {
-  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', spore: 'spore', glob: 'splash', rocket: 'pop', plasma: 'zap',
+  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', spore: 'spore', glob: 'splash', rocket: 'pop', plasma: 'zap', torpedo: 'impact',
 };
 const CAST = {
   pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
   detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance', dawn: 'charge',
-  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', overtime: 'steam', tunnel: 'collapse',
+  ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', sap: 'cast_m', wither: 'collapse', overtime: 'steam', tunnel: 'collapse',
   thunder: 'cannon',
   bloom: 'spore', frenzy: 'cast_m', grasp: 'collapse', surge: 'zap', cargo: 'rocket', blackout: 'storm', survey: 'cast_e', bulwark: 'shield',
 };
@@ -53,6 +53,9 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
     play('alarm');
     play('rocket', ...at(e.x0, e.y0));
     play('boiler', ...at(e.x0, e.y0));
+  } else if (e.t === 'tread') {
+    const [v, p] = at(e.x, e.y);
+    play('smash', v * .3, p);
   } else if (e.t === 'sunfall') {
     const [k, p] = at(e.x, e.y), q = Math.max(k, .5) * loud;
     for (const n of ['boom', 'boiler', 'collapse', 'storm']) play(n, q, p);

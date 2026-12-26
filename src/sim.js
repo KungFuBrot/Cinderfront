@@ -22,7 +22,8 @@ const U = undefined,
     t: U, amt: U, max: U, cover: U, node: U, uid: U, T: U, home: U, crew: U, run: U, loop: U, rot: U,
     // resources, buildings, pods
     gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U,
-    snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U, open: U,
+    snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U,
+    sx: U, sy: U, trod: U, foot: 0, open: U,
     arm: U, charge: 0, yaw: U, v: 0, vx: 0, vy: 0, went: 0, z: LV, slope: 0, claim: 0, doom: 0, own: U, by: U, cap: 0, raid: 0, shots: 0,
     mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
     // units
@@ -49,7 +50,7 @@ export class Sim {
       id: i, f: p.faction, ally: p.ally ?? i, name: p.name || FACTIONS[p.faction].name, res: [...(p.res || [200, 0])],
       income: p.income || 1,
       up: { atk: 0, arm: 0 }, busy: {}, know: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
-      wild: !!p.wild, free: !!p.free, watch: !!p.watch, dev: !!p.dev, open: !!p.open, still: false, undying: false, land: 0,
+      wild: !!p.wild, free: !!p.free, watch: !!p.watch, dev: !!p.dev, open: !!p.open, rich: !!p.rich, still: false, undying: false, land: 0,
       en: { make: 0, need: 0, eat: 0, got: 0, room: 0, volt: 1 },
       mode: '', tier: 1, start: p.tier || 1, ready: {}, rush: 0,
       stats: { kills: 0, lost: 0, mined: 0, fed: 0 }, dmgTaken: p.dmgTaken || 1,
@@ -278,8 +279,9 @@ export class Sim {
       this.nukes = this.nukes.filter(n => T < n.at);
     }
     if (T % 5 === 0) for (const z of this.zones) if (z.dps && !(z.from > T)) for (const e of this.near(z.x, z.y, z.r, e =>
-        (z.all ? has(e.def, 'bio') : this.hostile(z.pl, e.pl)) && !(z.ground && e.def.air))) {
-      if (!e.def.inert) this.damage(e, z.dps / 4 * (e.kind === 'b' && !z.ground ? .3 : 1), 0, this.hostile(z.pl, e.pl) ? z.pl : null);
+        (z.all ? has(e.def, 'bio') : this.hostile(z.pl, e.pl) || (z.sip && has(e.def, 'bio'))) && !(z.ground && e.def.air))) {
+      if (z.sip) this.drink(z, e);
+      else if (!e.def.inert) this.damage(e, z.dps / 4 * (e.kind === 'b' && !z.ground ? .3 : 1), 0, this.hostile(z.pl, e.pl) ? z.pl : null);
       if (z.slow) e.slow = T + 10;
     }
     if (this.zones.length) this.zones = this.zones.filter(z => z.end > T);
@@ -289,7 +291,7 @@ export class Sim {
 
   // Developer mode: whoever tries things out does not want to wait or to save up
   haste(p) { return p.dev ? 30 : p.rush > this.tick ? 1.6 : 1; }
-  purse() { for (const p of this.players) if (p.dev || p.open) p.res[0] = p.res[1] = 9999; }
+  purse() { for (const p of this.players) if (p.dev || p.open || p.rich) p.res[0] = p.res[1] = 9999; }
 
   stepBuild(b) {
     const d = b.def, T = this.tick, p = this.players[b.pl];
@@ -534,6 +536,7 @@ export class Sim {
       }
       return;
     }
+    if (d.tread) this.tread(u, d.tread);
     if (u.trample > T && T % 5 === 0)
       for (const e of this.near(u.x, u.y, u.r + .4, e => this.hostile(u.pl, e.pl) && !e.def.air)) if (!e.def.inert) {
         this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 14, fx: 'smash' });

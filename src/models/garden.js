@@ -2,7 +2,7 @@
 // them minds. Laid over mutants.js and horror.js, together with a few new limbs that have a life of their own.
 import * as THREE from '../../vendor/three.module.js';
 import { V, lazy, getDetail, fine, L, S, C, D, E, R, X, pair, ringOf, chain, place, loft, ca, sa } from '../shapes.js';
-import { MODELS, more, sin, abs, max0, nz } from './kit.js';
+import { MODELS, more, def, sin, abs, max0, nz } from './kit.js';
 import { crown } from './plants.js';
 
 // Everything here lies on the skin instead of melting into it, and does not count when the body is measured
@@ -18,7 +18,7 @@ function graft(id, parts, bloom) {
 }
 const h = i => { const v = Math.sin(i * 78.233) * 43758.5; return v - Math.floor(v); };
 // Leaf or petal from a to b, w: half width, sag: how far it arches, n: where its upper side looks
-const leaf = (m, a, b, w, sag = .18, n = [0, 1, 0]) => lazy(m, () => {
+export const leaf = (m, a, b, w, sag = .18, n = [0, 1, 0]) => lazy(m, () => {
   const g = new THREE.BufferGeometry(), A = V(...a), d = V(...b).sub(A), l = d.length(), P = [], N = [], I = [],
     side = new THREE.Vector3().crossVectors(d, V(...n)).normalize(), up = new THREE.Vector3().crossVectors(side, d).normalize();
   // folded along the middle, from further away flat
@@ -45,14 +45,14 @@ const basis = u => {
   return [a, b, c].map(v => v.toArray());
 };
 // Blossom at p that looks along u. r: size, n: petals, open: 0 flat, 1 half closed, core: what glows in the middle
-const flower = (m, p, u, r, n = 6, open = .35, core = 'glowE', w = .36) => {
+export const flower = (m, p, u, r, n = 6, open = .35, core = 'glowE', w = .36) => {
   const [a, b, c] = basis(u), at = (k, q, y) => p.map((v, i) => v + (b[i] * ca(k) + c[i] * sa(k)) * q + a[i] * y);
   return [
     ...ringOf(n, (k, i) => leaf(m, at(k, r * .12, 0), at(k + (i % 2) * .1, r * ca(open), r * sa(open) * (1 + (i % 2) * .25)), r * w, .16, a)),
     S(core, r * .2, ...at(0, 0, r * .1)), ...fine(ringOf(5, k => S('honey', r * .06, ...at(k, r * .24, r * .16)))),
   ];
 };
-const shroom = (x, y, z, r, m = 'mush', lean = 0) => [
+export const shroom = (x, y, z, r, m = 'mush', lean = 0) => [
   L('pale', r * .3, r * .24, [x, y - r * .4, z], [x + lean * r, y + r * .9, z]), D(m, r, 1.42, r * .14, x + lean * r * 1.2, y + r * .55, z, 0, 0, -lean * .5, 1, .85, 1),
   ...fine([R('pale', r * .72, r * .06, x + lean * r, y + r * .72, z, 1.57), ringOf(5, a => S('lily', r * .13, x + lean * r * 1.2 + ca(a) * r * .55, y + r * 1.24, z + sa(a) * r * .55, 1, .5, 1))]),
 ];
@@ -60,17 +60,17 @@ const shroom = (x, y, z, r, m = 'mush', lean = 0) => [
 const shelf = (x, y, z, r, s, m = 'mush') => [0, 1, 2].map(i => D(
   m, r * (1 - i * .22), 1.5, r * .16, x + (i % 2 - .5) * r * .8, y + i * r * .62, z, s * .3, 0, 0, 1, .34, 1
 ));
-const grass = (x, y, z, n, tall, m = 'sprig', w = .014) => ringOf(n, (a, i) => (i % 3 === 2 ? fine : q => q)(leaf(
+export const grass = (x, y, z, n, tall, m = 'sprig', w = .014) => ringOf(n, (a, i) => (i % 3 === 2 ? fine : q => q)(leaf(
   i % 3 ? m : 'sprig2', [x, y, z], [x + ca(a + h(i)) * tall * (.35 + h(i + 3) * .4), y + tall * (.6 + h(i + 5) * .5), z + sa(a + h(i)) * tall * (.35 + h(i + 7) * .4)],
   w * (tall / .15) ** .5, .1, [ca(a), .3, sa(a)]
 )));
 // fern: a fan of leaves that bends over
-const fern = (x, y, z, n, l, m = 'fern', from = 0, to = 6.283) => Array.from({ length: n }, (_, i) => {
+export const fern = (x, y, z, n, l, m = 'fern', from = 0, to = 6.283) => Array.from({ length: n }, (_, i) => {
   const a = from + (to - from) * (i + .5) / n, k = .8 + h(i) * .4;
   return leaf(m, [x, y, z], [x + ca(a) * l * k, y + l * .22 * k, z + sa(a) * l * k], l * .13, .3, [0, 1, 0]);
 });
 // vine through points, with leaves to both sides and now and then a blossom
-const vine = (pts, r = .012, lf = .06, m = 'sprig', fl = '') => [
+export const vine = (pts, r = .012, lf = .06, m = 'sprig', fl = '') => [
   ...chain('vine', pts.map((p, i) => [...p, r * (i === pts.length - 1 ? .4 : 1)])),
   ...pts.slice(1).flatMap((p, i) => {
     const q = pts[i], c = p.map((v, j) => (v + q[j]) / 2), a = i * 2.4, o = [ca(a) * .6, .5, sa(a)];
@@ -92,12 +92,12 @@ const tree = (p, t, lean, m, n = 46, seed = 1, fruit = '') => {
   ];
 };
 // small guests
-const bird = (m = 'plume', b = 'bloom') => [
+export const bird = (m = 'plume', b = 'bloom') => [
   loft(m, 'x', [[-.09, .02, -.0, .012], [-.05, .035, -.03, .03], [.01, .045, -.045, .04], [.05, .05, -.025, .03], [.075, .035, .0, .012]]),
   S(m, .032, .055, .055, 0), E(b, [.012, -.012, 0], [.045, .036, .034]), L('beak', .011, .002, [.08, .055, 0], [.125, .045, 0]),
   leaf(m, [-.07, .015, 0], [-.17, .0, 0], .022, .05), ...pair(s => [S('coal', .007, .07, .065, s * .024), leaf(m, [.03, .025, s * .034], [-.085, .01, s * .045], .03, .12, [0, .5, s]), L('beak', .004, .004, [0, -.04, s * .016], [.0, -.08, s * .018])]),
 ];
-const moth = (m, k = 1) => place([
+export const moth = (m, k = 1) => place([
   L('coal', .01, .006, [.04, 0, 0], [-.05, 0, 0]),
   ...pair(s => [leaf(m, [.02, 0, s * .008], [.05, .05, s * .13], .045, .08, [-1, .6, 0]), leaf(m, [-.01, 0, s * .008], [-.06, .03, s * .09], .035, .08, [-1, .6, 0])]),
 ], 0, 0, 0, k);
@@ -105,7 +105,7 @@ const bee = (x, y, z, a) => place([
   E('honey', [0, 0, 0], [.026, .018, .018]), ...[-.008, .01].map(q => R('coal', .017, .004, q, 0, 0, 0, 1.57)), S('coal', .012, .025, 0, 0),
   ...pair(s => leaf('lily', [0, .012, 0], [-.02, .03, s * .045], .014, .05)),
 ], x, y, z, 1.25, 0, -a, 0);
-const lantern = (p, l, m = 'glowC') => [L('vine', .006, .004, p, [p[0], p[1] - l, p[2]]), S(m, .03, p[0], p[1] - l - .025, p[2], 1, 1.35, 1), D('sprig', .034, 1.1, .006, p[0], p[1] - l - .012, p[2])];
+export const lantern = (p, l, m = 'glowC') => [L('vine', .006, .004, p, [p[0], p[1] - l, p[2]]), S(m, .03, p[0], p[1] - l - .025, p[2], 1, 1.35, 1), D('sprig', .034, 1.1, .006, p[0], p[1] - l - .012, p[2])];
 
 // Mole: the mouth is a flower, and whoever digs gets a garden on his back
 grow('m_worker', {
@@ -263,23 +263,54 @@ graft('m_spore', { fly1: ['head', [0, .3, 0], place(moth('honey'), .5, .1, 0, 1)
   P.fly2.ry = -u.t * .6;
   P.fly2.y = sin(u.t * 2.1 + 2) * .12 + abs(sin(u.t * 12)) * .02;
 });
-// Mammoth: the last piece of forest has decided to walk
+// Mammoth: the last piece of forest has decided to walk, and a tree of life rides on it. To its left everything grows, to its right
+// everything has already died; the living half feeds on the dead one
+const bough = (m, pts) => chain(m, pts), twigs = (p, l, seed, m = 'husk') => ringOf(5, (a, i) => (i % 2 ? fine : q => q)(chain(m, [
+  [...p, .03], [p[0] + ca(a + seed) * l * .5, p[1] + l * (.3 + h(i + seed) * .3), p[2] + sa(a + seed) * l * .5, .017],
+  [p[0] + ca(a + seed + .4) * l, p[1] + l * (.35 + h(i + seed + 2) * .7), p[2] + sa(a + seed + .4) * l, .003],
+])));
 grow('m_col', {
   body: [
-    tree([.18, .88, -.2], .85, [-.1, -.35], 'sprig', 62, 3), tree([-.42, .66, .26], 1.0, [-.3, .2], 'leaf', 70, 4, 'honey'), tree([-.78, .56, -.18], .7, [-.4, -.2], 'blossom', 48, 5), tree([.42, 1.0, .22], .5, [.2, .4], 'sprig2', 34, 6),
-    ...[[.0, .84, .1, 10, .26], [-.3, .7, -.3, 10, .3], [-.66, .6, .16, 9, .28], [.5, 1.0, -.08, 9, .24], [-.95, .5, .05, 8, .24]].map(a => grass(...a)), fern(-.1, .76, -.42, 8, .4), fern(.2, .92, .36, 8, .36), fern(-.62, .6, -.42, 7, .36),
-    flower('team', [-.1, .84, -.02], [0, 1, 0], .3, 9), flower('team', [.54, 1.04, 0], [.2, 1, 0], .2, 8), flower('petal', [-.6, .64, .02], [0, 1, .1], .2, 7), S('mossrock', .16, .1, .8, .3, 1.2, .8, 1), S('mossrock', .13, -.2, .7, -.12, 1.2, .8, 1),
-    ...pair(s => [shelf(.46, .1, s * .62, .16, s), shelf(-.72, .2, s * .66, .14, s, 'mushb'), vine([[.3, .9, s * .3], [.34, .6, s * .58], [.3, .3, s * .68], [.36, .02, s * .7], [.3, -.26, s * .68]], .022, .15, 'sprig', 'bloom')]).flat(9),
+    bough('bark', [[-.1, .72, 0, .3], [-.16, 1.05, .01, .2], [-.2, 1.4, .02, .17], [-.2, 1.62, .02, .14]]),
+    ...pair(s => [.32, .0, -.36, -.7].map((x, i) => bough(s > 0 ? 'bark' : 'husk', [
+      [x * .45 - .06, .86, s * .1, .1], [x * .8, .84 - i * .05, s * .36, .075], [x, .44 - i * .04, s * .69, .055], [x + .05, .06, s * .77, .042], [x - .02, -.3, s * .73, .008],
+    ]))),
+    // the living half
+    bough('bark', [[-.2, 1.5, .04, .13], [-.12, 1.85, .28, .09], [.02, 2.15, .5, .05]]), bough('bark', [[-.2, 1.45, .04, .11], [-.5, 1.75, .3, .075], [-.72, 1.95, .5, .04]]),
+    bough('bark', [[-.18, 1.6, .02, .1], [-.2, 2.05, .12, .07], [-.26, 2.4, .2, .04]]),
+    crown('sprig', [.1, 2.28, .52], [.66, .42, .54], 190, 3, .09), crown('leaf', [-.72, 2.08, .54], [.54, .36, .44], 140, 4, .085), crown('blossom', [-.24, 2.58, .22], [.52, .34, .42], 150, 5, .08),
+    ...[[.45, 2.0, .7], [-.02, 1.92, .8], [-.6, 1.8, .82], [-1.02, 1.86, .5], [.36, 2.1, .3]].map(([x, y, z], i) => lantern([x, y, z], .16 + i % 3 * .07, i % 2 ? 'glowE' : 'glowC')),
+    ...ringOf(6, (a, i) => S('honey', .055, -.1 + ca(a) * .55, 2.0 + (i % 3) * .1, .55 + sa(a) * .3)),
+    // the dead half
+    bough('husk', [[-.2, 1.5, 0, .13], [-.06, 1.86, -.3, .09], [.12, 2.2, -.52, .05], [.3, 2.5, -.6, .012]]), bough('husk', [[-.2, 1.42, 0, .11], [-.52, 1.76, -.32, .07], [-.8, 2.14, -.5, .035], [-.94, 2.5, -.48, .008]]),
+    twigs([.06, 2.08, -.46], .5, 1), twigs([.2, 2.34, -.56], .4, 2), twigs([-.62, 1.92, -.4], .5, 3), twigs([-.88, 2.3, -.5], .36, 4), twigs([-.1, 1.8, -.24], .36, 5),
+    ...[[.16, 2.1, -.62, .3], [-.5, 1.78, -.42, .22], [-.92, 2.16, -.62, .34]].flatMap(([x, y, z, l]) => [L('vine', .008, .006, [x, y, z], [x, y - l, z]), S('bone', .075, x, y - l - .07, z, 1.1, .95, .9), L('bone', .045, .03, [x + .03, y - l - .08, z], [x + .13, y - l - .13, z]),
+      ...pair(q => S('glowR', .018, x + .055, y - l - .05, z + q * .036))]),
+    ...[.3, -.1, -.5].map((x, i) => shroom(x, .82 - i * .1, -.42, .075, i % 2 ? 'mushb' : 'mush', .2)), ...pair(q => shelf(-.2 + q * .4, .16, -.68, .15, -1, 'mushb')),
+    // at its foot
+    ...[[.2, .92, .22, 10, .24], [-.42, .72, .3, 10, .28], [.5, 1.0, .06, 9, .24], [-.85, .56, .12, 8, .24]].map(a => grass(...a)), fern(.1, .9, .36, 9, .36), fern(-.62, .62, .4, 8, .36), fern(-.3, .74, .44, 7, .3),
+    flower('team', [.46, 1.02, .1], [.2, 1, .2], .22, 9), flower('team', [-.62, .68, .2], [0, 1, .2], .22, 9), flower('petal', [.24, .9, .42], [0, 1, .6], .17, 7), flower('bloom', [-.86, .5, .36], [-.2, 1, .7], .15, 7),
+    vine([[.3, .9, .3], [.34, .6, .6], [.3, .3, .72], [.36, .02, .76], [.3, -.26, .72]], .022, .15, 'sprig', 'bloom'), shelf(.5, .1, .64, .14, 1),
   ],
-  head: [grass(.0, .78, 0, 9, .2), fern(-.06, .76, 0, 7, .3), ...pair(s => vine([[.3, -.24, s * .28], [.46, -.42, s * .24], [.58, -.6, s * .46], [.78, -.62, s * .36], [.95, -.8, s * .46], [1.1, -.62, s * .42]], .018, .13, 'sprig', 'team')).flat(9)],
+  head: [
+    grass(.0, .78, .1, 8, .2), fern(-.06, .76, .1, 6, .28), flower('team', [.33, .5, 0], [1, .7, 0], .15, 9, .4, 'glowC'),
+    vine([[.3, -.24, .28], [.46, -.42, .24], [.58, -.6, .46], [.78, -.62, .36], [.95, -.8, .46], [1.1, -.62, .42]], .018, .13, 'sprig', 'team'),
+    // the tusk of the dead side has cracked, and something still burns inside
+    ...[[.62, -.62, -.4], [.82, -.71, -.45], [1.06, -.7, -.44]].map(([x, y, z]) => R('glowR', .098 - (x - .6) * .06, .008, x, y, z, 0, 1.4, .4)),
+  ],
+  // what one foot plants the other one buries
+  ...Object.fromEntries(['frd', 'hrd'].map((n, i) => [n, [grass(.0, -.42, .02, 9, .2), ...ringOf(5, (a, j) => flower(j % 2 ? 'petal' : 'team', [ca(a) * .2, -.42 + (j % 2) * .1, sa(a) * .2], [ca(a), .8, sa(a)], .1, 6)), vine([[.1, .0, .16], [-.12, -.12, .18], [-.18, -.28, .02], [.0, -.36, -.18]], .014, .1, 'sprig', 'bloom')]])),
+  ...Object.fromEntries(['fld', 'hld'].map(n => [n, [...ringOf(7, (a, j) => L('bone', .028, .004, [ca(a) * .16, -.36, sa(a) * .16], [ca(a) * .34, -.3 + (j % 2) * .12, sa(a) * .34])), ...ringOf(4, a => bough('husk', [[ca(a) * .17, -.05, sa(a) * .17, .03], [ca(a + .4) * .2, -.25, sa(a + .4) * .2, .024], [ca(a + .6) * .3, -.5, sa(a + .6) * .3, .008]])),
+    ...ringOf(5, a => S('glowR', .018, ca(a) * .2, -.3, sa(a) * .2))]])),
 });
 graft('m_col', { flock: ['body', [-.2, 1.9, 0], ...[[.9, 0, 0], [1.05, .16, 1.3], [.85, .3, 2.9], [1.0, .1, 4.4]].map(([r, y, a]) => place([
   E('lily', [0, 0, 0], [.07, .022, .024]), L('beak', .01, .002, [.06, 0, 0], [.1, 0, 0]), ...pair(s => leaf('lily', [.01, .01, s * .015], [-.03, .07, s * .16], .035, .1)),
-], ca(a) * r, y, sa(a) * r, 1.15, 0, -a - 1.57, 0))] }, (P, u) => {
+], ca(a) * r, y + .75, sa(a) * r, .9, 0, -a - 1.57, 0))] }, (P, u) => {
   P.flock.ry = -u.t * .55;
   P.flock.y = sin(u.t * .9) * .12;
   P.flock.rx = sin(u.t * .4) * .16;
 });
+MODELS.m_col.h = 3.5;
 // Tortoise: an island with a hot spring. On its head sits the king of it
 grow('m_vat', {
   body: [
@@ -340,3 +371,13 @@ graft('m_deep', { j1: ['body', [0, 1.5, 0], jelly(1.7, .2, .3, 1.1), jelly(-1.3,
   P.j2.y = sin(u.t * 1.1 + 2) * .18;
 });
 grow('m_brood', { head: [ringOf(8, (a, i) => leaf(i % 2 ? 'bloom' : 'petal', [.08, sa(a) * .1, ca(a) * .1], [.1, sa(a) * .24, ca(a) * .24], .045, .12, [1, 0, 0]))], tail: [leaf('sprig', [-.24, -.02, 0], [-.42, .08, .08], .04), leaf('sprig', [-.24, -.02, 0], [-.42, .08, -.08], .04)] });
+
+// What comes up where the World Mammoth has stepped, and what is left of it a moment later
+def('fx_bloom', { a: ['', [0, 0, 0], ...place([
+  grass(0, 0, 0, 7, .42), fern(0, .02, 0, 5, .4), L('sprig', .018, .014, [0, 0, 0], [.05, .5, .02]), flower('petal', [.05, .5, .02], [.2, 1, .1], .2, 7, .3), L('sprig', .014, .01, [0, 0, 0], [-.16, .34, .12]), flower('team', [-.16, .34, .12], [-.4, 1, .3], .16, 7, .3),
+  L('sprig', .014, .01, [0, 0, 0], [.1, .26, -.18]), flower('blossom', [.1, .26, -.18], [.3, 1, -.5], .14, 6, .35),
+], 0, 0, 0)] }, null, { h: .6 });
+def('fx_rot', { a: ['', [0, 0, 0], ...place([
+  grass(0, 0, 0, 6, .3, 'coal'), chain('drift', [[0, 0, 0, .018], [.08, .3, .03, .014], [.2, .36, .06, .01], [.28, .24, .08, .006]]), flower('coal', [.28, .24, .08], [.6, -1, .1], .14, 5, .9, 'glowR'),
+  chain('drift', [[0, 0, 0, .014], [-.12, .22, .08, .011], [-.24, .2, .16, .006]]), flower('coal', [-.24, .2, .16], [-.6, -1, .3], .11, 5, .9, 'coal'), S('bone', .05, .1, .03, -.16, 1.1, .9, .9),
+], 0, 0, 0)] }, null, { h: .4 });

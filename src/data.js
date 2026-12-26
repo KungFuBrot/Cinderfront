@@ -4,7 +4,7 @@
 //             heat extra damage per hit in a row on the same target, charge seconds it has to gather current before each shot, en energy
 //             per shot}
 // cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
-// main building has to be, cradle = makes nothing but the super unit.
+// main building has to be, cradle = makes its creature or machine in front of everybody, tread = what every step of it does.
 
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 
@@ -40,8 +40,8 @@ export const LANDING = { shot: 1.5, hit: 32, r: 1.2, lower: 4.4 };
 // so many radians per second; glide: drifts on in the old direction. Whoever is not listed starts, stops and turns at once.
 export const MASS = {
   s_tank: { acc: 1, stop: .5, turn: 2.6, turret: 4 }, s_beast: { acc: .5, stop: .3, turn: 5 }, s_fort: { acc: 2.2, stop: .9, turn: 1.2 },
-  s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_shell: { acc: .6, stop: .4, turn: 4 }, m_col: { acc: 1, stop: .7, turn: 2.6 },
-  m_vat: { acc: .8, stop: .4, turn: 2.6 }, m_deep: { acc: 1, stop: .6, turn: 1.8 }, r_thresh: { acc: .5, stop: .25, turn: 3.6 },
+  s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_shell: { acc: .6, stop: .4, turn: 4 }, m_col: { acc: 1.6, stop: .9, turn: 1.5 },
+  m_vat: { acc: .8, stop: .4, turn: 2.6 }, m_deep: { acc: .6, stop: .3, turn: 4 }, r_thresh: { acc: .5, stop: .25, turn: 3.6 },
   r_moloch: { acc: 1.7, stop: .7, turn: 1.4, turret: 2.4 }, r_bomb: { acc: .7, stop: .6, turn: 3.4, glide: 1 },
   r_titan: { acc: 1, stop: .5, turn: 1.9 }, e_tank: { acc: .8, stop: .8, turn: 3, turret: 4.5, glide: 1 },
   e_frig: { acc: 1.4, stop: 1.1, turn: 1.8, glide: 1 }, e_dread: { acc: 2.4, stop: 1.8, turn: .9, glide: 1 },
@@ -179,7 +179,7 @@ export const UNITS = {
   s_fort: {
     n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.5, si: 12, cost: [820, 600], sup: 16, t: 110, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 's_yard',
-    w: [{ dmg: 45, rg: 10, cd: 2.8, vs: 'g', spl: 2, bonus: { armored: 25 }, fx: 'shell', v: 18 }],
+    w: [{ dmg: 95, rg: 12, cd: 4.1, vs: 'ga', bonus: { armored: 40 }, fx: 'rail' }],
     guns: [
       ...[-.92, .9].map((z, i) => ({
         dmg: 9, rg: 7.5, cd: 1.1 + i * .1, vs: 'g', bonus: { armored: 7 }, fx: 'cannon', v: 24, at: [2.1, 1.66, z],
@@ -190,12 +190,12 @@ export const UNITS = {
       })),
       // machine guns
       { dmg: 17, rg: 8, cd: 2, vs: 'ga', bonus: { armored: 13 }, fx: 'harpoon', v: 20, at: [1.65, 2.47, -.52] },
-      ...[-1.28, 1.28].map((z, i) => ({
-        dmg: 7, n: 4, rg: 9, cd: 3 + i * .3, vs: 'ga', spl: 1, fx: 'rocket', v: 15, at: [-1.45, 1.95, z],
+      ...[-1.6, 1.6].map((z, i) => ({
+        dmg: 90, rg: 11, cd: 12 + i * 1.5, vs: 'g', spl: 2.5, push: 1.6, bonus: { building: 60 }, fx: 'torpedo', v: 9, at: [1.0, 2.05, z],
       })),
-      // rocket racks
+      // the two great rockets
       ...[-1.3, 1.3].map((z, i) => ({
-        dmg: 13, rg: 7, cd: 2.6 + i * .3, vs: 'g', spl: 1.5, bonus: { light: 5 }, fx: 'glob', v: 13, at: [.05, 1.68, z],
+        dmg: 13, rg: 7, cd: 2.6 + i * .3, vs: 'g', spl: 1.5, bonus: { light: 5 }, fx: 'glob', v: 13, at: [-1.25, 1.68, z],
       })),
       // squeezed toads
       ...[-1.02, 1.02].map((z, i) => ({
@@ -205,8 +205,8 @@ export const UNITS = {
       { dmg: 5, rg: 7.5, cd: .7, vs: 'ga', fx: 'beam', at: [-.75, 2.84, .42] },
     ],
     ab: ['allguns'],
-    d: 'Super unit, only one at a time. A tank as large as a house: great gun, side guns, machine guns, rockets, harpoon, '
-      + 'flamethrowers, a stolen heat ray, and two toads that spit when somebody turns the wheel.',
+    d: 'Super unit, only one at a time. A tank as large as a house: a railgun from a fallen warship in the bow, a great rocket on '
+      + 'each side, side guns, machine guns, harpoon, flamethrowers, a stolen heat ray, and two toads that spit when somebody turns the wheel.',
   },
   // ---- Mutants: body is the page in the growth menu, gene what makes the creature special. Each one used to be a different animal, or a
   // human ----
@@ -256,12 +256,6 @@ export const UNITS = {
     from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 4, rg: 5.5, cd: 1.6, vs: 'g', spl: 1.8, blind: 3, fx: 'spore', v: 14 }],
     d: 'Its dust eats the light. Whoever stands in it shoots only half as far.',
   },
-  m_col: {
-    n: 'Plough Mammoth', body: 'Giant', gene: 'Tusks', hp: 1390, ar: 4, sp: 2.7, r: 1.2, si: 9, cost: [385, 245], sup: 8, t: 62,
-    tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: 'm_bone',
-    w: [{ dmg: 34, rg: .7, cd: .95, vs: 'g', spl: 1.4, push: 1.4, fx: 'smash' }], ab: ['stampede'],
-    d: 'A mammoth grown around a wrecked locomotive. A living battering ram.',
-  },
   m_vat: {
     n: 'Vat Tortoise', body: 'Giant', gene: 'Boiling acid', hp: 910, ar: 2, sp: 2.2, r: 1.15, si: 10, cost: [315, 280], sup: 8, t: 65,
     tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_aci'],
@@ -269,17 +263,22 @@ export const UNITS = {
     d: 'Carries a pool of acid on its back and throws it over the front line.',
   },
   m_deep: {
-    n: 'The Deep One', body: 'Giant', gene: 'Telepathy', hp: 3345, ar: 3, sp: 2.1, r: 2.4, si: 13, cost: [820, 645], sup: 16, t: 110,
-    only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_womb',
-    w: [{ dmg: 34, rg: 2.8, cd: 1.1, vs: 'ga', spl: 1.7, push: 2, fx: 'smash' }],
+    n: 'Deep One', body: 'Pool', gene: 'Telepathy', hp: 640, ar: 1, sp: 2.5, r: 1.05, si: 12, cost: [210, 280], sup: 6, t: 48,
+    tags: ['bio'], from: 'm_womb', w: [{ dmg: 17, rg: 7, cd: 1.5, vs: 'ga', fx: 'mind' }], ab: ['dominate', 'scream'],
+    d: 'Spellcaster. It came up through the deepest shaft and whispers: it takes a will away, or freezes everybody who can hear.',
+  },
+  m_col: {
+    n: 'World Mammoth', body: 'Giant', gene: 'Life and death', hp: 3350, ar: 4, sp: 2, r: 2.4, si: 12, cost: [820, 645], sup: 16, t: 110,
+    only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_tree',
+    w: [{ dmg: 58, rg: 1.3, cd: 1.35, vs: 'g', spl: 2.4, push: 2.2, fx: 'smash' }],
     guns: [
-      { dmg: 17, rg: 3.4, cd: 1.2, vs: 'ga', push: 1.6, fx: 'lash', at: [1.8, 1.7, 1] },
-      { dmg: 17, rg: 3.4, cd: 1.3, vs: 'ga', push: 1.6, fx: 'lash', at: [1.8, 1.7, -1] },
-      { dmg: 14, rg: 8, cd: 1.6, vs: 'ga', fx: 'mind', at: [.85, 3, .3] },
-      { dmg: 14, rg: 8, cd: 1.9, vs: 'ga', fx: 'mind', at: [.85, 3, -.3] },
+      ...[[-.1, 3.8, .55], [-.3, 4.2, .2], [.1, 3.7, -.55]].map((at, i) => ({
+        dmg: 19, rg: 8, cd: 1.15 + i * .1, vs: 'ga', spl: .9, bonus: { mech: 5 }, fx: 'spore', v: 17, at,
+      })),
     ],
-    ab: ['dominate', 'scream'],
-    d: 'Super unit, only one at a time. It came up through the deepest shaft. Tentacles for the body, whispers for the mind.',
+    tread: { each: 1.5, r: 3.4, heal: 12, dmg: 10, lawn: 1.9, last: 16 }, ab: ['stampede'],
+    d: 'Super unit, only one at a time. The last forest walks on its back. Every step makes the ground bloom and heals your creatures around '
+      + 'it, and takes the life of every enemy who stands too close. The tree throws seeds at whatever flies.',
   },
   m_brood: {
     n: 'Leech', hp: 65, sp: 4, r: .3, si: 6, cost: [0, 0], sup: 0, t: 1, tags: ['light', 'bio'],
@@ -474,8 +473,13 @@ export const BUILDINGS = {
     d: 'Unlocks the Bone Rhino and the giants, and wakes what the giants can do.',
   },
   m_womb: {
-    n: 'Black Pool', hp: 1300, size: 5, cost: [250, 150], t: 50, si: 9, only: 1, cradle: 1, creep: 4,
-    d: 'Nobody knows how deep it is. The Deep One grows in it, and looks up from time to time.',
+    n: 'Black Pool', hp: 1000, size: 5, cost: [175, 125], t: 40, si: 9, cradle: 1, creep: 4, req: 'm_aci',
+    d: 'Nobody knows how deep it is. Deep Ones grow in it, and look up from time to time.',
+  },
+  m_tree: {
+    n: 'Tree of Life', hp: 1500, ar: 1, size: 5, cost: [275, 175], t: 55, si: 10, only: 1, cradle: 1, creep: 6, ab: ['sap', 'wither'],
+    d: 'One half of it blooms, the other half is dead, and both are needed. The World Mammoth is born between its roots. It heals '
+      + 'whoever stands around it, and drinks the life out of any place you can see.',
   },
   m_tur: {
     n: 'Scourge Thorn', hp: 300, ar: 1, size: 2, cost: [90, 0], t: 20, si: 10, req: 'm_pit',
@@ -608,7 +612,7 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
 // What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
 const STEP = {
   2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_heavy r_spire e_rail e_aegis e_tank e_wing e_fac e_port',
-  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
+  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb m_tree r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
 };
 export const DEF = { ...UNITS, ...BUILDINGS };
 for (const d of Object.values(DEF)) d.tier = 1;
@@ -629,7 +633,7 @@ export const LAB = {
   cost: [null, [50, 25], [75, 75], [100, 100]], t: [0, 25, 35, 45], more: { recall: [100, 75] },
   at: {
     s: 's_tech', r: 'r_tech', e: 'e_tech', leap: 'm_pit', pool: 'm_aci', detonate: 'm_aci', spores: 'm_aci', brood: 'm_aci', hurl: 'm_den',
-    stampede: 'm_bone', dominate: 'm_bone', scream: 'm_bone',
+    stampede: 'm_bone', dominate: 'm_womb', scream: 'm_womb',
   },
 };
 export const STUDY = {}; // faction -> ability -> lesson
@@ -685,12 +689,21 @@ export const ABILITIES = {
   stampede: { n: 'Stampede', type: 'self', cd: 18, d: 'Double speed for 3 s, trampling every ground enemy in the way.' },
   allguns: { n: 'Everything We Have', type: 'self', cd: 38, d: 'All guns fire three times as fast for 5 s.' },
   dominate: {
-    n: 'Dominate', type: 'point', rg: 9, r: 1.4, cd: 40,
-    d: 'Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units.',
+    n: 'Dominate', type: 'point', rg: 9, r: 1.4, cd: 55, en: 75,
+    d: 'Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units. Costs 75 aether.',
   },
   scream: {
-    n: 'Silent Scream', type: 'self', r: 6.5, cd: 32,
-    d: 'A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed.',
+    n: 'Silent Scream', type: 'self', r: 5.5, cd: 32, en: 40,
+    d: 'A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed. Costs 40 aether.',
+  },
+  sap: {
+    n: 'Sap of Life', type: 'self', r: 9, cd: 45, en: 60, heal: .4,
+    d: 'All your units around the tree get back 40% of their health at once. Costs 60 aether.',
+  },
+  wither: {
+    n: 'Last Breath', type: 'point', r: 3.6, cd: 80, first: 40, en: 120, t: 4, dps: 90, ash: 60,
+    d: 'Draws the life out of any place you can see: plants, overgrowth, beasts and people, friend or foe, lose 90 health a second for 4 s, '
+      + 'enemy machines a third of that. Half of it flows into the tree. Nothing grows there for a minute. Costs 120 aether.',
   },
   swarm: { n: 'Swarm Rush', type: 'self', cd: 15, d: 'Double speed for 2.5 s.' },
   hunt: { n: 'Directive: Hunt', type: 'self', cd: 12, set: 1, d: 'Every machine moves 20% faster until the mind decides otherwise.' },

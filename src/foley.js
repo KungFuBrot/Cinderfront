@@ -614,7 +614,7 @@ const S = {
   ],
 };
 // Weapons that share a sound with another one
-export const ALIAS = { plasma: 'bolt', rail: 'ray', ebeam: 'beam', nova: 'ray', lash: 'claw', mind: 'spore' };
+export const ALIAS = { plasma: 'bolt', rail: 'ray', ebeam: 'beam', nova: 'ray', lash: 'claw', mind: 'spore', torpedo: 'rocket' };
 export const NAMES = Object.keys(S), variants = n => S[n][1];
 // How loud a listener finds it: the strongest 60 ms, without the lowest bass
 export function loudness(b) {

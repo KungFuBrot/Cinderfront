@@ -9,11 +9,12 @@ const R = Math.random, EMBER = [1, .6, .25], RED = [1, .1, .04], BLUE = [.15, .4
 
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
 const KICK = {
-  rivet: .5, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, plasma: 1.2, rail: 2.6,
+  rivet: .5, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, torpedo: 3, plasma: 1.2, rail: 2.6,
   ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, melee: -1, smash: -2.8, lash: -1.2,
 };
 
 export const ON = {
+  tread(e) { this.footfall(e); },
   shot(e) {
     const s = this.sim, c = FXCOL;
     if (!this.lit(e.x, e.y) && !this.lit(e.tx, e.ty)) return;
@@ -196,6 +197,18 @@ export const ON = {
         if (!e.tair) this.burnt(e.tx, e.ty, 1.7);
         break;
       }
+      case 'torpedo': { // the great rocket heaves itself off its rail
+        const C = Math.cos(a), N = Math.sin(a);
+        this.flash(x - C * 1.6, y, z - N * 1.6, 2.6, [1, .6, .25], .16);
+        this.glow(x, z, 7, [1, .42, .14], .7, .6);
+        this.fire(x - C * 2, y - .1, z - N * 2, .6, 6, [1, .5, .14]);
+        for (let i = 0; i < 26; i++) this.pSmoke.add(
+          x - C * 1.4, y, z - N * 1.4, -C * (2 + R() * 7) + (R() - .5) * 2, .2 + R() * .9, -N * (2 + R() * 7) + (R() - .5) * 2, 1.4 + R(), .4, 2.6, .46, .43,
+          .4, .55, 0, 1.6
+        );
+        this.shakeAt(x, z, .3);
+        break;
+      }
       case 'rocket': {
         const C = Math.cos(a), N = Math.sin(a);
         this.flash(x, y, z, 1, [1, .6, .25], .09);
@@ -259,7 +272,8 @@ export const ON = {
     const c = FXCOL;
     if (!this.lit(e.x, e.y)) return;
     const g = this.groundY(e.x, e.y) + (e.air ? 3.4 : .5);
-    if (e.fx === 'shell') { // earth and fire go up, the pressure wave runs out, and a black crater stays
+    if (e.fx === 'torpedo') { this.boom(e.x, g + .3, e.y, 1.6, [1, .55, .2]); this.shock(e.x, g + .4, e.y, 5.5, .5, .6); }
+    if (e.fx === 'shell' || e.fx === 'torpedo') { // earth and fire go up, the pressure wave runs out, and a black crater stays
       const G = g - .5;
       this.glow(e.x, e.y, 9, [1, .4, .1], .35, .5, 2);
       this.boom(e.x, G + .2, e.y, 2.3, c.s);

@@ -22,6 +22,7 @@ export class UI {
     this.mm = $('minimap');
     this.mg = this.mm.getContext('2d');
     this.ac = new AbortController();
+    this.bare(!!ses.mis.arena);
     const o = { signal: this.ac.signal }, c = view.canvas;
     c.addEventListener('pointerdown', e => this.down(e), o);
     addEventListener('pointermove', e => this.move(e), o);
@@ -91,6 +92,9 @@ export class UI {
     this.resize();
     addEventListener('resize', () => this.resize(), o);
   }
+
+  // Spectators see the fight and nothing else, unless they ask for the panels
+  bare(on = !$('hud').classList.contains('bare')) { $('hud').classList.toggle('bare', on); }
 
   destroy() {
     voice.hush();
@@ -466,6 +470,7 @@ export class UI {
       return;
     }
     if (e.code === 'Delete' && this.lab) { this.lab.drop(); return; }
+    if (e.code === 'KeyH' && this.ses.mis.arena) { this.bare(); return; }
     if (e.code === 'Space') {
       e.preventDefault();
       if (this.ses.mis.arena) this.follow = !this.follow;
@@ -571,7 +576,7 @@ export class UI {
       this.lastSpot = { x: e.x, y: e.y };
     } else if (e.t === 'marked' && e.pl === this.pl) {
       if (this.view.lit(e.x, e.y) || this.sim.near(e.x, e.y, 4, o => o.pl === this.pl).length) {
-        this.toast('Target laser! The fleet is about to fire');
+        this.toast(e.ab === 'wither' ? 'Something is drinking the life out of the ground!' : 'Target laser! The fleet is about to fire');
         this.lastSpot = { x: e.x, y: e.y };
       }
     } else if (e.t === 'built' && e.pl === this.pl) {
@@ -638,8 +643,9 @@ export class UI {
     if (dx || dy || this.pan || this.mmDrag) this.follow = false;
     const to = this.follow && this.ses.m.focus;
     if (to) { // spectators: the camera goes where the blows fall
-      L.x += (to.x - L.x) * Math.min(1, dt * .9);
-      L.z += (to.y + 1.5 - L.z) * Math.min(1, dt * .9);
+      const k = Math.hypot(to.x - L.x, to.y - L.z) > 30 ? 1 : Math.min(1, dt * .9); // to the other end of the map there is a cut
+      L.x += (to.x - L.x) * k;
+      L.z += (to.y + 1.5 - L.z) * k;
     }
     this.vx = (this.vx || 0) + (dx - (this.vx || 0)) * Math.min(1, dt * 14);
     this.vy = (this.vy || 0) + (dy - (this.vy || 0)) * Math.min(1, dt * 14);

@@ -31,7 +31,7 @@ export const MAT = {
   husk: [0x8a7c68, 0, .42], horn: [0x2a221c, 0, .45], horn2: [0xb3a27c, 0, .6], horn3: [0xc7b48c, 0, .6], bone2: [0xd9cba8, 0, .45],
   carap: [0x2f3b22, 0, .5], carapb: [0x8a7638, 0, .55],
   rock: [0x6b5f55, 0, .95], straw: [0x8f7440, 0, .95], cactus: [0x4f7048, 0, .8], bloom: [0xe0482c, 0, .6, .35], fern: [0x3b521c, 0, .9],
-  petal: [0xb794ee, 0, .5, .55], frost: [0x54709f, 0, .5, .03], frond: [0x34548a, 0, .7], bark: [0x43362c, 0, .95],
+  petal: [0xb794ee, 0, .5, .55], frost: [0x54709f, 0, .5, .03], frond: [0x34548a, 0, .7], oak: [0x5a4632, 0, .88], drift: [0xa39d90, 0, .85], bark: [0x43362c, 0, .95],
   birch: [0xa9a08e, 0, .9],
   plume: [0x2a2a30, 0, .8], beak: [0xc98a2c, 0, .5], wool2: [0xb8a688, -.12, .98], chitin: [0x3a4a6a, .1, .35],
   capr: [0x7c422a, 0, .5, .02], capv: [0x4b3373, 0, .45, .1], redrock: [0x5b4033, 0, .95],

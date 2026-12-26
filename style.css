@@ -32,6 +32,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 
 /* ---- HUD ---- */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.form + .armies { margin-top: 20px; }
+#hud.bare > :not(#menuBtn, #toasts) { display: none; }
+#hud.bare #menuBtn:not(:hover) { opacity: .45; }
 #hud button, #hud .panel { pointer-events: auto; }
 #res {
   position: absolute; top: 10px; right: 64px; display: flex; gap: 18px; font: 600 17px var(--body);

@@ -4,7 +4,7 @@ import { UI, ZOOM } from './ui.js';
 import { Sim } from './sim.js';
 import { makeMap, MAPS } from './map.js';
 import { MISSIONS, Session, skirmish } from './missions.js';
-import { arena, ARENAS, LIMIT, draft, fighters, size, worth } from './arena.js';
+import { arena, feud, ARENAS, LIMIT, draft, fighters, size, worth } from './arena.js';
 import { range, rate, KINDS } from './range.js';
 import { heard } from './heard.js';
 import { UNITS, BUILDINGS, FACTIONS, ABILITIES, STUDY, DEF, DT } from './data.js';
@@ -90,7 +90,7 @@ class Game {
     const m = MAPS.cauldron.opts,
       T = [
         [['s_gun', 9], ['s_tank', 2], ['s_burn', 3], ['s_walk', 2], ['s_catch', 1], ['s_hound', 3]],
-        [['m_claw', 18], ['m_acid', 6], ['m_brute', 3], ['m_vat', 1], ['m_col', 1]],
+        [['m_claw', 18], ['m_acid', 6], ['m_brute', 3], ['m_vat', 1], ['m_deep', 1]],
         [['r_auto', 9], ['r_tri', 4], ['r_thresh', 2], ['r_moloch', 1]],
       ],
       P = [[39, 60], [62, 60], [51, 41]];
@@ -275,9 +275,9 @@ class Game {
     const A = this.ar ||= (() => {
       try {
         const a = JSON.parse(localStorage.cfArena);
-        if (a.sides.length === 2 && ARENAS[a.map]) return a;
+        if (a.sides.length === 2 && ARENAS[a.map]) return { land: 'cauldron', ...a };
       } catch {}
-      return { map: 'basin', sides: ['s', 'r'].map(f => ({ f, level: 'normal', army: draft(f, 2400) })) };
+      return { map: 'basin', land: 'cauldron', sides: ['s', 'r'].map(f => ({ f, level: 'normal', army: draft(f, 2400) })) };
     })();
     localStorage.cfArena = JSON.stringify(A);
     this.theme(A.sides[0].f);
@@ -288,24 +288,31 @@ class Game {
         + `<button data-go="arUnit:${p}:${d.id}:-1" ${n ? '' : 'disabled'} aria-label="One ${d.n} less">−</button><em>${n}</em>`
         + `<button data-go="arUnit:${p}:${d.id}:1" aria-label="One ${d.n} more">+</button></li>`;
     const side = (S, p) =>
-      `<section class="army" style="--c:${css(FACTIONS[S.f].color)}"><h3>${p ? 'Right' : 'Left'} army</h3>`
+      `<section class="army" style="--c:${css(FACTIONS[S.f].color)}"><h3>${p ? 'Right' : 'Left'} ${A.bases ? 'side' : 'army'}</h3>`
         + `<div class="pick"><select id="arF${p}" aria-label="Faction">${opt(names, S.f)}</select>`
         + `<select id="arL${p}" aria-label="Skill of the computer">${opt(LEVEL, S.level)}</select></div>`
-        + `<ul>${fighters(S.f).map(d => row(p, d, S.army[d.id] || 0)).join('')}</ul><p><b>${size(S.army)}</b> of ${LIMIT} units, worth `
+        + (A.bases ? '</section>' : `<ul>${fighters(S.f).map(d => row(p, d, S.army[d.id] || 0)).join('')}</ul><p><b>${size(S.army)}</b> of ${LIMIT} units, worth `
         + `<b>${Math.round(worth(S.army))}</b></p><div class="btns row"><button class="btn" data-go="arDraft:${p}">Random army</button>`
         + `<button class="btn" data-go="arEqual:${p}" title="A random army of the same value as the other side">Match value</button>`
-        + `<button class="btn" data-go="arClear:${p}">Clear</button></div></section>`;
+        + `<button class="btn" data-go="arClear:${p}">Clear</button></div></section>`);
     const top = menu.scrollTop, again = !!menu.querySelector('.armies');
     this.show(
-      '<h2>Arena</h2><p class="sub">Two computer generals, two armies of your choice, no bases. You watch until one side has nobody left, '
-        + `or until you have seen enough. Hold Shift to change numbers by five.</p><div class="armies">${A.sides.map(side).join('')}</div>`
-        + `<div class="form"><label for="arM">Ground</label><select id="arM">`
-        + opt(Object.fromEntries(Object.entries(ARENAS).map(([k, m]) => [k, m.name])), A.map) + '</select></div><div class="btns row">'
-        + `<button class="btn main" data-go="playAr" ${A.sides.every(S => size(S.army)) ? '' : 'disabled'}>Let them fight</button>`
+      '<h2>Arena</h2><p class="sub">Two computer generals, and you watch. '
+        + (A.bases
+          ? 'Both start with a base, gather, build and attack until one of them has no building left.'
+          : 'Two armies of your choice, no bases, until one side has nobody left. Hold Shift to change numbers by five.')
+        + '</p><div class="form"><label for="arB">Kind of fight</label><select id="arB">' + opt({ 0: 'Two armies', 1: 'With bases' }, A.bases ? '1' : '0')
+        + '</select><label for="arR">Resources</label><select id="arR">' + opt({ 0: 'Normal', 1: 'Unlimited' }, A.rich ? '1' : '0')
+        + '</select><label for="arM">Ground</label><select id="arM">'
+        + opt(Object.fromEntries(Object.entries(A.bases ? MAPS : ARENAS).map(([k, m]) => [k, m.name])), A.bases ? A.land : A.map)
+        + `</select></div><div class="armies">${A.sides.map(side).join('')}</div><div class="btns row">`
+        + `<button class="btn main" data-go="playAr" ${A.bases || A.sides.every(S => size(S.army)) ? '' : 'disabled'}>Let them fight</button>`
         + '<button class="btn" data-go="home">Back</button></div>'
     );
     if (again) menu.scrollTop = top;
-    $('arM').onchange = e => { A.map = e.target.value; this.arena(); };
+    $('arM').onchange = e => { A[A.bases ? 'land' : 'map'] = e.target.value; this.arena(); };
+    $('arB').onchange = e => { A.bases = +e.target.value; this.arena(); };
+    $('arR').onchange = e => { A.rich = +e.target.value; this.arena(); };
     A.sides.forEach((S, p) => {
       $('arF' + p).onchange = e => {
         S.f = e.target.value;
@@ -457,7 +464,7 @@ class Game {
         }).join('') + '</table>';
   }
 
-  playAr() { const A = this.ar; this.start(arena(...A.sides, ARENAS[A.map]), null); }
+  playAr() { const A = this.ar; this.start(A.bases ? feud(...A.sides, MAPS[A.land], A.rich) : arena(...A.sides, ARENAS[A.map], A.rich), null); }
 
   help() {
     this.sub = 1;
@@ -643,7 +650,7 @@ class Game {
       this.level
     ));
     this.develop();
-    const me = mis.arena ? 2 : 0; // in the arena the player only watches
+    const me = mis.arena ? mis.players.findIndex(p => p.watch) : 0; // in the arena the player only watches
     this.view.reveal = !!(mis.arena || mis.range);
     this.view.load(ses.sim, me);
     this.ui = new UI(this, this.view, ses, me);
@@ -657,7 +664,7 @@ class Game {
     audio.heat(0);
     this.acc = 0;
     this.endT = 0;
-    if (mis.arena) this.ui.toast('The camera follows the fight. Move it yourself, or press Space to let it follow again.');
+    if (mis.arena) this.ui.toast('The camera follows the fight. Space: let it follow again. H: show or hide the panels.');
     await wait(60);
     $('fade').classList.remove('on');
   }
@@ -696,12 +703,12 @@ class Game {
     this.show(
       `<h2>${w < 0 ? 'Nobody wins' : mis.name(w) + (/s$/.test(mis.name(w)) ? ' win' : ' wins')}</h2>`
         + `<p class="sub">${r.why || `${mis.place}, after ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} minutes`}</p>`
-        + '<table class="tally"><tr><th></th><th>Sent</th><th>Left</th><th>Destroyed</th><th>Value</th></tr>'
+        + `<table class="tally"><tr><th></th>${(mis.bases ? ['Units', 'Buildings', 'Destroyed', 'Gathered'] : ['Sent', 'Left', 'Destroyed', 'Value']).map(t => `<th>${t}</th>`).join('')}</tr>`
         + [0, 1].map(p =>
           `<tr class="${p === w ? 'won' : ''}" style="--c:${col(p)}"><th>${mis.name(p)}</th><td>${m.sent[p]}</td>`
-            + `<td>${m.left[p]}</td><td>${s.players[p].stats.kills}</td><td>${Math.round(worth(mis.sides[p].army))}</td></tr>`).join('')
+            + `<td>${m.left[p]}</td><td>${s.players[p].stats.kills}</td><td>${Math.round(mis.bases ? s.players[p].stats.mined : worth(mis.sides[p].army))}</td></tr>`).join('')
         + '</table><div class="btns row"><button class="btn main" data-go="again">Once more</button>'
-        + '<button class="btn" data-go="rearm">Change the armies</button><button class="btn" data-go="leave">Main menu</button></div>'
+        + '<button class="btn" data-go="rearm">Change the fight</button><button class="btn" data-go="leave">Main menu</button></div>'
     );
   }
 

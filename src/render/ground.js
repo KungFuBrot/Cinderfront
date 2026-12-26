@@ -30,6 +30,7 @@ export const ground = {
     this.shExt = 0;
     this.sim = sim;
     this.pl = pl;
+    this.sprouts = [];
     const T = this.th = THEMES[sim.map.theme], S = this.scene = new THREE.Scene(), N = sim.N;
     S.background = new THREE.Color(T.fog).multiplyScalar(.5);
     S.fog = new THREE.Fog(T.fog, 42, 105);

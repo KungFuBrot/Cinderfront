@@ -65,6 +65,8 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "ai": shell.ses!.ais.Add(new Ai(sim!, 0, "normal")); break; // somebody has to play
       case "steps": for (int i = 0; i < (int)D(a[0]); i++) { shell.ses!.Step(); sim!.events.Clear(); } break;
       case "spawn": sim!.Spawn(a[0], (int)D(a[1]), D(a[2]), D(a[3])); break;
+      case "fell": foreach (Entity q in sim!.list.Where(q => q.def?.id == a[0] && !q.dead).ToArray()) sim.Kill(q); break; // see how they go down
+      case "march": sim!.Command(sim.list.Where(q => q.Unit && !q.dead).ToList(), Do.Move, D(a[0]), D(a[1])); break;
       case "build": sim!.Build(a[0], (int)D(a[1]), D(a[2]), D(a[3])); break;
       case "site": { // a building that is not finished yet: how far it is
         Entity q = sim!.Build(a[0], (int)D(a[1]), D(a[2]), D(a[3]));

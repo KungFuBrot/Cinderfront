@@ -159,7 +159,10 @@ public sealed class Shot : Hit {
 /// <summary>A place where something goes on for a while: acid, smoke, fire from orbit.</summary>
 public sealed class Zone { public string k = ""; public double x, y, r, from, end, dps; public int pl, sip; public bool ground, slow, all, hot; public Blaze? lit; }
 /// <summary>The fallen: flesh, or with mech a wreck.</summary>
-public sealed class Remains { public int id; public double x, y, v, max, end, born, ang, fix, sink = -99; public bool mech, seen; public string? def; }
+public sealed class Remains { public int id; public double x, y, v, max, end, born, ang, fix, sink = -99; public bool mech, seen; public string? def;
+  /// <summary>For the view: where the body of a person came to rest, and for how long it lies there before only a heap is left.</summary>
+  public double lx = double.NaN, lz, wait;
+}
 /// <summary>Condition of a unit that comes back from orbit.</summary>
 public sealed class Healed { public double scale, r, hpMax, might; }
 public sealed class Drop { public string def = ""; public int pl, id, from; public double x, y, at, ang = 1; public Healed? state; public Rally? to; public bool done; }

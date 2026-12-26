@@ -44,11 +44,12 @@ public sealed class Blip { public double x, y, t; public Rgb c; }
 public sealed class Corpse {
   public string m = "";
   public char f;
-  public bool flesh, man, house, air, blown, burn;
+  public bool flesh, house, air, blown, burn;
   public Mat[] rest = [];
   public double x, y, z, dx, dz, pw, far, fx, fz, hold, drop, r, h, roll, t, d;
   public Rgb c;
   public List<Piece>? parts;
+  public Ragdoll? doll;
 }
 public sealed class Piece { public Vector3 at, v, axis, scale; public Quaternion q; public double a, w; }
 /// <summary>Something that lives between the armies.</summary>

@@ -174,20 +174,21 @@ export const field = {
       const t = c.t - c.hold;
       if (!vis) continue;
       if (c.burn && t < 1.8 && R() < dt * 30) {
-        const k = c.flesh ? Math.min(1, t * 2.2) * c.far : 0;
-        this.lick(
-          c.x + c.dx * k + (R() - .5) * c.r * 1.5, this.groundY(c.x, c.z) + .2 + R() * .3,
-          c.z + c.dz * k + (R() - .5) * c.r * 1.5, .7
-        );
+        const k = c.flesh ? Math.min(1, t * 2.2) * c.far : 0, { x, y, z } = c.doll ? c.doll.at : { x: c.x + c.dx * k, y: this.groundY(c.x, c.z) + .2, z: c.z + c.dz * k };
+        this.lick(x + (R() - .5) * c.r * 1.5, y + R() * .3, z + (R() - .5) * c.r * 1.5, .7);
+      }
+      if (c.doll) {
+        if (c.doll.step(dt, (x, z) => this.groundY(x, z))) { const { x, z } = c.doll.at; this.dust(x, this.groundY(x, z), z, .45); }
+        c.doll.pose(out, Math.max(0, t - c.d + 1.4) / 1.4 * .45);
+        this.put(b, out, c.c, 999, Math.max(0, .3 - t), 0, .3);
+        continue;
       }
       if (c.flesh) {
-        const f = Math.min(1, t * 2.4), k = 1 - (1 - f) ** 3, end = Math.max(0, t - c.d + 1.4) / 1.4,
+        const k = 1 - (1 - Math.min(1, t * 2.4)) ** 3, end = Math.max(0, t - c.d + 1.4) / 1.4,
           fly = Math.min(1, t * 2.2), far = c.far * (1 - (1 - fly) ** 2), x = c.x + c.dx * far,
           z = c.z + c.dz * far, low = this.groundY(x, z) - c.y,
           y = Math.max(low, (c.air ? 0 : low * fly) - (c.air ? 6 * t * t : 0)) + Math.sin(fly * Math.PI) * c.far * .4;
-        if (c.man) about(c, c.dx * far, y + .1 * k - end * .45, c.dz * far, 1.5 * f * f * (1.25 - .25 * f), c.far * k * .4);
-        // people fall over
-        else about(c, c.dx * far, y - end * .35, c.dz * far, c.roll * k, c.far * k, 1 + .28 * k, 1 - .62 * k - .2 * end);
+        about(c, c.dx * far, y - end * .35, c.dz * far, c.roll * k, c.far * k, 1 + .28 * k, 1 - .62 * k - .2 * end);
         c.rest.forEach((m, i) => out[i].multiplyMatrices(tm, m));
         this.put(b, out, c.c, 999, Math.max(0, .3 - t), 0, .3);
         continue;
@@ -566,9 +567,12 @@ export const field = {
         );
         if (R() < dt * .7) this.spark(r.x + (R() - .5), g + .5, r.y + (R() - .5), 3, [1, .6, .3], 2, .08);
       } else {
-        const b = this.model('meat'), k = Math.min(1, age / 1.4) * left * (.35 + .65 * r.v / r.max),
-          sc = (.6 + Math.min(1.5, Math.sqrt(r.max) * .13)) * k;
-        this.put(b, this.solve(b, r.x, g - (1 - r.v / r.max) * .12, r.y, r.id * 2.4, sc), [.6, .5, .4], 999, 0, 0, r.id % 7 / 7);
+        // where a person fell, the body lies first; the heap only comes when it is gone, and where it came to rest
+        const body = age < 6 && this.corpses.find(c => c.doll && Math.abs(c.x - r.x) + Math.abs(c.z - r.y) < .02);
+        if (body) { const q = body.doll.at; Object.assign(r, { lx: q.x, lz: q.z, wait: body.d - 1.4 }); }
+        const b = this.model('meat'), old = age - (r.wait || 0), k = Math.max(0, Math.min(1, old / 1.4)) * left * (.35 + .65 * r.v / r.max), X = r.lx ?? r.x, Z = r.lz ?? r.y,
+          sc = (.6 + Math.min(1.5, Math.sqrt(r.max) * .13)) * k * (r.wait ? .8 : 1);
+        if (k > .01) this.put(b, this.solve(b, X, this.groundY(X, Z) - (1 - r.v / r.max) * .12, Z, r.id * 2.4, sc), [.6, .5, .4], 999, 0, 0, r.id % 7 / 7);
       }
       if (sink && R() < dt * 9) {
         const a = R() * 6.28, d = .3 + R() * .5;

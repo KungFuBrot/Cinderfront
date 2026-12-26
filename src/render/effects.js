@@ -1,7 +1,9 @@
 // View, part: short effects (beams, sparks, explosions, blood) and the way units die
+import * as THREE from 'three';
 import { MODELS } from '../models.js';
 import { DEF } from '../data.js';
 import { ON } from './events.js';
+import { Ragdoll } from './ragdoll.js';
 import { FXCOL, size, tm, col } from './shared.js';
 import { RAY, BOLT, FLOW } from './light.js';
 import { FIRE, SMOKE, STREAK, STAR, CHUNK, GOO, FLAME } from './particles.js';
@@ -293,13 +295,19 @@ export const effects = {
       dz = hot ? st.hz : Math.sin(a0), pw = hot ? .3 + st.hk : .3, air = DEF[e.def].air,
       hold = AGONY[e.def] || (DEF[e.def].house ? 1.5 : 0), yaw = st?.yaw ?? e.ang ?? 0;
     // whoever bursts leaves nothing that could lie there; machines fly apart and burn out quickly
-    if (this.corpses.length < 60 && e.def !== 'm_burst') this.corpses.push({
-      m: e.def, f, flesh: D.org, man: D.body === 'person', rest: mats.map(m => m.clone()), x: e.x, y: g, z: e.y, dx, dz, pw,
+    if (this.corpses.length < 90 && e.def !== 'm_burst') this.corpses.push({
+      m: e.def, f, flesh: D.org, rest: mats.map(m => m.clone()), x: e.x, y: g, z: e.y, dx, dz, pw,
       far: isBuilding(e.def) ? 0 : pw * (hold ? .3 : 1.5), fx: Math.cos(yaw), fz: Math.sin(yaw), air, hold,
       drop: hold && air ? Math.max(0, g - this.groundY(e.x, e.y) - .3) : 0, r: DEF[e.def].r, h: D.h, roll: (R() - .5) * 1.1, t: 0,
       d: org ? (big ? 4 : 2.6) : isBuilding(e.def) ? 1.2 + (DEF[e.def].size || 1) * .16 : big ? 2.3 : 1.5, house: !org && isBuilding(e.def),
       c: this.teamCol(e.pl).map(v => v * .5), burn: st?.burn > this.time,
     });
+    const last = this.corpses.at(-1);
+    if (D.body === 'person' && Ragdoll.fits(D) && last?.t === 0 && last.x === e.x) { // people break down, see ragdoll.js
+      const v = (st?.mv || 0) * DEF[e.def].sp;
+      last.d = 5; // somebody lies there for a moment
+      last.doll = new Ragdoll(D, last.rest, new THREE.Vector3(last.fx * v, 0, last.fz * v), new THREE.Vector3(dx * pw, 0, dz * pw));
+    }
     // the rest follows when it goes down
     if (hold) {
       this.st.delete(e.id);

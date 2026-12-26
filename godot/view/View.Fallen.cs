@@ -30,11 +30,13 @@ public sealed partial class View {
     bool hot = st != null && time - st.hT < .6;
     double dx = hot ? st!.hx : Cos(a0), dz = hot ? st!.hz : Sin(a0), pw = hot ? .3 + st!.hk : .3, hold = def.house != null ? 1.5 : agony.GetValueOrDefault(def.id);
     // whoever bursts leaves nothing that could lie there; machines fly apart and burn out quickly
-    if (corpses.Count < 60 && def.id != "m_burst") corpses.Add(new Corpse {
-      m = def.id, f = f, flesh = org, man = D.flesh && f != 'm' && D.rig.Has("legL"), rest = (Mat[])mats.Clone(), x = e.x, y = g, z = e.y, dx = dx, dz = dz, pw = pw,
+    if (corpses.Count < 90 && def.id != "m_burst") corpses.Add(new Corpse {
+      m = def.id, f = f, flesh = org, rest = (Mat[])mats.Clone(), x = e.x, y = g, z = e.y, dx = dx, dz = dz, pw = pw,
       far = house ? 0 : pw * (hold > 0 ? .3 : 1.5), fx = Cos(yaw), fz = Sin(yaw), air = air, hold = hold, drop = hold > 0 && air ? Max(0, g - GroundY(e.x, e.y) - .3) : 0, r = def.r, h = D.h,
       roll = (R() - .5) * 1.1, d = org ? big ? 4 : 2.6 : house ? 1.2 + def.size * .16 : big ? 2.3 : 1.5, house = !org && house, c = TeamCol(e.pl) * .5, burn = st?.burn > time,
+      doll = org && f != 'm' && Ragdoll.Fits(D.rig) ? new Ragdoll(D.rig, (Mat[])mats.Clone(), V(Cos(yaw), 0, Sin(yaw)) * (float)((st?.mv ?? 0) * def.sp), V(dx * pw, 0, dz * pw)) : null, // people break down, see Ragdoll.cs
     });
+    if (corpses.Count > 0 && corpses[^1] is { t: 0, doll: not null } last) last.d = 5; // somebody lies there for a moment
     states.Remove(e.id);
     // the rest follows when it goes down
     if (hold > 0) {
@@ -93,13 +95,17 @@ public sealed partial class View {
       if (!vis) continue;
       if (c.burn && t < 1.8 && R() < dt * 30) {
         double k = c.flesh ? Min(1, t * 2.2) * c.far : 0;
-        Lick(c.x + c.dx * k + (R() - .5) * c.r * 1.5, GroundY(c.x, c.z) + .2 + R() * .3, c.z + c.dz * k + (R() - .5) * c.r * 1.5, .7);
+        Vector3 q = c.doll?.Hips ?? V(c.x + c.dx * k, GroundY(c.x, c.z) + .2, c.z + c.dz * k);
+        Lick(q.X + (R() - .5) * c.r * 1.5, q.Y + R() * .3, q.Z + (R() - .5) * c.r * 1.5, .7);
       }
-      if (c.flesh) {
-        double f = Min(1, t * 2.4), k = 1 - Pow(1 - f, 3), end = Max(0, t - c.d + 1.4) / 1.4, fly = Min(1, t * 2.2), far = c.far * (1 - (1 - fly) * (1 - fly)),
+      if (c.doll != null) {
+        if (c.doll.Move(dt, GroundY)) { Vector3 q = c.doll.Hips; Dust(q.X, GroundY(q.X, q.Z), q.Z, .45); }
+        c.doll.Pose(pose, Max(0, t - c.d + 1.4) / 1.4 * .45);
+        Put(b, pose, c.c, 999, Max(0, .3 - t), 0, .3);
+      } else if (c.flesh) {
+        double k = 1 - Pow(1 - Min(1, t * 2.4), 3), end = Max(0, t - c.d + 1.4) / 1.4, fly = Min(1, t * 2.2), far = c.far * (1 - (1 - fly) * (1 - fly)),
           low = GroundY(c.x + c.dx * far, c.z + c.dz * far) - c.y, y = Max(low, (c.air ? 0 : low * fly) - (c.air ? 6 * t * t : 0)) + Sin(fly * PI) * c.far * .4;
-        Move(pose, c.man ? About(c, c.dx * far, y + .1 * k - end * .45, c.dz * far, 1.5 * f * f * (1.25 - .25 * f), c.far * k * .4) // people fall over
-          : About(c, c.dx * far, y - end * .35, c.dz * far, c.roll * k, c.far * k, 1 + .28 * k, 1 - .62 * k - .2 * end), c.rest);
+        Move(pose, About(c, c.dx * far, y - end * .35, c.dz * far, c.roll * k, c.far * k, 1 + .28 * k, 1 - .62 * k - .2 * end), c.rest);
         Put(b, pose, c.c, 999, Max(0, .3 - t), 0, .3);
       } else if (c.house) { // a building shakes, leans over and goes down into its own rubble
         double k = Min(1, t / c.d), q = Sin(time * 61) * .03 * (1 - k);
@@ -194,8 +200,11 @@ public sealed partial class View {
         if (R() < dt * .7) Spark(r.x + R() - .5, g + .5, r.y + R() - .5, 3, new(1, .6, .3), 2, .08);
       } else {
         Batch b = Get("meat");
-        double k = Min(1, age / 1.4) * left * (.35 + .65 * r.v / r.max), sc = (.6 + Min(1.5, Sqrt(r.max) * .13)) * k;
-        Put(b, Solve(b, r.x, g - (1 - r.v / r.max) * .12, r.y, r.id * 2.4, sc), raw, 999, 0, 0, r.id % 7 / 7.0);
+        // where a person fell, the body lies first; the heap only comes when it is gone, and where it came to rest
+        if (age < 6 && corpses.Find(c => c.doll != null && Abs(c.x - r.x) + Abs(c.z - r.y) < .02) is Corpse body) { Vector3 q = body.doll!.Hips; (r.lx, r.lz, r.wait) = (q.X, q.Z, body.d - 1.4); }
+        double k = Clamp((age - r.wait) / 1.4, 0, 1) * left * (.35 + .65 * r.v / r.max), sc = (.6 + Min(1.5, Sqrt(r.max) * .13)) * k * (r.wait > 0 ? .8 : 1),
+          X = r.wait > 0 ? r.lx : r.x, Z = r.wait > 0 ? r.lz : r.y;
+        if (k > .01) Put(b, Solve(b, X, GroundY(X, Z) - (1 - r.v / r.max) * .12, Z, r.id * 2.4, sc), raw, 999, 0, 0, r.id % 7 / 7.0);
       }
       if (r.sink > sim.tick - 11 && R() < dt * 9) {
         double a = R() * 6.28, d = .3 + R() * .5;

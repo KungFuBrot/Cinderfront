@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace Cinderfront.Core;
 
-public enum Ask : byte { Order, Build, Train, Research, Study, Raise, Cancel, Rally, Loop, Use, Favour }
+public enum Ask : byte { Order, Build, Train, Research, Study, Raise, Cancel, Rally, Loop, Use, Favour, Rise, Land }
 
 /// <summary>
 /// A wish of a player, small enough to be sent to another machine. The interface gives all its commands this way, so that a match against
@@ -52,13 +52,17 @@ public sealed class Act {
 }
 
 public sealed partial class Sim {
+  /// <summary>Everything the players order is written down here, so that the game can be watched again.</summary>
+  public Tape? tape;
   /// <summary>
   /// Does what a player has asked for. Between the click and this moment the target may have died, and what comes from another machine may be
   /// anything, so everything is checked here. Returns false if it could not be done.
   /// </summary>
   public bool Run(int pl, Act a) {
     if (!double.IsFinite(a.x) || !double.IsFinite(a.y)) return false;
-    double x = Math.Clamp(a.x, 0, N - .01), y = Math.Clamp(a.y, 0, N - .01);
+    tape?.acts.Add((tick, pl, a));
+    // rounded like on another machine or in a saved game
+    double x = Math.Clamp((float)a.x, 0, N - .01), y = Math.Clamp((float)a.y, 0, N - .01);
     char f = players[pl].f;
     if (a.what == Ask.Favour) return Special(pl, a.s, x, y);
     List<Entity> us = a.ids.Select(Get).Where(e => e != null && e.pl == pl && e.kind != Kind.Node).ToList()!;
@@ -93,6 +97,12 @@ public sealed partial class Sim {
       case Ask.Loop:
         foreach (Entity b in us) b.loop = a.n > 0 && b.def.line ? (b.jobs.Count > 0 ? b.jobs[0].u : null) ?? b.run?.u : null;
         return a.n == 0 || us.Exists(b => b.loop != null) || Err(pl, "Build one first, then the line repeats it");
+      case Ask.Rise: { // all of them that can
+        bool up = false;
+        foreach (int i in ids) up |= TakeOff(i);
+        return up;
+      }
+      case Ask.Land: return OrderLand(ids[0], x, y, a.queue);
       case Ask.Use: return Data.Abilities.ContainsKey(a.s) && UseAbility(ids, a.s, x, y, a.queue);
       default: return false;
     }

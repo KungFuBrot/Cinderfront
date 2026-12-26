@@ -325,7 +325,8 @@ public sealed partial class View : Node3D {
   public (double x, double y, double r)? aim;
 
   /// <summary>dt: seconds since the last picture, 0 while the game is paused. alpha: how far it is from the last tick to the next one.</summary>
-  public void Frame(double dt, double alpha) {
+  /// <summary>dt: how far the battle has gone on; real: how long the last picture took, even while the battle stands still.</summary>
+  public void Frame(double dt, double alpha, double real) {
     if (sim == null) return;
     this.alpha = alpha;
     time += dt;
@@ -333,7 +334,7 @@ public sealed partial class View : Node3D {
     wide = Max(1, GetViewport().GetVisibleRect().Size.Aspect() / 1.6);
     if ((fowT += dt) > .07) { fowT = 0; UpdateFow(false); }
     if (time > treadT || time < treadT - 2) { treadT = time + 1; Tread(); }
-    zoom += (zoomT - zoom) * Min(1, dt * 9);
+    zoom += (zoomT - zoom) * Min(1, real * 9);
     shake = Max(0, shake - dt * 1.7);
     AimCamera(dt);
     foreach (Batch b in batches.Values) b.n = 0;

@@ -588,14 +588,15 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
     this.sun.position.set(sx + 17, 34, sz + 9);
   }
 
-  frame(dt, alpha, ui) {
+  // real: how long the last picture took, even while the battle stands still
+  frame(dt, alpha, ui, real = dt) {
     const s = this.sim, T = (this.time += dt);
     this.alpha = alpha;
     this.uni.uT.value = T;
     this.fowT = (this.fowT || 0) + dt;
     if (this.fowT > .07) { this.fowT = 0; this.updateFow(); }
     if (T > (this.treadT || 0) || T < this.treadT - 2) { this.treadT = T + 1; this.tread(); }
-    this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 9);
+    this.zoom += (this.zoomT - this.zoom) * Math.min(1, real * 9);
     this.shake = Math.max(0, this.shake - dt * 1.7);
     this.aimCamera(dt, ui);
     if (!(this.r.shadowMap.autoUpdate = this.gfx.shadows > 1)) this.r.shadowMap.needsUpdate = !!(this.odd = !this.odd); // every other picture is enough

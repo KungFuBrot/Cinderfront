@@ -5,6 +5,7 @@ import { Sim } from './sim.js';
 import { makeMap, MAPS } from './map.js';
 import { MISSIONS, Session, skirmish } from './missions.js';
 import { arena, feud, ARENAS, LIMIT, draft, fighters, size, worth } from './arena.js';
+import { games, keep, forget, record, game as pack, replay, playable } from './replay.js';
 import { range, rate, KINDS } from './range.js';
 import { heard } from './heard.js';
 import { UNITS, BUILDINGS, FACTIONS, ABILITIES, STUDY, DEF, DT } from './data.js';
@@ -12,7 +13,7 @@ import * as audio from './audio.js';
 import { voice } from './voice.js';
 import { Codex } from './codex.js';
 import { prepare } from './meshes.js';
-import { cost } from './ui/glyphs.js';
+import { cost, glyph } from './ui/glyphs.js';
 import { OPTIONS, PRESETS, RATES } from './render/options.js';
 
 const $ = id => document.getElementById(id),
@@ -23,9 +24,10 @@ const $ = id => document.getElementById(id),
     e: ['e_guard', 'e_tank', 'e_dread'],
   };
 const css = n => '#' + n.toString(16).padStart(6, '0'), save = JSON.parse(localStorage.cfSave || '{}');
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const LEVEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
-const HASTE = [.25, .5, 1, 2, 4]; // what the arena offers
+const HASTE = [.25, .5, 1, 2, 4, 8]; // what the arena offers
 class Game {
   constructor() {
     this.view = new View($('view'));
@@ -52,6 +54,7 @@ class Game {
     await prepare(1, k => ($('fade').querySelector('u').style.width = k * 100 + '%'));
     prepare(0);
     this.icons = this.view.icons(all);
+    for (const b of Object.values(BUILDINGS)) if (b.aloft) this.icons[b.id + '_air'] = this.icons[b.id];
     this.demo();
     this.home();
     requestAnimationFrame(t => this.loop(t));
@@ -64,6 +67,8 @@ class Game {
     for (const e of ['mousedown', 'pointerup', 'click', 'keydown']) addEventListener(e, sound, { capture: true, passive: true });
     $('menuBtn').onclick = () => this.pause(true);
     for (const b of document.querySelectorAll('[data-haste]')) b.onclick = () => this.hurry(+b.dataset.haste);
+    $('haltBtn').onclick = () => this.halt();
+    $('mapBtn').onclick = () => this.ui?.chart();
     $('talk').onclick = () => this.nextTalk();
     menu.addEventListener('click', e => {
       const b = e.target.closest('[data-go]');
@@ -310,6 +315,7 @@ class Game {
         + opt(Object.fromEntries(Object.entries(A.bases ? MAPS : ARENAS).map(([k, m]) => [k, m.name])), A.bases ? A.land : A.map)
         + `</select></div><div class="armies">${A.sides.map(side).join('')}</div><div class="btns row">`
         + `<button class="btn main" data-go="playAr" ${A.bases || A.sides.every(S => size(S.army)) ? '' : 'disabled'}>Let them fight</button>`
+        + `<button class="btn" data-go="saved">Saved games${games().length ? ` (${games().length})` : ''}</button>`
         + '<button class="btn" data-go="home">Back</button></div>'
     );
     if (again) menu.scrollTop = top;
@@ -325,6 +331,39 @@ class Game {
       $('arL' + p).onchange = e => { S.level = e.target.value; this.arena(); };
     });
   }
+
+  // Finished games that were kept
+  saved() {
+    const l = games(), who = (g, p) => FACTIONS[g.sides[p].f].name;
+    this.theme('s');
+    this.show(
+      '<h2>Saved games</h2><p class="sub">Fights and skirmishes that you kept at the end. They are played again exactly as they were, and you '
+        + 'can pause, speed up and look wherever you like.</p>'
+        + (l.length
+          ? '<table class="saved">' + l.map(g => {
+            const ok = playable(g), map = (g.kind === 'army' ? ARENAS : MAPS)[g.map]?.name || '';
+            return `<tr class="${ok ? '' : 'old'}"><td>${new Date(g.id).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</td>`
+              + `<td><b style="color:${css(FACTIONS[g.sides[0].f].color)}">${who(g, 0)}</b> vs <b style="color:${css(FACTIONS[g.sides[1].f].color)}">${who(g, 1)}</b></td>`
+              + `<td>${{ army: 'Two armies', bases: 'With bases', skirmish: 'Skirmish' }[g.kind]}, ${map}</td><td>${clock(g.time)}</td>`
+              + `<td>${g.end < 0 ? 'Nobody won' : g.kind === 'skirmish' ? (g.end ? 'You lost' : 'You won') : `${who(g, g.end)} (${g.end ? 'right' : 'left'}) won`}</td>`
+              + `<td>${ok ? `<button class="btn" data-go="watch:${g.id}">Watch</button>` : 'Played with older rules'}</td>`
+              + `<td><button class="btn" data-go="drop:${g.id}" aria-label="Delete this game">Delete</button></td></tr>`;
+          }).join('') + '</table>'
+          : '<p>Nothing here yet. When a fight or a skirmish is over, press “Save this game”.</p>')
+        + '<div class="btns row"><button class="btn main" data-go="arena">Back</button></div>'
+    );
+  }
+
+  watch(id) { const g = games().find(g => g.id === +id); if (g) this.start(replay(g), null); }
+  drop(id) { forget(+id); this.saved(); }
+  // At the end of a match
+  keepGame() {
+    const ok = keep(pack(this.ses)), b = menu.querySelector('[data-go=keepGame]');
+    b.disabled = true;
+    b.textContent = ok ? 'Saved' : 'No room to save';
+  }
+
+  keepBtn() { return this.ses.tape && !this.mis.replay ? '<button class="btn" data-go="keepGame">Save this game</button>' : ''; }
 
   arUnit(p, id, d) {
     const S = this.ar.sides[p], n = S.army[id] || 0, room = LIMIT - size(S.army);
@@ -467,7 +506,15 @@ class Game {
         }).join('') + '</table>';
   }
 
-  playAr() { const A = this.ar; this.start(A.bases ? feud(...A.sides, MAPS[A.land], A.rich) : arena(...A.sides, ARENAS[A.map], A.rich), null); }
+  playAr() {
+    const A = this.ar, sides = structuredClone(A.sides), rich = A.rich ? 1 : 0;
+    this.start(
+      A.bases
+        ? { ...feud(...sides, MAPS[A.land], rich), tape: { kind: 'bases', sides: sides.map(({ f, level }) => ({ f, level })), map: A.land, rich } }
+        : { ...arena(...sides, ARENAS[A.map], rich), tape: { kind: 'army', sides, map: A.map, rich } },
+      null
+    );
+  }
 
   help() {
     this.sub = 1;
@@ -583,7 +630,11 @@ class Game {
   }
 
   // Developer mode only ever helps the person in front of the screen, and it can be switched in the middle of a match
-  develop() { if (this.ses && !this.ses.demo && !this.mis?.arena && !this.mis?.range) this.ses.sim.players[0].dev = this.dev; }
+  develop() {
+    if (!this.ses || this.ses.demo || this.mis?.arena || this.mis?.range) return;
+    this.ses.sim.players[0].dev = this.dev;
+    if (this.dev) this.ses.tape = null; // such a match cannot be played again from the commands alone
+  }
 
   full() {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -620,6 +671,15 @@ class Game {
     more.disabled = i === l.length - 1;
     document.querySelector('#haste output').textContent = { .25: '¼', .5: '½' }[l[i]] || l[i] + '×';
   }
+  // Stops the clock of the arena. The camera goes on
+  halt(on = !this.halted) {
+    this.halted = on;
+    const b = $('haltBtn');
+    b.innerHTML = glyph(on ? 'run' : 'pause');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-label', on ? 'Go on' : 'Pause');
+    this.ui?.hud();
+  }
   again() { this.cx = null; this.start(this.mis, this.misId); }
   async quit() {
     $('fade').classList.add('on');
@@ -628,15 +688,19 @@ class Game {
     this.paused = false;
     this.demo();
     this.hurry(0);
+    this.halted = false;
     audio.playMusic('x');
     if (this.was) { this.speed = this.was; this.was = 0; } // the proving ground has a clock of its own
     if (this.misId) this.missions(this.mis.f);
-    else if (this.mis.arena) this.arena(); else if (this.mis.range) this.proving(); else this.skirm();
+    else if (this.mis.replay) this.saved(); else if (this.mis.arena) this.arena(); else if (this.mis.range) this.proving(); else this.skirm();
     $('fade').classList.remove('on');
   }
 
   play(id) { this.start(MISSIONS[id], id); }
-  playSk() { const S = this.sk; this.start(skirmish(S.f, S.foe, MAPS[S.map], this.level), null); }
+  playSk() {
+    const S = this.sk;
+    this.start({ ...skirmish(S.f, S.foe, MAPS[S.map], this.level), tape: { kind: 'skirmish', sides: [{ f: S.f }, { f: S.foe, level: this.level }], map: S.map } }, null);
+  }
 
   // ---------- match ----------
   async start(mis, id) {
@@ -649,19 +713,22 @@ class Game {
     this.fac = mis.f;
     voice.load(mis.f);
     this.theme(mis.f);
-    this.paused = false;
+    this.paused = this.halted = false;
     this.talk = [];
     this.talking = null;
     $('talk').hidden = true;
     $('toasts').innerHTML = '';
+    const seed = mis.replay?.seed ?? (Math.random() * 1e9) | 0;
     const ses = (this.ses = new Session(
-      mis, makeMap(mis.map), Sim, (Math.random() * 1e9) | 0,
+      mis, makeMap(mis.map), Sim, seed,
       {
         say: (who, icon, text) => this.say(who, icon, text),
         done: t => { audio.play('objective'); this.ui?.toast('Objective complete: ' + t.replace(/\s*\(.*\)$/, '')); },
       },
       this.level
     ));
+    ses.play = mis.replay?.log;
+    ses.tape = mis.tape && !mis.replay ? { seed, log: record(ses) } : null;
     this.develop();
     const me = mis.arena ? mis.players.findIndex(p => p.watch) : 0; // in the arena the player only watches
     this.view.reveal = !!(mis.arena || mis.range);
@@ -678,8 +745,9 @@ class Game {
     this.acc = 0;
     this.endT = 0;
     this.hurry(0);
+    this.halt(false);
     $('haste').hidden = !mis.arena;
-    if (mis.arena) this.ui.toast('The camera follows the fight. Space: let it follow again. + and −: speed. H: show or hide the panels.');
+    if (mis.arena) this.ui.toast('The camera follows the fight. Space: let it follow again. P: pause. + and −: speed. M: map. H: panels.');
     await wait(60);
     $('fade').classList.remove('on');
   }
@@ -717,13 +785,13 @@ class Game {
       col = p => css(s.players[p].color ?? FACTIONS[s.players[p].f].color);
     this.show(
       `<h2>${w < 0 ? 'Nobody wins' : mis.name(w) + (/s$/.test(mis.name(w)) ? ' win' : ' wins')}</h2>`
-        + `<p class="sub">${r.why || `${mis.place}, after ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} minutes`}</p>`
+        + `<p class="sub">${r.why || `${mis.place}, after ${clock(t)} minutes`}</p>`
         + `<table class="tally"><tr><th></th>${(mis.bases ? ['Units', 'Buildings', 'Destroyed', 'Gathered'] : ['Sent', 'Left', 'Destroyed', 'Value']).map(t => `<th>${t}</th>`).join('')}</tr>`
         + [0, 1].map(p =>
           `<tr class="${p === w ? 'won' : ''}" style="--c:${col(p)}"><th>${mis.name(p)}</th><td>${m.sent[p]}</td>`
             + `<td>${m.left[p]}</td><td>${s.players[p].stats.kills}</td><td>${Math.round(mis.bases ? s.players[p].stats.mined : worth(mis.sides[p].army))}</td></tr>`).join('')
-        + '</table><div class="btns row"><button class="btn main" data-go="again">Once more</button>'
-        + '<button class="btn" data-go="rearm">Change the fight</button><button class="btn" data-go="leave">Main menu</button></div>'
+        + `</table><div class="btns row"><button class="btn main" data-go="again">${mis.replay ? 'Watch again' : 'Once more'}</button>${this.keepBtn()}`
+        + `<button class="btn" data-go="rearm">${mis.replay ? 'Saved games' : 'Change the fight'}</button><button class="btn" data-go="leave">Main menu</button></div>`
     );
   }
 
@@ -738,12 +806,12 @@ class Game {
     this.show(
       `<h2>${r.win ? 'Victory' : 'Defeat'}</h2>${r.win ? '' : `<p class="sub">${r.why || ''}</p>`}`
         + (r.win && this.mis.after ? `<div class="brief">${this.mis.after.map(p => `<p>${p}</p>`).join('')}</div>` : '')
-        + `<div class="stats"><b>${Math.floor(this.ses.time / 60)}:${String(Math.floor(this.ses.time % 60)).padStart(2, '0')}</b>`
+        + `<div class="stats"><b>${clock(this.ses.time)}</b>`
         + `<b>${Math.round(p.stats.mined)}</b><b>${p.stats.kills}</b><b>${p.stats.lost}</b><span>Time</span><span>Gathered</span>`
         + '<span>Destroyed</span><span>Lost</span></div><div class="btns row">'
         + (nx ? `<button class="btn main" data-go="brief:${nx[0]}">Next mission</button>` : '')
         + `<button class="btn ${nx ? '' : 'main'}" data-go="again">${r.win ? 'Play again' : 'Try again'}</button>`
-        + '<button class="btn" data-go="quit">Main menu</button></div>'
+        + this.keepBtn() + '<button class="btn" data-go="quit">Main menu</button></div>'
     );
   }
 
@@ -764,7 +832,7 @@ class Game {
     const S = this.ses;
     if (!S || this.reel) return;
     if (!this.paused) {
-      this.acc = Math.min(this.acc + dt * this.speed * this.haste, DT * 5);
+      if (!this.halted) this.acc = Math.min(this.acc + dt * this.speed * this.haste, DT * 5);
       while (this.acc >= DT) {
         this.acc -= DT;
         S.step();
@@ -792,7 +860,7 @@ class Game {
       }
     }
     this.cx?.frame(dt);
-    this.view.frame(this.paused ? 0 : dt, this.acc / DT, this.ui);
+    this.view.frame(this.paused || this.halted ? 0 : dt, this.acc / DT, this.ui, this.paused ? 0 : dt);
     if (this.meter) this.measure(t);
   }
 

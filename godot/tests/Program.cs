@@ -25,6 +25,8 @@ if (args.Length > 0 && args[0] == "walk") { // walk <mission> <unit> x y tox toy
 }
 if (args.Length > 0 && args[0] == "play") return Play(args[1], args.Length > 2 ? uint.Parse(args[2]) : 7, args.Contains("-v"), args.Contains("-b"));
 if (args.Length > 0 && args[0] == "duel") return Duel(args[1][0], args[2][0], args[3], uint.Parse(args[4]), args.Length > 5 ? double.Parse(args[5]) : 25);
+if (args.Length > 0 && args[0] == "tapes") return Tapes();
+if (args.Length > 0 && args[0] == "watch") return Watch(args[1][0], args[2][0], args[3], uint.Parse(args[4]), args.Length > 5 ? double.Parse(args[5]) : 25);
 return args.Length > 0 && args[0] == "trace" ? Trace(args[1..]) : 0;
 
 // Draws a map with letters and checks it: # cliff, ~ chasm, : high ground, digits bases, letters outposts
@@ -109,6 +111,74 @@ static int Play(string id, uint seed, bool talk, bool bonus) {
   }
   string end = g.result == null ? "TIMEOUT" : g.result.win ? "WIN" : "LOSE " + g.result.why;
   Console.WriteLine($"{id} {end} at {g.time / 60:0.0} min, lost {s.players[0].stats.lost}, {w.Elapsed.TotalSeconds:0} s, slowest {worst:0} ms | {string.Join("; ", g.objectives.Select(o => (o.done ? "[x] " : o.failed ? "[-] " : "[ ] ") + (o.bonus ? "* " : "") + o.text))}");
+  return 0;
+}
+// A saved game has to run exactly like the first time, also with the orders of two players
+static int Tapes() {
+  int bad = 0;
+  foreach (string kind in new[] { "bases", "army", "skirmish", "duel" }) {
+    Random dice = new(4);
+    Tape t = new() { kind = kind, map = kind == "army" ? "basin" : "maw", seed = 1234, names = ["Ann", "Ben"], sides = [new Side { f = 'e' }, new Side { f = 's' }] };
+    if (kind == "army") foreach (Side q in t.sides) q.army = Arena.Draft(q.f, 2000, dice.NextDouble);
+    Mission m = kind switch {
+      "skirmish" => new Skirmish('e', 's', "maw", "normal"), "duel" => new Duel(new Deal(1, 1234, "maw", 'e', 's', "Ann", "Ben"), 0),
+      _ => new Arena(t.sides[0], t.sides[1], t.map, kind == "bases"),
+    };
+    Session g = new(m, t.seed);
+    if (kind is "skirmish" or "duel") g.sim.tape = t;
+    for (int i = 0; i < 7000; i++) {
+      if (i % 25 == 0) for (int p = 0; p < (kind == "duel" ? 2 : kind == "skirmish" ? 1 : 0); p++) {
+        Sim s = g.sim;
+        char f = s.players[p].f;
+        Faction F = Data.Factions[f];
+        List<Entity> w = s.Units(p, u => u.def.worker), men = s.Units(p, u => !u.def.worker), b = s.Builds(p);
+        double x = 12 + dice.NextDouble() * 40, y = 12 + dice.NextDouble() * 40;
+        if (s.Homes(p) is not [Entity hq, ..]) continue;
+        s.Run(p, new Act { what = Ask.Train, ids = [hq.id], s = F.worker, n = 1 });
+        foreach (string id in new[] { F.supply, f + "_bar" }) if (w.Count > 6 && dice.NextDouble() < .3)
+          s.Run(p, new Act { what = Ask.Build, ids = [w[dice.Next(w.Count)].id], s = id, x = Math.Round(hq.x + dice.NextDouble() * 16 - 8) + .5 * (Data.All[id].size % 2), y = Math.Round(hq.y + dice.NextDouble() * 16 - 8) + .5 * (Data.All[id].size % 2) });
+        foreach (Entity h in b) if (Data.Trains(h.def.id) is { Count: > 0 } l && dice.NextDouble() < .5) {
+          s.Run(p, new Act { what = Ask.Train, ids = [h.id], s = l[dice.Next(l.Count)].id, n = 1 });
+          s.Run(p, new Act { what = Ask.Rally, ids = [h.id], x = x, y = y });
+        }
+        if (men.Count > 0) s.Run(p, new Act { what = Ask.Order, order = dice.Next(2) == 0 ? Do.Move : Do.Attackmove, ids = [.. men.Select(u => u.id).Take(Act.Most)], x = x, y = y, queue = dice.Next(3) == 0 });
+        if (s.Units(p, u => u.def.house != null) is [Entity up, ..]) s.Run(p, new Act { what = Ask.Land, ids = [up.id], x = Math.Round(up.x + dice.NextDouble() * 8), y = Math.Round(up.y + dice.NextDouble() * 8) });
+        else if (b.Count > 3 && dice.NextDouble() < .1 && b.Find(h => h.def.aloft && h.jobs.Count == 0) is Entity h) s.Run(p, new Act { what = Ask.Rise, ids = [h.id] });
+      }
+      g.Step();
+      g.sim.events.Clear();
+    }
+    string text = t.Text();
+    Tape again = Tape.Read(text)!;
+    Session r = new(Arena.Of(again), again.seed) { play = again };
+    for (int i = 0; i < 7000; i++) { r.Step(); r.sim.events.Clear(); }
+    double Sum(Sim s) => s.list.Sum(e => e.x * 3 + e.y + e.hp) + s.players[0].res[0] + s.players[1].res[0];
+    bool same = Sum(g.sim) == Sum(r.sim);
+    if (!same) bad++;
+    Console.WriteLine($"{(same ? "SAME" : "DIFF")} {kind}: {t.acts.Count} commands, {text.Length} characters, {g.sim.list.Count} bodies, {Sum(g.sim):0.###} {Sum(r.sim):0.###}");
+  }
+  return bad;
+}
+// An arena fight with bases: is there something to watch? First blow, first real fight, seconds with fights, who sets out when
+static int Watch(char a, char b, string map, uint seed, double minutes) {
+  Session g = new(new Arena(new Side { f = a }, new Side { f = b }, map, true), seed);
+  Sim s = g.sim;
+  int first = 0, big = 0, hot = 0, up = 0, down = 0;
+  bool talk = Environment.GetEnvironmentVariable("V") != null;
+  List<string> log = [];
+  while (g.result == null && s.tick < minutes * 1200) {
+    g.Step();
+    foreach (Ev e in s.events) if (e.t == "aloft") up++; else if (e.t == "touch" && s.Get(e.id) is Entity h && h.prog >= 1) down++; else if (e.t == "wave") log.Add($"{s.tick / 1200.0:0.0}{g.mis.players[e.pl].faction}{s.Units(e.pl, u => !u.def.worker).Count}");
+    s.events.Clear();
+    if (talk && s.tick % 1200 == 0) Console.WriteLine($"  {s.tick / 1200} min: " + string.Join("   |   ", new[] { 0, 1 }.Select(p => $"{g.mis.players[p].faction} ore {s.players[p].res[0]:0}/{s.players[p].res[1]:0} mined {s.players[p].stats.mined:0} workers {s.Units(p, u => u.def.worker).Count} houses {s.Builds(p).Count} lost {s.players[p].stats.lost} army "
+      + string.Join(" ", s.Units(p, u => !u.def.worker).GroupBy(u => u.def.id).Select(q => q.Key[2..] + q.Count())))));
+    if (s.tick % 20 != 0) continue;
+    int n = s.list.Count(e => e.kind != Kind.Node && !e.dead && e.pl is 0 or 1 && s.tick - e.hurtAt < 20 && s.Get(e.hurtBy) is Entity h && h.pl is 0 or 1 && h.pl != e.pl);
+    if (n > 0 && first == 0) first = s.tick;
+    if (n > 7) { hot++; if (big == 0) big = s.tick; }
+  }
+  int w = g.result?.winner ?? -1;
+  Console.WriteLine($"{a}{b} {map} -> {(w < 0 ? '-' : w == 0 ? a : b)} after {s.tick / 1200.0:0.0} min, first {first / 1200.0:0.0}, big {big / 1200.0:0.0}, hot {hot} s, waves {log.Count}: {string.Join(" ", log.Take(12))} | houses up {up} down {down}");
   return 0;
 }
 // Computer against computer, prints who wins and how fast the rules run

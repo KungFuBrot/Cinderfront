@@ -122,6 +122,7 @@ public static class Look {
   }
   /// <summary>The face of a unit or the picture of a building.</summary>
   public static Texture2D? Icon(string id) {
+    id = Model.Look(id);
     if (icons.TryGetValue(id, out Texture2D? t)) return t;
     string p = $"res://assets/icons/{id}.png";
     return ResourceLoader.Exists(p) ? icons[id] = ResourceLoader.Load<Texture2D>(p) : null;

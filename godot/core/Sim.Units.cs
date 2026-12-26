@@ -84,7 +84,7 @@ public sealed partial class Sim {
       Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = 14, fx = "smash" });
       Damage(e, 15, u.id, u.pl);
     }
-    if (u.busy > T) return;
+    if (u.busy > T || d.house != null && u.q.Count == 0) return;
     if (!d.air && Blocked(u.x, u.y) && T % 3 == 0) {
       var (x, y) = FreeSpot(u.x, u.y);
       double L = M.Hyp(x - u.x, y - u.y);
@@ -135,6 +135,7 @@ public sealed partial class Sim {
         } else Go(u, o.x, o.y, rg - .1);
         break;
       }
+      case Do.Land: if (SetDown(u, o)) Next(u); break;
       case Do.Gather: Gather(u, o); break;
       case Do.Salvage: Salvage(u, o); break;
       case Do.Build: {

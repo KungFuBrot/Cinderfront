@@ -9,7 +9,7 @@ public sealed partial class Sim {
   // The fallen: flesh feeds Mutants and Threshers, machines become wrecks
   void Fall(Entity e) {
     Def d = e.def;
-    if (d.life > 0 || d.w?[0].suicide == true) return;
+    if (d.life > 0 || d.house != null || d.w?[0].suicide == true) return;
     bool mech = d.Has(Tag.Mech);
     if (!players.Any(p => !p.wild && (p.f == 'm' || p.f == (mech ? 's' : 'r')))) return;
     if (mech) { LeaveWreck(d, e.x, e.y, e.ang, tick + Wreck.Last * Rules.Tick); return; }

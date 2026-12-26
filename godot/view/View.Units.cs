@@ -40,8 +40,9 @@ public sealed partial class View {
     }
     bool air = e.def.air, unit = e.Unit;
     char f = e.def.F;
+    bool house = e.def.house != null, still = !unit || house; // a house, wherever it is
     double ty = air ? Max(Rules.Level, g) + 3 : g;
-    st.y = st.y is double was && air ? was + (ty - was) * Min(1, dt * 3) : ty;
+    st.y = house ? Hover(e, st, x, g, z, ty, dt) : st.y is double was && air ? was + (ty - was) * Min(1, dt * 3) : ty;
     double y = st.y.Value, d = Min(1, Hyp(x - st.x, z - st.z));
     st.x = x;
     st.z = z;
@@ -97,7 +98,7 @@ public sealed partial class View {
       u.G = new double[e.guns.Length];
       for (int i = 0; i < u.G.Length; i++) u.G[i] = Max(0, e.def.guns![i].cd - e.guns[i]);
     }
-    u.tier = e.def.hq ? Max(1, e.tier) + (job is { tier: > 0 } ? Min(.99, job.t / job.T) : 0) : 1;
+    u.tier = e.def.hq || e.def.house == "e_hq" ? Max(1, e.tier) + (job is { tier: > 0 } ? Min(.99, job.t / job.T) : 0) : 1;
     u.made = e.def.cradle && job != null ? Min(1, job.t / job.T) : 0;
     Batch b = Get(e.def.id);
     Rgb C = Fx.Of(f);
@@ -134,16 +135,16 @@ public sealed partial class View {
         }
       }
     } else if (unit && org && age < .4 && e.born > sim.tick - 40) sc *= .3 + .7 * age / .4;
-    double ln = unit ? 1.15 : .22;
+    double ln = still ? .22 : 1.15;
     var (tx, tz) = unit && !air ? Tilt(e, st, b.M, x, z, dt) : (0, 0);
     double leap = e.leap != null ? Sin(Min(1, e.leap.t) * PI) * 1.5 : 0;
-    Mat[] mats = Solve(b, unit ? x + st.jx : x, y + hang + st.hy + leap, unit ? z + st.jz : z, st.yaw, unit ? sc * b.M.Size : sc, u, st.bank, st.jx * ln + tx, st.jz * ln + tz);
+    Mat[] mats = Solve(b, still ? x : x + st.jx, y + hang + st.hy + leap, still ? z : z + st.jz, st.yaw, still ? sc : sc * b.M.Size, u, still ? 0 : st.bank, st.jx * ln + tx, st.jz * ln + tz);
     double mind = 0; // a thought runs out from the core through all bodies
     if (f == 'r' && unit && V > .7) foreach (Entity c in cores)
       if (c.pl == e.pl) mind = Max(mind, 1 - Abs(((T * 13 - Hyp(c.x - x, c.y - z)) % 70 + 70) % 70 - 3) / 3);
     double hurt = Max(Max(st.fl, mind * .1), Max(0, 1 - (sim.tick + alpha - e.hurtAt) * .16) * .16);
     Put(b, mats, TeamCol(e.pl), cut, hurt + (e.stim > sim.tick ? .12 : 0) + (e.lift != 0 ? .5 * Max(0, 1 - (e.lift - sim.tick) / 44) : 0),
-      asleep ? 5 : e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh ? 0 : st.w * e.scale / (sc * b.M.Size)));
+      asleep ? 5 : e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh || still ? 0 : st.w * e.scale / (sc * b.M.Size)));
     if (e.def.cradle && e.prog >= 1 && job != null) Assemble(e, job, x, g, z, dt);
     if (e.mark is { to: not 0 }) Daybreak(e, st, x, y, z, dt);
     else if (e.mark is Laser m) {
@@ -154,6 +155,25 @@ public sealed partial class View {
       Ring(m.x, G, m.y, r, 0x701510);
     }
     Ambience(e, st, b, mats, x, g, z, sc, dt, jet, busy, V);
+  }
+  // A house of the Elites on its engines: how high it is, and what the four jets do to the ground
+  double Hover(Entity e, State st, double x, double g, double z, double top, double dt) {
+    static double S(double k) => k * k * (3 - 2 * k);
+    double T = sim.tick + alpha, up = Clamp(1 - (e.busy - T) / (Aloft.Up * Rules.Tick), 0, 1),
+      down = e.q.Count > 0 && e.q[0] is { t: Do.Land, at: > 0 } o ? Clamp(1 - (o.at - T) / (Aloft.Down * Rules.Tick), 0, 1) : 0, k = S(up) * (1 - S(down)),
+      y = g + (top - g) * k + Sin(time * 1.7 + st.seed * 9) * .07 * k;
+    if (!Lit(x, z) || dt == 0) return y;
+    double n = Data.All[e.def.house!].size, near = 1 - Min(1, (y - g) / 2.4), full = e.busy > T || down > 0 ? 1 : .5;
+    foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) {
+      double X = x + a * n * .34, Z = z + b * n * .34, l = (1.1 + R() * .4) * (.6 + full * .7);
+      Beam(X, y + .15, Z, X, Max(g, y - l), Z, .2 + full * .1, new(.35, .7, 1), .03, 1.3, RAY);
+      pAdd.Add(X, y, Z, 0, -3, 0, .1, .9, .5, .4, .75, 1, .8);
+      if (!(near > 0) || R() >= dt * 26 * near) continue; // dust rolls away from under it
+      double w = Atan2(b, a) + (R() - .5) * 1.6, v = 2 + R() * 2.5;
+      pSmoke.Add(X, g + .15, Z, Cos(w) * v, .35, Sin(w) * v, 1.3 + R() * .6, .5, 2.1, .42, .39, .36, .34 * near + .1, 0, 1.4);
+    }
+    if (near > .1) Glow(x, z, n * 1.5, new(.35, .65, 1), .5 * near, .05);
+    return y;
   }
   // The great gun of the flagship: how much light it has gathered, and what that looks like
   public double Gathered(Entity e) => Clamp(1 - (e.mark!.at - sim.tick - alpha) / (Data.Abilities["dawn"].t * Rules.Tick), 0, 1);
@@ -189,7 +209,7 @@ public sealed partial class View {
     if (e.Unit) {
       st.w += d / Max(.6, e.scale);
       st.mv += ((e.move != 0 && d > .002 ? 1 : 0) - st.mv) * Min(1, dt * 9);
-      double da = e.ang - st.yaw;
+      double da = (e.def.house != null ? 0 : e.ang) - st.yaw;
       while (da > PI) da -= Tau;
       while (da < -PI) da += Tau;
       st.yaw += da * Min(1, dt * 12);

@@ -200,6 +200,7 @@ public sealed partial class Shell {
     Count(p, ses.sim.players[d.me]);
     HBoxContainer h = Buttons(p);
     if (room is { Gone: false, Lost: false }) h.Add(Look.Btn("Back to the table", Leave, "Main"));
+    if (!r.off) KeepButton(h);
     h.Add(Look.Btn("Main menu", () => { CloseRoom(); Quit(Home); }));
   }
   public override void _ExitTree() => CloseRoom();

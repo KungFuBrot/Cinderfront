@@ -37,7 +37,7 @@ public sealed class Duel : Mission {
     List<Entity> P = g.sim.posts;
     int mine = P.Count(e => e.own == me), theirs = P.Count(e => e.own == 1 - me);
     if (P.Count > 0) g.Aim("posts", $"Outposts: {mine} of {P.Count} yours" + (theirs > 0 ? $", {theirs} theirs" : ""));
-    bool standing = g.sim.Builds(me).Count > 0, foe = g.sim.Builds(1 - me).Count > 0;
+    bool standing = g.sim.Homes(me).Count > 0, foe = g.sim.Homes(1 - me).Count > 0;
     if (standing && !foe) { g.Done("win"); g.Win(); }
     if (!standing) g.Lose(foe ? "All your buildings are gone." : "Nothing is left standing on either side.");
   }

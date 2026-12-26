@@ -1,1 +1,1 @@
-{ "name": "cinderfront", "private": true, "type": "module", "scripts": { "test": "node test/sim.mjs", "start": "node serve.mjs" } }
+{ "name": "cinderfront", "private": true, "type": "module", "scripts": { "test": "node test/sim.mjs && node test/replay.mjs", "start": "node serve.mjs" } }

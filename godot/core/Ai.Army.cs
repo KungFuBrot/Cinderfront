@@ -143,20 +143,23 @@ public partial class Ai {
     List<Entity> idle = us.FindAll(u => u.q.Count == 0 && !u.sieged && Dist(u, r) > 9 && T - alarm > 200);
     if (idle.Count > 0) s.Command(idle, Do.Attackmove, r.x, r.y);
     // nobody waits forever for the perfect army
-    double wait = Math.Max(0, (T - Math.Max(since, L.first * Rules.Tick)) / Rules.Tick - 180), need = Math.Min(wave, 85) * Math.Max(.35, 1 - wait / 300);
+    double wait = Math.Max(0, (T - Math.Max(since, L.first * Rules.Tick)) / Rules.Tick - (L.bold ? 30 : 180)), need = Math.Min(wave, 85) * Math.Max(.35, 1 - wait / (L.bold ? 120 : 300));
     bool go = T > L.first * Rules.Tick && (pow >= need || s.players[pl].sup > Rules.MaxSupply - 8);
     if (L.wise && !L.passive) { // compare: what we have, what we saw, and what they should have by now
       double mine = Sum(us, Might), saw = FoePower();
-      go = T - alarm > 60 && (go && (mine > Math.Max(saw, Guess()) * 1.15 || wait > 60 || pow > 95)
+      go = T - alarm > 60 && (go && (mine > (L.bold ? saw * 1.2 : Math.Max(saw, Guess()) * 1.15) || wait > (L.bold ? 40 : 60) || pow > 95)
         || slain > 7 && T > L.first * Rules.Tick && mine > 20 && mine > (saw + 9) * 1.25);
     }
     if (L.passive || !go) return;
     mode = "attack";
-    start = pow;
+    // early on only one half goes, the other one keeps the house
+    if (Half) us = us.Where((_, i) => i % 2 == 0).ToList();
+    start = Half ? Sum(us, u => u.def.sup) : pow;
     squad = us.Select(u => u.id).ToHashSet();
     front = null;
     s.Say(new Ev { t = "wave", pl = pl });
   }
+  bool Half => L.bold && s.tick < 7 * 1200;
   void March(List<Entity> us, double pow, int T) {
     List<Entity> sq = us.FindAll(u => squad.Contains(u.id));
     double now = Sum(sq, u => u.def.sup);
@@ -172,7 +175,7 @@ public partial class Ai {
     double cx = Sum(sq, u => u.x) / sq.Count, cy = Sum(sq, u => u.y) / sq.Count;
     front = (cx, cy);
     // reinforcements go together
-    if (T % 100 < 10 && (L.wise ? pow - now > now * .35 + 8 : pow > now * 1.5 + 8)) {
+    if (!Half && T % 100 < 10 && (L.wise ? pow - now > now * .35 + 8 : pow > now * 1.5 + 8)) {
       foreach (Entity u in us) squad.Add(u.id);
       start = Math.Max(start * .8, pow);
     }

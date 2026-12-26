@@ -43,6 +43,8 @@ for (const [id, [sc, was = 1.15]] of Object.entries(SIZE)) {
   const M = MODELS[id], k = sc / was, f = v => v?.map(n => n * k);
   Object.assign(M, { sc, grow: k, h: M.h * k, muzzle: f(M.muzzle), siegeMuzzle: f(M.siegeMuzzle), smoke: M.smoke?.map(f) });
 }
+// A house of the Elites looks the same in the air
+for (const id of ['e_hq', 'e_bar', 'e_fac', 'e_port', 'e_dock']) MODELS[id + '_air'] = { ...MODELS[id], id: id + '_air' };
 // Whoever walks stands on the lowest of these points, see solve() in render.js. light: so much of a leap is spent in the air
 const LIGHT = { s_hound: .5, m_claw: .5, m_acid: 1 };
 for (const id in SOLES) {

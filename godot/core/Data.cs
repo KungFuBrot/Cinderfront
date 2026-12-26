@@ -82,6 +82,9 @@ public sealed class Def {
   public string? make;
   public Trap? trap;
   public double[]? gives;
+  /// <summary>Elites: this house can take off; what it is in the air has the name of the house here.</summary>
+  public bool aloft;
+  public string? house;
 
   [JsonIgnore] public char F;
   [JsonIgnore] public bool unit, building;
@@ -155,6 +158,14 @@ public static class Data {
     foreach (string file in new[] { "units", "buildings" }) foreach (Def d in JsonSerializer.Deserialize<List<Def>>(read(file), Json)!) {
       d.Ready();
       (d.unit ? Units : Buildings).Add(d);
+      All[d.id] = d;
+    }
+    foreach (Def b in Buildings) if (b.aloft) { // nobody trains it and it is in no list, only All knows it
+      Def d = new() {
+        id = b.id + "_air", kind = "u", f = b.f, house = b.id, n = b.n, d = "In the air. It can only move, and land where there is room for it.", hp = b.hp, ar = b.ar,
+        sp = Aloft.Sp, r = b.size * .42, si = b.si, cost = b.cost, t = b.t, tier = b.tier, tags = ["armored", "mech", "massive"], air = true,
+      };
+      d.Ready();
       All[d.id] = d;
     }
     foreach (Ability a in JsonSerializer.Deserialize<List<Ability>>(read("abilities"), Json)!) { AbilityList.Add(a); Abilities[a.id] = a; }

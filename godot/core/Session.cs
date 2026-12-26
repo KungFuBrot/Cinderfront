@@ -82,7 +82,11 @@ public sealed class Session {
     result = new Result { win = true };
   }
   public void Lose(string why) => result ??= new Result { why = why };
+  /// <summary>A saved game: what the players ordered then.</summary>
+  public Tape? play;
+  int played;
   public void Step() {
+    if (play != null) for (; played < play.acts.Count && play.acts[played].tick == sim.tick; played++) sim.Run(play.acts[played].pl, play.acts[played].a);
     foreach (Ai a in ais) a.Update();
     sim.Step();
     time = sim.tick / 20.0;
@@ -117,8 +121,8 @@ public sealed class Skirmish : Mission {
     List<Entity> P = g.sim.posts;
     int mine = P.Count(e => e.own == 0), theirs = P.Count(e => e.own == 1);
     if (P.Count > 0) g.Aim("posts", $"Outposts: {mine} of {P.Count} yours" + (theirs > 0 ? $", {theirs} theirs" : ""));
-    if (g.sim.Builds(1).Count == 0) { g.Done("win"); g.Win(); }
-    if (g.sim.Builds(0).Count == 0) g.Lose("All your buildings are gone.");
+    if (g.sim.Homes(1).Count == 0) { g.Done("win"); g.Win(); }
+    if (g.sim.Homes(0).Count == 0) g.Lose("All your buildings are gone.");
   }
   public override (double x, double y)? Goal(Session g) => g.sim.Builds(1).First() is Entity e ? (e.x, e.y) : null;
 }

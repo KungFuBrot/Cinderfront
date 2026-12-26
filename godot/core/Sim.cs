@@ -204,6 +204,10 @@ public sealed partial class Sim {
         }
         if (e.uid != null) p.sup += Data.All[e.uid].sup * Data.All[e.uid].pair;
         foreach (Job j in e.jobs) if (j.u != null) p.sup += Data.All[j.u].sup * Data.All[j.u].pair;
+      } else if (e.def.house is string h) { // in the air it is still what it was
+        p.have[h] = p.have.GetValueOrDefault(h) + 1;
+        p.cap += Data.All[h].sup;
+        p.tier = Math.Max(p.tier, e.tier);
       } else if (!e.guest) p.sup += e.def.sup;
     }
     // on their way, or up there

@@ -47,6 +47,11 @@ public sealed partial class Hud {
       C[14] = new Cmd { glyph = "back", n = "Back", run = _ => { page = ""; mode = null; } };
       return;
     }
+    if (d.house != null) {
+      C[0] = new Cmd { glyph = "land", n = $"Land the {d.n}", d = "Sets it down on level ground with enough room.", act = mode?.t == "land", run = Wait("land", "", d.house) };
+      C[6] = new Cmd { glyph = "stop", n = "Stop", d = "Stays where it is, in the air.", run = _ => Order(us, Do.Stop) };
+      return;
+    }
     C[5] = new Cmd { glyph = "attack", n = "Attack move", d = "Move and attack everything on the way. Then click a target.", act = mode?.t == "amove", run = Wait("amove") };
     C[6] = new Cmd { glyph = "stop", n = "Stop", d = "Cancel all orders.", run = _ => Order(us, Do.Stop) };
     C[7] = new Cmd { glyph = "hold", n = "Hold position", d = "Do not move, only fight what is in range.", run = _ => Order(us, Do.Hold) };
@@ -178,6 +183,10 @@ public sealed partial class Hud {
         off = done || busy || shut, locked = shut && !done, why = done ? "Researched" : busy ? "Already in progress" : $"Requires: {hq} {Rules.Roman[l.tier]}", run = _ => Give(new Act { what = Ask.Study, ids = [b.id], s = l.ab }),
       };
     }
+    if (d.aloft) C[14] = new Cmd {
+      glyph = "lift", n = "Take off", d = "The whole building flies to another place. In the air it can do nothing but move, and only those who can shoot upwards can hurt it.",
+      run = _ => { if (Give(new Act { what = Ask.Rise, ids = Ids(same) })) Sound.Play("order"); },
+    };
     if (b.jobs.Count > 0 || same.Exists(x => x.jobs.Count > 0))
       C[14] = new Cmd { glyph = "cancel", n = "Cancel last", d = "Refunds the full cost.", run = _ => Give(new Act { what = Ask.Cancel, ids = Ids(same), n = -1 }) };
   }

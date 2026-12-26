@@ -1,6 +1,6 @@
 // View, part: units and buildings, every frame
 import { MODELS } from '../models.js';
-import { DT, LANDING, ABILITIES, UNITS, needs, trains } from '../data.js';
+import { DT, LANDING, ABILITIES, UNITS, ALOFT, DEF, needs, trains } from '../data.js';
 import { LV } from '../map.js';
 import { FXCOL, V3, size } from './shared.js';
 import { RAY, FLOW } from './light.js';
@@ -44,8 +44,8 @@ export const units = {
       if (e.t === 'gas' && this.lit(x, z) && R() < dt * 4) this.pSmoke.add(x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35);
       return;
     }
-    const air = e.def.air, ty = air ? Math.max(LV, g) + 3 + (e.alt || 0) : g;
-    st.y = st.y === null ? ty : air ? st.y + (ty - st.y) * Math.min(1, dt * 3) : ty;
+    const air = e.def.air, house = e.def.house, base = house ? DEF[house] : e.def, ty = air ? Math.max(LV, g) + 3 + (e.alt || 0) : g;
+    st.y = st.y === null ? ty : house ? this.hover(e, st, g, ty, dt) : air ? st.y + (ty - st.y) * Math.min(1, dt * 3) : ty;
     const dx = x - st.x, dz = z - st.z, d = Math.min(1, Math.hypot(dx, dz));
     st.x = x;
     st.z = z;
@@ -57,7 +57,7 @@ export const units = {
     st.fl = Math.max(0, (st.fl || 0) - dt * 3.2);
     const V = e.pl >= 0 ? s.players[e.pl].en.volt : 1;
     // the swarm shares one clock: every head turns at the same moment
-    const shop = e.kind === 'b' && isShop(e.def);
+    const shop = e.kind === 'b' && isShop(e.def), still = e.kind === 'b' || !!house; // a house, wherever it is
     // machines in a workshop run down when there is nothing to do; what lives only gets calmer
     st.t = e.def.f === 'r' && e.kind === 'u' && V > .7
       ? T
@@ -86,7 +86,7 @@ export const units = {
         ? 0
         : Math.max(0, Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))),
       G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null,
-      tier: e.def.hq ? (e.tier || 1) + (e.q[0]?.tier ? Math.min(.99, e.q[0].t / e.q[0].T) : 0) : 1,
+      tier: base.hq ? (e.tier || 1) + (e.q[0]?.tier ? Math.min(.99, e.q[0].t / e.q[0].T) : 0) : 1,
       made: e.def.cradle && e.q[0] ? Math.min(1, e.q[0].t / e.q[0].T) : 0,
     });
     const b = this.model(e.def.id), age = T - st.born, C = FXCOL[e.def.f], org = e.def.f === 'm';
@@ -121,12 +121,12 @@ export const units = {
         else this.spark(x + Math.cos(a) * r, cut, z + Math.sin(a) * r, 3, [1, .7, .35], 1.8, .09);
       }
     } else if (e.kind === 'u' && org && age < .4 && e.born > s.tick - 40) sc *= .3 + .7 * age / .4;
-    const bk = e.kind === 'b' ? 0 : 1, jx = st.jx || 0, jz = st.jz || 0, ln = bk ? 1.15 : .22;
+    const bk = still ? 0 : 1, jx = st.jx || 0, jz = st.jz || 0, ln = bk ? 1.15 : .22;
     // mind: a thought runs out from the core through all bodies
     const [tx, tz] = bk && !air ? this.tilt(e, st, b.M, x, z, dt) : [0, 0];
     const mats = this.solve(
         b, x + jx * bk, st.y + hang + (st.hy || 0) + (e.leap ? Math.sin(Math.min(1, e.leap.t) * Math.PI) * 1.5 : 0), z + jz * bk, st.yaw,
-        e.kind === 'u' ? sc * size(b.M) : sc, u, st.bank, jx * ln + tx, jz * ln + tz
+        still ? sc : sc * size(b.M), u, still ? 0 : st.bank, jx * ln + tx, jz * ln + tz
       ),
       mind = e.def.f === 'r' && e.kind === 'u' && V > .7 && core.length
         ? core.reduce((m, c) => Math.max(
@@ -137,7 +137,7 @@ export const units = {
     this.put(
       b, mats, this.teamCol(e.pl), cut, hurt + (e.stim > s.tick ? .12 : 0) + (e.lift ? .5 * Math.max(0, 1 - (e.lift - s.tick) / 44) : 0),
       asleep ? 5 : e.veil > s.tick && s.hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0,
-      (e.def.f === 'r' ? 0 : st.seed) + (b.bones ? 0 : st.w * e.scale / (sc * size(b.M)))
+      (e.def.f === 'r' ? 0 : st.seed) + (b.bones || still ? 0 : st.w * e.scale / (sc * size(b.M)))
     );
     if (e.def.cradle && e.prog >= 1 && e.q[0]) this.assemble(e, x, g, z, dt);
     if (e.mark?.to) this.daybreak(e, st, x, z, dt, ring);
@@ -150,6 +150,25 @@ export const units = {
       ring(m.x, G, m.y, ABILITIES.strike.r, 0x701510);
     }
     this.ambience(e, st, b, mats, x, g, z, sc, dt, { jet, busy, V });
+  },
+  // A house of the Elites on its engines: how high it is, and what the four jets do to the ground
+  hover(e, st, g, top, dt) {
+    const T = this.sim.tick + this.alpha, o = e.q[0], up = Math.min(1, Math.max(0, 1 - (e.busy - T) / (ALOFT.up * 20))),
+      down = o?.t === 'land' && o.at ? Math.min(1, Math.max(0, 1 - (o.at - T) / (ALOFT.down * 20))) : 0,
+      s = k => k * k * (3 - 2 * k), k = s(up) * (1 - s(down)), y = g + (top - g) * k + Math.sin(this.time * 1.7 + st.seed * 9) * .07 * k;
+    if (!this.lit(st.x, st.z) || !dt) return y;
+    const n = DEF[e.def.house].size, near = 1 - Math.min(1, (y - g) / 2.4), full = e.busy > T || down > 0 ? 1 : .5;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      const x = st.x + a * n * .34, z = st.z + b * n * .34, l = (1.1 + R() * .4) * (.6 + full * .7);
+      this.beam(x, y + .15, z, x, Math.max(g, y - l), z, .2 + full * .1, [.35, .7, 1], .03, 1.3, RAY);
+      this.pAdd.add(x, y, z, 0, -3, 0, .1, .9, .5, .4, .75, 1, .8);
+      if (near > 0 && R() < dt * 26 * near) { // dust rolls away from under it
+        const w = Math.atan2(b, a) + (R() - .5) * 1.6, v = 2 + R() * 2.5;
+        this.pSmoke.add(x, g + .15, z, Math.cos(w) * v, .35, Math.sin(w) * v, 1.3 + R() * .6, .5, 2.1, .42, .39, .36, .34 * near + .1, 0, 1.4);
+      }
+    }
+    if (near > .1) this.glow(st.x, st.z, n * 1.5, [.35, .65, 1], .5 * near, .05);
+    return y;
   },
   // The great gun of the flagship: how much light it has gathered, and what that looks like
   gather(e) { return Math.max(0, Math.min(1, 1 - (e.mark.at - this.sim.tick - this.alpha) / (ABILITIES.dawn.t * 20))); },
@@ -187,7 +206,7 @@ export const units = {
     if (e.kind === 'u') {
       st.w += d / Math.max(.6, e.scale);
       st.mv += ((e.move && d > .002 ? 1 : 0) - st.mv) * Math.min(1, dt * 9);
-      let da = e.ang - st.yaw;
+      let da = (e.def.house ? 0 : e.ang) - st.yaw;
       while (da > Math.PI) da -= 6.2832;
       while (da < -Math.PI) da += 6.2832;
       st.yaw += da * Math.min(1, dt * 12);

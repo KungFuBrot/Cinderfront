@@ -139,7 +139,7 @@ public sealed partial class Hud {
       case Do.Hold or Do.Stop: return null;
     }
     var (x, y) = double.IsNaN(o.viaX) ? (o.x, o.y) : (o.viaX, o.viaY); // a group shares one point
-    return (x, y, o.t == Do.Attackmove ? fight : o.t == Do.Build ? work : o.t == Do.Cast ? new Color("66ccff") : go);
+    return (x, y, o.t == Do.Attackmove ? fight : o.t is Do.Build or Do.Land ? work : o.t == Do.Cast ? new Color("66ccff") : go);
   }
   // The way through all orders of the selected units, with numbers. Shared stretches are only drawn once
   void Plans(Canvas g) {

@@ -37,6 +37,8 @@ public sealed partial class Shell {
     void Go() {
       HBoxContainer h = Buttons(p);
       h.Add(Look.Btn("Let them fight", () => Start(Bout()), "Main")).Disabled = !ar.bases && ar.sides.Any(s => s.army.Count == 0);
+      int n = Games.Count;
+      h.Add(Look.Btn("Saved games" + (n > 0 ? $" ({n})" : ""), SavedPage));
       h.Add(Look.Btn("Back", Home));
     }
     if (Main.Mobile) Go(); // the armies are a long way to push up
@@ -98,8 +100,9 @@ public sealed partial class Shell {
       foreach (double v in new[] { a.sent[i], a.left[i], q.stats.kills, Math.Round(a.bases ? q.stats.mined : Arena.Worth(a.sides[i].army)) }) g.Add(Look.Label(v.ToString(), 17, null, i == w ? Look.Bold : Look.Body));
     }
     HBoxContainer h = Buttons(p);
-    h.Add(Look.Btn("Once more", Again, "Main"));
-    h.Add(Look.Btn("Change the fight", Leave));
+    h.Add(Look.Btn(a.tape != null ? "Watch again" : "Once more", Again, "Main"));
+    KeepButton(h);
+    h.Add(Look.Btn(a.tape != null ? "Saved games" : "Change the fight", Leave));
     h.Add(Look.Btn("Main menu", () => Quit(Home)));
   }
 

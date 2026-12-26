@@ -7,6 +7,7 @@ import { room } from './range.js';
 import { card } from './ui/card.js';
 import { KEYS, $, hyp } from './ui/shared.js';
 import { Lab } from './ui/range.js';
+import { glyph } from './ui/glyphs.js';
 
 export const ZOOM = [12, 58, 36]; // closest, farthest, start
 
@@ -23,6 +24,8 @@ export class UI {
     this.mg = this.mm.getContext('2d');
     this.ac = new AbortController();
     this.bare(!!ses.mis.arena);
+    this.chart(!ses.mis.arena || localStorage.cfChart === '1');
+    $('score').hidden = !ses.mis.arena;
     const o = { signal: this.ac.signal }, c = view.canvas;
     c.addEventListener('pointerdown', e => this.down(e), o);
     addEventListener('pointermove', e => this.move(e), o);
@@ -95,6 +98,14 @@ export class UI {
 
   // Spectators see the fight and nothing else, unless they ask for the panels
   bare(on = !$('hud').classList.contains('bare')) { $('hud').classList.toggle('bare', on); }
+
+  // The small map can be put away while watching
+  chart(on = $('hud').classList.contains('nochart')) {
+    $('hud').classList.toggle('nochart', !on);
+    $('mapBtn').innerHTML = glyph('map');
+    $('mapBtn').classList.toggle('on', on);
+    if (this.ses.mis.arena) localStorage.cfChart = on ? '1' : '0';
+  }
 
   destroy() {
     voice.hush();
@@ -338,6 +349,15 @@ export class UI {
       if (this.lab.place(m.def, b ? this.ghostAt(m.def) : g, q) && b && !q) this.mode = null;
       return;
     }
+    if (m.t === 'land') {
+      const u = this.ents().find(e => e.pl === this.pl && e.def.house === m.def), G = this.ghostAt(m.def);
+      if (u && s.orderLand(u.id, G.x, G.y, q)) {
+        this.view.mark(G.x, G.y, 0x5dff6a);
+        play('order');
+        this.mode = null;
+      }
+      return;
+    }
     if (m.t === 'build') {
       const G = this.ghostAt(m.def), why = this.unfit(m.def, G);
       if (why) { s.err(this.pl, why); return; }
@@ -411,7 +431,7 @@ export class UI {
       x = Math.max(1, Math.min(N - 1, (e.clientX - r.left) / r.width * N)),
       y = Math.max(1, Math.min(N - 1, (e.clientY - r.top) / r.height * N));
     if (e.type === 'pointerdown' && e.button === 2) { this.smart({ x, y }, null, e.shiftKey); return; }
-    if (e.type === 'pointerdown' && this.mode && this.mode.t !== 'build') { this.target({ x, y }, null, e.shiftKey); return; }
+    if (e.type === 'pointerdown' && this.mode && this.mode.t !== 'build' && this.mode.t !== 'land') { this.target({ x, y }, null, e.shiftKey); return; }
     if (this.mmDrag) this.center(x, y);
   }
 
@@ -461,7 +481,7 @@ export class UI {
     }
     if (e.code === 'F2') {
       e.preventDefault();
-      this.select(this.sim.units(this.pl, u => !u.def.worker && u.def.id !== 'r_thresh').map(u => u.id));
+      this.select(this.sim.units(this.pl, u => !u.def.worker && !u.def.house && u.def.id !== 'r_thresh').map(u => u.id));
       return;
     }
     if (e.code === 'Tab') {
@@ -471,6 +491,8 @@ export class UI {
     }
     if (e.code === 'Delete' && this.lab) { this.lab.drop(); return; }
     if (e.code === 'KeyH' && this.ses.mis.arena) { this.bare(); return; }
+    if (e.code === 'KeyM' && this.ses.mis.arena) { this.chart(); return; }
+    if (e.code === 'KeyP' && this.ses.mis.arena) { this.game.halt(); return; }
     if ((e.key === '+' || e.key === '-') && this.ses.mis.arena) { this.game.hurry(e.key === '+' ? 1 : -1); return; }
     if (e.code === 'Space') {
       e.preventDefault();
@@ -658,7 +680,7 @@ export class UI {
     this.aim = null;
     // While Shift is held, or while another building is being placed, the plans of everybody are visible
     this.plans = this.planning || this.mode?.t === 'build' ? this.planned(this.mode?.t === 'build') : null;
-    if (this.mode?.t === 'build') {
+    if (this.mode?.t === 'build' || this.mode?.t === 'land') {
       const G = this.ghostAt(this.mode.def);
       this.ghost = { def: BUILDINGS[this.mode.def], ...G, bad: !!this.unfit(this.mode.def, G) };
     }
@@ -699,7 +721,8 @@ export class UI {
   // Why something cannot be built there: the rules, or another plan that is in the way
   unfit(id, G) {
     const d = BUILDINGS[id], near = p => Math.max(Math.abs(p.x - G.x), Math.abs(p.y - G.y)) < (p.def.size + d.size) / 2 - .01;
-    return this.sim.canPlace(this.pl, id, G.x, G.y) || (this.planned(true).some(near) ? 'Something is planned here already' : null);
+    const self = this.mode?.t === 'land' ? this.ents().find(e => e.def.house === id)?.id : 0;
+    return this.sim.canPlace(this.pl, id, G.x, G.y, false, self) || (this.planned(true).some(near) ? 'Something is planned here already' : null);
   }
 
   // Where an order leads: [x, y, colour]
@@ -713,7 +736,7 @@ export class UI {
     if (o.t === 'repair' || o.t === 'salvage') return (e || r) && [(e || r).x, (e || r).y, Y];
     if (o.x === undefined) return null;
     const [x, y] = o.via || [o.x, o.y]; // a group shares one point
-    return [x, y, o.t === 'amove' ? '#ff6a50' : o.t === 'build' ? Y : o.t === 'cast' ? '#66ccff' : G];
+    return [x, y, o.t === 'amove' ? '#ff6a50' : o.t === 'build' || o.t === 'land' ? Y : o.t === 'cast' ? '#66ccff' : G];
   }
 
   // The way through all orders of the selected units, with numbers. Shared stretches are only drawn once

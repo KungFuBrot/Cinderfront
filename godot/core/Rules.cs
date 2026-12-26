@@ -2,6 +2,8 @@ namespace Cinderfront.Core;
 
 /// <summary>Numbers of the rules. What belongs to a single unit, building or ability stands in data/*.json.</summary>
 public static class Rules {
+  /// <summary>Saved games only run with the rules they were played with. See RULES in src/data.js.</summary>
+  public const int Version = 1;
   /// <summary>Ticks per second.</summary>
   public const int Tick = 20;
   public const double Dt = 1.0 / Tick;

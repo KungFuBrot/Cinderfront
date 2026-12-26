@@ -32,7 +32,7 @@ const clear = (g, p, r = 7) => !g.sim.list.some(e => e.pl === 1 && !e.dead && !e
 const count = (g, pl, id) => g.sim.list.filter(e => e.pl === pl && !e.dead && e.def.id === id && (e.kind === 'u' || e.prog >= 1)).length;
 const near = (g, pl, x, y, r) => g.sim.list.some(e => e.kind === 'u' && !e.dead && e.pl === pl && hyp(e.x - x, e.y - y) < r);
 const once = (g, key, cond, f) => { if (!g.m[key] && cond) { g.m[key] = 1; f(); } };
-const alive = (g, pl) => g.sim.builds(pl).length > 0;
+const alive = (g, pl) => g.sim.homes(pl).length > 0;
 const at = b => [b.x, b.y];
 // Voices of the story. They only speak; none of them is a unit on the field.
 const MARTA = ['Marta Grauwerk', 's_burn'], VAHL = ['Osric Vahl', 's_ship'],
@@ -876,8 +876,12 @@ export class Session {
   win() { this.result ||= { win: true }; }
   lose(why) { this.result ||= { win: false, why }; }
   step() {
+    const s = this.sim, l = this.play;
+    while (l?.[this.at ||= 0]?.[0] === s.tick) { const [, does, a] = l[this.at++]; s[does](...a); } // a saved game: what the player ordered then
+    this.busy = true;
     for (const a of this.ais) a.update();
-    this.sim.step();
+    s.step();
+    this.busy = false;
     this.time = this.sim.tick / 20;
     if (this.sim.tick % 5 === 0 && !this.result) this.mis.tick(this);
   }

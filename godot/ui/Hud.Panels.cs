@@ -48,16 +48,6 @@ public sealed partial class Hud {
     foreach (Control c in bars) c.Visible = !on;
     (toasts.OffsetTop, toasts.OffsetBottom) = on ? (-230, -26) : (-430, -226);
   }
-  readonly Label haste = Look.Label("1×", 17);
-  Button? less, more;
-  static readonly (double v, string n)[] Hastes = [(.25, "¼"), (.5, "½"), (1, "1×"), (2, "2×"), (4, "4×")];
-  /// <summary>Faster or slower by one step, 0 for normal.</summary>
-  void Hurry(int by) {
-    int i = by == 0 ? 2 : Clamp(Array.FindIndex(Hastes, h => h.v == game.haste) + by, 0, Hastes.Length - 1);
-    (game.haste, haste.Text) = Hastes[i];
-    if (less != null) less.Disabled = i == 0;
-    if (more != null) more.Disabled = i == Hastes.Length - 1;
-  }
   void Build() {
     overlay.MouseFilter = MouseFilterEnum.Ignore;
     overlay.draw = DrawOverlay;
@@ -67,23 +57,13 @@ public sealed partial class Hud {
     Button menu = Look.Btn("≡", () => game.Pause(true), "Small");
     menu.AddThemeFontSizeOverride("font_size", 20);
     this.Add(Place(menu, -52, 10, -12, 46, 1, 0, 1, 0));
-    if (ses.mis.Watching) { // how fast time runs. Every fight starts with normal
-      Button[] b = [.. new[] { -1, 1 }.Select(by => Look.Btn(by < 0 ? "−" : "+", () => Hurry(by), "Small"))];
-      foreach (Button x in b) { x.AddThemeFontSizeOverride("font_size", 20); x.FocusMode = FocusModeEnum.None; }
-      this.Add(Place(b[0], -196, 10, -156, 46, 1, 0, 1, 0));
-      this.Add(Place(b[1], -100, 10, -60, 46, 1, 0, 1, 0));
-      (haste.HorizontalAlignment, haste.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-      this.Add(Place(haste, -156, 10, -100, 46, 1, 0, 1, 0));
-      (less, more) = (b[0], b[1]);
-      Hurry(0);
-    }
     this.Add(Place(Bb(goals, 14), 14, 12, 404, 330, 0, 0, 0, 0));
     toasts.Alignment = BoxContainer.AlignmentMode.End;
     toasts.MouseFilter = MouseFilterEnum.Ignore;
     this.Add(Place(toasts, -300, -430, 300, -226, .5f, 1, .5f, 1));
 
     // bottom left: the map
-    Panel m = Back();
+    Panel m = mapBox = Back();
     m.AddThemeStyleboxOverride("panel", Look.Panel);
     this.Add(Place(m, 0, -220, 220, 0, 0, 1, 0, 1));
     minimap.draw = DrawMap;
@@ -119,8 +99,10 @@ public sealed partial class Hud {
     crowd.over = p => { crowdOver = p is Vector2 q ? chips.FindIndex(x => x.r.HasPoint(q)) : -1; crowd.QueueRedraw(); };
     info.Add(Place(crowd, 160, 12, -12, -8, 0, 0, 1, 1));
 
-    bars = [res, goals, m, c, mid];
+    bars = ses.mis.Watching ? [c, mid] : [res, goals, m, c, mid];
+    res.Visible = !ses.mis.Watching;
     Bare(ses.mis.Watching);
+    if (ses.mis.Watching) BuildWatch();
 
     // above it: idle workers, groups, favours
     idle.draw = DrawIdle;
@@ -282,9 +264,9 @@ public sealed partial class Hud {
     cards = Cards();
     card.QueueRedraw();
     string clock = Look.Tint(Look.Dim, Look.Clock(ses.time));
-    if (ses.mis is Arena A) {
-      string Side(int i) => Look.Tint(Hue(i), $"[b]{A.Name(i)} {A.left[i]}[/b]");
-      Say(res, Side(0) + "  vs  " + Side(1) + "    " + clock);
+    if (ses.mis.Watching) {
+      PlaceBoard();
+      board.QueueRedraw();
     } else if (ses.mis.Testing) Say(res, clock);
     else {
       double power = p.en.make + p.en.eat - p.en.need;
@@ -299,7 +281,7 @@ public sealed partial class Hud {
     idle.Visible = sim.Units(pl, u => u.def.worker && u.q.Count == 0).Count > 0;
     idle.QueueRedraw();
     teams.QueueRedraw();
-    goals.Visible = lab == null && !bare;
+    goals.Visible = lab == null && !bare && !ses.mis.Watching;
     Say(goals, $"[font_size=15][color=#{Look.Brass2.ToHtml(false)}][b]Objectives[/b][/color][/font_size]\n" + string.Join("\n", ses.objectives.Where(o => !o.bonus).Select(o => o.done
       ? Look.Tint(Look.Accent, "◆ ") + Look.Tint(Look.Dim, $"[s]{o.text}[/s]") : Look.Tint(Look.Brass2, "◇ ") + o.text))
       + (ses.objectives.Exists(o => o.bonus) ? $"\n[font_size=6] [/font_size]\n" + string.Join("\n", ses.objectives.Where(o => o.bonus).Select(o => o.done ? Look.Tint(Look.Accent, "★ ") + Look.Tint(Look.Dim, o.text)

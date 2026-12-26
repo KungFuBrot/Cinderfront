@@ -93,7 +93,7 @@ public sealed partial class Lab : Node {
     }
     if (o.ContainsKey("tour") && g.sim.list.FindAll(e => e.Unit && e.shotAt > g.sim.tick - 30) is [_, ..] f) (view.lookX, view.lookZ) = (f[f.Count / 2].x, f[f.Count / 2].y); // always where the fight is
     ulong b = Time.GetTicksUsec();
-    view.Frame(dt, acc / Rules.Dt);
+    view.Frame(dt, acc / Rules.Dt, dt);
     tickMs += (b - a) / 1e3;
     viewMs += (Time.GetTicksUsec() - b) / 1e3;
     gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid());

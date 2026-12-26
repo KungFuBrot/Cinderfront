@@ -804,4 +804,24 @@ for (const f in FACTIONS) {
   run(r.s, 1);
   assert(r.u.shots - now > slow, 'the barrels turn faster and faster');
 }
+{ // Elites: a house takes off, flies, and sets down as what it was
+  const s = flat([{ faction: 'e' }, { faction: 'r' }]), b = s.base(0, { x: 20, y: 30 }), w = s.spawn('s_burn', 1, 23, 30), cap = s.players[0].cap;
+  assert(s.train(b.id, 'e_worker') && !s.takeOff(b.id), 'not while somebody is being trained');
+  s.cancel(b.id);
+  assert(s.takeOff(b.id) && b.kind === 'u' && !s.blocked(20, 30), 'it leaves the ground');
+  assert(!s.weapon(w, b) && s.players[0].cap === cap && s.has(0, 'e_hq') && s.homes(0).length === 1, 'out of reach, and still a home');
+  s.order([b.id], { t: 'amove', x: 26, y: 40 });
+  run(s, 1);
+  assert.equal(b.y, 30, 'it needs time to rise');
+  run(s, 9);
+  assert(Math.hypot(b.x - 26, b.y - 40) < 1 && s.train(b.id, 'e_worker') === false, 'and nobody is trained up there');
+  assert(!s.orderLand(b.id, 1, 1) && s.orderLand(b.id, 30, 40));
+  run(s, 6);
+  assert(b.kind === 'b' && b.def.id === 'e_hq' && b.x === 30 && s.occ[s.ci(30, 40)] === b.id && s.train(b.id, 'e_worker'), 'back in business');
+  s.cancel(b.id);
+  s.takeOff(b.id);
+  const scrap = s.remains.length;
+  s.kill(b, 1);
+  assert(!s.homes(0).length && s.remains.length === scrap, 'shot down, and nothing is left');
+}
 console.log('sim ok');

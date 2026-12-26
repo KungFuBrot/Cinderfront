@@ -29,6 +29,7 @@ export const orders = {
         n.x = e.x;
         n.y = e.y;
       }
+      if (u.def.house && !['move', 'land', 'stop'].includes(o.t)) { if (ground) n.t = 'move'; else continue; }
       if ((o.t === 'repair' || o.t === 'salvage') && !(u.def.worker && u.def.f === 's')) continue;
       if (o.t === 'gather' && this.get(o.id)?.def?.auto) continue;
       if (u.sieged && ['move', 'follow', 'amove', 'patrol'].includes(n.t)) continue; // stays where it is and keeps firing
@@ -57,11 +58,12 @@ export const orders = {
     }
     u.mine = 0;
   },
-  canPlace(pl, id, x, y, ignoreFog) {
+  // self: a flying house that wants to come down here
+  canPlace(pl, id, x, y, ignoreFog, self) {
     const d = BUILDINGS[id], s = d.size, x0 = Math.round(x - s / 2), y0 = Math.round(y - s / 2),
       p = this.players[pl], N = this.N, W = N + 1;
     if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return 'Outside the map';
-    if (d.only && !p.open && this.list.some(e => e.def === d && e.pl === pl && !e.dead)) return 'You can only have one at a time';
+    if (d.only && !p.open && this.list.some(e => (e.def === d || e.def?.house === id) && e.pl === pl && !e.dead && e.id !== self)) return 'You can only have one at a time';
     if (d.gas) { const g = this.well(x, y); return !g ? 'Must be on an aether well' : g.cover ? 'Well is taken' : null; }
     const h0 = this.map.H[y0 * W + x0];
     if (!d.steep) for (let j = 0; j <= s; j++)
@@ -176,6 +178,12 @@ export const orders = {
     if (j.up || j.ab) p.busy[j.up || j.ab] = false;
     this.count();
   },
+  // Assembly lines: build the same again and again, or stop that. Returns false if there is nothing to repeat
+  keepOn(ids, on) {
+    const l = ids.map(i => this.get(i)).filter(b => b?.def.line);
+    for (const b of l) b.loop = on ? b.q[0]?.u || b.run?.u || null : null;
+    return !on || l.some(b => b.loop) || this.err(l[0]?.pl, 'Build one first, then the line repeats it');
+  },
   setRally(bid, x, y, id) {
     const b = this.get(bid);
     if (b) b.rally = { x, y, id };
@@ -277,7 +285,7 @@ export const orders = {
     else if (ab === 'swarm') u.dash = T + 50;
     else if (ab === 'allguns') u.rage = T + 100;
     else if (ab === 'dominate') {
-      const e = this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl) && !e.def.only && !e.def.life && this.sees(u.pl, e)).sort(
+      const e = this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl) && !e.def.only && !e.def.house && !e.def.life && this.sees(u.pl, e)).sort(
         (a, b) => b.def.sup - a.def.sup
       )[0];
       if (e && this.tame(e, u.pl, 1)) this.ev('mind', { x0: u.x, y0: u.y, x: e.x, y: e.y, id: u.id, to: e.id });

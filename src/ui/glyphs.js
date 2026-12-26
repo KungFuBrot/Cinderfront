@@ -45,6 +45,8 @@ const P = {
   blackout: 'M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 2H9zM4 4l16 16',
   survey: 'M12 13a3 3 0 1 0 .1 0M4 16c4-6 12-6 16 0-4 6-12 6-16 0M12 2v5M9 4l3 3 3-3',
   bulwark: 'M3 19c0-13 18-13 18 0M7 19c0-7 10-7 10 0M3 19h18M12 2v4',
+  lift: 'M5 20h14M8 16h8V9l-4-4-4 4zM9 18v1M12 18v1M15 18v1M4 9l-1-2M20 9l1-2', land: 'M4 20h16M8 14h8V7H8zM12 14v0M6 10l-2 3M18 10l2 3M10 16v2M14 16v2M12 1v3',
+  pause: 'M8 5v14M16 5v14', run: 'M7 4l12 8-12 8z', map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
   atk: 'M4 20 18 6M14 4h6v6M5 13l6 6', arm: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 7v10',
 };
 export const glyph = k => `<svg viewBox="0 0 24 24"><path d="${P[k]}"/></svg>`;

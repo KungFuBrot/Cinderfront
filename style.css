@@ -33,7 +33,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 /* ---- HUD ---- */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 .form + .armies { margin-top: 20px; }
-#hud.bare > :not(#menuBtn, #haste, #toasts) { display: none; }
+#hud.bare > :not(#menuBtn, #haste, #toasts, #score, #bar), #hud.bare #bar > :not(.map), #hud.nochart .map { display: none; }
+#hud.bare #bar { width: fit-content; }
 #hud.bare #menuBtn:not(:hover), #hud.bare #haste:not(:hover, :focus-within) { opacity: .45; }
 #hud button, #hud .panel { pointer-events: auto; }
 #res {
@@ -61,8 +62,33 @@ i.clock { color: var(--dim); font-weight: 400; }
 #haste:not([hidden]) { position: absolute; top: 10px; right: 64px; display: flex; align-items: center; pointer-events: auto; }
 #haste button { width: 36px; height: 36px; font-size: 20px; color: var(--bone); background: #0d0a08d9; border: 1px solid var(--brass); }
 #haste button:disabled { opacity: .35; }
+#haste svg { width: 20px; height: 20px; }
+#haste #haltBtn { margin-right: 10px; }
+#haste #mapBtn { margin-left: 10px; }
+#haste button.on { border-color: var(--ac); }
 #haste output { width: 52px; text-align: center; font: 600 16px var(--body); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; }
-#hud:not(.bare) #haste { top: 56px; right: 10px; }
+/* what both sides of an arena fight have */
+#score:not([hidden]) {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  background: #0d0a08d9; border: 1px solid var(--brass); font: 600 15px var(--body); font-variant-numeric: tabular-nums;
+}
+#score > div { padding: 5px 14px 6px; border-top: 3px solid var(--c); display: grid; gap: 1px; }
+#score > div:last-child { justify-items: end; }
+#score b { font: 700 16px var(--head); color: var(--c); }
+#score span { display: flex; gap: 13px; }
+#score p { margin: 0; padding: 0 12px; text-align: center; min-width: 76px; }
+#score p .clock { font: 700 21px var(--body); color: var(--ink); }
+#score em { display: block; font: 600 12px var(--body); color: var(--ac); }
+#score i { min-width: 46px; }
+i.men, i.house { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
+i.men::before, i.house::before { content: ""; width: 11px; height: 12px; background: #e6d9bf; clip-path: polygon(30% 0, 70% 0, 70% 34%, 100% 44%, 100% 100%, 0 100%, 0 44%, 30% 34%); }
+i.house::before { clip-path: polygon(0 100%, 0 30%, 34% 48%, 34% 30%, 67% 48%, 67% 0, 100% 0, 100% 100%); }
+#hud:has(#score:not([hidden])) #goals, #hud:has(#score:not([hidden])) #res { display: none; }
+body:has(#score:not([hidden])) #fps { top: auto; bottom: 6px; }
+.saved { border-collapse: collapse; font-size: 15.5px; }
+.saved td { padding: 7px 20px 7px 0; border-bottom: 1px solid #ffffff14; font-variant-numeric: tabular-nums; }
+.saved .btn { padding: 6px 13px; font-size: 15px; }
+.saved .old { color: var(--dim); }
 #menuBtn {
   position: absolute; top: 10px; right: 12px; width: 40px; height: 37px; background: #0d0a08d9;
   border: 1px solid var(--brass); font-size: 20px; line-height: 1;
@@ -395,6 +421,8 @@ input[type=range] { accent-color: var(--ac); }
   .cx { grid-template-columns: 1fr; }
 }
 @media (max-width: 1150px) {
+  #score:not([hidden]) { left: 10px; transform: none; font-size: 14px; }
+  #score span { gap: 8px; }
   #card { grid-template-columns: repeat(5, 50px); grid-template-rows: repeat(3, 50px); }
   #minimap { width: 180px; height: 180px; }
   #pic { width: 104px; height: 104px; }

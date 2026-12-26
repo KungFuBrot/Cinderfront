@@ -1,7 +1,7 @@
 // Arena: two computer generals, with two hand-picked armies or with a base each. The player watches.
 import { UNITS, FACTIONS, TICK } from './data.js';
-import { AI } from './ai.js';
-import { WILD, wilds } from './missions.js';
+import { AI, bold } from './ai.js';
+import { WILD, wilds, skirmish } from './missions.js';
 
 const PI = Math.PI,
   ground = (theme, seed, more) => ({
@@ -14,6 +14,7 @@ export const ARENAS = {
   heights: { name: 'Cold Heights', opts: ground('aether', 31, { scatter: 8 }) },
 };
 export const LIMIT = 80; // units per army
+const CREW = 10; // workers at the start of a fight with bases: nobody wants to watch the first two minutes
 
 // Everybody who can fight and stays on the field
 export const fighters = f => Object.values(UNITS).filter(u => u.f === f && u.from && !u.worker && (u.w || u.ab));
@@ -87,40 +88,62 @@ const guest = f => ({ faction: f, wild: 1, ally: 99, watch: 1 }),
   tint = (a, b) => (a.f === b.f ? (a.f === 'r' ? 0x3a8adf : 0xd83a4a) : undefined),
   name = (a, b) => p => (a.f === b.f ? `${FACTIONS[a.f].name} (${p ? 'right' : 'left'})` : FACTIONS[[a, b][p].f].name);
 
+// Counts what both sides have, and finds out where to look: at the blows; while it is quiet, at one base and then at the other
+function survey(g, mis) {
+  const s = g.sim, n = [0, 1].map(p => s.homes(p).length);
+  g.m.left = n;
+  g.m.sent = [0, 1].map(p => s.units(p, u => !u.def.house).length);
+  [0, 1].forEach(p => g.objective('side' + p, `${mis.name(p)}: ${n[p]} buildings, ${g.m.sent[p]} units`));
+  let most = 0, at = null;
+  for (const e of s.list) if (e.kind !== 'n' && !e.dead && e.pl < 2 && s.tick - e.hurtAt < 40) {
+    const k = s.near(e.x, e.y, 7, o => o.pl < 2 && s.tick - o.hurtAt < 40).length;
+    if (k > most) { most = k; at = e; }
+  }
+  if (at) {
+    g.m.focus = { x: at.x, y: at.y };
+    g.m.calm = s.tick;
+  } else if (!g.m.focus || s.tick - (g.m.calm || 0) > 100) {
+    const l = s.builds(Math.floor(s.tick / (14 * TICK)) % 2);
+    if (l.length) g.m.focus = { x: l.reduce((k, e) => k + e.x, 0) / l.length, y: l.reduce((k, e) => k + e.y, 0) / l.length };
+  }
+}
+
 // Both start with a base and build up, like in a skirmish. rich: ore and aether never run out
 export const feud = (a, b, map, rich) => ({
   f: a.f, arena: 1, bases: 1, skirmish: 1, title: 'Arena', place: map.name, map: map.opts, sides: [a, b],
   players: [
-    { faction: a.f, res: [200, 0], rich }, { faction: b.f, res: [200, 0], rich, color: tint(a, b) }, WILD, guest(a.f),
+    { faction: a.f, res: [350, 0], rich }, { faction: b.f, res: [350, 0], rich, color: tint(a, b) }, WILD, guest(a.f),
   ],
   setup(g) {
     const s = g.sim;
-    [0, 1].forEach(p => s.base(p, s.map.bases[p]));
+    [0, 1].forEach(p => s.base(p, s.map.bases[p], CREW));
     wilds(s, 2);
     const first = s.rand() < .5 ? 0 : 1;
-    for (const p of [first, 1 - first]) g.ais.push(new AI(s, p, [a, b][p].level));
+    for (const p of [first, 1 - first]) g.ais.push(new AI(s, p, [a, b][p].level, bold([a, b][p].f, [a, b][1 - p].f)));
     this.tick(g);
   },
   tick(g) {
-    const s = g.sim, n = [0, 1].map(p => s.builds(p).length);
-    g.m.left = n;
-    g.m.sent = [0, 1].map(p => s.units(p).length);
-    [0, 1].forEach(p => g.objective('side' + p, `${this.name(p)}: ${n[p]} buildings, ${g.m.sent[p]} units`));
-    // where to look: at the blows; while it is quiet, at one base and then at the other
-    const hit = s.list.filter(e => e.kind !== 'n' && !e.dead && e.pl < 2 && s.tick - e.hurtAt < 40);
-    if (hit.length) {
-      const c = hit.reduce((m, e) => (s.near(e.x, e.y, 7, o => o.pl < 2 && s.tick - o.hurtAt < 40).length > m.n ? { e, n: s.near(e.x, e.y, 7, o => o.pl < 2 && s.tick - o.hurtAt < 40).length } : m), { n: 0 });
-      g.m.focus = { x: c.e.x, y: c.e.y };
-      g.m.calm = s.tick;
-    } else if (!g.m.focus || s.tick - (g.m.calm || 0) > 100) {
-      const p = Math.floor(s.tick / (14 * TICK)) % 2, l = s.builds(p);
-      if (l.length) g.m.focus = { x: l.reduce((k, e) => k + e.x, 0) / l.length, y: l.reduce((k, e) => k + e.y, 0) / l.length };
-    }
+    survey(g, this);
+    const n = g.m.left;
     if (!n[0] || !n[1]) g.result ||= { winner: n[0] ? 0 : n[1] ? 1 : -1 };
   },
   name: name(a, b),
   goal: g => g.sim.builds(1)[0],
 });
+
+// A skirmish of the player that is watched afterwards: the same match, with a guest who sees everything
+export function again(a, b, map) {
+  const S = skirmish(a.f, b.f, map, b.level), name = p => FACTIONS[[a, b][p].f].name + (p ? '' : ' (you)');
+  return {
+    ...S, arena: 1, bases: 1, sides: [a, b], players: [...S.players, guest(a.f)], name,
+    setup(g) { S.setup(g); survey(g, this); },
+    tick(g) {
+      S.tick(g);
+      survey(g, this);
+      if (g.result) g.result.winner ??= g.result.win ? 0 : 1;
+    },
+  };
+}
 
 // a, b: { f: faction, army: { unit: number }, level }. What the game needs to know about this kind of match, like a mission
 export const arena = (a, b, map, rich) => ({

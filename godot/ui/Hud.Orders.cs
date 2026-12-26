@@ -121,6 +121,14 @@ public sealed partial class Hud {
         if (!q) { mode = null; page = ""; }
         return;
       }
+      case "land":
+        if (Flying(m.def) is Entity up) {
+          var (hx, hy) = GhostAt(Data.All[m.def]);
+          if (Unfit(Data.All[m.def], hx, hy) is string no) { Err(no); return; }
+          if (Give(new Act { what = Ask.Land, ids = [up.id], x = hx, y = hy, queue = q })) Done(hx, hy, Green);
+        }
+        mode = null;
+        return;
       case "strip" or "fix":
         if (WreckAt(g) is not Remains r) { Err("Click a wreck"); return; }
         Salvage(r, m.t, q);
@@ -154,6 +162,8 @@ public sealed partial class Hud {
     if (!q) mode = null;
   }
 
+  // The selected house of this kind that is in the air
+  Entity? Flying(string house) => Mine().Find(e => e.def.house == house);
   // Buildings snap to the grid, taps to the nearest well
   (double x, double y) GhostAt(Def d) {
     var g = view.Ground(Mouse);
@@ -165,7 +175,7 @@ public sealed partial class Hud {
   IEnumerable<(Def d, double x, double y)> Planned(bool all) => (all ? sim.Units(pl, u => u.def.worker) : Mine().FindAll(e => e.Unit)).SelectMany(u => u.q).Where(o => o.t == Do.Build)
     .Select(o => (Data.All[o.def!], o.x, o.y));
   // Why something cannot be built there: the rules, or another plan that is in the way
-  string? Unfit(Def d, double x, double y) => sim.CanPlace(pl, d.id, x, y)
+  string? Unfit(Def d, double x, double y) => sim.CanPlace(pl, d.id, x, y, false, mode?.t == "land" ? Flying(d.id)?.id ?? 0 : 0)
     ?? (Planned(true).Any(p => Max(Abs(p.x - x), Abs(p.y - y)) < (p.d.size + d.size) / 2.0 - .01) ? "Something is planned here already" : null);
 
   /// <summary>One of the favours was asked for: do it at once, or let the player point at a place.</summary>
@@ -184,7 +194,7 @@ public sealed partial class Hud {
       if (!b.Pressed) { mapDrag = false; return; }
       var g = MapSpot(b.Position);
       if (b.ButtonIndex == MouseButton.Right) Smart(g, null, b.ShiftPressed);
-      else if (mode != null && mode.t is not ("build" or "place")) Target(g, null, b.ShiftPressed);
+      else if (mode != null && mode.t is not ("build" or "place" or "land")) Target(g, null, b.ShiftPressed);
       else { mapDrag = true; Center(g.x, g.y); }
     } else if (e is InputEventMouseMotion m && mapDrag) { var g = MapSpot(m.Position); Center(g.x, g.y); }
   }

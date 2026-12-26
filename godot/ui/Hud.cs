@@ -257,10 +257,12 @@ public sealed partial class Hud : Control {
         else Select([]);
         return true;
       case Key.F1: Idle(); return true;
-      case Key.F2: Select(sim.Units(pl, u => !u.def.worker && u.def.id != "r_thresh").ConvertAll(u => u.id)); return true;
+      case Key.F2: Select(sim.Units(pl, u => !u.def.worker && u.def.house == null && u.def.id != "r_thresh").ConvertAll(u => u.id)); return true;
       case Key.Tab: sub++; return true;
       case Key.Delete: lab?.Drop(); return true;
       case Key.H when ses.mis.Watching: Bare(!bare); return true;
+      case Key.M when ses.mis.Watching: Chart(!mapBox.Visible); return true;
+      case Key.P when ses.mis.Watching: Halt(); return true;
       case Key.Space:
         if (ses.mis.Watching) follow = !follow; else if (lastSpot is var (x, y)) Center(x, y);
         return true;
@@ -334,9 +336,9 @@ public sealed partial class Hud : Control {
     if (mode?.t == "build" || Planning) foreach (var (d, x, y) in Planned(mode?.t == "build")) view.ghosts.Add((d.id, x, y, 2, 0));
     if (mode == null) return;
     var g = view.Ground(m);
-    if (mode.t is "build" or "place" && Data.All[mode.def] is { building: true } b) {
+    if (mode.t is "build" or "place" or "land" && Data.All[mode.def] is { building: true } b) {
       var (x, y) = GhostAt(b);
-      string? bad = mode.t == "build" ? Unfit(b, x, y) : Proving.Room(sim, b, x, y) ? null : "Space is blocked";
+      string? bad = mode.t is "build" or "land" ? Unfit(b, x, y) : Proving.Room(sim, b, x, y) ? null : "Space is blocked";
       ghost = (b, x, y, bad);
       view.ghosts.Add((b.id, x, y, bad == null ? 2 : 3, b.w != null ? b.w[0].rg + b.r : 0));
     } else if (mode.t == "place") view.aim = (g.x, g.y, Data.All[mode.def].r);

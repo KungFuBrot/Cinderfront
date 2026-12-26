@@ -18,8 +18,11 @@
   <div id="res"></div>
   <div id="goals"><h4>Objectives</h4><ul id="objs"></ul></div>
   <button id="menuBtn" aria-label="Menu">≡</button>
-  <div id="haste" role="group" aria-label="Speed of the fight" hidden>
-    <button data-haste="-1" aria-label="Slower">−</button><output>1×</output><button data-haste="1" aria-label="Faster">+</button>
+  <div id="score" hidden></div>
+  <div id="haste" role="group" aria-label="The fight" hidden>
+    <button id="haltBtn" aria-label="Pause" title="Pause (P)"></button>
+    <button data-haste="-1" aria-label="Slower" title="Slower (−)">−</button><output>1×</output><button data-haste="1" aria-label="Faster" title="Faster (+)">+</button>
+    <button id="mapBtn" aria-label="Map" title="Show or hide the map (M)"></button>
   </div>
   <div id="toasts" aria-live="polite"></div>
   <div id="talk" hidden><canvas id="talkPic" width="144" height="144"></canvas><div><b id="talkWho"></b><p id="talkText"></p></div></div>

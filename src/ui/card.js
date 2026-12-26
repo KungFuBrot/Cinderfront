@@ -39,6 +39,14 @@ export const card = {
         C[14] = { g: 'back', n: 'Back', d: '', run: () => { this.page = ''; this.mode = null; } };
         return C;
       }
+      if (d.house) {
+        C[0] = {
+          g: 'land', n: `Land the ${d.n}`, d: 'Sets it down on level ground with enough room.', act: this.mode?.t === 'land',
+          run: () => { this.mode = { t: 'land', def: d.house }; },
+        };
+        C[6] = { g: 'stop', n: 'Stop', d: 'Stays where it is, in the air.', run: () => s.order(us, { t: 'stop' }) };
+        return C;
+      }
       C[5] = {
         g: 'attack', n: 'Attack move', d: 'Move and attack everything on the way. Then click a target.', act: this.mode?.t === 'amove',
         run: set('amove'),
@@ -161,11 +169,7 @@ export const card = {
       }
       if (d.line) C[10] = {
         g: 'loop', n: 'Keep the line running', d: 'Builds the same machine again and again, as long as ore and energy last.', act: !!b.loop,
-        run: () => {
-          const on = !b.loop;
-          for (const x of same) x.loop = on ? x.q[0]?.u || x.run?.u || null : null;
-          if (on && same.every(x => !x.loop)) s.err(this.pl, 'Build one first, then the line repeats it');
-        },
+        run: () => s.keepOn(same.map(x => x.id), !b.loop),
       };
       if (d.up) Object.entries(UPGRADES).forEach(([k, U], i) => {
         const l = p.up[k], mx = l >= U.max;
@@ -186,7 +190,11 @@ export const card = {
           run: () => s.study(b.id, l.ab),
         };
       });
-      if (b.q.length) C[14] = {
+      if (d.aloft && !same.some(x => x.q.length)) C[14] = {
+        g: 'lift', n: 'Take off', d: 'The whole building flies to another place. In the air it can do nothing but move, and only those who can shoot upwards can hurt it.',
+        run: () => { if (same.map(x => s.takeOff(x.id)).some(Boolean)) play('order'); },
+      };
+      if (b.q.length || same.some(x => x.q.length)) C[14] = {
         g: 'cancel', n: 'Cancel last', d: 'Refunds the full cost.',
         run: () => s.cancel(same.filter(x => x.q.length).sort((a, c) => c.q.length - a.q.length)[0].id),
       };
@@ -211,18 +219,28 @@ export const card = {
       + (c.cost ? `<span class="cost">${cost(c.cost, this.p.f)}${c.sup ? `<i class="sup">${c.sup}</i>` : ''}</span>` : '')
       + `<p>${c.d || ''}</p>${c.off && c.why ? `<em>${c.why}</em>` : ''}`;
   },
+  // Arena: what both sides have, always in sight
+  score(clock) {
+    const s = this.sim, M = this.ses.mis, m = this.ses.m,
+      side = i => {
+        const p = s.players[i], has = k => (p.rich ? '∞' : Math.floor(p.res[k])), c = this.view.teamCol(i).map(v => Math.round(255 * Math.min(1, v) ** .45));
+        return `<div style="--c:rgb(${c})"><b>${M.name(i)}</b><span>`
+          + (M.bases
+            ? `<i class="ore" title="Ore">${has(0)}</i>` + `<i class="${p.f === 'r' ? 'pow' : 'gas'}" title="${p.f === 'r' ? 'Energy' : 'Aether'}">${has(1)}</i>`
+              + `<i class="sup${p.sup >= p.cap ? ' full' : ''}" title="Supply">${Math.ceil(p.sup)}/${p.cap}</i>`
+              + `<i class="men" title="Units">${m.sent[i]}</i><i class="house" title="Buildings">${m.left[i]}</i>`
+            : `<i class="men" title="Units left">${m.left[i]}/${m.sent[i]}</i><i class="sup" title="Supply">${Math.ceil(p.sup)}</i>`
+              + `<i class="${p.f === 'r' ? 'pow' : 'gas'}" title="${p.f === 'r' ? 'Energy' : 'Aether'}">${has(1)}</i>`)
+          + '</span></div>';
+      };
+    this.put('score', side(0) + `<p>${clock}${this.game.halted ? '<em>Paused</em>' : M.replay ? '<em>Saved game</em>' : ''}</p>` + side(1));
+  },
   hud() {
     const s = this.sim, p = this.p;
     this.cards = this.build();
     const M = this.ses.mis,
       clock = `<i class="clock">${Math.floor(this.ses.time / 60)}:${String(Math.floor(this.ses.time % 60)).padStart(2, '0')}</i>`;
-    if (M.arena)
-      this.put(
-        'res',
-        [0, 1].map(
-          i => `<b class="side" style="--c:rgb(${this.view.teamCol(i).map(v => Math.round(255 * Math.min(1, v) ** .45))})">${M.name(i)} ${this.ses.m.left[i]}</b>`
-        ).join('<i>vs</i>') + clock
-      );
+    if (M.arena) this.score(clock);
     else if (M.range) this.put('res', clock);
     else this.put(
       'res',

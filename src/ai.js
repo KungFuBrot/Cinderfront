@@ -5,6 +5,7 @@ import {
 } from './data.js';
 import { favours } from './ai.favours.js';
 import { outposts } from './ai.posts.js';
+import { lifting } from './ai.aloft.js';
 import { has } from './sim/shared.js';
 
 const hyp = Math.hypot;
@@ -59,11 +60,18 @@ const VERSUS = {
   r: { s: { r_mite: 5, r_auto: 7, r_tri: 2, r_tetra: 4.5, r_moloch: 1.6, r_bomb: 4 }, m: { r_mite: 8, r_tri: 3, r_moloch: 2, r_tetra: 1.6 }, e: { r_mite: 10, r_tetra: 3.5 } },
   e: { m: { e_tank: 6, e_aegis: 1.5, e_rail: .8 }, r: { e_tank: 5, e_frig: 3, e_rail: .8, e_wing: .8 }, s: { e_wing: .7, e_rail: 1.8 } },
 };
-const fights = u => !u.def.worker && u.def.id !== 'r_thresh';
+const fights = u => !u.def.worker && !u.def.house && u.def.id !== 'r_thresh';
 const LEVELS = {
   easy: { every: 34, workers: 22, first: 420, wave: 14, grow: 7, income: 1, micro: 0, bases: 2, wise: 0, raid: 260, rest: 90 },
   normal: { every: 18, workers: 34, first: 300, wave: 20, grow: 10, income: 1, micro: 1, bases: 3, wise: 1, raid: 110, rest: 25 },
   hard: { every: 9, workers: 46, first: 240, wave: 26, grow: 12, income: 1.25, micro: 1, bases: 3, wise: 1, raid: 90, rest: 12 },
+};
+// In the arena somebody is watching: set out early with what is there, come back soon, and do not wait for the perfect moment.
+// Few and dear or many and small, both are only strong together: they wait a little longer
+export const bold = (f, foe) => {
+  const slow = x => x === 'r' || x === 'e',
+    [first, wave, grow] = !slow(f) ? [150, 16, 8] : slow(foe) ? [200, f === 'r' ? 24 : 20, 10] : [f === 'r' ? 300 : 330, 34, 12];
+  return { bold: 1, first, wave, grow, raid: 70 };
 };
 
 // What a body is worth in a fight, about 2 for a rifleman; the wounded count for less
@@ -71,7 +79,7 @@ const price = d => (d.cost[0] + d.cost[1] * .8) / (d.pair || 1),
   might = e =>
     (e.kind === 'b'
       ? (e.def.w && e.prog >= 1 ? e.def.w[0].charge ? 5 : 2.8 : 0)
-      : e.def.worker || e.def.inert ? 0
+      : e.def.worker || e.def.inert || e.def.house ? 0
       : e.def.life ? .4
       : price(e.def) / 45) * (.35 + .65 * e.hp / e.hpMax);
 const foesM = a => a.s.players.some(p => !p.wild && p.f === 'm' && a.s.hostile(a.pl, p.id));
@@ -112,6 +120,7 @@ export class AI {
     if (this.L.wise && this.f === 's' && T % 460 === 0) this.snare();
     if (this.L.micro && T % 7 === 0) this.micro();
     if (this.L.micro && T % 13 === 0 && !run) this.favours();
+    if (this.L.wise && this.f === 'e' && T % 25 === 0) this.aloft();
   }
 
   dist(a, b = this.home) { return hyp(a.x - b.x, a.y - b.y); }
@@ -312,7 +321,7 @@ export class AI {
   produce() {
     const s = this.s, pl = this.pl, p = s.players[pl], bs = s.builds(pl), F = this.F;
     if (!bs.length) return;
-    const coming = id => bs.filter(b => b.def.id === id).length + s.units(pl, u => u.q.some(o => o.t === 'build' && o.def === id)).length;
+    const coming = id => bs.filter(b => b.def.id === id).length + s.units(pl, u => u.def.house === id || u.q.some(o => o.t === 'build' && o.def === id)).length;
     const pending = s.units(pl, u => u.q.some(o => o.t === 'build')).reduce((n, u) =>
       n + BUILDINGS[u.q.find(o => o.t === 'build').def].cost[0], 0);
     let hold = [0, 0]; // savings for the next building
@@ -588,23 +597,26 @@ export class AI {
         this.alarm = T;
       }
     }
+    const half = this.L.bold && T < 7 * 1200;
     if (this.mode === 'gather') {
       const r = this.rallyPoint(), idle = us.filter(u => !u.q.length && !u.sieged && this.dist(u, r) > 9 && T - (this.alarm || -999) > 200);
       if (idle.length) s.order(idle.map(u => u.id), { t: 'amove', x: r.x, y: r.y });
       // nobody waits forever for the perfect army
-      const wait = Math.max(0, (T - Math.max(this.since || 0, this.L.first * TICK)) / TICK - 180),
-        need = Math.min(this.wave, 85) * Math.max(.35, 1 - wait / 300);
+      const bold = this.L.bold, wait = Math.max(0, (T - Math.max(this.since || 0, this.L.first * TICK)) / TICK - (bold ? 30 : 180)),
+        need = Math.min(this.wave, 85) * Math.max(.35, 1 - wait / (bold ? 120 : 300));
       let go = T > this.L.first * TICK && (pow >= need || s.players[pl].sup > MAX_SUPPLY - 8);
       if (this.L.wise && !this.L.passive) { // compare: what we have, what we saw, and what they should have by now
         const mine = us.reduce((n, u) => n + might(u), 0), saw = this.foePower(), calm = T - (this.alarm || -999) > 60;
         go = calm
-          && (go && (mine > Math.max(saw, this.guess()) * 1.15 || wait > 60 || pow > 95)
+          && (go && (mine > (bold ? saw * 1.2 : Math.max(saw, this.guess()) * 1.15) || wait > (bold ? 40 : 60) || pow > 95)
             || this.slain > 7 && T > this.L.first * TICK && mine > 20 && mine > (saw + 9) * 1.25);
       }
       if (!this.L.passive && go) {
         this.mode = 'attack';
-        this.start = pow;
-        this.squad = new Set(us.map(u => u.id));
+        // early on only one half goes, the other one keeps the house
+        const go = half ? us.filter((_, i) => i % 2 === 0) : us;
+        this.start = half ? go.reduce((n, u) => n + (u.def.sup || 0), 0) : pow;
+        this.squad = new Set(go.map(u => u.id));
         this.front = null;
         s.ev('wave', { pl });
       }
@@ -622,7 +634,7 @@ export class AI {
       const cx = sq.reduce((n, u) => n + u.x, 0) / sq.length, cy = sq.reduce((n, u) => n + u.y, 0) / sq.length;
       this.front = { x: cx, y: cy };
       // reinforcements go together
-      if (T % 100 < 10 && (this.L.wise ? pow - now > now * .35 + 8 : pow > now * 1.5 + 8)) {
+      if (!half && T % 100 < 10 && (this.L.wise ? pow - now > now * .35 + 8 : pow > now * 1.5 + 8)) {
         us.forEach(u => this.squad.add(u.id));
         this.start = Math.max(this.start * .8, pow);
       }
@@ -855,4 +867,4 @@ export class AI {
     }
   }
 }
-Object.assign(AI.prototype, favours, outposts);
+Object.assign(AI.prototype, favours, outposts, lifting);

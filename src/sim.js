@@ -11,6 +11,7 @@ import { orders } from './sim/orders.js';
 import { combat } from './sim/combat.js';
 import { tiers } from './sim/tiers.js';
 import { posts } from './sim/posts.js';
+import { aloft } from './sim/aloft.js';
 import { hyp, has } from './sim/shared.js';
 
 // Every entity carries the same fields in the same order: engines read such objects several times faster
@@ -218,6 +219,10 @@ export class Sim {
         }
         if (e.uid) p.sup += DEF[e.uid].sup * (DEF[e.uid].pair || 1);
         for (const j of e.q) if (j.u) p.sup += DEF[j.u].sup * (DEF[j.u].pair || 1);
+      } else if (e.def.house) { // in the air it is still what it was
+        p.have[e.def.house] = (p.have[e.def.house] || 0) + 1;
+        p.cap += DEF[e.def.house].sup || 0;
+        p.tier = Math.max(p.tier, e.tier || 0);
       } else if (!e.guest) p.sup += e.def.sup;
     }
     for (const d of [...this.drops, ...this.orbit]) this.players[d.pl].sup += UNITS[d.def].sup; // on their way, or up there
@@ -549,7 +554,7 @@ export class Sim {
         this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 14, fx: 'smash' });
         this.damage(e, 15, u.id, u.pl);
       }
-    if (u.busy > T) return;
+    if (u.busy > T || d.house && !u.q.length) return;
     if (!d.air && this.blocked(u.x, u.y) && T % 3 === 0) {
       const [x, y] = this.freeSpot(u.x, u.y);
       const L = hyp(x - u.x, y - u.y) || 1, s = Math.min(L, .4);
@@ -607,6 +612,7 @@ export class Sim {
         } else this.go(u, o.x, o.y, rg - .1);
         break;
       }
+      case 'land': if (this.setDown(u, o)) next(); break;
       case 'gather': this.gather(u, o, next); break;
       case 'salvage': this.salvage(u, o, next); break;
       case 'build': {
@@ -880,4 +886,4 @@ export class Sim {
   }
 }
 
-Object.assign(Sim.prototype, factions, paths, orders, combat, tiers, posts);
+Object.assign(Sim.prototype, factions, paths, orders, combat, tiers, posts, aloft);

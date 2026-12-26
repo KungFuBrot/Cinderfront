@@ -128,7 +128,9 @@ public sealed class Model {
 
   // ---------- all of them ----------
   static readonly Dictionary<string, Model> all = [];
-  public static Model Get(string id) => all[id];
+  /// <summary>A house of the Elites looks the same in the air.</summary>
+  public static string Look(string id) => id.EndsWith("_air") ? id[..^4] : id;
+  public static Model Get(string id) => all[Look(id)];
   public static bool Has(string id) => all.ContainsKey(id);
   public static IEnumerable<Model> All => all.Values;
   public static void LoadAll() {

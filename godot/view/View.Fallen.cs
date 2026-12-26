@@ -25,10 +25,10 @@ public sealed partial class View {
     char f = def.F;
     bool org = D.org, big = D.h > 2.4 || def.id == "s_ship", house = def.building, air = def.air;
     double g = st?.y ?? GroundY(e.x, e.y), yaw = st?.yaw ?? e.ang;
-    Mat[] mats = Solve(b, e.x, g, e.y, yaw, (e.scale > 0 ? e.scale : 1) * (house ? 1 : D.Size), st != null ? new Pose { t = st.t, w = st.w, sg = st.sg } : null);
+    Mat[] mats = Solve(b, e.x, g, e.y, yaw, (e.scale > 0 ? e.scale : 1) * (house || def.house != null ? 1 : D.Size), st != null ? new Pose { t = st.t, w = st.w, sg = st.sg } : null);
     double a0 = R() * 6.28;
     bool hot = st != null && time - st.hT < .6;
-    double dx = hot ? st!.hx : Cos(a0), dz = hot ? st!.hz : Sin(a0), pw = hot ? .3 + st!.hk : .3, hold = agony.GetValueOrDefault(def.id);
+    double dx = hot ? st!.hx : Cos(a0), dz = hot ? st!.hz : Sin(a0), pw = hot ? .3 + st!.hk : .3, hold = def.house != null ? 1.5 : agony.GetValueOrDefault(def.id);
     // whoever bursts leaves nothing that could lie there; machines fly apart and burn out quickly
     if (corpses.Count < 60 && def.id != "m_burst") corpses.Add(new Corpse {
       m = def.id, f = f, flesh = org, man = D.flesh && f != 'm' && D.rig.Has("legL"), rest = (Mat[])mats.Clone(), x = e.x, y = g, z = e.y, dx = dx, dz = dz, pw = pw,

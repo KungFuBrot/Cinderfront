@@ -12,6 +12,9 @@
 // from which it notices hidden things (others: HIDE.near).
 
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
+// Saved games only run with the rules they were played with. One more whenever a number, a rule or a map changes; test/replay.mjs notices it.
+// The same number stands in godot/core/Rules.cs
+export const RULES = 1;
 
 // Rules that belong to one faction only
 // Survivors: share of the price gained by stripping / paid for restoring, health of a restored machine, seconds a wreck lasts, health share
@@ -41,6 +44,8 @@ export const ORBIT = { fall: 2, hit: 26, r: 1.5, up: 2.2, stay: 5, heal: .08, wa
 // Robots: seconds a building kit falls, what it does to enemies under it and how far around; Elites: seconds until the cruiser has set the
 // module down
 export const LANDING = { shot: 1.5, hit: 32, r: 1.2, lower: 4.4 };
+// Elites: seconds a house needs to rise and to set down again, and its speed in the air
+export const ALOFT = { up: 2.4, down: 2.4, sp: 1.8 };
 // Weight. acc, stop: seconds until full speed and until it stands again; turn: radians per second; turret: aims without turning the hull,
 // so many radians per second; glide: drifts on in the old direction. Whoever is not listed starts, stops and turns at once.
 export const MASS = {
@@ -559,7 +564,7 @@ export const BUILDINGS = {
       + 'it explodes when destroyed.',
   },
   e_hq: {
-    n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, sup: 15, si: 12, hq: 1,
+    n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, sup: 15, si: 12, hq: 1, aloft: 1,
     d: 'Main building. Calls down Engineers. Recalled units land at its rally point.',
   },
   e_sup: {
@@ -567,7 +572,7 @@ export const BUILDINGS = {
   },
   e_gas: { n: 'Aether Siphon', hp: 500, ar: 1, size: 3, cost: [75, 0], t: 20, si: 7, gas: 1, d: 'Extracts aether from a well.' },
   e_bar: {
-    n: 'Drop Bay', hp: 950, ar: 1, size: 3, cost: [135, 0], t: 40, si: 9, req: 'e_sup',
+    n: 'Drop Bay', hp: 950, ar: 1, size: 3, cost: [135, 0], t: 40, si: 9, req: 'e_sup', aloft: 1,
     d: 'Calls Vanguards, Spectres and Aegis from orbit. They land at the rally point if you can see it.',
   },
   e_tech: {
@@ -575,13 +580,13 @@ export const BUILDINGS = {
     d: 'Upgrades, the line to the fleet, and the training of every special ability. Has to stand before the Flagship can reach tier III.',
   },
   e_fac: {
-    n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', d: 'Paladins and Lancers, straight from the hold.',
+    n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', aloft: 1, d: 'Paladins and Lancers, straight from the hold.',
   },
   e_port: {
-    n: 'Orbital Dock', hp: 1150, ar: 1, size: 4, cost: [175, 150], t: 48, si: 10, req: 'e_bar', d: 'Guides star ships down from orbit.',
+    n: 'Orbital Dock', hp: 1150, ar: 1, size: 4, cost: [175, 150], t: 48, si: 10, req: 'e_bar', aloft: 1, d: 'Guides star ships down from orbit.',
   },
   e_dock: {
-    n: 'Star Dock', hp: 1300, ar: 2, size: 5, cost: [250, 150], t: 50, si: 10, only: 1, cradle: 1,
+    n: 'Star Dock', hp: 1300, ar: 2, size: 5, cost: [250, 150], t: 50, si: 10, only: 1, cradle: 1, aloft: 1,
     d: 'A shipyard between four pylons. The Battle Cruiser takes shape in mid-air, first as light, then as armour.',
   },
   e_tur: {
@@ -642,6 +647,11 @@ const STEP = {
 export const DEF = { ...UNITS, ...BUILDINGS };
 for (const d of Object.values(DEF)) d.tier = 1;
 for (const n of [2, 3]) for (const id of STEP[n].split(' ')) DEF[id].tier = n;
+// What a house is while it flies. Nobody trains it and it is in no list, only DEF knows it
+for (const b of Object.values(BUILDINGS)) if (b.aloft) DEF[b.id + '_air'] = {
+  id: b.id + '_air', kind: 'u', f: b.f, house: b.id, n: b.n, d: 'In the air. It can only move, and land where there is room for it.', hp: b.hp, ar: b.ar,
+  sp: ALOFT.sp, r: b.size * .42, si: b.si, cost: b.cost, sup: 0, t: b.t, tier: b.tier, tags: ['armored', 'mech', 'massive'], air: 1,
+};
 
 export const needs = d => (d.req ? [].concat(d.req) : []);
 // Units a building can train and what a worker can build.

@@ -4,13 +4,15 @@ using System.Collections.Generic;
 namespace Cinderfront.Core;
 
 public enum Kind : byte { Unit, Building, Node }
-public enum Do : byte { Move, Attackmove, Patrol, Attack, Follow, Hold, Cast, Gather, Salvage, Build, Repair, Stop }
+public enum Do : byte { Move, Attackmove, Patrol, Attack, Follow, Hold, Cast, Gather, Salvage, Build, Repair, Stop, Land }
 
 /// <summary>An order in the queue of a unit.</summary>
 public sealed class Order {
   public Do t;
   public double x, y, x0, y0;
   public int id, node, size;
+  /// <summary>Landing: the tick in which it touches the ground.</summary>
+  public double at;
   /// <summary>The point the whole group is heading for.</summary>
   public double viaX = double.NaN, viaY;
   public string? ab, def, how;

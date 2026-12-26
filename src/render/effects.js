@@ -279,12 +279,12 @@ export const effects = {
     const st = this.st.get(e.id), b = this.model(e.def), g = st?.y ?? this.groundY(e.x, e.y), f = e.def[0],
       big = D.h > 2.4 || e.def === 's_ship', org = D.org;
     const mats = this.solve(
-      b, e.x, g, e.y, st?.yaw ?? e.ang, (e.scale || 1) * (isBuilding(e.def) ? 1 : size(b.M)),
+      b, e.x, g, e.y, st?.yaw ?? e.ang, (e.scale || 1) * (isBuilding(e.def) || DEF[e.def].house ? 1 : size(b.M)),
       st ? { t: st.t || 0, w: st.w, mv: 0, a: 9, wk: 0, sg: st.sg, aim: 0, shots: 0 } : null
     );
     const a0 = R() * 6.28, hot = st && this.time - (st.hT ?? -9) < .6, dx = hot ? st.hx : Math.cos(a0),
       dz = hot ? st.hz : Math.sin(a0), pw = hot ? .3 + st.hk : .3, air = DEF[e.def].air,
-      hold = AGONY[e.def] || 0, yaw = st?.yaw ?? e.ang ?? 0;
+      hold = AGONY[e.def] || (DEF[e.def].house ? 1.5 : 0), yaw = st?.yaw ?? e.ang ?? 0;
     // whoever bursts leaves nothing that could lie there; machines fly apart and burn out quickly
     if (this.corpses.length < 60 && e.def !== 'm_burst') this.corpses.push({
       m: e.def, f, flesh: D.org, man: D.body === 'person', rest: mats.map(m => m.clone()), x: e.x, y: g, z: e.y, dx, dz, pw,

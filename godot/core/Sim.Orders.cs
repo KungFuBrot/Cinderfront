@@ -26,6 +26,7 @@ public sealed partial class Sim {
         n.x = e.x;
         n.y = e.y;
       }
+      if (u.def.house != null && o.t is not (Do.Move or Do.Land or Do.Stop)) { if (o.Ground) n.t = Do.Move; else continue; }
       if (o.t is Do.Repair or Do.Salvage && !(u.def.worker && u.def.F == 's')) continue;
       if (o.t == Do.Gather && Get(o.id)?.def?.auto == true) continue;
       if (u.sieged && n.t is Do.Move or Do.Follow or Do.Attackmove or Do.Patrol) continue; // stays where it is and keeps firing
@@ -59,12 +60,12 @@ public sealed partial class Sim {
   }
 
   /// <summary>Why a building cannot stand there, or null if it can.</summary>
-  public string? CanPlace(int pl, string id, double x, double y, bool ignoreFog = false) {
+  public string? CanPlace(int pl, string id, double x, double y, bool ignoreFog = false, int self = 0) {
     Def d = Data.All[id];
     int s = d.size, x0 = (int)M.Round(x - s / 2.0), y0 = (int)M.Round(y - s / 2.0), W = N + 1;
     Player p = players[pl];
     if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return "Outside the map";
-    if (d.only && !p.open && list.Exists(e => e.def == d && e.pl == pl && !e.dead)) return "You can only have one at a time";
+    if (d.only && !p.open && list.Exists(e => (e.def == d || e.def?.house == id) && e.pl == pl && !e.dead && e.id != self)) return "You can only have one at a time";
     if (d.gas) { Entity? g = Well(x, y); return g == null ? "Must be on an aether well" : g.cover != 0 ? "Well is taken" : null; }
     double h0 = map.H[y0 * W + x0];
     if (!d.steep) for (int j = 0; j <= s; j++) for (int i = 0; i <= s; i++) if (Math.Abs(map.H[(y0 + j) * W + x0 + i] - h0) > .05) return "Ground is not level";
@@ -300,7 +301,7 @@ public sealed partial class Sim {
       case "swarm": u.dash = T + 50; break;
       case "allguns": u.rage = T + 100; break;
       case "dominate": {
-        Entity? e = Near(x, y, A.r, e => e.kind == Kind.Unit && Hostile(u.pl, e.pl) && !e.def.only && e.def.life == 0 && Sees(u.pl, e))
+        Entity? e = Near(x, y, A.r, e => e.kind == Kind.Unit && Hostile(u.pl, e.pl) && !e.def.only && e.def.house == null && e.def.life == 0 && Sees(u.pl, e))
           .Best((a, b) => b.def.sup - a.def.sup);
         if (e != null && Tame(e, u.pl, true)) Say(new Ev { t = "mind", x0 = u.x, y0 = u.y, x = e.x, y = e.y, id = u.id, to = e.id });
         else {

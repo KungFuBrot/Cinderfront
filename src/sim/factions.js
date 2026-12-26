@@ -6,7 +6,7 @@ export const factions = {
   // The fallen: flesh feeds Mutants and Threshers, machines become wrecks
   fall(e) {
     const d = e.def;
-    if (d.life || d.w?.[0].suicide) return;
+    if (d.life || d.house || d.w?.[0].suicide) return;
     const mech = has(d, 'mech'), use = this.players.some(p => !p.wild && (p.f === 'm' || p.f === (mech ? 's' : 'r')));
     if (!use) return;
     if (mech) { this.wreck(d, e.x, e.y, e.ang, this.tick + WRECK.last * TICK); return; }

@@ -52,6 +52,8 @@ public sealed class General : Ai {
 /// <summary>Two computer generals, with two hand-picked armies or with a base each. The player watches.</summary>
 public sealed class Arena : Mission {
   public const int Limit = 80; // units per army
+  /// <summary>Workers at the start of a fight with bases: more than in a skirmish, because nobody wants to watch the first two minutes.</summary>
+  public const int Crew = 10;
   static MapOptions Ground(string theme, double seed) => new() {
     N = 72, seed = seed, theme = theme, sym = true, scatter = 5, marks = 1, wrecks = 2, flora = .8, bases = [new() { x = 13, y = 36, a = M.Pi, ore = 0, gas = 0 }],
   };
@@ -82,9 +84,22 @@ public sealed class Arena : Mission {
   public readonly bool bases, rich;
   /// <summary>Whose eyes the spectator has.</summary>
   public int Guest => players.Length - 1;
+  /// <summary>A saved game that is being watched; if a person has played it: the match it was.</summary>
+  public readonly Tape? tape;
+  readonly Mission? match;
   int quiet;
   public override bool Free => true;
   public override bool Watching => true;
+  static PlayerOptions Watcher(char f) => new() { faction = f.ToString(), wild = true, ally = 99, watch = true }; // sees everything, owns nothing
+  /// <summary>The same match once more, for somebody who only watches.</summary>
+  public static Arena Of(Tape t) => new(t);
+  Arena(Tape t) : this(t.sides[0], t.sides[1], t.map, t.kind != "army", t.rich) {
+    tape = t;
+    title = "Saved game";
+    if (t.kind is not ("skirmish" or "duel")) return;
+    match = t.kind == "duel" ? new Duel(new Deal(0, t.seed, t.map, t.sides[0].f, t.sides[1].f, t.names[0], t.names[1]), t.me) : new Skirmish(t.sides[0].f, t.sides[1].f, t.map, t.sides[1].level);
+    players = [.. match.players, Watcher(t.sides[0].f)];
+  }
   public Arena(Side a, Side b, string ground, bool bases = false, bool rich = false) {
     sides = [a, b];
     (this.bases, this.rich) = (bases, rich);
@@ -92,22 +107,23 @@ public sealed class Arena : Mission {
     title = "Arena";
     (place, map) = bases ? Maps.Skirmish[ground] : (Grounds[ground].name, Grounds[ground].o());
     int? tint = a.f == b.f ? (a.f == 'r' ? 0x3a8adf : 0xd83a4a) : null;
-    PlayerOptions guest = new() { faction = a.f.ToString(), wild = true, ally = 99, watch = true }; // sees everything, owns nothing
+    PlayerOptions guest = Watcher(a.f);
     players = bases
-      ? [new() { faction = a.f.ToString(), rich = rich }, new() { faction = b.f.ToString(), rich = rich, color = tint }, Wild.Player, guest]
+      ? [new() { faction = a.f.ToString(), res = [350, 0], rich = rich }, new() { faction = b.f.ToString(), res = [350, 0], rich = rich, color = tint }, Wild.Player, guest]
       : [
         new() { faction = a.f.ToString(), free = true, know = true, res = [0, 600], rich = rich },
         new() { faction = b.f.ToString(), free = true, know = true, res = [0, 600], rich = rich, color = tint }, guest,
       ];
   }
-  public string Name(int p) => sides[0].f == sides[1].f ? $"{Data.Factions[f].name} ({(p == 0 ? "left" : "right")})" : Data.Factions[sides[p].f].name;
+  public string Name(int p) => tape?.kind == "duel" ? tape.names[p] : tape?.kind == "skirmish" ? Data.Factions[sides[p].f].name + (p == 0 ? " (you)" : "") : sides[0].f == sides[1].f ? $"{Data.Factions[f].name} ({(p == 0 ? "left" : "right")})" : Data.Factions[sides[p].f].name;
   public override void Setup(Session g) {
     Sim s = g.sim;
+    if (match != null) { match.Setup(g); Survey(g); return; }
     if (bases) {
-      for (int p = 0; p < 2; p++) s.Base(p, s.map.bases[p]);
+      for (int p = 0; p < 2; p++) s.Base(p, s.map.bases[p], Crew);
       Wild.Settle(s, 2);
       int one = s.Rand() < .5 ? 0 : 1;
-      foreach (int p in new[] { one, 1 - one }) g.ais.Add(new Ai(s, p, sides[p].level));
+      foreach (int p in new[] { one, 1 - one }) g.ais.Add(new Ai(s, p, AiLevel.Bold(sides[p].level, sides[p].f, sides[1 - p].f)));
       Tick(g);
       return;
     }
@@ -141,11 +157,12 @@ public sealed class Arena : Mission {
     foreach (int p in new[] { first, 1 - first }) g.ais.Add(new General(s, p, sides[p].level) { off = M.Floor(s.Rand() * 10) });
     Tick(g);
   }
-  void Feud(Session g) {
+  // Counts what both sides have, and finds out where to look
+  void Survey(Session g) {
     Sim s = g.sim;
     for (int p = 0; p < 2; p++) {
-      left[p] = s.Builds(p).Count;
-      sent[p] = s.Units(p).Count;
+      left[p] = s.Homes(p).Count;
+      sent[p] = s.Units(p, u => u.def.house == null).Count;
       g.Aim("side" + p, $"{Name(p)}: {left[p]} buildings, {sent[p]} units");
     }
     // where to look: at the blows; while it is quiet, at one base and then at the other
@@ -162,10 +179,15 @@ public sealed class Arena : Mission {
       List<Entity> l = s.Builds(s.tick / (14 * Rules.Tick) % 2);
       if (l.Count > 0) focus = (l.Average(e => e.x), l.Average(e => e.y));
     }
-    if (left[0] == 0 || left[1] == 0) g.result ??= new Result { winner = left[0] > 0 ? 0 : left[1] > 0 ? 1 : -1 };
   }
   public override void Tick(Session g) {
-    if (bases) { Feud(g); return; }
+    if (bases) {
+      match?.Tick(g);
+      Survey(g);
+      if (match == null) { if (left[0] == 0 || left[1] == 0) g.result ??= new Result { winner = left[0] > 0 ? 0 : left[1] > 0 ? 1 : -1 }; }
+      else if (g.result is { winner: -1 } r) r.winner = left[0] > 0 ? 0 : left[1] > 0 ? 1 : -1;
+      return;
+    }
     Sim s = g.sim;
     for (int p = 0; p < 2; p++) {
       left[p] = s.Units(p, u => u.def.life == 0 && !u.def.inert).Count;

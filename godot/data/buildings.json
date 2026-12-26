@@ -1008,6 +1008,7 @@
   "sup": 15,
   "si": 12,
   "hq": 1,
+  "aloft": 1,
   "d": "Main building. Calls down Engineers. Recalled units land at its rally point.",
   "id": "e_hq",
   "f": "e",
@@ -1079,6 +1080,7 @@
   "req": [
    "e_sup"
   ],
+  "aloft": 1,
   "d": "Calls Vanguards, Spectres and Aegis from orbit. They land at the rally point if you can see it.",
   "id": "e_bar",
   "f": "e",
@@ -1130,6 +1132,7 @@
   "req": [
    "e_bar"
   ],
+  "aloft": 1,
   "d": "Paladins and Lancers, straight from the hold.",
   "id": "e_fac",
   "f": "e",
@@ -1155,6 +1158,7 @@
   "req": [
    "e_bar"
   ],
+  "aloft": 1,
   "d": "Guides star ships down from orbit.",
   "id": "e_port",
   "f": "e",
@@ -1179,6 +1183,7 @@
   "si": 10,
   "only": 1,
   "cradle": 1,
+  "aloft": 1,
   "d": "A shipyard between four pylons. The Battle Cruiser takes shape in mid-air, first as light, then as armour.",
   "id": "e_dock",
   "f": "e",

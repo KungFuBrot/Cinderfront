@@ -16,6 +16,15 @@ public sealed class AiLevel {
   public double raid = 110, rest = 25;
   /// <summary>Never attacks.</summary>
   public bool passive;
+  /// <summary>Sets out early with what is there, comes back soon, and does not wait for the perfect moment.</summary>
+  public bool bold;
+  /// <summary>In the arena somebody is watching. Few and dear or many and small, both are only strong together: they wait a little longer.</summary>
+  public static AiLevel Bold(string level, char f, char foe) {
+    AiLevel l = Of(level);
+    (l.first, l.wave, l.grow) = f is not ('r' or 'e') ? (150, 16, 8) : foe is 'r' or 'e' ? (200, f == 'r' ? 24 : 20, 10) : (f == 'r' ? 300 : 330, 34, 12);
+    (l.bold, l.raid) = (true, 70);
+    return l;
+  }
   /// <summary>A place to attack, whatever else there is.</summary>
   public (double x, double y)? target;
   public static AiLevel Of(string level) => level switch {
@@ -61,12 +70,12 @@ public partial class Ai {
     ["er"] = Weights("e_tank:5 e_frig:3 e_rail:.8 e_wing:.8"), ["es"] = Weights("e_wing:.7 e_rail:1.8"),
   };
 
-  protected static bool Fights(Entity u) => !u.def.worker && u.def.id != "r_thresh";
+  protected static bool Fights(Entity u) => !u.def.worker && u.def.house == null && u.def.id != "r_thresh";
   static double Price(Def d) => (d.cost[0] + d.cost[1] * .8) / d.pair;
   // What a body is worth in a fight, about 2 for a rifleman; the wounded count for less
   protected static double Might(Entity e) =>
     (e.kind == Kind.Building ? (e.def.w != null && e.prog >= 1 ? e.def.w[0].charge > 0 ? 5 : 2.8 : 0)
-      : e.def.worker || e.def.inert ? 0
+      : e.def.worker || e.def.inert || e.def.house != null ? 0
       : e.def.life > 0 ? .4
       : Price(e.def) / 45) * (.35 + .65 * e.hp / e.hpMax);
 
@@ -132,6 +141,7 @@ public partial class Ai {
     if (L.wise && f == 's' && T % 460 == 0) SetTraps();
     if (L.micro && T % 7 == 0) Micro();
     if (L.micro && T % 13 == 0 && !run) Favours();
+    if (L.wise && f == 'e' && T % 25 == 0) Lifting();
   }
 
   protected static double Dist((double x, double y) a, (double x, double y) b) => M.Hyp(a.x - b.x, a.y - b.y);
@@ -330,7 +340,7 @@ public partial class Ai {
     List<Entity> bs = s.Builds(pl);
     if (bs.Count == 0) return;
     static Order? Plans(Entity u) => u.q.Find(o => o.t == Do.Build);
-    int Coming(string id) => bs.Count(b => b.def.id == id) + s.Units(pl, u => u.q.Exists(o => o.t == Do.Build && o.def == id)).Count;
+    int Coming(string id) => bs.Count(b => b.def.id == id) + s.Units(pl, u => u.def.house == id || u.q.Exists(o => o.t == Do.Build && o.def == id)).Count;
     double pending = 0, due = 0;
     foreach (Entity u in s.Units(pl)) if (Plans(u) is Order o) {
       Def d = Data.All[o.def!];

@@ -255,12 +255,12 @@ public sealed partial class Shell {
     b.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
   }
   // Every match gets a new mission object, because it keeps its own state
-  Mission Fresh() => mis switch { Arena => Bout(), Proving q => new Proving(q.f), Skirmish => new Skirmish(sk.f, sk.foe, sk.map, level), _ => Campaign.Get(mis!.id) };
+  Mission Fresh() => mis switch { Arena { tape: Tape t } => Arena.Of(t), Arena => Bout(), Proving q => new Proving(q.f), Skirmish => new Skirmish(sk.f, sk.foe, sk.map, level), _ => Campaign.Get(mis!.id) };
   void Again() => Start(Fresh());
   void Leave() {
     Mission m = mis!;
     if (m is Duel) { room?.Leave(); Quit(TablePage); return; }
-    Quit(() => { if (m.Watching) ArenaPage(); else if (m.Testing) ProvingPage(); else if (m.Free) SkirmishPage(); else Missions(m.f); });
+    Quit(() => { if (m is Arena { tape: not null }) SavedPage(); else if (m.Watching) ArenaPage(); else if (m.Testing) ProvingPage(); else if (m.Free) SkirmishPage(); else Missions(m.f); });
   }
 
   // The match in four numbers
@@ -288,6 +288,7 @@ public sealed partial class Shell {
     int next = all.IndexOf(mis.id) + 1;
     if (r.win && story && next < all.Count) h.Add(Look.Btn("Next mission", () => Quit(() => Brief(all[next])), "Main"));
     h.Add(Look.Btn(r.win ? "Play again" : "Try again", Again, r.win ? "" : "Main"));
+    KeepButton(h);
     h.Add(Look.Btn("Main menu", Leave));
   }
 

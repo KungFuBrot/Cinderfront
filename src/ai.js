@@ -67,10 +67,14 @@ const LEVELS = {
   hard: { every: 9, workers: 46, first: 240, wave: 26, grow: 12, income: 1.25, micro: 1, bases: 3, wise: 1, raid: 90, rest: 12 },
 };
 // In the arena somebody is watching: set out early with what is there, come back soon, and do not wait for the perfect moment.
-// Few and dear or many and small, both are only strong together: they wait a little longer
+// Against whom: seconds until the first attack, supply of that wave, and how much more every time. Few and dear or many and small, both are
+// only strong together: Robots and Elites wait longer, unless the other one does the same. Measured with whole fights
+const EAGER = {
+  s: { s: [150, 16, 8], m: [150, 16, 8], r: [240, 26, 11], e: [200, 21, 9] }, m: { s: [150, 16, 8], m: [150, 16, 8], r: [240, 26, 11], e: [240, 26, 11] },
+  r: { s: [390, 44, 15], m: [390, 44, 15], r: [200, 24, 10], e: [200, 24, 10] }, e: { s: [375, 40, 14], m: [420, 44, 15], r: [200, 20, 10], e: [200, 20, 10] },
+};
 export const bold = (f, foe) => {
-  const slow = x => x === 'r' || x === 'e',
-    [first, wave, grow] = !slow(f) ? [150, 16, 8] : slow(foe) ? [200, f === 'r' ? 24 : 20, 10] : [f === 'r' ? 300 : 330, 34, 12];
+  const [first, wave, grow] = EAGER[f][foe];
   return { bold: 1, first, wave, grow, raid: 70 };
 };
 

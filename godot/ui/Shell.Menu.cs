@@ -370,10 +370,10 @@ public sealed partial class Shell {
       + "a question. Answer with a click or with 1 and 2; whoever says nothing for half a minute has chosen the first answer. Later missions remember what you decided.");
     Part(1, "Factions differ", "<b>Survivors</b> stay on the building site. Right-click a wreck with a Scavenger to get it running again, or to strip it for ore. Handlers tame small mutants with a net. Only they can put up towers "
       + "and hidden traps anywhere on the map.<br><b>Mutants</b> turn into the building, and need overgrown ground. Choose a creature at the Motherheart: its pod sprouts at the rally point if that is overgrown. More land means more "
-      + "pods at once, and whoever eats the dead grows.<br><b>Robots</b> need no supply, only energy. Threshers eat plants and corpses by themselves, taps and dynamos do the rest. Assembly lines get faster the longer they build the "
+      + "pods at once, wounds close quickly on it, and whoever eats the dead grows.<br><b>Robots</b> need no supply, only energy. Threshers eat plants and corpses by themselves, taps and dynamos do the rest. Assembly lines get faster the longer they build the "
       + "same. The Central Core gives one directive to all machines; without a core they stagger. Their buildings are fired down from orbit and hurt enemies on the spot. Very late they can build one silo with an atomic bomb: "
-      + "everybody sees the mark and has eleven seconds to leave it.<br><b>Elites</b> land in drop pods at any rally point they can see. Recalled units heal in orbit and come back, and on tier II the fleet fires its lance. The "
-      + "Spectre can vanish, and marks targets for a strike: three seconds that she has to survive.<br>Late in a match every faction can build one super unit. It is expensive, comes out of works of its own, and you can only have "
+      + "everybody sees the mark and has eleven seconds to leave it.<br><b>Elites</b> land in drop pods at any rally point they can see. Recalled units heal in orbit and come back, and on tier II the fleet fires its lance. "
+      + "Their flagship and everything that trains troops can take off and land somewhere else. The Spectre can vanish, and marks targets for a strike: three seconds that she has to survive.<br>Late in a match every faction can build one super unit. It is expensive, comes out of works of its own, and you can only have "
       + "one at a time.");
     Part(2, "Three tiers", "Raise your main building to tier II and III: select it and press the button with the steps. Every tier opens better units and buildings, the third one also the works for the super unit. With each tier comes "
       + "a <b>favour</b>, an ability that belongs to you and not to a building. The three buttons above the command grid show when they are ready (J, K, L). Nobody is trained in the main building while it is being raised.");
@@ -382,6 +382,8 @@ public sealed partial class Shell {
     Part(2, "Fire and weight", "Without orders your units spread their fire. Right-click an enemy to put all guns on it. Tanks, giants and big ships need time to get going, to turn and to stop, so move them early.");
     Part(2, "Abilities", "What a unit can do besides shooting has to be researched once: Survivors in the Tinker Shop, Robots in the Logic Core, Elites in the Uplink, Mutants in the building that unlocked the creature. A small lock "
       + "marks what nobody knows yet. On the proving ground everything is known from the start.");
+    Part(2, "Watching", "In the arena the board at the top shows the clock and what both sides own. P pauses, + and − change the speed, M shows the map, H the panels. When a fight, a skirmish or a duel is over, you can save it and "
+      + "watch it again under \"Saved games\" in the arena.");
     Part(2, "Two players", "One opens a game, the other sees it under \"Two players\" if both are in the same network. Over the internet you swap two codes, the invitation and the answer. The battle never stops: the menu "
       + "opens in front of it, and whoever leaves has given up.");
     Buttons(p).Add(Look.Btn("Back", Return, "Main"));

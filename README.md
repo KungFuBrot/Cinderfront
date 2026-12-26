@@ -7,13 +7,13 @@ A dark real-time strategy game for Windows and the browser. The woods eat the ci
 - **Survivors**: people in coats and work boots who use whatever they find. They get wrecks running again, tame mutants, strap missiles to a bear, dig in with siege tanks, and hide traps and towers anywhere on the map.
 - **Mutants**: rats, toads, stags, a man who used to be a miner. Twelve different creatures sprout anywhere on overgrown ground, and whoever eats the dead grows.
 - **Robots**: a swarm with one mind. The Central Core commands every machine at once. It starts with masses of cheap bodies, and builds its war machines once it has stored enough energy. Its buildings are shot down from orbit, and a steel needle burns whatever comes too close. Very late, one silo can fire an atomic bomb.
-- **Elites**: the ones who built the mind, lost control of it and fled into space. Cruisers set down their buildings, soldiers land in drop pods, and a cloaked agent marks targets for the fleet.
+- **Elites**: the ones who built the mind, lost control of it and fled into space. Cruisers set down their buildings, soldiers land in drop pods, and a cloaked agent marks targets for the fleet. Their flagship and barracks can take off and land somewhere else.
 
 Main buildings can be raised to three tiers. Every tier opens better units and brings a favour: an ability you can call in again and again, from a tunnel crew to a blackout.
 
 Each faction can build one super unit at a time, in works of its own where you can watch it being put together: a tank with everybody's guns and two squeezed toads on it, a mammoth with a forest on its back, a giant mech, or a battle cruiser.
 
-Story missions for every faction, one against one with a friend (Windows version, same network or internet), skirmish against the AI on maps with outposts to fight over (a radio mast, a howitzer, a derrick), an arena where two AIs fight, with armies you pick or with bases and as much money as you like, a proving ground where you can try out and measure every unit and building, a codex of everything you can build, and an intro film that tells how it all came about.
+Story missions for every faction, one against one with a friend (Windows version, same network or internet), skirmish against the AI on maps with outposts to fight over (a radio mast, a howitzer, a derrick), an arena where two AIs fight, with armies you pick or with bases and as much money as you like, saved games to watch again, a proving ground where you can try out and measure every unit and building, a codex of everything you can build, and an intro film that tells how it all came about.
 
 ## Play
 

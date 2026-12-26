@@ -17,7 +17,7 @@ Open this folder in the Godot editor and press F5. Without the editor: `dotnet b
 | `shaders/` | Units, ground, particles, beams |
 | `ui/` | Menus, panels, orders, codex, sound |
 | `tools/` | Node scripts that write `data/`, `assets/` and `view/Anims.g.cs` from the browser version |
-| `tests/` | Plays matches with the browser version and with these rules, and compares both number by number: `dotnet build -c Release`, then `./cmp.sh duel s m cauldron 1 4000 100`. `tests.dll play s1` lets a bot play a mission, `tests.dll map scar` draws a map, `tests.dll net` plays two players against each other over bad lines, `tests.dll net outside` asks the address services on the internet |
+| `tests/` | Plays matches with the browser version and with these rules, and compares both number by number: `dotnet build -c Release`, then `./cmp.sh duel s m cauldron 1 4000 100`. `tests.dll play s1` lets a bot play a mission, `tests.dll map scar` draws a map, `tests.dll watch s m cauldron 1 25` lets two computers fight in the arena and tells when it got going, `tests.dll tapes` plays saved games again, `tests.dll net` plays two players against each other over bad lines, `tests.dll net outside` asks the address services on the internet |
 
 The missions are in `core/Campaign*.cs`, their texts and maps in `data/missions.json`. After changing what somebody says, run `../tools/story.py` to record it again.
 

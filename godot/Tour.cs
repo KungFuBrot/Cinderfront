@@ -73,6 +73,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         break;
       }
       case "raise": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true } && q.Building).ToArray()) q.jobs.Insert(0, new Job { tier = (int)D(a[0]), t = D(a[1]) * 100, T = 100 }); break;
+      case "pod": sim!.drops.Add(new Drop { def = Data.All[a[0]].id, pl = (int)D(a[1]), x = D(a[2]), y = D(a[3]), at = sim.tick + 40, id = 90000 + sim.tick }); break;
       case "cargo": foreach (Entity q in sim!.list.Where(q => q.def is { worker: true })) { q.load = 5; q.loadKind = (int)D(a[0]); } break;
       case "tiers": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true })) q.tier = (int)D(a[0]); break;
       case "rich": { Player q = sim!.players[0]; q.res = [5000, 5000]; q.tier = 3; q.dev = true; break; }

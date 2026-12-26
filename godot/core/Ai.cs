@@ -18,10 +18,13 @@ public sealed class AiLevel {
   public bool passive;
   /// <summary>Sets out early with what is there, comes back soon, and does not wait for the perfect moment.</summary>
   public bool bold;
-  /// <summary>In the arena somebody is watching. Few and dear or many and small, both are only strong together: they wait a little longer.</summary>
+  /// <summary>In the arena somebody is watching. Few and dear or many and small, both are only strong together: they wait longer.</summary>
   public static AiLevel Bold(string level, char f, char foe) {
     AiLevel l = Of(level);
-    (l.first, l.wave, l.grow) = f is not ('r' or 'e') ? (150, 16, 8) : foe is 'r' or 'e' ? (200, f == 'r' ? 24 : 20, 10) : (f == 'r' ? 300 : 330, 34, 12);
+    (l.first, l.wave, l.grow) = (f, foe) switch { // measured with whole fights
+      ('s' or 'm', 's' or 'm') => (150, 16, 8), ('s', 'e') => (200, 21, 9), ('s' or 'm', _) => (240, 26, 11),
+      (_, 'r' or 'e') => (200, f == 'r' ? 24 : 20, 10), ('r', _) => (390, 44, 15), (_, 's') => (375, 40, 14), _ => (420, 44, 15),
+    };
     (l.bold, l.raid) = (true, 70);
     return l;
   }

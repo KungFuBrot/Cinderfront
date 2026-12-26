@@ -80,6 +80,8 @@ The numbers are in `WRECK`, `GROWTH` and `GRID` at the top of `src/data.js`, the
 ## Arena and developer mode
 
 - The arena is a `Session` like a mission. Players 0 and 1 are the armies, the last player watches (`watch`: sees everything, owns nothing). In a fight with bases (`feud`) both sides are led by the normal computer opponent and player 2 are the wild mutants. `rich` keeps ore and aether full. Whoever watches sees no panels (`bare`), H brings them back. Units and generals start in random order, otherwise the side that is counted first would win every even fight.
+- In a fight with bases the computers set out early (`bold` in `src/ai.js`): until minute seven one half of the army attacks while the other half stays at home.
+- **Saved games** (`src/replay.js`, `godot/core/Tape.cs`) hold the start and every command, not the pictures. They only run with the rules they were made with: raise `RULES` in `src/data.js` and `Version` in `godot/core/Rules.cs` whenever a published rule or number changes. `node test/replay.mjs` notices if you forgot.
 - Developer mode (settings, off by default) sets `dev` on the human player: `purse` refills the money, `haste` speeds up everything that is built. It never helps the computer.
 
 ## Proving ground
@@ -118,6 +120,8 @@ Fights are meant to be read and steered: few units that take a lot, limited supp
 - **Elites** are soldiers in space suits: a soft layer (`under`, `eva`) and enamelled plates over it (`eLegs`, `eBoots`, `eChest`, `ePack`, `pauldron`, `helmet`). Only the Engineer has a window. Their vehicles hover.
 - **Armour** is bent, not boxed: `loft` in a metal is a smooth plate, `D` a bowl of sheet metal. `fine(...)` keeps small parts for the close view.
 - **Buildings** have no neat square underneath: rubble, claws or landing gear, and trodden ground around them (`tread` in `src/render.js`). Each one moves while it waits and moves more while it works (`u.wk`).
+- **Construction** never happens at once (`src/render/raise.js`): Survivors put up scaffolding, a frame and plate after plate, Robots and Elites print upwards, Mutants let it grow. `raising` does the same for the parts a new tier adds, listed in `NEW`.
+- **The Mutants' ground** is a meadow, and their buildings are things that grow: hills, trees, blossoms, roots (`src/models/buildings/mutants.js`, `meadow.js`). No open flesh there, that belongs to the creatures.
 - **Living lights**: materials such as `blinkR`, `fire`, `runB` and `tube` in `src/shapes.js` blink, flicker or run without any animation code. `track` is a caterpillar track whose links follow the distance driven.
 - **Working or not**: `atWork` in `src/render/units.js` decides whether a building is busy. Without work its machines run down, chimneys stop and the lights go out (`nap` in the unit shader), for every player to see. One's own buildings also show what they make (`drawWork` in `src/ui.js`).
 - **Signs of life** of a building are listed in its model as `signs`: fire, welding, lightning, steam, drops, light on the ground. `signs` in `src/render/units.js` knows the kinds.
@@ -142,6 +146,7 @@ Fights are meant to be read and steered: few units that take a lot, limited supp
 | Command | Purpose |
 | --- | --- |
 | `node test/sim.mjs` | Rules, data, and whether every map is walkable (seconds) |
+| `node test/replay.mjs [--rules]` | Saved games play again exactly, and the version of the rules is right |
 | `node test/missions.mjs [id ...] [-v]` | A bot plays the campaign missions |
 | `node test/range.mjs [s\|m\|r\|e]` | The same test for every unit and building, as a table |
 | `node test/arena.mjs [rounds] [value] [pair=sr]` | Random armies of the same value fight in the arena |

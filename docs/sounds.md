@@ -1,6 +1,6 @@
 # Sound effects
 
-`sfx/sfx.mp3` holds all recorded effects in one file, `sfx/sfx.json` says where each version starts. `tools/sfx.py` cuts, pitches and mixes them; every sound is one entry in its table `S`. Effects without an entry are synthesised by `src/foley.js`.
+`sfx/sfx.mp3` holds all recorded effects in one file, `sfx/sfx.json` says where each version starts. `tools/sfx.py` cuts, pitches and mixes them; every sound is one entry in its table `S`. Effects without an entry in `sfx.json` are synthesised by `src/foley.js`: all lasers, and everything that lands, takes off or is being built.
 
 To rebuild: put the recordings below into one folder (archives unpacked, spaces in file names replaced by `_`), then
 

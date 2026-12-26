@@ -828,9 +828,16 @@ const S = {
     .8, 4, .045,
     b => { hiss(b, { v: 1, a: .05, d: .16, type: 'bp', f0: 2600, f1: 1700, fd: .3, q: .7 }); hiss(b, { v: .6, a: .05, d: .16, f0: 420 }); for (const t of [R(.05, .15), R(.2, .35)]) ring(b, { t, v: .12, f: R(1500, 2400), L: GLASS, d: .3 }); },
   ],
-  print: [
-    .9, 4, .04,
-    b => { const f = pickOf([660, 784, 880, 988]); for (let i = 0; i < 4; i++) chirp(b, { t: i * .09, v: .5, a: .01, d: .06, f0: f * (1 + i * .25), f1: f * (1 + i * .25), h: 2, soft: 1.6, det: .004 }); hiss(b, { v: .25, a: .1, d: .2, type: 'bp', f0: 3000, f1: 5200, q: 2 }); },
+  unfold: [ // a servo turns something heavy, air escapes, and it falls into its lock
+    1.5, 4, .06,
+    b => {
+      const f = R(96, 132), t = R(.6, .8);
+      chirp(b, { v: .5, a: .12, hold: t - .25, d: .08, f0: f, f1: f * 1.6, fd: .5, h: 5, soft: 1.2, det: .008 });
+      hiss(b, { v: .5, a: .1, d: .3, type: 'bp', f0: 900, f1: 1700, fd: .5, q: 1.6 });
+      thump(b, { t, v: 1, d: .05, f0: 190, f1: 70 });
+      ring(b, { t, v: .22, f: R(300, 380), d: .5 });
+      hiss(b, { t: t + .04, v: .5, a: .01, d: .14, type: 'hp', f0: 3200 });
+    },
   ],
   grow: [ // wood that stretches slowly, and a leaf that comes open
     1.1, 5, .045,

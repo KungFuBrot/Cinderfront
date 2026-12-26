@@ -61,7 +61,7 @@ const shelf = (x, y, z, r, s, m = 'mush') => [0, 1, 2].map(i => D(
   m, r * (1 - i * .22), 1.5, r * .16, x + (i % 2 - .5) * r * .8, y + i * r * .62, z, s * .3, 0, 0, 1, .34, 1
 ));
 export const grass = (x, y, z, n, tall, m = 'sprig', w = .014) => ringOf(n, (a, i) => (i % 3 === 2 ? fine : q => q)(leaf(
-  i % 3 ? m : 'sprig2', [x, y, z], [x + ca(a + h(i)) * tall * (.35 + h(i + 3) * .4), y + tall * (.6 + h(i + 5) * .5), z + sa(a + h(i)) * tall * (.35 + h(i + 7) * .4)],
+  i % 3 || m === 'wilt' || m === 'straw' ? m : 'sprig2', [x, y, z], [x + ca(a + h(i)) * tall * (.35 + h(i + 3) * .4), y + tall * (.6 + h(i + 5) * .5), z + sa(a + h(i)) * tall * (.35 + h(i + 7) * .4)],
   w * (tall / .15) ** .5, .1, [ca(a), .3, sa(a)]
 )));
 // fern: a fan of leaves that bends over

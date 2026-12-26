@@ -297,12 +297,12 @@ export const card = {
       return;
     }
     if (e.t === 'post') {
-      const w = e.def.w?.[0], who = i => FACTIONS[s.players[i].f].name;
+      const who = i => FACTIONS[s.players[i].f].name;
       this.put(
         'about',
         `<div class="one"><div><h3>${e.def.n}</h3><p>${e.own === this.pl ? 'Yours' : e.own >= 0 ? `Held by ${who(e.own)}` : 'Belongs to nobody'}</p>`
           + (e.cap > 0 && e.cap < 1 ? `<div class="bar"><u style="width:${Math.round(e.cap * 100)}%"></u></div>` : '')
-          + `<p class="d">${e.def.d}</p>` + (w ? `<p class="st">⚔ ${w.dmg} · ◎ ${w.min} to ${w.rg}</p>` : '')
+          + `<p class="d">${e.def.d}</p>`
           + (e.own === this.pl
             ? ''
             : `<p class="st">Keep soldiers next to it for ${POST.take + (e.own >= 0 ? POST.lose : 0)} s to take it</p>`) + '</div></div>'

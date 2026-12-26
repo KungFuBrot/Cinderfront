@@ -6,7 +6,16 @@ import { V3, tm, col, tp, tq, te, ts, tq2, tm2, FXCOL, size } from './shared.js'
 import { RAY, TRACE, FLOW, ROPE } from './light.js';
 import { FIRE, SMOKE, STREAK, STAR, GOO, FLAME, CHUNK } from './particles.js';
 
-const R = Math.random, calm = { t: 0, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 };
+const R = Math.random, tv = new V3(), calm = { t: 0, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 };
+
+// How something heavy comes to rest within a unit of time, and how it gets going in T seconds: part of the way that is left or done, and how
+// hard it is pushed. The push itself swells and fades, so nothing jerks. The flagship lands the same way, see arrive() in raise.js
+export const IN = 3, brake = k => (k = Math.min(1, Math.max(0, k)), { left: 1 - 2 * (k - k ** 3 + k ** 4 / 2), push: 12 * k * (1 - k) }),
+  go = (t, T) => {
+    if (t <= 0) return { way: 0, push: 0 };
+    const k = Math.min(1, t / T), r = Math.max(0, t - T);
+    return { way: T * T * (k ** 4 / 4 - k ** 5 / 10) + T / 2 * r + r * r / 2, push: k * k * (3 - 2 * k) };
+  };
 
 export const field = {
   // ---------- fire ----------
@@ -350,55 +359,54 @@ export const field = {
       b, this.solve(b, x, g - .1 - sink * n * .3, z, 0, n * .92, u), this.teamCol(e.pl), 999, Math.max(0, .5 - open * .5)
     );
   },
-  // Elites: a cruiser carries the module in, lets it down on light and leaves. Returns the height at which the module hangs, or -1 while it
-  // is not in sight
-  haul(e, b, x, g, z, A, n, dt) {
-    const S = this.model('e_haul'), a = 2.2 + (e.id % 5) * .35, c = Math.cos(a), q = Math.sin(a),
-      top = b.M.h * (n > 3 ? 1 : 1) + 2.4, sc = .55 + n * .32, in1 = 2.1, low = LANDING.lower, go = low + .5;
-    let d = 0, y = top, h = 0;
-    if (A < in1) {
-      const k = 1 - A / in1;
-      d = -k * k * 44;
-      y = top + k * k * 15;
-      h = 1;
-    } else if (A > go) {
-      const k = A - go;
-      d = k * k * 7;
-      y = top + k * k * 2.6;
-    }
-    if (A < go + 3) {
-      this.put(
-        S,
-        this.solve(
-          S, x + c * d, g + y, z + q * d, a, sc, { t: this.time, w: 0, mv: 0, a: 9, wk: 0, sg: 0, aim: 0, shots: 0 }, 0,
-          c * (A < in1 ? .1 : 0), q * (A < in1 ? .1 : 0)
-        ),
-        this.teamCol(e.pl)
-      );
-      const go2 = A > go ? Math.min(1, (A - go) * 1.6) : A < in1 ? 1 : .35; // full thrust when it comes and when it goes
-      for (const w of [-1, 1]) {
-        const X = x + c * (d - 1.9 * sc) - q * w * .92 * sc, Z = z + q * (d - 1.9 * sc) + c * w * .92 * sc, Y = g + y + .25 * sc;
-        this.beam(X, Y, Z, X - c * sc * (.8 + go2 * 1.9 + R() * .3), Y, Z - q * sc * (.8 + go2 * 1.9 + R() * .3), sc * (.12 + go2 * .06), [.35, .7, 1], .03, 1.2 + go2 * .6, RAY);
-        if (go2 > .5 && R() < .7) this.pSmoke.add(X - c * sc * 2, Y, Z - q * sc * 2, -c * 3 + (R() - .5), .2, -q * 3 + (R() - .5), 1.5 + R(), .25, 1.5, .6, .66, .74, .2, 0, .8);
+  // Elites: a dropship brings the folded house under its belly, brakes, hangs in the air, lets it down on four ropes of light, and is
+  // off again. It flies like something with mass: speed changes softly, the body leans into every change of speed, and the four engines
+  // turn to where the push has to come from. Returns where the house is: [x, y, z, lean x, lean z]
+  haul(e, x, g, z, A, n, dt) {
+    const S = this.model('e_haul'), a = 2.2 + (e.id % 5) * .35, c = Math.cos(a), q = Math.sin(a), low = LANDING.lower, off = low + .4, G = 13,
+      sc = .1 + n * .32, drop = 2.2, L = .3 + .2 * n + .28 * sc, tie = brake(A / IN), out = go(A - off, 1.4), late = Math.max(0, A - off);
+    // way still to go, push forward and upward
+    const d = A < IN ? -42 * tie.left : 12 * out.way, ax = A < IN ? -42 * tie.push / IN ** 2 : 12 * out.push, ay = A < IN ? 6 * tie.push / IN ** 2 : 1.7 * out.push,
+      free = Math.min(1, Math.max(0, A - low) * 2.2), // without its load it bobs up
+      y = L + drop + (A < IN ? 6 * tie.left : 1.7 * out.way) + .5 * free * free * (3 - 2 * free) + (A > IN ? Math.sin((A - IN) * 1.6) * .05 : 0),
+      push = Math.atan2(ax, G + ay), lean = push * .6, lx = c * lean, lz = q * lean, X = x + c * d, Y = g + y, Z = z + q * d;
+    if (late < 3.4) {
+      const u = this.haulU ||= { t: 0, w: 0, mv: 0, a: 9, wk: 0, sg: 0, shots: 0 }, power = Math.hypot(ax, G + ay) / G * (A < low ? 1 : .8), lit = this.lit(X, Z);
+      u.t = this.time;
+      u.aim = push - lean;
+      u.open = Math.min(1, Math.max(0, A - IN - .1) * 3) * (1 - Math.min(1, late * 1.5));
+      const m = this.solve(S, X, Y, Z, a, sc, u, 0, lx, lz);
+      this.put(S, m, this.teamCol(e.pl));
+      const sx = -Math.sin(push), sy = -Math.cos(push);
+      for (let i = 0; i < 4; i++) { // the jets point where the engines point
+        const p = tv.set(0, -.3, 0).applyMatrix4(m[(S.nac ||= [0, 1, 2, 3].map(i => S.M.parts.findIndex(p => p.n === 'n' + i)))[i]]), l = sc * power * (.75 + R() * .25);
+        this.beam(p.x, p.y, p.z, p.x + c * sx * l, p.y + sy * l, p.z + q * sx * l, sc * .2, [.35, .7, 1], .03, .7 + power * .3, RAY);
+        this.pAdd.add(p.x, p.y, p.z, c * sx * 6, sy * 6, q * sx * 6, .07, sc * .6, sc * .3, .5, .8, 1, .8);
+        if (lit && (A < IN || late > .3) && R() < .35) this.pSmoke.add(p.x, p.y - .3, p.z, c * sx * 5 + (R() - .5), sy * 4, q * sx * 5 + (R() - .5), 1.1 + R(), .2, 1.3, .6, .66, .74, .15, 0, 1);
       }
-      if (A > in1 - .5 && A < go + .4) { // it hangs on its lift engines: a cone of light, and dust that rolls away in a ring
-        this.beam(x, g + y - .3, z, x, g + .1, z, n * .34, [.3, .6, 1], .03, .22, FLOW);
-        this.glow(x, z, n * 1.7, [.35, .65, 1], .45, .04);
+      const dr = late > .1 ? Math.min(1, late) : 0; // the drives at the back only push when it leaves
+      if (dr) for (const w of [-1, 1]) {
+        const p = tv.set(-1.26, .2, w * .24).applyMatrix4(m[0]), l = sc * dr * (1.6 + R() * .4);
+        this.beam(p.x, p.y, p.z, p.x - c * l, p.y - l * Math.sin(-lean) * .5, p.z - q * l, sc * .15, [.4, .75, 1], .03, 1.1, RAY);
+      }
+      if (lit && A > IN - .7 && late < .5) { // it hangs on its engines: dust rolls away in a ring
+        this.glow(x, z, n * 1.6, [.35, .65, 1], .4, .04);
         for (let i = 0; i < 3; i++) if (R() < dt * 34) {
           const w = R() * 6.28, r = n * (.5 + R() * .3), v = 3.5 + R() * 2.5;
           this.pSmoke.add(x + Math.cos(w) * r, g + .15, z + Math.sin(w) * r, Math.cos(w) * v, .25, Math.sin(w) * v, 1.1 + R() * .7, .4, 1.9, .42, .38, .34, .34, 0, 1.5);
         }
       }
-      if (A > go && A - dt <= go) { this.wave(x, g + .1, z, n * 2.2, [.35, .65, 1], .7, .8); this.shock(x, g + y, z, 4, .35, .5); }
     }
-    if (A >= low) return 0;
-    const k = Math.max(0, (A - in1) / (low - in1)), up = (1 - k * k * (3 - 2 * k)) * 2.1;
-    if (h) return -1;
-    for (const w of [-1, 1]) for (const v of [-1, 1]) if (R() < dt * 30) this.beam(
-      x + c * v * sc - q * w * .77 * sc, g + top - .36 * sc, z + q * v * sc + c * w * .77 * sc, x + (c * v - q * w) * n * .42, g + up + .2,
-      z + (q * v + c * w) * n * .42, .06, [.35, .7, 1], .12, 1, FLOW
+    if (A >= low) return [x, g, z, 0, 0];
+    if (A < IN) return [X + c * L * Math.sin(-lean), Y - L * Math.cos(lean), Z + q * L * Math.sin(-lean), lx, lz]; // in the claws
+    // on its ropes: down softly, still swinging a little from the braking
+    const t = A - IN, k = Math.min(1, t / (low - IN)), up = drop * (1 - k * k * k * (10 - 15 * k + 6 * k * k)), rope = Math.min(1, t * 2),
+      w = .13 * rope * Math.exp(-1.9 * t) * Math.sin(t * 4.6) * L, hx = x + c * w, hz = z + q * w;
+    for (const i of [-1, 1]) for (const j of [-1, 1]) if (R() < dt * 34) this.beam(
+      x + (c * i - q * j) * .55 * sc, Y - .4 * sc, z + (q * i + c * j) * .55 * sc, hx + (c * i - q * j) * n * .22, g + up + .3 + .2 * n,
+      hz + (q * i + c * j) * n * .22, .05, [.4, .75, 1], .1, 1, FLOW
     );
-    return up;
+    return [hx, g + up, hz, c * w * .3, q * w * .3];
   },
   // The atomic bomb: out of the silo, out of sight, and down on the mark. The mark is visible to everybody, fog or not
   drawNukes(dt, ring) {
@@ -583,7 +591,7 @@ export const field = {
         const wait = z.from - this.sim.tick;
         if (wait > 0) {
           for (let i = 0; i < 3; i++) {
-            const a = T * 3 + i * 2.094, r = z.r * (.2 + wait / 30 * 2);
+            const a = T * 3 + i * 2.094, r = z.r * (.2 + wait / 60 * 2);
             this.beam(
               z.x + Math.cos(a) * r, g + 14, z.y + Math.sin(a) * r, z.x + Math.cos(a) * r * .6, g + .1, z.y + Math.sin(a) * r * .6, .06,
               [.3, .7, 1], .05, 1.5

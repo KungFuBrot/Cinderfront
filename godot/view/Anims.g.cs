@@ -139,7 +139,6 @@ public static class Anims {
     ["x_train"] = x_train,
     ["x_relic"] = bush0,
     ["x_mast"] = x_mast,
-    ["x_gun"] = x_gun,
     ["x_rig"] = x_rig,
     ["ore"] = bush0,
     ["load_ore"] = bush0,
@@ -761,28 +760,15 @@ public static class Anims {
     Hug(P, u);
   }
   static void s_worker(Rig P, Pose u) {
-    var w = (u.w * (4.9)) / 1.02;
-    var m = u.mv;
     var br = Math.Sin(u.t * 2.1) * 0.02;
-    foreach (var (n, q) in new (string, double)[] { ("L", w - 1.5708), ("R", w + 1.5708) }) {
-      P[$"leg{n}"].rz = ((Reach(q, 0.5) * 0.6) + (Raise(q, 0.5) * 0.45)) * m;
-      P[$"shin{n}"].rz = (-Raise(q, 0.5) * 1.8) * m;
-    }
-    P["hip"].z = ((Math.Cos(w) * 0.022) * 1.02) * m;
-    P["hip"].rx = (-Math.Cos(w) * 0.045) * m;
-    P["hip"].ry = (-Math.Sin(w) * 0.1) * m;
-    P["torso"].rz = (-0.13 * m) + br;
-    P["torso"].ry = (Math.Sin(w) * 0.22) * m;
-    P["torso"].rx = (Math.Cos(w) * 0.04) * m;
-    P["head"].ry = (((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3) - ((Math.Sin(w) * 0.1) * m);
-    P["head"].rz = 0.1 * m;
-    P["armL"].rz = (-Math.Sin(w) * 0.45) * m;
-    P["armR"].rz = (Math.Sin(w) * 0.35) * m;
-    if (!((m) != 0)) {
+    Sprint(P, (u.w * 3.4906666666666664) / 1.02, u.mv, 1.02, 1.0);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
+    if (!((u.mv) != 0)) {
       Shift(P, u, 1.02);
     }
     s_worker_own(P, u);
-    P["hip"].y += (br * 0.5) + (Stand(P) * 1.02);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.02) * (1.0 - u.mv));
   }
   static void s_gun_own(Rig P, Pose u) {
     Ready(P, u);
@@ -791,25 +777,12 @@ public static class Anims {
     }
   }
   static void s_gun(Rig P, Pose u) {
-    var w = (u.w * (4.9)) / 1.06;
-    var m = u.mv;
     var br = Math.Sin(u.t * 2.1) * 0.02;
-    foreach (var (n, q) in new (string, double)[] { ("L", w - 1.5708), ("R", w + 1.5708) }) {
-      P[$"leg{n}"].rz = ((Reach(q, 0.5) * 0.6) + (Raise(q, 0.5) * 0.45)) * m;
-      P[$"shin{n}"].rz = (-Raise(q, 0.5) * 1.8) * m;
-    }
-    P["hip"].z = ((Math.Cos(w) * 0.022) * 1.06) * m;
-    P["hip"].rx = (-Math.Cos(w) * 0.045) * m;
-    P["hip"].ry = (-Math.Sin(w) * 0.1) * m;
-    P["torso"].rz = (-0.13 * m) + br;
-    P["torso"].ry = (Math.Sin(w) * 0.22) * m;
-    P["torso"].rx = (Math.Cos(w) * 0.04) * m;
-    P["head"].ry = (((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3) - ((Math.Sin(w) * 0.1) * m);
-    P["head"].rz = 0.1 * m;
-    P["armL"].rz = (-Math.Sin(w) * 0.45) * m;
-    P["armR"].rz = (Math.Sin(w) * 0.35) * m;
+    Sprint(P, (u.w * 3.5619047619047617) / 1.06, u.mv, 1.06, 1.0);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
     s_gun_own(P, u);
-    P["hip"].y += (br * 0.5) + (Stand(P) * 1.06);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.06) * (1.0 - u.mv));
   }
   static void s_burn_own(Rig P, Pose u) {
     var f = u.fire;
@@ -819,52 +792,26 @@ public static class Anims {
     P["armL"].rz += f * 0.7;
   }
   static void s_burn(Rig P, Pose u) {
-    var w = (u.w * (4.6)) / 1.32;
-    var m = u.mv;
     var br = Math.Sin(u.t * 2.1) * 0.02;
-    foreach (var (n, q) in new (string, double)[] { ("L", w - 1.5708), ("R", w + 1.5708) }) {
-      P[$"leg{n}"].rz = ((Reach(q, 0.5) * 0.6) + (Raise(q, 0.5) * 0.45)) * m;
-      P[$"shin{n}"].rz = (-Raise(q, 0.5) * 1.8) * m;
-    }
-    P["hip"].z = ((Math.Cos(w) * 0.022) * 1.32) * m;
-    P["hip"].rx = (-Math.Cos(w) * 0.045) * m;
-    P["hip"].ry = (-Math.Sin(w) * 0.1) * m;
-    P["torso"].rz = (-0.13 * m) + br;
-    P["torso"].ry = (Math.Sin(w) * 0.22) * m;
-    P["torso"].rx = (Math.Cos(w) * 0.04) * m;
-    P["head"].ry = (((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3) - ((Math.Sin(w) * 0.1) * m);
-    P["head"].rz = 0.1 * m;
-    P["armL"].rz = (-Math.Sin(w) * 0.45) * m;
-    P["armR"].rz = (Math.Sin(w) * 0.35) * m;
-    if (!((m) != 0)) {
+    Sprint(P, (u.w * 4.256910569105691) / 1.32, u.mv, 1.32, 0.82);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
+    if (!((u.mv) != 0)) {
       Shift(P, u, 1.32);
     }
     s_burn_own(P, u);
-    P["hip"].y += (br * 0.5) + (Stand(P) * 1.32);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.32) * (1.0 - u.mv));
   }
   static void s_catch_own(Rig P, Pose u) {
     Ready(P, u, lift: 0.28, low: 0.26, rest: 1.5);
   }
   static void s_catch(Rig P, Pose u) {
-    var w = (u.w * (4.9)) / 1.05;
-    var m = u.mv;
     var br = Math.Sin(u.t * 2.1) * 0.02;
-    foreach (var (n, q) in new (string, double)[] { ("L", w - 1.5708), ("R", w + 1.5708) }) {
-      P[$"leg{n}"].rz = ((Reach(q, 0.5) * 0.6) + (Raise(q, 0.5) * 0.45)) * m;
-      P[$"shin{n}"].rz = (-Raise(q, 0.5) * 1.8) * m;
-    }
-    P["hip"].z = ((Math.Cos(w) * 0.022) * 1.05) * m;
-    P["hip"].rx = (-Math.Cos(w) * 0.045) * m;
-    P["hip"].ry = (-Math.Sin(w) * 0.1) * m;
-    P["torso"].rz = (-0.13 * m) + br;
-    P["torso"].ry = (Math.Sin(w) * 0.22) * m;
-    P["torso"].rx = (Math.Cos(w) * 0.04) * m;
-    P["head"].ry = (((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3) - ((Math.Sin(w) * 0.1) * m);
-    P["head"].rz = 0.1 * m;
-    P["armL"].rz = (-Math.Sin(w) * 0.45) * m;
-    P["armR"].rz = (Math.Sin(w) * 0.35) * m;
+    Sprint(P, (u.w * 3.5619047619047617) / 1.05, u.mv, 1.05, 1.0);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
     s_catch_own(P, u);
-    P["hip"].y += (br * 0.5) + (Stand(P) * 1.05);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.05) * (1.0 - u.mv));
   }
   static void s_hound(Rig P, Pose u) {
     var p = u.w * 3.2;
@@ -996,78 +943,38 @@ public static class Anims {
     Hug(P, u);
   }
   static void e_worker(Rig P, Pose u) {
-    var w = (u.w * (4.9)) / 1.12;
-    var m = u.mv;
     var br = Math.Sin(u.t * 2.1) * 0.02;
-    foreach (var (n, q) in new (string, double)[] { ("L", w - 1.5708), ("R", w + 1.5708) }) {
-      P[$"leg{n}"].rz = ((Reach(q, 0.5) * 0.6) + (Raise(q, 0.5) * 0.45)) * m;
-      P[$"shin{n}"].rz = (-Raise(q, 0.5) * 1.8) * m;
-    }
-    P["hip"].z = ((Math.Cos(w) * 0.022) * 1.12) * m;
-    P["hip"].rx = (-Math.Cos(w) * 0.045) * m;
-    P["hip"].ry = (-Math.Sin(w) * 0.1) * m;
-    P["torso"].rz = (-0.13 * m) + br;
-    P["torso"].ry = (Math.Sin(w) * 0.22) * m;
-    P["torso"].rx = (Math.Cos(w) * 0.04) * m;
-    P["head"].ry = (((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3) - ((Math.Sin(w) * 0.1) * m);
-    P["head"].rz = 0.1 * m;
-    P["armL"].rz = (-Math.Sin(w) * 0.45) * m;
-    P["armR"].rz = (Math.Sin(w) * 0.35) * m;
-    if (!((m) != 0)) {
+    Sprint(P, (u.w * 3.4906666666666664) / 1.12, u.mv, 1.12, 1.0);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
+    if (!((u.mv) != 0)) {
       Shift(P, u, 1.12);
     }
     e_worker_own(P, u);
-    P["hip"].y += (br * 0.5) + (Stand(P) * 1.12);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.12) * (1.0 - u.mv));
   }
   static void e_guard_own(Rig P, Pose u) {
     var back = 0.08;
     var lift = 0.14;
-    P["torso"].rz = -0.1 * u.mv;
     Ready(P, u, back: back, lift: lift, low: 0.4, rest: 1.6);
   }
   static void e_guard(Rig P, Pose u) {
-    var w = (u.w * (4.9)) / 1.28;
-    var m = u.mv;
     var br = Math.Sin(u.t * 2.1) * 0.02;
-    foreach (var (n, q) in new (string, double)[] { ("L", w - 1.5708), ("R", w + 1.5708) }) {
-      P[$"leg{n}"].rz = ((Reach(q, 0.5) * 0.6) + (Raise(q, 0.5) * 0.45)) * m;
-      P[$"shin{n}"].rz = (-Raise(q, 0.5) * 1.8) * m;
-    }
-    P["hip"].z = ((Math.Cos(w) * 0.022) * 1.28) * m;
-    P["hip"].rx = (-Math.Cos(w) * 0.045) * m;
-    P["hip"].ry = (-Math.Sin(w) * 0.1) * m;
-    P["torso"].rz = (-0.13 * m) + br;
-    P["torso"].ry = (Math.Sin(w) * 0.22) * m;
-    P["torso"].rx = (Math.Cos(w) * 0.04) * m;
-    P["head"].ry = (((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3) - ((Math.Sin(w) * 0.1) * m);
-    P["head"].rz = 0.1 * m;
-    P["armL"].rz = (-Math.Sin(w) * 0.45) * m;
-    P["armR"].rz = (Math.Sin(w) * 0.35) * m;
+    Sprint(P, (u.w * 3.8716356107660452) / 1.28, u.mv, 1.28, 0.92);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
     e_guard_own(P, u);
-    P["hip"].y += (br * 0.5) + (Stand(P) * 1.28);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.28) * (1.0 - u.mv));
   }
   static void e_rail_own(Rig P, Pose u) {
   }
   static void e_rail(Rig P, Pose u) {
-    var w = (u.w * (4.7)) / 1.18;
-    var m = u.mv;
     var br = Math.Sin(u.t * 2.1) * 0.02;
-    foreach (var (n, q) in new (string, double)[] { ("L", w - 1.5708), ("R", w + 1.5708) }) {
-      P[$"leg{n}"].rz = ((Reach(q, 0.5) * 0.6) + (Raise(q, 0.5) * 0.45)) * m;
-      P[$"shin{n}"].rz = (-Raise(q, 0.5) * 1.8) * m;
-    }
-    P["hip"].z = ((Math.Cos(w) * 0.022) * 1.18) * m;
-    P["hip"].rx = (-Math.Cos(w) * 0.045) * m;
-    P["hip"].ry = (-Math.Sin(w) * 0.1) * m;
-    P["torso"].rz = (-0.13 * m) + br;
-    P["torso"].ry = (Math.Sin(w) * 0.22) * m;
-    P["torso"].rx = (Math.Cos(w) * 0.04) * m;
-    P["head"].ry = (((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3) - ((Math.Sin(w) * 0.1) * m);
-    P["head"].rz = 0.1 * m;
-    P["armL"].rz = (-Math.Sin(w) * 0.45) * m;
-    P["armR"].rz = (Math.Sin(w) * 0.35) * m;
+    Sprint(P, (u.w * 3.5619047619047617) / 1.18, u.mv, 1.18, 1.0);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
     e_rail_own(P, u);
-    P["hip"].y += (br * 0.5) + (Stand(P) * 1.18);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.18) * (1.0 - u.mv));
   }
   static void e_aegis_own(Rig P, Pose u) {
     AimPose(P, u);
@@ -1077,25 +984,12 @@ public static class Anims {
     P["orb"].s = (1.0 + (Math.Sin(u.t * 4.0) * 0.08)) + (Kick(u.a, 0.3) * 0.4);
   }
   static void e_aegis(Rig P, Pose u) {
-    var w = (u.w * (4.5)) / 1.42;
-    var m = u.mv;
     var br = Math.Sin(u.t * 2.1) * 0.02;
-    foreach (var (n, q) in new (string, double)[] { ("L", w - 1.5708), ("R", w + 1.5708) }) {
-      P[$"leg{n}"].rz = ((Reach(q, 0.5) * 0.6) + (Raise(q, 0.5) * 0.45)) * m;
-      P[$"shin{n}"].rz = (-Raise(q, 0.5) * 1.8) * m;
-    }
-    P["hip"].z = ((Math.Cos(w) * 0.022) * 1.42) * m;
-    P["hip"].rx = (-Math.Cos(w) * 0.045) * m;
-    P["hip"].ry = (-Math.Sin(w) * 0.1) * m;
-    P["torso"].rz = (-0.13 * m) + br;
-    P["torso"].ry = (Math.Sin(w) * 0.22) * m;
-    P["torso"].rx = (Math.Cos(w) * 0.04) * m;
-    P["head"].ry = (((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3) - ((Math.Sin(w) * 0.1) * m);
-    P["head"].rz = 0.1 * m;
-    P["armL"].rz = (-Math.Sin(w) * 0.45) * m;
-    P["armR"].rz = (Math.Sin(w) * 0.35) * m;
+    Sprint(P, (u.w * 4.19047619047619) / 1.42, u.mv, 1.42, 0.85);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
     e_aegis_own(P, u);
-    P["hip"].y += (br * 0.5) + (Stand(P) * 1.42);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.42) * (1.0 - u.mv));
   }
   static void e_tank(Rig P, Pose u) {
     var f = Kick(u.a, 0.4);
@@ -1132,8 +1026,13 @@ public static class Anims {
     }
   }
   static void e_haul(Rig P, Pose u) {
-    P["body"].y = Math.Sin(u.t * 1.1) * 0.06;
-    P["body"].rx = Math.Sin(u.t * 0.8) * 0.02;
+    P["body"].y = Math.Sin(u.t * 1.3) * 0.03;
+    P["body"].rx = Math.Sin(u.t * 0.9) * 0.015;
+    for (double i = 0.0; i < 4.0; i++) {
+      P["n" + i].rz = -u.aim + (Math.Sin((u.t * 5.0) + (i * 2.0)) * 0.012);
+      P["c" + i].rx = ((((i % 2.0) != 0 ? -1.0 : 1.0)) * u.open) * 0.5;
+      P["c" + i].rz = (((i < 2.0 ? 1.0 : -1.0)) * u.open) * 0.5;
+    }
   }
   static void e_exo_own(Rig P, Pose u) {
     var f = Kick(u.a, 0.12);
@@ -1441,7 +1340,7 @@ public static class Anims {
   }
   static void r_hq_old(Rig P, Pose u) {
     P["core"].ry = (Twitch(u.t, 3.0, 2.4) * 1.9) - 1.0;
-    P["core"].rz = -0.24 + (Twitch(u.t, 8.0, 3.0) * 0.2);
+    P["core"].rz = -0.5 + (Twitch(u.t, 8.0, 3.0) * 0.16);
     P["core"].y = Math.Sin(u.t * 1.1) * 0.05;
     P["core"].s = 1.0 + ((u.wk * Math.Sin(u.t * 9.0)) * 0.02);
     P["r1"].ry = u.t * 0.5;
@@ -1541,101 +1440,185 @@ public static class Anims {
   }
   static void e_hq_old(Rig P, Pose u) {
     var o = u.unfold;
-    Func<double, double, double> on = (a, b) => Math.Max(0.0, Math.Min(1.0, (o - a) / (b - a)));
-    P["gear"].y = (1.0 - on(0.0, 0.12)) * 0.62;
-    P["bridge"].y = -(1.0 - on(0.12, 0.42)) * 0.74;
-    P["ramp"].s = Math.Max(0.001, on(0.3, 0.5));
-    P["ramp"].rz = (1.0 - on(0.35, 0.6)) * 1.1;
-    P["yard"].s = Math.Max(0.001, on(0.5, 0.8));
-    P["mast"].s = Math.Max(0.001, on(0.4, 0.62));
-    P["dish"].s = Math.Max(0.001, on(0.6, 0.78));
+    P["gear"].y = (1.0 - Ss(o, 0.0, 0.12)) * 0.62;
+    P["bridge"].y = -(1.0 - Ss(o, 0.12, 0.42)) * 0.74;
+    P["ramp"].s = Math.Max(0.001, Ss(o, 0.3, 0.4));
+    P["ramp"].rz = (1.0 - Ss(o, 0.35, 0.6)) * 1.1;
+    Rise(P["yard"], Ss(o, 0.55, 0.8), 1.4);
+    P["mast"].s = Math.Max(0.001, Ss(o, 0.45, 0.7));
+    P["dish"].s = Math.Max(0.001, Ss(o, 0.7, 0.95));
     P["dish"].ry = u.t * 0.8;
-    for (double i = 0.0; i < 3.0; i++) {
-      P["d" + i].s = Math.Max(0.001, on(0.76 + (i * 0.07), 0.86 + (i * 0.07)));
-      P["d" + i].ry = (u.t * (0.35 + (u.wk * 0.4))) + (i * 2.1);
-      P["d" + i].y = (Math.Sin((u.t * 1.2) + (i * 2.0)) * 0.14) - (i * 0.35);
-    }
   }
   static void e_hq_anim(Rig P, Pose u) {
-    P["ring3"].ry = u.t * 0.9;
-    P["ring3"].rx = Math.Sin(u.t * 0.7) * 0.16;
-    P["ring3"].y = Math.Sin(u.t * 1.1) * 0.16;
-    P["fins2"].rx = (Math.Sin(u.t * 0.5) * 0.008) * Max0(1.0);
+    var o = u.unfold;
+    var k = u.grow;
+    var f = Ss(o, 0.3, 0.7) * Ss(k, 0.12, 0.85);
+    var up = Ss(o, 0.5, 0.9) * Ss(k, 0.08, 0.62);
+    if (u.tier > 1.9) {
+      P["fin2a"].rx = (2.05 * (1.0 - f)) + (Math.Sin(u.t * 0.5) * 0.008);
+      P["fin2b"].rx = -P["fin2a"].rx;
+      P["fin2a"].s = P["fin2b"].s = Math.Max(0.001, Ss(k, 0.0, 0.14));
+      P["bay2"].s = Math.Max(0.001, Ss(k, 0.7, 0.9));
+    }
+    if (u.tier > 2.9) {
+      P["spire3"].s = 1.0;
+      Rise(P["spire3"], up, 2.3);
+      P["ring3"].s = Math.Max(0.001, Ss(k, 0.66, 0.95) * Ss(o, 0.85, 1.0));
+      P["ring3"].ry = u.t * 0.9;
+      P["ring3"].rx = Math.Sin(u.t * 0.7) * 0.16;
+      P["ring3"].y = Math.Sin(u.t * 1.1) * 0.16;
+    }
   }
   static void e_hq(Rig P, Pose u) {
     e_hq_old(P, u);
-    Grown(P["fins2"], u.tier - 2 + 1);
+    Grown(P["fin2a"], u.tier - 2 + 1);
+    Grown(P["fin2b"], u.tier - 2 + 1);
+    Grown(P["bay2"], u.tier - 2 + 1);
     Grown(P["spire3"], u.tier - 3 + 1);
     Grown(P["ring3"], u.tier - 3 + 1);
     e_hq_anim(P, u);
   }
   static void e_sup(Rig P, Pose u) {
+    var o = u.unfold;
+    Fan(P, u, 5.0, 0.31);
+    Rise(P["wall"], Ss(o, 0.2, 0.36), 0.5);
+    for (double i = 0.0; i < 5.0; i++) {
+      var p = P.Find("rib" + i);
+      p.ry = -i * 1.2566;
+      p.rz = -1.5 * (1.0 - Ss(o, 0.36 + (i * 0.03), 0.54 + (i * 0.03)));
+      p.s = Math.Max(0.001, Ss(o, 0.26, 0.36));
+    }
+    P["tree"].s = Math.Max(0.001, Ss(o, 0.3, 0.85));
+    P["crown"].s = Math.Max(0.001, Ss(o, 0.68, 0.78));
+    P["sail"].s = Math.Max(0.001, Ss(o, 0.8, 1.0));
     P["sail"].ry = u.t * 0.35;
     P["sail"].rz = Math.Sin(u.t * 0.5) * 0.08;
   }
   static void e_gas(Rig P, Pose u) {
+    var o = u.unfold;
+    Fan(P, u, 3.0, 0.52);
     for (double i = 0.0; i < 3.0; i++) {
+      P["f" + i].ry = (-i * 2.0944) - 0.52;
+      Rise(P["f" + i], Ss(o, 0.2 + (i * 0.04), 0.42 + (i * 0.04)), 1.75);
+      P["g" + i].rz = 2.5 * (1.0 - Ss(o, 0.46 + (i * 0.04), 0.66 + (i * 0.04)));
       P["r" + i].y = Math.Sin((u.t * 1.6) + (i * 1.4)) * 0.16;
       P["r" + i].ry = u.t * (((i % 2.0) != 0 ? -1.0 : 1.0));
       P["r" + i].rx = Math.Sin((u.t * 0.9) + i) * 0.14;
+      P["r" + i].s = Math.Max(0.001, Ss(o, 0.74 + (i * 0.05), 0.84 + (i * 0.05)));
     }
+    Rise(P["tank"], Ss(o, 0.6, 0.76), 1.2);
+    P["ray"].s = Math.Max(0.001, Ss(o, 0.85, 0.95));
+    P["top"].s = Math.Max(0.001, Ss(o, 0.9, 1.0));
     P["top"].y = Math.Sin(u.t * 1.3) * 0.07;
     P["top"].ry = u.t * 1.5;
   }
   static void e_bar(Rig P, Pose u) {
     var v = (u.belt) * 1.4;
     var k = v % 1.0;
+    var o = u.unfold;
+    var up = Ss(o, 0.34, 0.58);
+    Fan(P, u, 4.0, 0.785);
+    Rise(P["house"], Ss(o, 0.2, 0.42), 2.35);
+    Rise(P["mast"], up, 1.95);
+    Rise(P["car"], up, 1.95);
+    Rise(P["deco"], Ss(o, 0.84, 1.0), 1.0);
+    P["pad"].s = Math.Max(0.001, Ss(o, 0.72, 0.86));
     P["car"].ry = ((u.t * 0.12) + (Math.Floor(v) * 1.2566)) + (Math.Min(1.0, k * 4.0) * 1.2566);
     for (double i = 0.0; i < 5.0; i++) {
-      P["c" + i].rz = Math.Sin((u.t * 1.5) + i) * 0.025;
+      var p = P.Find("c" + i);
+      var q = Ss(o, 0.56 + (i * 0.05), 0.68 + (i * 0.05));
+      p.rz = Math.Sin((u.t * 1.5) + i) * 0.025;
+      p.x = (-Math.Cos(i * 1.2566) * 0.5) * (1.0 - q);
+      p.z = (-Math.Sin(i * 1.2566) * 0.5) * (1.0 - q);
+      p.y = 0.1 * (1.0 - q);
+      p.s = 0.4 + (0.6 * q);
     }
     P["fly"].y = (k < 0.5 ? k * 0.1 : (Math.Pow(k - 0.5, 2.4)) * 30.0);
     P["fly"].s = ((u.wk > 0.3 && k > 0.2) ? (Math.Min(1.0, (k - 0.2) * 6.0) * Math.Min(1.0, (1.0 - k) * 8.0)) + 0.001 : 0.001);
     P["fly"].ry = u.t * 2.0;
     P["ring"].y = (((u.t * 0.8) % 1.0) * 0.6) * u.wk;
-    P["ring"].s = 1.0 - ((((u.t * 0.8) % 1.0) * 0.3) * u.wk);
+    P["ring"].s = Math.Max(0.001, Ss(o, 0.86, 1.0)) * (1.0 - ((((u.t * 0.8) % 1.0) * 0.3) * u.wk));
   }
   static void e_tech(Rig P, Pose u) {
-    P["dish"].ry = (Math.Sin(u.t * 0.3) * 1.6) + ((u.wk * Math.Sin(u.t * 0.8)) * 0.5);
-    P["dish"].rz = -0.5 + (Math.Sin(u.t * 0.43) * 0.18);
+    var o = u.unfold;
+    var up = Ss(o, 0.2, 0.48);
+    var wide = Ss(o, 0.46, 0.72);
+    Fan(P, u, 3.0, 1.57);
+    Rise(P["mast"], up, 1.75);
+    P["dish"].ry = ((Math.Sin(u.t * 0.3) * 1.6) + ((u.wk * Math.Sin(u.t * 0.8)) * 0.5)) * wide;
+    P["dish"].rz = (-0.5 + (Math.Sin(u.t * 0.43) * 0.18)) * wide;
+    P["dish"].s = 0.28 + (0.72 * wide);
+    Rise(P["dish"], up, 1.95);
+    Rise(P["table"], Ss(o, 0.56, 0.72), 0.9);
+    Rise(P["aux"], Ss(o, 0.68, 0.86), 1.6);
     P["globe"].ry = u.t * (0.5 + (u.wk * 1.6));
     P["globe"].rz = 0.4;
     P["globe"].y = Math.Sin(u.t * 1.4) * 0.04;
+    P["globe"].s = Math.Max(0.001, Ss(o, 0.82, 0.92));
     P["moon"].ry = -u.t * 1.3;
     P["moon"].rz = 0.35;
+    P["moon"].s = Math.Max(0.001, Ss(o, 0.9, 1.0));
   }
   static void e_fac(Rig P, Pose u) {
-    var o = u.wk;
-    P["dl"].z = -o * 0.62;
-    P["dr"].z = o * 0.62;
-    P["tank"].s = 0.01 + (0.99 * o);
+    var w = u.wk;
+    var o = u.unfold;
+    var up = Ss(o, 0.2, 0.42);
+    var apart = Ss(o, 0.42, 0.64);
+    Fan(P, u, 4.0, 0.0);
+    for (double i = 0.0; i < 4.0; i++) {
+      Rise(P["h" + i], up, 1.95);
+      P["h" + i].x = (0.66 - (i * 0.44)) * (1.0 - apart);
+    }
+    Rise(P["dl"], up, 1.95);
+    Rise(P["dr"], up, 1.95);
+    P["dl"].x = P["dr"].x = -0.66 * (1.0 - apart);
+    P["dl"].z = -w * 0.62;
+    P["dr"].z = w * 0.62;
+    P["ramp"].rz = 1.5 * (1.0 - Ss(o, 0.68, 0.84));
+    P["ramp"].s = Math.Max(0.001, Ss(o, 0.62, 0.7));
+    Rise(P["aux"], Ss(o, 0.82, 0.98), 1.0);
+    P["tank"].s = 0.01 + (0.99 * w);
     P["tank"].y = (Math.Sin(u.t * 1.4) * 0.06) + 0.06;
     P["tank"].ry = Math.Sin(u.t * 0.5) * 0.2;
-    P["tank"].x = -0.7 * (1.0 - o);
-    P["coil"].ry = u.t * (0.5 + (o * 4.0));
+    P["tank"].x = -0.7 * (1.0 - w);
+    P["coil"].s = Math.Max(0.001, Ss(o, 0.64, 0.78));
+    P["coil"].ry = u.t * (0.5 + (w * 4.0));
     P["coil"].y = Math.Sin(u.t * 1.7) * 0.04;
+    P["arm"].s = Math.Max(0.001, Ss(o, 0.74, 0.88));
     P["arm"].ry = Math.Sin(u.t * 0.7) * 0.5;
-    P["arm"].rz = -0.1 + ((o * Math.Sin(u.t * 3.0)) * 0.18);
+    P["arm"].rz = (-0.1 + ((w * Math.Sin(u.t * 3.0)) * 0.18)) + (1.4 * (1.0 - Ss(o, 0.8, 0.95)));
   }
   static void e_port(Rig P, Pose u) {
+    var o = u.unfold;
+    var k = (u.t * 0.5) % 1.0;
+    var on = Math.Max(0.001, Ss(o, 0.9, 1.0));
+    Fan(P, u, 6.0, 0.0);
+    for (double i = 0.0; i < 2.0; i++) {
+      Rise(P["f" + i], Ss(o, 0.2 + (i * 0.05), 0.46 + (i * 0.05)), 2.6);
+      P["g" + i].rz = -2.5 * (1.0 - Ss(o, 0.48 + (i * 0.05), 0.74 + (i * 0.05)));
+      P["d" + i].ry = (u.t * (((i) != 0 ? -0.9 : 0.7))) + (i * 2.0);
+      P["d" + i].y = Math.Sin((u.t * 1.9) + (i * 2.0)) * 0.3;
+      P["d" + i].s = on;
+    }
+    Rise(P["house"], Ss(o, 0.66, 0.84), 1.9);
+    Rise(P["deco"], Ss(o, 0.84, 1.0), 1.0);
     P["ship"].y = Math.Sin(u.t * 0.8) * 0.1;
     P["ship"].s = 0.02 + (0.98 * u.wk);
     P["ship"].rx = Math.Sin(u.t * 0.6) * 0.05;
-    foreach (var i in new[] { 0.0, 1.0 }) {
-      P["d" + i].ry = (u.t * (((i) != 0 ? -0.9 : 0.7))) + (i * 2.0);
-      P["d" + i].y = Math.Sin((u.t * 1.9) + (i * 2.0)) * 0.3;
-      P["d" + i].s = 1.0;
-    }
-    var k = (u.t * 0.5) % 1.0;
     P["beam"].y = k * 1.7;
-    P["beam"].s = 1.0 - (k * 0.45);
+    P["beam"].s = on * (1.0 - (k * 0.45));
   }
   static void e_tur(Rig P, Pose u) {
+    var o = u.unfold;
+    Fan(P, u, 3.0, 0.52);
+    Rise(P["neck"], Ss(o, 0.2, 0.42), 0.95);
     P["aim"].ry = (u.a < 4.0 ? -u.aim : Math.Sin(u.t * 0.5) * 2.0);
     P["aim"].y = Math.Sin(u.t * 1.8) * 0.05;
-    P["gun"].x = -Kick(u.a, 0.25) * 0.18;
+    Rise(P["aim"], Ss(o, 0.36, 0.64), 1.75);
+    P["gun"].x = (-Kick(u.a, 0.25) * 0.18) - (0.6 * (1.0 - Ss(o, 0.66, 0.86)));
     P["halo"].ry = u.t * ((u.a < 4.0 ? 6.0 : 0.8));
     P["halo"].y = Math.Sin((u.t * 1.8) + 1.0) * 0.05;
+    P["halo"].s = Math.Max(0.001, Ss(o, 0.84, 1.0));
   }
   static void s_yard(Rig P, Pose u) {
     var w = u.wk;
@@ -1675,11 +1658,18 @@ public static class Anims {
     P["halo"].ry = u.t * (0.3 + k);
   }
   static void e_dock(Rig P, Pose u) {
+    var o = u.unfold;
+    Fan(P, u, 8.0, 0.0);
     P["hoop"].y = ((Math.Abs(((u.t * 0.22) % 2.0) - 1.0) - 0.5) * 2.4) * u.wk;
-    P["hoop"].s = 1.0 + (Math.Sin(u.t * 1.3) * 0.01);
+    P["hoop"].s = Math.Max(0.001, Ss(o, 0.78, 0.94) * (1.0 + (Math.Sin(u.t * 1.3) * 0.01)));
+    Rise(P["deco"], Ss(o, 0.86, 1.0), 1.0);
     for (double i = 0.0; i < 4.0; i++) {
+      P["f" + i].ry = -0.785 - (i * 1.5708);
+      Rise(P["f" + i], Ss(o, 0.2 + (i * 0.03), 0.44 + (i * 0.03)), 2.65);
+      P["g" + i].rz = 2.52 * (1.0 - Ss(o, 0.46 + (i * 0.04), 0.7 + (i * 0.04)));
       P["d" + i].ry = ((u.t * (((i % 2.0) != 0 ? -0.6 : 0.5))) * (0.4 + u.wk)) + (i * 1.57);
       P["d" + i].y = Math.Sin((u.t * 1.1) + (i * 1.9)) * (0.3 + (0.6 * u.wk));
+      P["d" + i].s = Math.Max(0.001, Ss(o, 0.92, 1.0));
     }
   }
   static void fx_root(Rig P, Pose u) {
@@ -1693,14 +1683,17 @@ public static class Anims {
     var w = u.wk;
     P["live"].rz = (Math.Sin(u.t * 0.6) * 0.014) - (b * 0.004);
     P["live"].rx = Nz(u.t * 0.4, 3.0) * 0.02;
-    P["live"].s = 1.0 + (b * 0.008);
+    P["live"].s = 1.0 + (b * 0.01);
     P["dead"].rz = Math.Sin((u.t * 0.43) + 1.0) * 0.008;
     P["dead"].rx = Nz(u.t * 0.9, 7.0) * 0.012;
     P["sap"].s = (0.8 + (b * 0.06)) + (w * 0.5);
     P["sap"].y = (-w * 0.5) + (Math.Sin(u.t * 1.3) * 0.04);
     P["sap"].ry = u.t * 0.2;
-    P["fly"].ry = u.t * 0.5;
-    P["fly"].y = (Math.Sin(u.t * 1.7) * 0.3) + (Max0(Math.Sin(u.t * 0.5)) * 0.4);
+    P["fly"].ry = u.t * 0.35;
+    P["fly"].y = Math.Sin(u.t * 0.7) * 0.3;
+    P["souls"].ry = -u.t * (0.3 + (w * 0.5));
+    P["souls"].y = (Math.Sin(u.t * 0.5) * 0.35) + (Max0(Math.Sin(u.t * 0.23)) * 0.4);
+    P["souls"].s = 0.95 + (Math.Sin(u.t * 0.9) * 0.05);
   }
   static void m_tree(Rig P, Pose u) {
     P["base"].s = 1.0 + (Math.Sin(u.t * 1.1) * 0.008);
@@ -1719,14 +1712,6 @@ public static class Anims {
     P["dish"].ry = Math.Sin(u.t * 0.35) * 1.9;
     P["ear"].ry = u.t * 0.9;
     P["dish"].rz = (Math.Sin(u.t * 0.5) * 0.06) - (0.1 * (1.0 - u.wk));
-  }
-  static void x_gun(Rig P, Pose u) {
-    var f = Kick(u.a, 1.1);
-    var g = f * f;
-    P["tur"].ry = -(u.tw);
-    P["cradle"].rz = (0.16 + (0.3 * u.wk)) + (Math.Sin(u.t * 0.3) * 0.015);
-    P["tube"].x = -g * 0.55;
-    P["tur"].y = -g * 0.03;
   }
   static void x_rig(Rig P, Pose u) {
     var a = u.t * 1.6;

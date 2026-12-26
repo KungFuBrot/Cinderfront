@@ -307,9 +307,8 @@ public sealed partial class Hud {
     crowd.QueueRedraw();
     if (e == null) { Say(about, $"\n\n[center][font_size=18][i]{Look.Tint(new Color("8f7f64"), P.watch ? "You are watching. Click a unit to see how it is doing." : Data.Factions[P.f].motto)}[/i][/font_size][/center]"); return; }
     if (e.t == "post") {
-      Weapon? w = e.def.w?[0];
       Say(about, H(e.def.n) + (e.own == pl ? "Yours" : e.own >= 0 ? $"Held by {Who(e.own)}" : "Belongs to nobody") + (e.cap is > 0 and < 1 ? "\n" + Bar(e.cap) : "")
-        + "\n" + Look.Tint(Look.Text, e.def.d) + (w != null ? St($"⚔ {w.dmg} · ◎ {w.min} to {w.rg}") : "")
+        + "\n" + Look.Tint(Look.Text, e.def.d)
         + (e.own == pl ? "" : St($"Keep soldiers next to it for {Post.Take + (e.own >= 0 ? Post.Lose : 0)} s to take it")));
       return;
     }

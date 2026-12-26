@@ -1,4 +1,4 @@
-// Outposts: a radio mast, a fortress howitzer and an old derrick. They were built before the war, for a time that did not come
+// Outposts: a radio mast and an old derrick. They were built before the war, for a time that did not come
 import { C, L, ca, sa, B, pair, S, ringOf, R, T, gear, put } from '../../shapes.js';
 import { def, sin, kick, bags, optic, bolts } from '../kit.js';
 import { yard, row, Q, chim } from './survivors.js';
@@ -61,61 +61,6 @@ def(
     P.dish.rz = sin(u.t * .5) * .06 - .1 * (1 - u.wk);
   },
   { h: 6.4, signs: [['pool', 'base', 1.1, 0, -.6, 1.3, [1, .55, .2], .25]] }
-);
-
-// ---- Fortress Howitzer: a ring of concrete, a turntable, and a barrel as long as a bus
-def(
-  'x_gun',
-  {
-    base: [
-      '', [0, 0, 0], ...yard(2, 87), C('crete', 1.12, 1.24, .42, 0, .21, 0, 0, 0, 0, 20), C('dark', .92, .92, .04, 0, .43, 0, 0, 0, 0, 20),
-      R('iron', .82, .035, 0, .45, 0, 1.57), ...ringOf(16, a => bolts([[ca(a) * .72, .46, sa(a) * .72]], .03)),
-      ...ringOf(9, (a, i) => i % 3 === 2 ? [] : [T('crete', [.34, .3], [.26, .24], .3, ca(a) * 1.08, .52, sa(a) * 1.08, 0, -a, 0)]),
-      ...ringOf(7, a => bags(1, () => [ca(a + .4) * 1.3, .1, sa(a + .4) * 1.3])),
-      // shells, ready to hand
-      ...row(5, i => [
-        C('brass', .075, .075, .3, -1.02 + i * .17, .2, 1.12),
-        L('gun', .07, .01, [-1.02 + i * .17, .34, 1.12], [-1.02 + i * .17, .54, 1.12]),
-      ]),
-      B('wood', .9, .08, .26, -.68, .06, 1.12), ...flag(1.02, 1.9, -.86), ...drum('olive', -1.05, -.72),
-    ],
-    tur: [
-      'base', [0, .44, 0], C('gun', .74, .8, .16, 0, .08, 0, 0, 0, 0, 16),
-      ...gear('iron', .8, 22, .05).map(s => (s.g.rotateX(1.57), s.g.translate(0, .06, 0), s)),
-      ...pair(s => [
-        T('plate', [1.05, .09], [.5, .07], .72, -.05, .5, s * .36), C('brass', .12, .12, .12, .05, .74, s * .42, 1.57),
-        C('gun', .06, .06, .3, -.35, .5, s * .5, 1.57),
-        R('iron', .16, .018, -.35, .5, s * .62, 0, 0, 0),
-      ]),
-      // the shield, with whatever its last holders painted on it
-      T('plate', [.07, 1.3], [.06, 1], .86, .34, .72, 0, 0, 0, .16), B('team', .02, .34, .4, .4, .56, .4, 0, 0, .16),
-      B('team', .02, .34, .4, .4, .56, -.4, 0, 0, .16),
-      ...pair(s => T('gun', [.4, .05], [.3, .05], .6, .18, .7, s * .56, 0, s * .35, 0)), B('rust', .3, .2, .3, -.52, .28, .1),
-      S('glowO', .035, -.3, .98, .36),
-      ...optic(.06, .1, 1.02, -.42, 'glowO'),
-    ],
-    cradle: [
-      'tur', [.02, .76, 0], T('gun', [.9, .34], [.8, .28], .26, .1, -.08, 0),
-      ...pair(s => C('copper', .055, .055, 1, .3, .16, s * .09, 0, 0, 1.57)),
-      B('iron', .16, .3, .3, -.42, 0, 0),
-    ],
-    tube: [
-      'cradle', [0, .02, 0], L('dark', .16, .12, [-.4, 0, 0], [1.5, 0, 0]), L('dark', .12, .09, [1.4, 0, 0], [2.45, 0, 0]),
-      C('iron', .19, .19, .34, -.42, 0, 0, 0, 0, 1.57),
-      C('gun', .175, .175, .1, .5, 0, 0, 0, 0, 1.57), C('gun', .15, .15, .1, 1.4, 0, 0, 0, 0, 1.57),
-      // muzzle brake
-      ...[2.42, 2.56, 2.7].map(x => C('iron', .15, .15, .07, x, 0, 0, 0, 0, 1.57)), C('dark', .1, .1, .34, 2.56, 0, 0, 0, 0, 1.57),
-      L('brass', .025, .025, [-.45, .16, .14], [-.62, .3, .14]),
-    ],
-  },
-  (P, u) => {
-    const f = kick(u.a, 1.1), g = f * f;
-    P.tur.ry = -(u.tw || 0);
-    P.cradle.rz = .16 + .3 * u.wk + sin(u.t * .3) * .015;
-    P.tube.x = -g * .55;
-    P.tur.y = -g * .03;
-  },
-  { h: 2.4, muzzle: [2.5, 2.15, 0] }
 );
 
 // ---- Old Derrick: a horse head that nods, day and night, and a tank that is never full

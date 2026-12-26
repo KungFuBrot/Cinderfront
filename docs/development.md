@@ -32,7 +32,7 @@ Plain ES modules, no build step. Models and textures are generated in code. The 
 | `sfx/` | Recorded sound effects in one mp3 with an index. Sources and how to rebuild it: [sounds.md](sounds.md) |
 | `tools/` | `soles.mjs` measures the feet of all walkers, to be run after legs were changed. `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. `band.py` holds the instruments and `music.py` the score. `film.*` and `webm.js` make the intro film. |
 | `src/main.js` | Menus, start and end of a match, main loop |
-| `gallery.html` | All models of a faction: `?f=s|m|r|e&anim=walk|attack|work|siege` |
+| `gallery.html` | All models of a faction: `?f=s|m|r|e&anim=walk|attack|work|siege`, buildings on their way with `&age=12` (seconds) or `&built=.4` |
 
 `Sim`, `View` and `UI` are one class each, spread over several files: a part file exports an object with methods, and the main file adds it to the class at the end.
 
@@ -102,8 +102,8 @@ Fights are meant to be read and steered: few units that take a lot, limited supp
 
 ## Outposts
 
-- The mast, the howitzer and the derrick on skirmish maps are nodes of the map (`kind: 'n'`, `t: 'post'`), not buildings: nobody shoots at them and they do not count as somebody's last house. The holder is in `own`, not in `pl`.
-- Their places are `posts` in `MAPS`, their rules in `src/sim/posts.js` (`seize`, `shell`), their numbers in `POST` and the `x_` entries of `BUILDINGS`.
+- The mast and the derrick on skirmish maps are nodes of the map (`kind: 'n'`, `t: 'post'`), not buildings: nobody shoots at them and they do not count as somebody's last house. The holder is in `own`, not in `pl`.
+- Their places are `posts` in `MAPS`, their rules in `src/sim/posts.js` (`seize`), their numbers in `POST` and the `x_` entries of `BUILDINGS`.
 - The computer sends small parties (`src/ai.posts.js`) while it gathers its army. `raid` and `rest` in `LEVELS` say from when and how often.
 
 ## Moving in groups
@@ -120,8 +120,9 @@ Fights are meant to be read and steered: few units that take a lot, limited supp
 - **Elites** are soldiers in space suits: a soft layer (`under`, `eva`) and enamelled plates over it (`eLegs`, `eBoots`, `eChest`, `ePack`, `pauldron`, `helmet`). Only the Engineer has a window. Their vehicles hover.
 - **Armour** is bent, not boxed: `loft` in a metal is a smooth plate, `D` a bowl of sheet metal. `fine(...)` keeps small parts for the close view.
 - **Buildings** have no neat square underneath: rubble, claws or landing gear, and trodden ground around them (`tread` in `src/render.js`). Each one moves while it waits and moves more while it works (`u.wk`).
-- **Construction** never happens at once (`src/render/raise.js`): Survivors put up scaffolding, a frame and plate after plate, Robots and Elites print upwards, Mutants let it grow. `raising` does the same for the parts a new tier adds, listed in `NEW`.
-- **The Mutants' ground** is a meadow, and their buildings are things that grow: hills, trees, blossoms, roots (`src/models/buildings/mutants.js`, `meadow.js`). No open flesh there, that belongs to the creatures.
+- **Construction** never happens at once (`src/render/raise.js`): Survivors put up scaffolding, a frame and plate after plate, Robots print upwards, houses of the Elites arrive as a bud under a dropship (`haul`) and unfold by themselves (`u.out`, with `fan` and `rise` in `src/models/kit.js`), Mutants let it grow. `raising` does the same for the parts a new tier adds, listed in `NEW`.
+- **The Mutants' ground** is a meadow, and their buildings grow out of what has died: to the right (+x) moss, blossoms and warm light, to the left bleached wood, thorns, bones and the cold light of the dead (`src/models/buildings/mutants.js`, `meadow.js`, `grove.js`). No open flesh there, that belongs to the creatures.
+- **People run** (`sprint` in `src/models/kit.js`): hip and knee are waves fitted so that the carrying foot does not slide, with a moment in the air between two steps. Machines and beasts on two legs still walk (`biped`).
 - **Living lights**: materials such as `blinkR`, `fire`, `runB` and `tube` in `src/shapes.js` blink, flicker or run without any animation code. `track` is a caterpillar track whose links follow the distance driven.
 - **Working or not**: `atWork` in `src/render/units.js` decides whether a building is busy. Without work its machines run down, chimneys stop and the lights go out (`nap` in the unit shader), for every player to see. One's own buildings also show what they make (`drawWork` in `src/ui.js`).
 - **Signs of life** of a building are listed in its model as `signs`: fire, welding, lightning, steam, drops, light on the ground. `signs` in `src/render/units.js` knows the kinds.

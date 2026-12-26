@@ -113,7 +113,9 @@ export const tiers = {
   },
   // ---------- Elites ----------
   lance(p, A, x, y) {
-    this.zones.push({ k: 'lance', x, y, r: A.r, from: this.tick + 30, end: this.tick + 92, dps: A.dps, pl: p.id, ground: 1 });
+    const from = this.tick + A.wait * TICK; // long enough for whoever is awake to walk out of it
+    this.zones.push({ k: 'lance', x, y, r: A.r, from, end: from + A.t * TICK, dps: A.dps, pl: p.id, ground: 1 });
+    for (const q of this.players) if (this.hostile(p.id, q.id)) this.ev('marked', { pl: q.id, x, y });
   },
   bulwark(p, A, x, y) {
     this.zones.push({ k: 'bulwark', x, y, r: A.r, end: this.tick + A.t * TICK, pl: p.id });

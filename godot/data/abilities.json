@@ -404,25 +404,27 @@
  },
  {
   "f": "e",
-  "tier": 2,
+  "tier": 3,
   "n": "Orbital Lance",
   "type": "point",
   "r": 2.2,
-  "cd": 60,
-  "en": 50,
-  "dps": 100,
-  "d": "The fleet burns a place you can see for 3 s: 100 damage/s, buildings included. Costs 50 aether.",
+  "cd": 150,
+  "en": 100,
+  "wait": 3,
+  "t": 3,
+  "dps": 90,
+  "d": "The fleet takes aim at a place you can see. Everybody has 3 s to get out of there, then it burns for 3 s: 90 damage/s, buildings included. Costs 100 aether.",
   "id": "lance"
  },
  {
   "f": "e",
-  "tier": 3,
+  "tier": 2,
   "n": "Bulwark",
   "type": "point",
-  "r": 5,
-  "cd": 150,
+  "r": 4.5,
+  "cd": 120,
   "t": 8,
-  "d": "A shield from orbit covers a place you can see: everything of yours that stands there now takes 70% less damage for 8 s.",
+  "d": "A shield from orbit covers a place you can see: everything of yours that stands there now takes 60% less damage for 8 s.",
   "id": "bulwark"
  }
 ]

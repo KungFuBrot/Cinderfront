@@ -47,7 +47,7 @@ export const favours = {
           break;
         case 'bulwark':
           [best, n] = this.thick(fight.filter(e => T - e.hurtAt < 40), A.r, e => e.def.sup * (.4 + e.hp / e.hpMax));
-          if (n > 11) go(A, best);
+          if (n > 8) go(A, best);
           break;
       }
     }

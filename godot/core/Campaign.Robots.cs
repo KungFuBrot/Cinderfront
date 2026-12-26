@@ -178,7 +178,7 @@ sealed class R4 : Story {
   protected override void Play(Session g) {
     Sim s = g.sim;
     BaseSite b = s.map.bases[0];
-    foreach (Entity p in s.posts) if (p.own == 0) Once(p.def.id, true, () => {
+    foreach (Entity p in s.posts) if (p.own == 0) Once($"post{p.id}", true, () => {
       linked++;
       Gift(g, 150, 80);
       if (linked < 3) Squad(g, 0, linked == 1 ? "r_auto:4 r_weld:1" : "r_auto:4 r_tri:2", p.x + 3, p.y + 2);

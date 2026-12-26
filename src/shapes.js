@@ -42,6 +42,7 @@ export const MAT = {
   teal: [0x3f6f6a, .3, .55], steel: [0x7c7f84, .8, .42],
   // what grows on the Mutants
   sprig: [0x4f8a26, 0, .7, .03], sprig2: [0x8fb03a, 0, .7, .04], vine: [0x35521f, 0, .85], blossom: [0xf09ab8, 0, .6, .14], lily: [0xf3e9d2, 0, .6, .06],
+  grove: [0x3c5c22, 0, .75, .02], grove2: [0x67772c, 0, .75, .02], rose: [0x6b1620, 0, .55, .09], abyss: [0x0b2a2b, .1, .08, .08], dusk: [0x54385f, 0, .6, .09], wilt: [0x6d5a3c, 0, .95], ashwood: [0x8d887c, 0, .85],
   honey: [0xffb028, 0, .25, .7], comb: [0xb27a2a, 0, .5], pond: [0x1f8f86, .1, .08, .22], coral: [0xe8604a, 0, .6, .12], jelly: [0x8fd8ff, 0, .2, .6],
   glowC: [0x35e6c4, 0, .5, 1.5],
   // the Elites: enamelled armour, the pressure suit under it, a visor that lets no light in

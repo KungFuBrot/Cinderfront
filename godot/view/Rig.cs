@@ -19,8 +19,10 @@ public sealed class Pose {
   /// <summary>Gathered charge, warhead ready, tier, how far the super unit in the works is.</summary>
   public double cg, load = 1, tier = 1, made = .5;
   public bool brace, dash;
-  /// <summary>How far a main building of the Elites has unfolded, how far the kit of the Robots has gone down, a load in both arms.</summary>
-  public double unfold = 1, down, carry;
+  /// <summary>How far a house of the Elites has unfolded, how far its newest parts have come out, how high it flies.</summary>
+  public double unfold = 1, grow = 1, fly;
+  /// <summary>How far the kit of the Robots has gone down, a load in both arms.</summary>
+  public double down, carry;
   /// <summary>A beam that burns: 0 to 1, and where its spot lies seen from the body, to the side and upwards.</summary>
   public double beam, beamY, beamZ;
   /// <summary>Seconds since the last shot of each side gun.</summary>

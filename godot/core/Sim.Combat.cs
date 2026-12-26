@@ -320,7 +320,7 @@ public sealed partial class Sim {
     e.hurtBy = src;
     if (e.brace > tick) d *= .5;
     if (e.ward > tick) d *= Orbit.Ward;
-    if (e.shield > tick) d *= .3;
+    if (e.shield > tick) d *= .4;
     log?.Invoke(src, pl, d, e);
     e.hp -= d;
     if (e.hp > 0) return;

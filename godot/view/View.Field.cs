@@ -185,65 +185,60 @@ public sealed partial class View {
     double sink = Max(0, prog - .86) * 7;
     if (sink < 1) Put(b, Solve(b, x, g - .1 - sink * n * .3, z, 0, n * .92, u), TeamCol(pl), 999, Max(0, .5 - open * .5));
   }
-  // Elites: a cruiser carries the module in, lets it down on light and leaves. Returns the height at which the module hangs, or -1 while it
-  // is not in sight
-  double Haul(Entity e, Batch b, double x, double g, double z, double A, double n, double dt) {
-    var S = Get("e_haul");
-    double a = 2.2 + e.id % 5 * .35;
-    double c = Cos(a);
-    double q = Sin(a);
-    double top = b.M.h + 2.4;
-    double sc = .55 + n * .32;
-    double in1 = 2.1;
-    double low = Landing.Lower;
-    double go = low + .5;
-    double d = 0;
-    double y = top;
-    bool h = false;
-    if (A < in1) {
-      double j = 1 - A / in1;
-      d = -j * j * 44;
-      y = top + j * j * 15;
-      h = true;
-    } else if (A > go) {
-      double j = A - go;
-      d = j * j * 7;
-      y = top + j * j * 2.6;
-    }
-    if (A < go + 3) {
-      Put(S, Solve(S, x + c * d, g + y, z + q * d, a, sc, new Pose { t = time }, 0, c * (A < in1 ? .1 : 0),
-        q * (A < in1 ? .1 : 0)), TeamCol(e.pl));
-      double go2 = A > go ? Min(1, (A - go) * 1.6) : A < in1 ? 1 : .35; // full thrust when it comes and when it goes
-      foreach (var w in new[] { -1, 1 }) {
-        double X = x + c * (d - 1.9 * sc) - q * w * .92 * sc;
-        double Z = z + q * (d - 1.9 * sc) + c * w * .92 * sc;
-        double Y = g + y + .25 * sc;
-        Beam(X, Y, Z, X - c * sc * (.8 + go2 * 1.9 + R() * .3), Y, Z - q * sc * (.8 + go2 * 1.9 + R() * .3), sc * (.12 + go2 * .06), new Rgb(.35, .7, 1), .03, 1.2 + go2 * .6, RAY);
-        if (go2 > .5 && R() < .7) pSmoke.Add(X - c * sc * 2, Y, Z - q * sc * 2, -c * 3 + (R() - .5), .2, -q * 3 + (R() - .5), 1.5 + R(), .25, 1.5, .6, .66, .74, .2, 0, .8);
+  // Elites: a dropship brings the folded house under its belly, brakes, hangs in the air, lets it down on four ropes of light, and is off
+  // again. It flies like something with mass: speed changes softly, the body leans into every change of speed, and the four engines turn to
+  // where the push has to come from. Returns where the house is, and how it leans
+  readonly Pose haulU = new();
+  (double x, double y, double z, double lx, double lz) Haul(Entity e, double x, double g, double z, double A, double n, double dt) {
+    Batch S = Get("e_haul");
+    const double G = 13, Drop = 2.2;
+    double a = 2.2 + e.id % 5 * .35, c = Cos(a), q = Sin(a), low = Landing.Lower, off = low + .4, sc = .1 + n * .32, L = .3 + .2 * n + .28 * sc, late = Max(0, A - off);
+    bool comes = A < In;
+    var (left, brake) = Brake(A / In);
+    var (way, push) = Go(A - off, 1.4);
+    double free = Min(1, Max(0, A - low) * 2.2), // without its load it bobs up
+      d = comes ? -42 * left : 12 * way, ax = comes ? -42 * brake / In / In : 12 * push, ay = comes ? 6 * brake / In / In : 1.7 * push,
+      y = L + Drop + (comes ? 6 * left : 1.7 * way + Sin((A - In) * 1.6) * .05) + .5 * Ease(free),
+      to = Atan2(ax, G + ay), lean = to * .6, lx = c * lean, lz = q * lean, X = x + c * d, Y = g + y, Z = z + q * d;
+    if (late < 3.4) {
+      double power = Hyp(ax, G + ay) / G * (A < low ? 1 : .8), sx = -Sin(to), sy = -Cos(to);
+      bool lit = Lit(X, Z);
+      haulU.t = time;
+      haulU.aim = to - lean;
+      haulU.open = Clamp((A - In - .1) * 3, 0, 1) * (1 - Min(1, late * 1.5));
+      Mat[] m = Solve(S, X, Y, Z, a, sc, haulU, 0, lx, lz);
+      Put(S, m, TeamCol(e.pl));
+      for (int i = 0; i < 4; i++) { // the jets point where the engines point
+        Vector3 p = m[S.M.rig.IndexOf("n" + i)].At(0, -.3, 0);
+        double l = sc * power * (.75 + R() * .25);
+        Beam(p.X, p.Y, p.Z, p.X + c * sx * l, p.Y + sy * l, p.Z + q * sx * l, sc * .2, thrust, .03, .7 + power * .3, RAY);
+        pAdd.Add(p.X, p.Y, p.Z, c * sx * 6, sy * 6, q * sx * 6, .07, sc * .6, sc * .3, .5, .8, 1, .8);
+        if (lit && (comes || late > .3) && R() < .35)
+          pSmoke.Add(p.X, p.Y - .3, p.Z, c * sx * 5 + R() - .5, sy * 4, q * sx * 5 + R() - .5, 1.1 + R(), .2, 1.3, .6, .66, .74, .15, 0, 1);
       }
-      if (A > in1 - .5 && A < go + .4) { // it hangs on its lift engines: a cone of light, and dust that rolls away in a ring
-        Beam(x, g + y - .3, z, x, g + .1, z, n * .34, new Rgb(.3, .6, 1), .03, .22, FLOW);
-        Glow(x, z, n * 1.7, new Rgb(.35, .65, 1), .45, .04);
+      double back = late > .1 ? Min(1, late) : 0; // the drives at the back only push when it leaves
+      if (back > 0) foreach (int w in Both) {
+        Vector3 p = m[0].At(-1.26, .2, w * .24);
+        double l = sc * back * (1.6 + R() * .4);
+        Beam(p.X, p.Y, p.Z, p.X - c * l, p.Y + l * Sin(lean) * .5, p.Z - q * l, sc * .15, new Rgb(.4, .75, 1), .03, 1.1, RAY);
+      }
+      if (lit && A > In - .7 && late < .5) { // it hangs on its engines: dust rolls away in a ring
+        Glow(x, z, n * 1.6, new Rgb(.35, .65, 1), .4, .04);
         for (int i = 0; i < 3; i++) if (R() < dt * 34) {
           double w = R() * 6.28, r = n * (.5 + R() * .3), v = 3.5 + R() * 2.5;
           pSmoke.Add(x + Cos(w) * r, g + .15, z + Sin(w) * r, Cos(w) * v, .25, Sin(w) * v, 1.1 + R() * .7, .4, 1.9, .42, .38, .34, .34, 0, 1.5);
         }
       }
-      if (A > go && A - dt <= go) { Wave(x, g + .1, z, n * 2.2, new Rgb(.35, .65, 1), .7, .8); Shock(x, g + y, z, 4, .35, .5); }
     }
-    if (A >= low) return 0;
-    double k = Max(0, (A - in1) / (low - in1));
-    double up = (1 - k * k * (3 - 2 * k)) * 2.1;
-    if (h) return -1;
-    foreach (var w in new[] { -1, 1 }) {
-      foreach (var v in new[] { -1, 1 }) {
-        if (R() < dt * 30) {
-          Beam(x + c * v * sc - q * w * .77 * sc, g + top - .36 * sc, z + q * v * sc + c * w * .77 * sc, x + (c * v - q * w) * n * .42, g + up + .2,
-            z + (q * v + c * w) * n * .42, .06, new Rgb(.35, .7, 1), .12, 1, FLOW);
-        }
-      }
-    }
-    return up;
+    if (A >= low) return (x, g, z, 0, 0);
+    if (comes) return (X - c * L * Sin(lean), Y - L * Cos(lean), Z - q * L * Sin(lean), lx, lz); // in the claws
+    // on its ropes: down softly, still swinging a little from the braking
+    double t = A - In, k = Min(1, t / (low - In)), up = Drop * (1 - k * k * k * (10 - 15 * k + 6 * k * k)), sway = .13 * Min(1, t * 2) * Exp(-1.9 * t) * Sin(t * 4.6) * L,
+      hx = x + c * sway, hz = z + q * sway;
+    foreach (int i in Both) foreach (int j in Both) if (R() < dt * 34)
+      Beam(x + (c * i - q * j) * .55 * sc, Y - .4 * sc, z + (q * i + c * j) * .55 * sc, hx + (c * i - q * j) * n * .22, g + up + .3 + .2 * n, hz + (q * i + c * j) * n * .22, .05,
+        new Rgb(.4, .75, 1), .1, 1, FLOW);
+    return (hx, g + up, hz, c * sway * .3, q * sway * .3);
   }
   void DrawZones(double dt) {
     double T = time;
@@ -264,7 +259,7 @@ public sealed partial class View {
         if (wait > 0) {
           for (int i = 0; i < 3; i++) {
             double a = T * 3 + i * 2.094;
-            double r = z.r * (.2 + wait / 30 * 2);
+            double r = z.r * (.2 + wait / 60 * 2);
             Beam(z.x + Cos(a) * r, g + 14, z.y + Sin(a) * r, z.x + Cos(a) * r * .6, g + .1, z.y + Sin(a) * r * .6, .06, new Rgb(.3, .7, 1), .05, 1.5);
             A.Add(z.x + Cos(a) * r * .6, g + .15, z.y + Sin(a) * r * .6, 0, 0, 0, .06, .7, .5, .5, .8, 1, 1, 0, 0, STAR);
           }

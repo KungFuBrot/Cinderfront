@@ -9,19 +9,19 @@ namespace Cinderfront;
 
 /// <summary>
 /// How buildings come into being, and how a main building is raised to its next tier. Nothing appears at once: Survivors put up
-/// scaffolding, a frame and then plate after plate, Robots and Elites print the house upwards out of a frame or a plan of light, and what
-/// belongs to the Mutants grows out of the ground.
+/// scaffolding, a frame and then plate after plate, Robots print the house upwards out of a frame, what belongs to the Elites unfolds by itself,
+/// and what belongs to the Mutants grows out of the ground.
 /// </summary>
 public sealed partial class View {
   /// <summary>The plates of one level come one after the other: so far apart in height, see the cut in unit.gdshaderinc.</summary>
   const double Plates = .8;
-  static readonly Rgb wood = new(.3, .2, .11), steel = new(.2, .21, .24), plan = new(.25, .62, 1), thrust = new(.35, .7, 1);
+  static readonly Rgb wood = new(.3, .2, .11), steel = new(.2, .21, .24), thrust = new(.35, .7, 1);
   /// <summary>Parts that a tier adds, from which to which height they reach, and where their scaffolding stands.</summary>
   sealed record Added(string[] parts, double lo, double hi, double[]? at = null);
   static readonly Dictionary<(char, int), Added> added = new() {
     [('s', 2)] = new(["up2", "watch2"], 1.2, 3.9, [1.1, 1.25, -.35, .5]), [('s', 3)] = new(["gun3", "tube3"], 2.3, 4.9, [1.1, 2.35, -.35, .4]),
     [('r', 2)] = new(["halo2"], 2.2, 3.3), [('r', 3)] = new(["halo3", "needle3"], 3.7, 7),
-    [('e', 2)] = new(["fins2"], 1, 3.9), [('e', 3)] = new(["spire3", "ring3"], 2.7, 5.2),
+    [('e', 2)] = new(["fin2a", "fin2b", "bay2"], 1.9, 1.9), [('e', 3)] = new(["spire3", "ring3"], 2.9, 2.9),
   };
   readonly Pose bare = new();
 
@@ -29,63 +29,76 @@ public sealed partial class View {
   bool Construct(Entity e, Batch b, State st, double x, double g, double z, Pose u, double dt, double hurt) {
     char f = e.def.F;
     int n = e.def.size;
-    double H = b.M.h, A = (sim.tick + alpha - e.born) * Rules.Dt, p = e.prog, y = g;
+    double H = b.M.h, A = (sim.tick + alpha - e.born) * Rules.Dt, p = e.prog;
     Rgb team = TeamCol(e.pl);
     if (f == 'm') { Sprouting(e, b, st, x, g, z, u, dt, hurt); return true; }
     if (f == 'e' && e.def.hq) { Arrive(e, b, x, g, z, A, u, dt, hurt); return true; }
+    if (f == 'e') {
+      var (X, Y, Z, lx, lz) = Haul(e, x, g, z, A, n, dt);
+      double low = Landing.Lower / e.def.t, k = Max(0, (e.prog - low) / (1 - low));
+      bool down = A >= Landing.Lower;
+      u.unfold = !down ? 0 : k < .12 ? k / .6 : .2 + (k - .12) / 1.1; // the leaves open quickly, the rest takes its time
+      Put(b, Solve(b, X, Y, Z, 0, 1, u, 0, lx, lz), team, 999, hurt, .45 * (1 - u.unfold));
+      if (Lit(x, z)) if (down) Unfolding(x, z, g, e.r, H, u.unfold, dt); else Ring(x, g, z, n * .5, 0x58b0ff);
+      return true;
+    }
     if (f == 'r') {
       double fall = A / Landing.Shot, t = Landing.Shot + .8;
       Kit(e.pl, e.prog, x, g, z, fall, n, Clamp((A - Landing.Shot - .25) / 1.4, 0, 1));
       if (fall < 1) { Ring(x, g, z, n * .55 + (1 - fall) * 1.6, 0xff3a20); return false; }
       p = Min(1, Max(0, (A - t) / (e.def.t - t))) * .5 + e.prog * .5; // it can be faster than the clock
-    } else if (f == 'e') {
-      double hang = Haul(e, b, x, g, z, A, n, dt), low = Landing.Lower / e.def.t;
-      if (hang < 0) return false;
-      y += hang;
-      p = .16 + .84 * Max(0, (e.prog - low) / (1 - low)); // the cruiser brings the foundation, the rest is made here
     }
-    double cut = y + .12 + (H + Plates) * p;
-    Mat[] mats = Solve(b, x, y, z, 0, 1, u);
-    Put(b, mats, team, cut, hurt, f == 'e' ? 5 : 0);
+    double cut = g + .12 + (H + Plates) * p;
+    Mat[] mats = Solve(b, x, g, z, 0, 1, u);
+    Put(b, mats, team, cut, hurt);
     if (f == 's') {
       double up = Min(1, p * 14), q = n / 3.0, top = 4.4 * q;
       Batch F = Get("s_scaf");
-      Put(b, mats, wood, Min(cut + 1.1, y + H + .1), cut - Plates, 7);
+      Put(b, mats, wood, Min(cut + 1.1, g + H + .1), cut - Plates, 7);
       // the scaffolding is always one floor ahead, and is taken down at the end
       Put(F, Solve(F, x, g, z, 0, q * 1.04, bare), wood, g + .2 + (p > .9 ? top * (1 - p) * 10 : Min(top + 1, (H * p + 1.6) * up)), 0, .3);
-    } else if (f == 'r') Put(b, mats, steel, Min(cut + 1.5, y + H + .1), cut - Plates, 7);
-    else if (y == g && p < 1) Put(b, mats, plan, 999, 0, 6);
-    if (!Lit(x, z)) return true;
-    if (y == g) Workers(f, x, z, e.r, Min(cut - Plates * .5, y + H), g, dt, f != 's' || e.crew > sim.tick - 5);
-    else if (R() < dt * 5) pAdd.Add(x + (R() - .5) * n, y, z + (R() - .5) * n, 0, -1, 0, .5, .16, .02, Fx.e, 1);
+    } else Put(b, mats, steel, Min(cut + 1.5, g + H + .1), cut - Plates, 7);
+    if (Lit(x, z)) Workers(f, x, z, e.r, Min(cut - Plates * .5, g + H), g, dt, f != 's' || e.crew > sim.tick - 5);
     return true;
   }
   // The main building of the Elites is a ship: it comes by itself, sets down, and unfolds what it has brought along
   void Arrive(Entity e, Batch b, double x, double g, double z, double A, Pose u, double dt, double hurt) {
-    const double In = 2.5;
-    double low = Landing.Lower, q = A < In ? 1 - A / In : 0, k = Clamp((A - In) / (low - In), 0, 1), done = low / e.def.t,
-      Y = g + (A < low ? 3.6 * (1 - Ease(k)) + q * q * 15 : 0), X = x - q * q * 46, unfold = A < low ? .12 * k : .12 + .88 * Max(0, (e.prog - done) / (1 - done));
+    var (q, push) = Brake(A / In);
+    double low = Landing.Lower, k = Clamp((A - In) / (low - In), 0, 1), done = low / e.def.t,
+      Y = g + (A < low ? 3.6 * (1 - Ease(k)) + q * 15 : 0), X = x - q * 46, unfold = A < low ? .12 * k : .12 + .88 * Max(0, (e.prog - done) / (1 - done));
     int n = e.def.size;
     bool lit = Lit(x, z);
     u.unfold = unfold;
-    Put(b, Solve(b, X, Y, z, 0, 1, u, 0, q > .02 ? -Min(.3, q * 1.4) : 0), TeamCol(e.pl), 999, hurt, A < low ? 0 : .45 * (1 - unfold));
-    if (A < low) {
-      if (lit) { Ring(x, g, z, n * .62, 0x58b0ff); Jets(X, Y, z, g, n, q > 0 ? .8 : 1, dt, 1 - Min(1, (Y - g) / 4)); }
-      if (q > 0) foreach (int s in Both) {
-        double v = 1.2 + q * 5;
-        Beam(X - 2.1, Y + 1.42, z + s * .5, X - 2.1 - v, Y + 1.42 + q, z + s * .5, .3, thrust, .03, 1.7, RAY);
-        if (R() < .8) pSmoke.Add(X - 2.6, Y + 1.4, z + s * .5, -5 + R(), .3, R() - .5, 1.8 + R(), .35, 2, .6, .66, .74, .22, 0, .8);
-      }
-      return;
+    Put(b, Solve(b, X, Y, z, 0, 1, u, 0, A < In ? -push * .13 : 0), TeamCol(e.pl), 999, hurt, A < low ? 0 : .45 * (1 - unfold));
+    if (A >= low) { if (lit) Unfolding(x, z, g, e.r, 3.4, unfold, dt); return; }
+    if (lit) { Ring(x, g, z, n * .62, 0x58b0ff); Jets(X, Y, z, g, n, q > 0 ? .8 : 1, dt, 1 - Min(1, (Y - g) / 4)); }
+    if (A < In) foreach (int s in Both) {
+      double v = 1.2 + q * 4;
+      Beam(X - 2.1, Y + 1.42, z + s * .5, X - 2.1 - v, Y + 1.42 + q, z + s * .5, .3, thrust, .03, 1.7, RAY);
+      if (R() < .8) pSmoke.Add(X - 2.6, Y + 1.4, z + s * .5, -5 + R(), .3, R() - .5, 1.8 + R(), .35, 2, .6, .66, .74, .22, 0, .8);
     }
-    if (!lit || unfold > .98) return;
-    if (unfold > .2) { // the plan of what is still to come
-      u.unfold = 1;
-      Put(b, Solve(b, x, Y, z, 0, 1, u), plan, 999, 0, 6);
-      u.unfold = unfold;
-      Solve(b, x, Y, z, 0, 1, u);
+  }
+  /// <summary>How something heavy comes to rest within a unit of time: part of the way that is left, and how hard it is pushed. The push swells and
+  /// fades, so nothing jerks. In: seconds the ships of the Elites take for it.</summary>
+  const double In = 3;
+  static (double left, double push) Brake(double k) { k = Clamp(k, 0, 1); return (1 - 2 * (k - k * k * k + k * k * k * k / 2), 12 * k * (1 - k)); }
+  /// <summary>How it gets going again: it takes T seconds until the full push is there.</summary>
+  static (double way, double push) Go(double t, double T) {
+    if (t <= 0) return (0, 0);
+    double k = Min(1, t / T), r = Max(0, t - T);
+    return (T * T * (Pow(k, 4) / 4 - Pow(k, 5) / 10) + T / 2 * r + r * r / 2, Ease(k));
+  }
+  // Whatever unfolds is driven by air: it hisses out of the joints, dust runs from under the deck, and lamps go along the edge. open: 0 to 1
+  void Unfolding(double x, double z, double g, double r, double H, double open, double dt) {
+    double a = R() * 6.28, q = r * (.4 + R() * .5), v = 1.2 + R();
+    if (open < .2) { // the leaves lie down
+      if (R() < dt * 26) pSmoke.Add(x + Cos(a) * r, g + .15, z + Sin(a) * r, Cos(a) * v * 1.6, .25, Sin(a) * v * 1.6, 1.1 + R() * .5, .3, 1.5, .42, .38, .34, .3, 0, 1.6);
+    } else if (R() < dt * 9) pSmoke.Add(x + Cos(a) * q, g + .4 + R() * H * Min(1, open * 1.3) * .8, z + Sin(a) * q, Cos(a) * v * 1.5, .3, Sin(a) * v * 1.5, .5 + R() * .4, .1, .8, .72, .8, .88, .3, 0, 2.4);
+    for (int i = 0; i < 2; i++) {
+      double w = time * 1.6 + i * PI;
+      pAdd.Add(x + Cos(w) * r * 1.02, g + .42, z + Sin(w) * r * 1.02, 0, 0, 0, .35, .22, .04, .4, .75, 1, .8, 0, 0, STAR);
     }
-    Workers('e', x, z, e.r * .8, g + 1 + 2.4 * unfold, g, dt);
+    if (R() < dt * .9) onWork?.Invoke("unfold", x, z);
   }
   // Four engines that hold a house in the air. near: 0 high up, 1 just above the ground
   void Jets(double x, double y, double z, double g, double n, double full, double dt, double near) {
@@ -99,7 +112,7 @@ public sealed partial class View {
     }
     if (near > .1) Glow(x, z, n * 1.5, new Rgb(.35, .65, 1), .5 * near, .05);
   }
-  // Whoever is at work around the edge of what is finished: sparks, lasers, light
+  // Whoever is at work around the edge of what is finished: sparks, lasers
   void Workers(char f, double x, double z, double r, double y, double g, double dt, bool busy = true) {
     if (!busy) return;
     if (f == 's') {
@@ -108,19 +121,13 @@ public sealed partial class View {
       if (R() < dt * 1.5) onWork?.Invoke("hammer", x, z);
       return;
     }
-    bool red = f == 'r';
-    Rgb C = red ? new(1, .22, .1) : new(.35, .68, 1), hot = red ? new(1, .6, .4) : new(.6, .85, 1);
-    for (int i = 0; i < 4; i++) { // arms of the kit, or drones, that draw along the edge
-      double a = red ? .785 + i * 1.571 : time * (i % 2 != 0 ? -.7 : .55) + i * 1.57, q = r * (red ? 1 : 1.25), X = x + Cos(a) * q, Z = z + Sin(a) * q,
-        Y = y + (red ? .9 : .7 + Sin(time * 2 + i) * .15);
-      if (!red) pAdd.Add(X, Y, Z, 0, 0, 0, .06, .42, .35, hot, 1, 0, 0, STAR);
-      if (R() > dt * 11) continue;
-      double w = R() * 6.28, d = r * (.2 + R() * .7), X2 = x + Cos(w) * d, Z2 = z + Sin(w) * d;
-      Beam(X, Y, Z, X2, y, Z2, .03, C, .1, red ? 1.7 : 1.1);
-      pAdd.Add(X2, y, Z2, 0, 0, 0, .1, .6, .3, hot, 1, 0, 0, STAR);
-      if (R() < .5) Spark(X2, y, Z2, 3, red ? new Rgb(1, .5, .25) : hot, 2.2, .08);
+    for (int i = 0; i < 4; i++) if (R() < dt * 11) { // the arms of the kit draw along the edge
+      double a = .785 + i * 1.571, w = R() * 6.28, d = r * (.2 + R() * .7), X = x + Cos(w) * d, Z = z + Sin(w) * d;
+      Beam(x + Cos(a) * r, y + .9, z + Sin(a) * r, X, y, Z, .03, new Rgb(1, .22, .1), .1, 1.7);
+      pAdd.Add(X, y, Z, 0, 0, 0, .1, .6, .3, new Rgb(1, .6, .4), 1, 0, 0, STAR);
+      if (R() < .5) Spark(X, y, Z, 3, new Rgb(1, .5, .25), 2.2, .08);
     }
-    if (R() < dt * 1.3) onWork?.Invoke(red ? "weld" : "print", x, z);
+    if (R() < dt * 1.3) onWork?.Invoke("weld", x, z);
   }
   // Everything that grows: first a mound with roots around it, then it stretches towards the light
   void Sprouting(Entity e, Batch b, State st, double x, double g, double z, Pose u, double dt, double hurt) {
@@ -168,12 +175,18 @@ public sealed partial class View {
     }
     double was = u.tier, cut = y + N.lo + (N.hi - N.lo + Plates) * k;
     u.tier = j.tier;
+    u.grow = f == 'e' ? k : 1;
     Mat[] mats = Solve(b, x, y, z, 0, 1, u);
     u.tier = was;
+    u.grow = 1;
     for (int i = 0; i < mats.Length; i++) if (Array.IndexOf(N.parts, b.M.rig.names[i]) < 0) { ref Mat m = ref mats[i]; m.a = m.b = m.c = m.d = m.e = m.f = m.g = m.h = m.i = 0; }
-    Put(b, mats, TeamCol(e.pl), cut, 0, f == 'e' ? 5 : 0);
-    if (f == 'e') Put(b, mats, plan, 999, 0, 6);
-    else Put(b, mats, f == 's' ? wood : steel, cut + 1.2, cut - Plates, 7);
+    if (f == 'e') { // it comes out of the hull and swings into place
+      Put(b, mats, TeamCol(e.pl));
+      if (lit) Unfolding(x, z, y + N.lo - .6, e.r * .62, 1.6, .2 + .8 * k, dt);
+      return;
+    }
+    Put(b, mats, TeamCol(e.pl), cut);
+    Put(b, mats, f == 's' ? wood : steel, cut + 1.2, cut - Plates, 7);
     double[] o = N.at ?? [0, 0, 0, 0];
     if (N.at != null) {
       Batch F = Get("s_scaf");
@@ -182,6 +195,5 @@ public sealed partial class View {
     }
     if (!lit) return;
     Workers(f, x + o[0], z + o[2], N.at != null ? .8 : e.r * .85, Min(y + N.hi, cut - Plates * .5), y, dt);
-    if (f == 'e' && R() < dt * .5) Wave(x, y + .05, z, e.r * 1.7, new Rgb(.75, .9, 1), .9, .5);
   }
 }

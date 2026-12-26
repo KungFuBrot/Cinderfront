@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 // soft noise between 0 and 1
-const NOISE = 'uniform sampler2D tNz;\nfloat vn(vec2 p){return texture2D(tNz,p/32.).r;}\n';
+const NOISE = 'uniform sampler2D tNz;\nfloat vn(vec2 p){return texture2D(tNz,p/32.).r;}\nfloat rnd(float a,float b){return fract(sin(a*127.1+b*311.7)*43758.547);}\n';
 
 const mesh = (g, uniforms, vertexShader, fragmentShader, max, order, more) => {
   const m = new THREE.InstancedMesh(
@@ -40,21 +40,29 @@ export class Beams {
       `attribute vec3 a,b,h;attribute vec4 o;varying float Q,U;varying vec2 u;varying vec3 C;varying vec4 O;varying float L;
 void main(){
   vec3 d=b-a,e=cameraPosition-(a+b)*.5;L=length(d);d/=max(L,.001);vec3 s=normalize(cross(d,e));
-  float x=position.x,w=o.y==2.?max(o.x*3.,.34):o.y==5.?o.x*mix(.14,1.,x):o.x*(o.y==4.?1.:2.6);
+  float x=position.x,w=o.y==2.?.08+o.x*.5+min(L,9.)*.24:o.y==5.?o.x*mix(.14,1.,x):o.x*(o.y==4.?1.:2.6);
   vec3 p=mix(a,b,x)+d*(x*2.-1.)*(o.y==2.||o.y>3.5?0.:w*.5)+s*position.y*w;
   u=vec2(x,position.y);Q=position.y*w;U=w;C=h;O=vec4(w,o.yzw);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,
       `varying float Q,U;varying vec2 u;varying vec3 C;varying vec4 O;varying float L;uniform float uT;${NOISE}
-float path(float x,float s){return (vn(vec2(x*1.7+s*31.,s*9.))-.5)*1.9+(vn(vec2(x*6.1+s*17.,s*5.+3.))-.5)*.9;}
+// a line that breaks off at every corner: first in great steps, then in smaller and smaller ones. x: how many corners from the start
+float jag(float x,float s){float i=floor(x);return mix(rnd(i,s),rnd(i+1.,s),smoothstep(.12,.88,x-i))-.5;}
+float path(float x,float s){return jag(x,s)*1.15+jag(x*2.3+7.,s+3.)*.62+jag(x*5.1+3.,s+5.)*.34+jag(x*11.7,s+9.)*.17;}
 void main(){
   float y=abs(u.y),e=min(u.x,1.-u.x)*L,cap=smoothstep(0.,O.x*.9,e),i=0.;vec3 c=C;
   if(O.y<.5){ // laser: white in the middle, trembling at the edge
     float n=.8+.4*vn(vec2(u.x*L*2.-uT*30.,O.z*9.));i=exp(-y*y*9.)*.8*n+exp(-y*y*2.6)*.24;c=mix(C,vec3(dot(C,vec3(.5)))+C*.5,exp(-y*y*60.)*.8)*(1.+exp(-y*y*70.)*1.6);i*=cap;
   }else if(O.y<1.5){float x=u.x*u.x;i=exp(-y*y*(26.-18.*x))*x*smoothstep(1.,.97,u.x)*1.9;c=mix(C,vec3(1.,.93,.8),x*.5);}
-  else if(O.y<2.5){ // lightning: a path of noise that jumps, and one that branches off
-    float s=O.z+floor(uT*22.)*.137,k=sin(min(1.,e/max(.3,L*.25))*1.5708),x=u.x*L,p=path(x,s)*k,q=p+path(x*1.6+5.,s+.4)*k*smoothstep(.15,.7,fract(u.x*1.7+s));
-    float r=.055+.02*vn(vec2(x*3.,s*7.));
-    i=r/(abs(u.y-p)+.018)*.5+r*.45/(abs(u.y-q)+.03)*.4;i*=smoothstep(1.,.7,y);c=C*(1.+smoothstep(.06,0.,abs(u.y-p))*2.4);
+  else if(O.y<2.5){ // lightning: a jagged path that jumps, and twigs that leave it and die away
+    float s=floor(O.z*97.)+floor(uT*17.+O.z*9.)*13.,N=2.2+min(L,14.)*.55,x=u.x*N,k=min(1.,e/(.12*L+.05)),h=.01,p=path(x,s)*k*.8,
+      S=length(vec2(1.,(path(x+h,s)-path(x-h,s))*.8*k*O.x*N/(2.*h*L))),t=.011+U*.012+O.w*.002,v=abs(u.y-p)*O.x,d=v/(S*t);
+    i=exp(-d*d)*1.5+exp(-d*d*.09)*exp(-v*v*30.)*.4+exp(-v*v*16.)*.1;
+    for(float b=0.;b<3.;b++){
+      float a=.08+.62*rnd(b,s+21.),f=(u.x-a)/(.14+.3*rnd(b,s+22.));if(f<0.||f>1.)continue;
+      float g=path(a*N,s)*k*.8+f*(rnd(b,s+23.)-.5)*2.1+path(x*1.9+b*9.,s+31.+b)*.5*f,m=abs(u.y-g)*O.x/t;
+      i+=(exp(-m*m*1.6)+exp(-m*m*.1)*.16)*(1.-f*f)*.75;
+    }
+    i*=smoothstep(1.,.75,y)*(.55+.9*rnd(3.,s))*cap;c=C*(1.+smoothstep(1.2,0.,d)*2.4);
   }else if(O.y<3.5){float n=vn(vec2(u.x*L*1.6-uT*7.+O.z*20.,u.y*1.3+O.z*5.));i=exp(-y*y*4.)*(.25+1.5*smoothstep(.42,.72,n))*cap;}
   else if(O.y>4.5){float r=Q/U;y=abs(r); // dust drifts through it, and it gets fainter where it gets wider
     i=exp(-y*y*2.6)*smoothstep(1.,.55,y)*pow(1.-u.x*.8,1.5)*smoothstep(1.,.86,u.x)*(.5+.9*vn(vec2(u.x*L*.8-uT*.25,r*.9*u.x+uT*.12)));}

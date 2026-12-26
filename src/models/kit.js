@@ -3,6 +3,7 @@
 // This file holds def() and more() and every building block that several factions share.
 import * as THREE from '../../vendor/three.module.js';
 import { skinned } from '../flesh.js';
+import { SIZE } from './sizes.js';
 import {
   setDetail, getDetail, MAT, bake, ca, S, L, C, sh, sa, T, B, pair, E, M, cut, R, chain, loft, paint, ringOf, at, put
 } from '../shapes.js';
@@ -55,6 +56,22 @@ export const sin = Math.sin, abs = Math.abs,
   kick = (a, len = .25) => (a < len ? 1 - a / len : 0),
   swing = (a, len) => (a < len ? sin(a / len * Math.PI) : 0);
 
+// from 0 to 1 between a and b, soft at both ends
+export const ss = (v, a, b) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+// Houses of the Elites arrive as a bud. u.out: how far one has opened, 0 to 1. What waits h deep below the deck comes up out of it
+export const rise = (p, k, h) => { p.y -= h * (1 - k); if (k <= 0) p.s = .001; };
+// The leaves of the deck lie down first, then the lid goes away. A house that flies lifts them a little
+export const fan = (P, u, n, a0) => {
+  const o = u.out ?? 1;
+  for (let i = 0; i < n; i++) {
+    const p = P['leaf' + i];
+    p.ry = -a0 - i * 6.283 / n;
+    p.rz = (1 - ss(o, i * .01, .13 + i * .01)) * 1.46 + (u.fly || 0) * .55;
+  }
+  P.lid.y = -ss(o, .08, .2) * .9;
+  if (o > .2) P.lid.s = .001;
+};
+
 // How far the hips have to come down so that the lower foot touches the ground, for legs of length 1/4 + 1/4
 const stand = P => {
   let low = 9;
@@ -81,13 +98,14 @@ const shift = (P, u, k) => {
 const TURN = .7;
 export const wield = (l, x = 0, y = .06, z = .04) => put(l, x, y, z, 1, 0, TURN, 0);
 export const ready = (P, u, { back = .1, lift = .12, low = .38, rest = 1.3 } = {}) => {
-  const f = kick(u.a, .2), q = max0(Math.min(1, (u.a - rest) * 3)) * (1 - u.mv * .75); // lowered after a while without a target
-  P.torso.ry = P.torso.ry * .4 - TURN;
-  P.head.ry = P.head.ry * (.3 + q) + TURN;
+  const f = kick(u.a, .2), q = max0(Math.min(1, (u.a - rest) * 3)) * (1 - u.mv * .75), // lowered after a while without a target
+    r = u.mv * max0(Math.min(1, u.a * 2 - 1)), turn = TURN * (1 - r * .8); // whoever only runs carries it across the chest and faces forward
+  P.torso.ry = P.torso.ry * (.4 + r * .45) - turn;
+  P.head.ry = P.head.ry * (.3 + q) + turn;
   P.head.rz -= (1 - q) * .07 * (1 - u.mv);
   P.head.rx = (1 - q) * .1;
   for (const s of ['armL', 'armR']) {
-    P[s].rz = P[s].rz * .12 + f * lift - q * low;
+    P[s].rz = P[s].rz * .12 + f * lift - q * low - r * .2;
     P[s].x = -f * back * ca(TURN);
     P[s].z = f * back * sa(TURN);
   }
@@ -103,8 +121,37 @@ export const hug = (P, u) => {
 };
 
 // Two-legged figures share one skeleton
+// How people run: hip and knee over one stride, as sums of four waves. They are fitted so that the foot that carries stays where it is on the
+// ground; it carries for a quarter of the stride, and between two steps nobody touches the ground at all. q: 0 when the heel comes down.
+// far: how far somebody reaches out, less under a heavy load. One stride of legs of length 1/4 + 1/4 covers 1.8 cells
+const STRIDE = 1.8, HIP = [0, .342, -.554, -.066, .057, -.044, .02, -.035, -.015], KNEE = [.978, -.626, -.513, .019, .246, -.106, .079, -.038, -.019];
+const waves = (l, q) => {
+  let r = l[0];
+  for (let i = 1; i < 5; i++) r += l[i * 2 - 1] * ca(q * i) + l[i * 2] * sa(q * i);
+  return r;
+};
+export const sprint = (P, w, m, k, far) => {
+  const lead = ca(w + 1.02), on = ca(w - .94), hop = sin(w * 2);
+  for (const [n, q] of [['L', w], ['R', w + 3.1416]]) {
+    P['leg' + n].rz = (.24 + waves(HIP, q) * far) * m;
+    P['shin' + n].rz = -Math.max(.08, waves(KNEE, q)) * m;
+  }
+  // the hips go with the leg that swings forward, shoulders and arms against it, and the head looks where it is going
+  P.hip.y = (.04 - .022 * hop) * k * m;
+  P.hip.z = -on * .012 * k * m;
+  P.hip.rx = on * .07 * m;
+  P.hip.ry = -lead * .17 * m;
+  P.torso.rx = -on * .1 * m;
+  P.torso.ry = lead * .4 * m;
+  P.torso.rz = (-.27 + hop * .035) * m;
+  P.head.ry = -lead * .2 * m;
+  P.head.rz = (.2 - hop * .03) * m;
+  P.armL.rz = (.15 - lead * .75) * m;
+  P.armR.rz = (.15 + lead * .75) * m;
+  P.armL.y = P.armR.y = hop * .014 * k * m;
+};
 export function biped(id, o) {
-  const k = o.k || 1, H = .52 * k, s = (o.wide || .13) * k;
+  const k = o.k || 1, H = .52 * k, s = (o.wide || .13) * k, far = o.far || 1, pace = 6.2832 / (STRIDE * far * (SIZE[id]?.[0] || 1.15));
   def(
     id,
     {
@@ -115,7 +162,15 @@ export function biped(id, o) {
       armL: ['torso', [0, (o.ay || .32) * k, -(o.aw || .24) * k], ...o.armL],
       armR: ['torso', [0, (o.ay || .32) * k, (o.aw || .24) * k], ...o.armR], ...(o.extra || {}),
     },
-    Object.assign((P, u) => {
+    o.opt?.people ? Object.assign((P, u) => {
+      const br = sin(u.t * 2.1) * .02;
+      sprint(P, u.w * pace / k, u.mv, k, far);
+      P.torso.rz += br;
+      P.head.ry += (1 - u.mv) * sin(u.t * .7) * .3;
+      if (!u.mv && !o.hold) shift(P, u, k);
+      o.anim?.(P, u);
+      P.hip.y += br * .5 + stand(P) * k * (1 - u.mv);
+    }, { closure: { o, k, pace, far } }) : Object.assign((P, u) => { // machines and beasts walk
       const w = u.w * (o.pace || 4.9) / k, m = u.mv, br = sin(u.t * 2.1) * .02;
       // the left foot stands while w runs from 1.57 to 4.71. Who swings a leg forward lifts the knee and folds the shank
       for (const [n, q] of [['L', w - 1.5708], ['R', w + 1.5708]]) {

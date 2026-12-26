@@ -265,7 +265,7 @@ export const effects = {
     else { // splinters of steel, and machines also bleed electricity
       this.spark(x, y, z, n, e.def.f === 'e' ? [.6, .8, 1] : [1, .62, .28], 2.3 + k * 3, .1);
       if (k > .2 || e.def.f === 'r') this.chunks(x, y, z, 1 + Math.round(k * 5), 2.6, [.1, .095, .095], .11);
-      if (e.def.f !== 's' && k > .25 && R() < .5) this.crackle(x, y, z, .35 + e.r * .4, 1, e.def.f === 'e' ? [.5, .8, 1] : [1, .3, .15]);
+      if (e.def.f === 'r' && k > .25 && R() < .5) this.crackle(x, y, z, .25 + e.r * .4, 1, [1, .3, .15]);
     }
   },
   mark(x, y, c) { this.marks.push({ x, y, c, t: 0 }); },

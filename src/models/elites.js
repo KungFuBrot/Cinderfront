@@ -149,7 +149,7 @@ const plasmaRifle = [
   ...fine(C('dark', .024, .024, .15, .28, -.045, 0, 0, 0, 1.57, 14), S('glowB', .02, .36, -.045, 0, .4, 1, 1), L('silver', .012, .012, [.5, -.118, 0], [.74, -.118, 0])),
   C('silver', .036, .03, .05, .86, -.155, 0, 0, 0, 1.57),
 ];
-const aimPose = (P, u, back = .08, lift = .14) => { P.torso.rz = -.1 * u.mv; ready(P, u, { back, lift, low: .4, rest: 1.6 }); };
+const aimPose = (P, u, back = .08, lift = .14) => { ready(P, u, { back, lift, low: .4, rest: 1.6 }); };
 // Whoever works out there has the largest visor, and nobody can look in. A white suit with stripes, like the first ones who left
 const stripes = (r, y, k = 1) => R('team', r, .011 * k, 0, y, 0, 1.57);
 const engineer = (id, f) => biped(id, {
@@ -222,7 +222,7 @@ const engineer = (id, f) => biped(id, {
 });
 engineer('e_worker', 1);
 const vanguard = (id, f) => biped(id, {
-  k: f ? 1.24 : 1.28, wide: .112, aw: .29, ay: .335, hy: .47, leg: eLegs(1.26), shin: eBoots(1.26), hip: put(eBelt, 0, 0, 0, 1.14),
+  k: f ? 1.24 : 1.28, far: .92, wide: .112, aw: .29, ay: .335, hy: .47, leg: eLegs(1.26), shin: eBoots(1.26), hip: put(eBelt, 0, 0, 0, 1.14),
   torso: [...put([...eChest(1.06, f), ...ePack()], 0, 0, 0, 1.12)], hold: 1, head: helmet({ k: 1.12 }),
   armL: [...pauldron(-1, 1.12), ...eArm(-1, [.1, -.225, .09], [.29, -.17, .33], 1.05)],
   armR: [...pauldron(1, 1.12), ...eArm(1, [-.06, -.22, .06], [.08, -.165, -.12], 1.05), ...wield(plasmaRifle, 0, .06, -.06)],
@@ -234,7 +234,7 @@ vanguard('e_guard', 0);
 const seam = l => l.slice(1).map((b, i) => L('glowB', .0045, .0045, l[i], b));
 const fibre = (l, r = .012) => l.slice(1).map((b, i) => M('weave', r, r * .9, r * .8, l[i], b)); // strands of the suit, laid over the muscles
 const spectre = (id, f) => biped(id, {
-  k: f ? 1.18 : 1.22, wide: .088, aw: f ? .205 : .222, ay: .325, hy: .455, pace: 4.7,
+  k: f ? 1.18 : 1.22, wide: .088, aw: f ? .205 : .222, ay: .325, hy: .455,
   leg: [
     ...thigh('weave2', { b: f ? 1.0 : 1.04, l: 1.18 }),
     ...pair(s => fibre([[.045, .0, s * .045], [.062, -.12, s * .055], [.035, -.27, s * .035]], .015)),
@@ -335,7 +335,7 @@ const spectre = (id, f) => biped(id, {
 spectre('e_rail', 1);
 // Carries the dome on the back, and could carry the others too. The head sits low between plates as thick as a door
 const bearer = (id, f) => biped(id, {
-  k: 1.42, wide: .122, aw: .335, ay: .35, hy: .45, pace: 4.5, leg: put(eLegs(1.27), 0, 0, 0, 1.1), shin: put(eBoots(1.27), 0, 0, 0, 1.1),
+  k: 1.42, wide: .122, aw: .335, ay: .35, hy: .45, far: .85, leg: put(eLegs(1.27), 0, 0, 0, 1.1), shin: put(eBoots(1.27), 0, 0, 0, 1.1),
   hip: put(eBelt, 0, 0, 0, 1.4),
   torso: [
     ...put([
@@ -557,27 +557,56 @@ def(
   },
   null, { h: 1.3 }
 );
-// Cargo cruiser: brings the houses of the Elites, one at a time, between its long arms
+// Dropship: short and broad, a cockpit in front, four engines on strong arms that turn towards where the thrust is needed, and claws that
+// hold a folded house under the belly. u.aim: how far the engines are turned back, u.open: how far the claws are open
 def(
   'e_haul',
   {
     body: [
-      '', [0, 0, 0], T('cera', [.62, 1.0], [.2, .34], 3.4, .5, .5, 0, 0, 0, -1.57),
-      T('navy', [.4, .7], [.16, .24], 3.1, .45, .28, 0, 0, 0, -1.57), T('cera', [1.3, .8], [.8, .44], .34, -.75, .86, 0),
-      B('visor', .05, .08, .4, -.18, .92, 0, 0, 0, -.5), ...ports(9, -1.0, .24, .5, .5), ...ports(9, -1.0, .24, .5, -.5),
-      T('team', [1.6, .5], [1.2, .3], .05, .7, .78, 0, 0, 0, -.1), L('silver', .025, .01, [-.9, 1, 0], [-1.1, 1.8, 0]),
-      S('gold', .07, 2.22, .5, 0),
+      '', [0, 0, 0],
+      loft('cera', 'x', [[-1.08, .3, .0, .32, 3], [-.96, .47, -.14, .49, 3.4], [-.35, .54, -.2, .55, 3.6], [.4, .47, -.18, .5, 3.4], [1.0, .28, -.12, .33, 3], [1.36, .1, -.04, .13, 2.6]]),
+      loft('navy', 'x', [[-.94, -.06, -.28, .34, 3.4], [-.76, -.05, -.33, .46, 3.6], [.55, -.05, -.31, .43, 3.6], [.98, -.04, -.18, .2, 3]]),
+      // the cockpit, and a brow above it
+      S('visor', .27, .84, .27, 0, 1.55, .62, .98), T('cera', [.62, .5], [.36, .34], .1, .5, .48, 0, 0, 0, -.16), T('team', [.3, .26], [.2, .18], .03, .5, .54, 0, 0, 0, -.16),
+      // the back: a spine with cooling ribs, two drives, a tail like a V
+      T('navy', [.95, .3], [.7, .2], .14, -.45, .57, 0), ...[-.76, -.6, -.44, -.28].map(x => B('silver', .05, .1, .32, x, .6, 0)),
+      S('glowB', .15, 0, -.32, 0, 1.6, .3, 1.6),
       ...pair(s => [
-        T('cera', [3.2, .3], [2.6, .18], .24, -.1, .2, s * .92), T('navy', [2.9, .22], [3.1, .3], .16, -.1, .02, s * .92),
-        ...[-1, 0, 1].map(x => L('cera', .1, .08, [x, .45, s * .3], [x, .24, s * .84])), ...engine(-1.75, .22, s * .92, .24),
-        ...engine(-1.3, .62, s * .36, .2),
-        ...[-1.25, 0, 1.05].map(x => [L('silver', .05, .035, [x, .0, s * .9], [x, -.34, s * .78]), S('glowB', .06, x, -.36, s * .77)]),
-        T('navy', [.8, .06], [.36, .04], .6, -1.2, .5, s * 1.2, s * .9, 0, .2),
+        ...engine(-1.06, .2, s * .24, .17), T('cera', [.62, .06], [.3, .035], .72, -.8, .74, s * .42, s * .5, 0, 0, -.3), T('team', [.3, .068], [.2, .045], .2, -.92, .92, s * .52, s * .5, 0, 0, -.08),
+        S('blinkB', .04, -1.08, 1.08, s * .6), T('navy', [1.1, .05], [.85, .04], .2, -.2, .16, s * .55, s * .1), ...ports(6, -.58, .15, .2, s * .58),
+        B('gold', 1.3, .02, .02, -.15, .36, s * .535), L('gold', .018, .012, [.5, .36, s * .5], [1.25, .1, s * .16]),
+        // arms to the engines: strong enough to carry a house
+        ...[-.66, .68].map(x => [L('cera', .19, .13, [x * .8, .16, s * .4], [x, .2, s * .9]), L('navy', .07, .06, [x * .8 - .16, .06, s * .45], [x - .1, .14, s * .92])]),
+        // two barrels under the chin: nobody lands in a war without them
+        L('silver', .03, .022, [.95, -.12, s * .1], [1.34, -.14, s * .1]),
       ]),
-      S('glowB', .16, 0, .14, 0, 1.4, .5, 1),
     ],
+    ...Object.fromEntries([0, 1, 2, 3].map(i => {
+      const s = i % 2 ? 1 : -1, f = i < 2 ? 1 : -1;
+      return ['n' + i, [
+        'body', [f > 0 ? .68 : -.66, .2, s * 1.1], C('cera', .31, .27, .3, 0, .06, 0, 0, 0, 0, 24), C('navy', .22, .3, .26, 0, -.18, 0, 0, 0, 0, 24), C('char', .24, .24, .03, 0, .21, 0, 0, 0, 0, 24),
+        R('gold', .285, .022, 0, .2, 0, 1.57, 0, 0, 28), ...ringOf(5, a => B('silver', .2, .02, .03, ca(a) * .13, .225, sa(a) * .13, 0, -a)), S('navy', .07, 0, .23, 0, 1, .8, 1),
+        T('team', [.34, .05], [.2, .04], .22, 0, .08, s * .3, s * -.1), S('glowB', .22, 0, -.31, 0, 1, .35, 1), R('silver', .27, .02, 0, -.3, 0, 1.57, 0, 0, 26),
+        ...ringOf(6, a => B('navy', .03, .14, .05, ca(a) * .28, -.34, sa(a) * .28, 0, -a, .18)),
+      ]];
+    })),
+    ...Object.fromEntries([0, 1, 2, 3].map(i => {
+      const s = i % 2 ? 1 : -1, f = i < 2 ? 1 : -1;
+      return ['c' + i, [
+        'body', [f * .5, -.16, s * .5], S('navy', .09, 0, 0, 0), L('cera', .075, .06, [0, 0, 0], [f * .16, -.24, s * .2]), S('silver', .065, f * .16, -.24, s * .2),
+        L('cera', .06, .035, [f * .16, -.24, s * .2], [f * .15, -.68, s * .19]), L('silver', .03, .018, [f * .15, -.66, s * .19], [f * .06, -.78, s * .08]), S('glowB', .03, f * .06, -.79, s * .08),
+      ]];
+    })),
   },
-  (P, u) => { P.body.y = sin(u.t * 1.1) * .06; P.body.rx = sin(u.t * .8) * .02; }, { h: 1.6 }
+  (P, u) => {
+    P.body.y = sin(u.t * 1.3) * .03;
+    P.body.rx = sin(u.t * .9) * .015;
+    for (let i = 0; i < 4; i++) {
+      P['n' + i].rz = -u.aim + sin(u.t * 5 + i * 2) * .012;
+      P['c' + i].rx = (i % 2 ? -1 : 1) * u.open * .5;
+      P['c' + i].rz = (i < 2 ? 1 : -1) * u.open * .5;
+    }
+  }, { h: 1.6 }
 );
 // The Paladin: a soldier inside a machine that does what he does, only stronger. The helmet looks out of a collar as thick as a safe
 const exoArm = s => [

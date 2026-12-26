@@ -75,7 +75,7 @@ const float DENT = .8;
 void fragment() {
 	float edge = fx.x - world_pos.y;
 	// what is being built comes plate by plate, not as if a curtain was lifted
-	if (fx.x < 900. && (fx.z < .2 || fx.z > 4.5 && fx.z < 5.5)) edge -= .75 * fract(sin(dot(floor(local_pos * vec3(3.3, 3.7, 3.3) + .5), vec3(12.9, 78.2, 37.7))) * 4375.5);
+	if (fx.x < 900. && fx.z < .2) edge -= .75 * fract(sin(dot(floor(local_pos * vec3(3.3, 3.7, 3.3) + .5), vec3(12.9, 78.2, 37.7))) * 4375.5);
 	if (edge < 0.) discard;
 	bool frame = fx.z > 6.5;
 	if (frame) { // only the frame: beams along the lines of a grid, above the height that is finished
@@ -186,7 +186,7 @@ void fragment() {
 	vec3 glow = c * mat.z * lit * (mat.z > .9 ? 1. - .7 * nap : 1.);
 	if (frame) c = team * (.7 + .5 * w1.y);
 	glow += (c * 3.5 + vec3(.12, .08, .05)) * (frame ? 0. : fx.y) + (c + .015) * fire_light + team * sign_on * .8;
-	if (fx.x < 900. && (fx.z < .2 || fx.z > 4.5 && !frame)) glow += team * 3. * smoothstep(.22, 0., edge);
+	if (fx.x < 900. && fx.z < .2) glow += team * 3. * smoothstep(.22, 0., edge);
 	// burnt out, ghost of a building, cloaked, not switched on yet
 	if (fx.z > .5 && fx.z < 1.5) {
 		glow *= 0.;
@@ -201,10 +201,6 @@ void fragment() {
 	if (fx.z > 5.5 && !frame) { // only light: a plan of what is going to be there
 		c *= .02;
 		glow = team * (.12 + 1.5 * pow(1. - facing, 1.6) + 1.6 * smoothstep(.05, 0., abs(fract(world_pos.y * .3 - time * .4) - .5)));
-	} else if (fx.z > 4.5 && !frame) {
-		glow *= .04;
-		c *= .6;
-		glow += vec3(.12, .4, .7) * smoothstep(.06, 0., abs(fract(local_pos.y * .33 - time * .35) - .5) * 2.);
 	}
 	// light along the silhouette, and through living skin
 	float rim = pow(1. - facing, 3.);

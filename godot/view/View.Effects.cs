@@ -253,7 +253,7 @@ public sealed partial class View {
       // splinters of steel, and machines also bleed electricity
       Spark(x, y, z, n, e.def.F == 'e' ? new Rgb(.6, .8, 1) : new Rgb(1, .62, .28), 2.3 + k * 3, .1);
       if (k > .2 || e.def.F == 'r') Chunks(x, y, z, 1 + Round(k * 5), 2.6, new Rgb(.1, .095, .095), .11);
-      if (e.def.F != 's' && k > .25 && R() < .5) Crackle(x, y, z, .35 + e.r * .4, 1, e.def.F == 'e' ? new Rgb(.5, .8, 1) : new Rgb(1, .3, .15));
+      if (e.def.F == 'r' && k > .25 && R() < .5) Crackle(x, y, z, .25 + e.r * .4, 1, new Rgb(1, .3, .15));
     }
   }
   // A thought that reaches into another head: trembling violet threads

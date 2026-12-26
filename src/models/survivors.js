@@ -1,13 +1,12 @@
 // The Survivors: units, bolted together from what the others left behind
-import { clamp, L, B, S, R, pair, C, D, loft, T, X, chain, put, place, paint, E, ringOf, ca, sa, cut, M } from '../shapes.js';
+import { L, B, S, R, pair, C, D, loft, T, X, chain, put, place, paint, E, ringOf, ca, sa, cut, M } from '../shapes.js';
 import { thigh, shin, hips, jacket, collar, head, sleeve, arm } from '../people.js';
 import {
   biped, spike, sin, swing, PERSON, abs, kick, skull, quad, paw, def, both, ribs, bristles, orb, optic, pace, alive, BEAST, hose, twitch,
-  pod, threshHull, bags, tread, wash, PRESS, nz, wield, ready, max0, reach, raise, hug
+  pod, threshHull, bags, tread, wash, PRESS, nz, wield, ready, max0, reach, raise, hug, ss
 } from './kit.js';
 
 // People, and whatever they found: robot steel, mutant bone, planks, rope. No two pieces were made for each other.
-const ss = (v, a, b) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const strap = (y, z0, z1, r = .016) => L('leather', r, r, [.125, y, z0], [-.1, y + .12, z1]);
 const plank = (m, w, h, x, y, z, rx = 0, ry = 0, rz = 0) => [
   B(m, .025, h, w, x, y, z, rx, ry, rz),
@@ -151,15 +150,15 @@ const mg = [
   loft('gun', 'x', [[-.1, -.115, -.21, .02, 4], [-.07, -.105, -.225, .03, 4], [.02, -.11, -.2, .03, 4], [.08, -.115, -.18, .028, 4]]),
   loft('plate', 'x', [[.06, -.1, -.2, .03, 5], [.09, -.085, -.215, .044, 5], [.43, -.085, -.21, .044, 5], [.47, -.1, -.19, .034, 5]]),
   loft('hazard', 'x', [[.14, -.12, -.17, .046, 5], [.15, -.118, -.172, .047, 5], [.27, -.118, -.172, .047, 5], [.28, -.12, -.17, .046, 5]]),
-  C('steel', .043, .043, .36, .64, -.145, 0, 0, 0, 1.57, 14), ...[.5, .57, .64, .71, .78].map(x => R('char', .043, .009, x, -.145, 0, 0, 1.57)),
-  L('gun', .021, .021, [.78, -.145, 0], [.97, -.145, 0]), C('char', .034, .038, .085, .955, -.145, 0, 0, 0, 1.57, 12), ...[.93, .975].map(x => R('gun', .037, .007, x, -.145, 0, 0, 1.57)),
+  C('steel', .046, .046, .2, .56, -.145, 0, 0, 0, 1.57, 14), ...[.5, .56, .62].map(x => R('char', .046, .009, x, -.145, 0, 0, 1.57)),
+  L('gun', .023, .023, [.64, -.145, 0], [.76, -.145, 0]), C('char', .036, .041, .085, .745, -.145, 0, 0, 0, 1.57, 12), ...[.72, .765].map(x => R('gun', .039, .007, x, -.145, 0, 0, 1.57)),
   // the drum hangs on the left, the belt runs over the top of it
   C('rust', .088, .088, .075, .27, -.29, .012, 1.57, 0, 0, 20), R('steel', .08, .009, .27, -.29, .052), R('steel', .08, .009, .27, -.29, -.028), S('brass', .02, .27, -.29, .055),
   ...[0, 1, 2, 3, 4].map(i => C('brass', .0095, .0095, .05, .2 - ca(i * .5) * .03 + i * .012, -.235 + i * .02, .052, 1.57, 0, 0, 8)),
   // a door handle to carry it by, and a sight that glows
   L('iron', .011, .011, [.16, -.09, 0], [.18, -.035, 0]), L('iron', .011, .011, [.36, -.09, 0], [.34, -.035, 0]), L('leather', .017, .017, [.17, -.032, 0], [.35, -.032, 0]),
   B('gun', .03, .035, .02, .42, -.065, 0), S('glowO', .011, .435, -.055, 0, .5, 1, 1),
-  L('leather', .02, .017, [.5, -.185, 0], [.49, -.25, 0]), R('team', .046, .011, .455, -.145, 0, 0, 1.57), L('scarf', .012, .004, [.7, -.185, .01], [.68, -.29, .03]),
+  L('leather', .02, .017, [.5, -.185, 0], [.49, -.25, 0]), R('team', .046, .011, .455, -.145, 0, 0, 1.57), L('scarf', .012, .004, [.6, -.185, .01], [.58, -.29, .03]),
 ];
 const scavenger = (id, look, coat, hat) => biped(id, {
   k: 1.06, wide: .092, leg: [...person(look).leg, ...kneePad('steel')],
@@ -186,7 +185,7 @@ const scavenger = (id, look, coat, hat) => biped(id, {
     ready(P, u);
     if (u.a < .34) P.armR.x -= .035 * (1 - (u.a / .082) % 1); // it kicks with every one of the four rounds
   },
-  opt: { muzzle: [.83, 1.11, .26], h: 1.4, ...PERSON },
+  opt: { muzzle: [.62, 1.11, .26], h: 1.4, ...PERSON },
 });
 scavenger(
   's_gun', { f: 1, hair: 'redhair', cut: 'braid', jaw: .84, nose: .8, brow: .55, lips: 1.25, b: .95 }, 'leather',
@@ -202,7 +201,7 @@ const brace = [
     ...[-.07, -.17].map(y => R('leather', .082, .011, -.004, y, 0, 1.57)),
   ];
 const boiler = (id, look, coat, skinny) => biped(id, {
-  k: 1.32, wide: .098, aw: .29, ay: .36, pace: 4.6, hy: .455, leg: brace, shin: braceB,
+  k: 1.32, wide: .098, aw: .29, ay: .36, far: .82, hy: .455, leg: brace, shin: braceB,
   hip: [
     ...hips('denim', { b: 1.32 }), X('leather', [.15, -.13, 0], [.004, .17, .05], .012, [0, 0, .06]),
     R('leather', .17, .02, 0, .065, 0, 1.57), C('brass', .045, .045, .02, .175, .065, 0, 0, 0, 1.57, 18),
@@ -252,11 +251,11 @@ const boiler = (id, look, coat, skinny) => biped(id, {
   armR: [
     ...arm('human', 1, [-.04, -.25, .05], [.16, -.33, .01], { b: skinny, hand: 'glove' }), ...tyrePad(1, 1.3),
     ...[-.5, .1, .7].map(a => spike(.02, [sa(a) * .09, .08 + ca(a) * .02, .07], [sa(a) * .17, .16 + ca(a) * .04, .14])),
-    C('gun', .06, .055, .46, .42, -.36, 0, 0, 0, 1.57, 18), L('steel', .038, .034, [.62, -.36, 0], [.84, -.36, 0]),
-    ...[.66, .71, .76, .81].map(x => R('copper', .046, .007, x, -.36, 0, 0, 1.57)), C('rust', .078, .046, .1, .87, -.36, 0, 0, 0, -1.57, 18),
-    R('rust', .074, .009, .92, -.36, 0, 0, 1.57), S('glowO', .035, .92, -.36, 0),
+    C('gun', .062, .057, .36, .37, -.36, 0, 0, 0, 1.57, 18), L('steel', .04, .036, [.52, -.36, 0], [.68, -.36, 0]),
+    ...[.57, .615, .66].map(x => R('copper', .048, .007, x, -.36, 0, 0, 1.57)), C('rust', .082, .048, .1, .71, -.36, 0, 0, 0, -1.57, 18),
+    R('rust', .078, .009, .76, -.36, 0, 0, 1.57), S('glowO', .037, .76, -.36, 0),
     chain('char', [[.08, -.035, -.06, .02], [.2, -.15, -.08, .02], [.33, -.3, -.04, .02]]), ...[.3, .5].map(x => R('leather', .064, .012, x, -.36, 0, 0, 1.57)),
-    L('copper', .016, .016, [.3, -.425, 0], [.62, -.42, 0]),
+    L('copper', .016, .016, [.3, -.425, 0], [.52, -.42, 0]),
   ].flat(9),
   anim: (P, u) => {
     const f = u.fire || 0;
@@ -265,7 +264,7 @@ const boiler = (id, look, coat, skinny) => biped(id, {
     P.torso.rz += f * (.06 + sin(u.t * 23) * .012);
     P.armL.rz += f * .7;
   },
-  opt: { h: 1.8, muzzle: [1.1, 1.05, .46], nozzle: ['armR', .94, -.36, 0], ...PERSON },
+  opt: { h: 1.8, muzzle: [.93, 1.05, .46], nozzle: ['armR', .78, -.36, 0], ...PERSON },
 });
 boiler('s_burn', { hair: 'redhair', cut: 'none', jaw: 1.1, brow: 1.25, nose: .9, k: 1.18 }, 'wool', 1.42);
 const wideHat = [

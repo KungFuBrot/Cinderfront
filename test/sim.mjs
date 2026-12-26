@@ -730,7 +730,7 @@ for (const f in FACTIONS) {
     }
   }
   const s = flat([{ faction: 's', res: [0, 0] }, { faction: 'e', res: [0, 0] }]),
-    rig = s.post('x_rig', 20, 20), mast = s.post('x_mast', 40, 40), gun = s.post('x_gun', 20, 45);
+    rig = s.post('x_rig', 20, 20), mast = s.post('x_mast', 40, 40);
   const w = s.spawn('s_worker', 0, 22, 20);
   run(s, POST.take + 1);
   assert(rig.own < 0 && !rig.cap, 'workers cannot hold it');
@@ -756,11 +756,6 @@ for (const f in FACTIONS) {
   s.spawn('s_gun', 0, 42, 40);
   run(s, POST.take + 1);
   assert(mast.own === 0 && s.players[0].vis[s.ci(40, 25)] && !s.players[1].vis[s.ci(40, 25)], 'the mast sees far');
-  s.spawn('s_gun', 0, 22, 45);
-  run(s, POST.take + 1);
-  const far = s.spawn('e_guard', 1, 30, 45), close = s.spawn('e_guard', 1, 18.2, 43.6);
-  run(s, 6);
-  assert(far.hp < far.hpMax && close.hp === close.hpMax, 'the howitzer hits what is far away, not what stands next to it');
 }
 { // the newer weapons, each on a row of dummies that do not fight back
   const field = (id, foes, sec = 3) => {

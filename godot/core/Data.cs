@@ -111,8 +111,8 @@ public sealed class Ability {
   public string id = "", n = "", d = "", type = "";
   /// <summary>Seconds of cooldown, health it costs, radius, damage, range, damage per second, energy, ore.</summary>
   public double cd, hp, r, dmg, rg, dps, en, ore;
-  /// <summary>Seconds it lasts, seconds until it is ready for the first time.</summary>
-  public double t, first, wreck, ash, heal, gain;
+  /// <summary>Seconds it lasts, seconds of warning before it starts, seconds until it is ready for the first time.</summary>
+  public double t, wait, first, wreck, ash, heal, gain;
   public bool each, set;
   public int shells;
   public Off? off;

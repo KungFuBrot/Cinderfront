@@ -14,7 +14,7 @@
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 // Saved games only run with the rules they were played with. One more whenever a number, a rule or a map changes; test/replay.mjs notices it.
 // The same number stands in godot/core/Rules.cs
-export const RULES = 2;
+export const RULES = 3;
 
 // Rules that belong to one faction only
 // Survivors: share of the price gained by stripping / paid for restoring, health of a restored machine, seconds a wreck lasts, health share
@@ -41,9 +41,9 @@ export const MIND = { lost: .55, speed: 1.2, fire: 1.18, armour: 2, link: 6, pul
 // regains per second up there; share of damage that gets through an Aegis
 export const ORBIT = { fall: 2, hit: 26, r: 1.5, up: 2.2, stay: 5, heal: .08, ward: .65 };
 
-// Robots: seconds a building kit falls, what it does to enemies under it and how far around; Elites: seconds until the cruiser has set the
-// module down
-export const LANDING = { shot: 1.5, hit: 32, r: 1.2, lower: 4.4 };
+// Robots: seconds a building kit falls, what it does to enemies under it and how far around; Elites: seconds until the dropship has set the
+// house down
+export const LANDING = { shot: 1.5, hit: 32, r: 1.2, lower: 5 };
 // Elites: seconds a house needs to rise and to set down again, and its speed in the air
 export const ALOFT = { up: 2.4, down: 2.4, sp: 1.8 };
 // Weight. acc, stop: seconds until full speed and until it stands again; turn: radians per second; turret: aims without turning the hull,
@@ -368,11 +368,11 @@ export const UNITS = {
   // ---- Elites ----
   e_worker: {
     n: 'Engineer', hp: 50, sp: 3.2, r: .4, si: 8, cost: [50, 0], sup: 1, t: 12, tags: ['light', 'bio'], from: 'e_hq', worker: 1,
-    w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Mines, and marks the place where a cruiser is to set down a module.',
+    w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }], d: 'Mines, and marks the place where a dropship is to set down a house.',
   },
   e_guard: {
-    n: 'Vanguard', hp: 240, ar: 1, sp: 2.8, r: .5, si: 10, cost: [140, 0], sup: 3, t: 22, tags: ['light', 'bio'], from: 'e_bar',
-    w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, bonus: { mech: 3 }, fx: 'plasma', v: 26 }], ab: ['recall'],
+    n: 'Vanguard', hp: 260, ar: 1, sp: 2.8, r: .5, si: 10, cost: [140, 0], sup: 3, t: 22, tags: ['light', 'bio'], from: 'e_bar',
+    w: [{ dmg: 14, rg: 5.5, cd: 1, vs: 'ga', spl: .4, bonus: { mech: 5 }, fx: 'plasma', v: 26 }], ab: ['recall'],
     d: 'Bred for war and sealed into powered armour. The plasma rifle hits ground and air, and burns best through metal.',
   },
   e_rail: {
@@ -393,7 +393,7 @@ export const UNITS = {
       + 'other arm slows whoever comes close, and jets carry it over the front line.',
   },
   e_tank: {
-    n: 'Lancer', hp: 585, ar: 2, sp: 3.2, r: 1, si: 10, cost: [245, 140], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
+    n: 'Lancer', hp: 630, ar: 2, sp: 3.2, r: 1, si: 10, cost: [245, 140], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
     w: [{ dmg: 32, rg: 7, cd: 1.7, vs: 'g', spl: 1.5, bonus: { armored: 6, light: 14 }, fx: 'plasma', v: 20 }], ab: ['recall'],
     d: 'Hover tank with a plasma cannon. Glides, and never leaves a track.',
   },
@@ -611,11 +611,6 @@ export const BUILDINGS = {
     n: 'Radio Mast', hp: 1, size: 2, cost: [0, 0], t: 1, si: 20, special: 1, inert: 1,
     d: 'Still on the air after all these years. Whoever holds it sees everything within 20 cells, high ground included.',
   },
-  x_gun: {
-    n: 'Fortress Howitzer', hp: 1, size: 2, cost: [0, 0], t: 1, si: 11, special: 1, inert: 1,
-    w: [{ dmg: 42, rg: 13, min: 4, cd: 3.2, vs: 'g', spl: 1.6, fx: 'shell', v: 17 }],
-    d: 'Older than the war, and nobody ever ran out of shells. Fires at every enemy of its holder on the ground, but not at those right next to it.',
-  },
   x_rig: {
     n: 'Old Derrick', hp: 1, size: 2, cost: [0, 0], t: 1, si: 7, special: 1, inert: 1, gives: [2.5, .8],
     d: 'It never stopped pumping. Brings its holder 2.5 ore and 0.8 aether or energy per second, without any workers.',
@@ -819,12 +814,12 @@ export const ABILITIES = {
     d: 'Switches off everything hostile at a place you can see: machines, towers and buildings stand still for 6 s, the living see only half as far.',
   },
   lance: {
-    f: 'e', tier: 2, n: 'Orbital Lance', type: 'point', r: 2.2, cd: 60, en: 50, dps: 100,
-    d: 'The fleet burns a place you can see for 3 s: 100 damage/s, buildings included. Costs 50 aether.',
+    f: 'e', tier: 3, n: 'Orbital Lance', type: 'point', r: 2.2, cd: 150, en: 100, wait: 3, t: 3, dps: 90,
+    d: 'The fleet takes aim at a place you can see. Everybody has 3 s to get out of there, then it burns for 3 s: 90 damage/s, buildings included. Costs 100 aether.',
   },
   bulwark: {
-    f: 'e', tier: 3, n: 'Bulwark', type: 'point', r: 5, cd: 150, t: 8,
-    d: 'A shield from orbit covers a place you can see: everything of yours that stands there now takes 70% less damage for 8 s.',
+    f: 'e', tier: 2, n: 'Bulwark', type: 'point', r: 4.5, cd: 120, t: 8,
+    d: 'A shield from orbit covers a place you can see: everything of yours that stands there now takes 60% less damage for 8 s.',
   },
 };
 for (const [id, a] of Object.entries(ABILITIES)) a.id = id;

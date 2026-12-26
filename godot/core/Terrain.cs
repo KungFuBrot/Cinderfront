@@ -318,7 +318,7 @@ public static class Maps {
   public static readonly OrderedDictionary<string, (string name, MapOptions o)> Skirmish = new() {
     ["cauldron"] = ("The Cauldron", new MapOptions {
       N = 100, seed = 11, wilds = 4, theme = "ash", sym = true, scatter = 7,
-      posts = [new() { id = "x_gun", x = 50, y = 50 }, new() { id = "x_mast", x = 56, y = 28 }, new() { id = "x_rig", x = 30, y = 62 }],
+      posts = [new() { id = "x_mast", x = 56, y = 28 }, new() { id = "x_rig", x = 30, y = 62 }],
       plateaus = [[18, 18, 15, 2], [50, 50, 9, 2]], chasms = [[72, 24, 7]], ramps = [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
       bases = [
         new() { x = 17, y = 17, a = PI * 1.25 }, new() { x = 40, y = 15, a = -PI / 2 }, new() { x = 14, y = 50, a = PI, ore = 7, gas = 1 },
@@ -327,7 +327,7 @@ public static class Maps {
     }),
     ["maw"] = ("Maw of Varn", new MapOptions {
       N = 112, seed = 23, wilds = 4, theme = "rot", sym = true, scatter = 9,
-      posts = [new() { id = "x_gun", x = 56, y = 38 }, new() { id = "x_mast", x = 48, y = 96 }, new() { id = "x_rig", x = 42, y = 72 }],
+      posts = [new() { id = "x_mast", x = 48, y = 96 }, new() { id = "x_rig", x = 42, y = 72 }],
       plateaus = [[18, 56, 15, 2], [40, 20, 10, 2]], chasms = [[56, 56, 8]], ramps = [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
       bases = [
         new() { x = 17, y = 56, a = PI }, new() { x = 28, y = 82, a = PI * .75 }, new() { x = 40, y = 18, a = -PI / 2, ore = 7, gas = 1 },
@@ -336,7 +336,7 @@ public static class Maps {
     }),
     ["orrery"] = ("Broken Orrery", new MapOptions {
       N = 108, seed = 41, wilds = 4, theme = "aether", sym = true, scatter = 8,
-      posts = [new() { id = "x_gun", x = 40, y = 38 }, new() { id = "x_rig", x = 34, y = 64 }],
+      posts = [new() { id = "x_mast", x = 40, y = 38 }, new() { id = "x_rig", x = 34, y = 64 }],
       plateaus = [[20, 86, 15, 2], [54, 54, 7, 3]], chasms = [[24, 40, 7], [54, 78, 5]], ramps = [[30, 77, 36, 71, 6]],
       bases = [
         new() { x = 19, y = 88, a = PI * .75 }, new() { x = 46, y = 94, a = PI / 2 }, new() { x = 14, y = 60, a = PI, ore = 7, gas = 1 },
@@ -347,7 +347,7 @@ public static class Maps {
     ["scar"] = ("The Long Scar", new MapOptions {
       N = 168, seed = 57, wilds = 8, theme = "ash", sym = true, scatter = 16, wrecks = 10,
       posts = [
-        new() { id = "x_gun", x = 84, y = 84 }, new() { id = "x_mast", x = 104, y = 34 }, new() { id = "x_rig", x = 46, y = 88 }, new() { id = "x_gun", x = 122, y = 60 }, new() { id = "x_mast", x = 70, y = 58 },
+        new() { id = "x_mast", x = 104, y = 34 }, new() { id = "x_rig", x = 46, y = 88 }, new() { id = "x_mast", x = 70, y = 58 },
       ],
       plateaus = [[24, 26, 18, 2], [84, 84, 11, 2], [122, 60, 8, 2]], chasms = [[62, 106, 8], [50, 118, 7], [38, 131, 6], [74, 30, 6]],
       ramps = [[36, 36, 44, 44, 7], [76, 84, 66, 84, 7], [126, 64, 133, 72, 6]],
@@ -359,7 +359,7 @@ public static class Maps {
     ["mire"] = ("Drowned Mire", new MapOptions {
       N = 176, seed = 73, wilds = 10, theme = "rot", sym = true, scatter = 18, wrecks = 8,
       posts = [
-        new() { id = "x_gun", x = 88, y = 58 }, new() { id = "x_rig", x = 60, y = 88 }, new() { id = "x_mast", x = 88, y = 88 }, new() { id = "x_mast", x = 46, y = 150 }, new() { id = "x_rig", x = 114, y = 36 },
+        new() { id = "x_rig", x = 60, y = 88 }, new() { id = "x_mast", x = 88, y = 88 }, new() { id = "x_mast", x = 46, y = 150 }, new() { id = "x_rig", x = 114, y = 36 },
       ],
       plateaus = [[22, 88, 18, 2], [88, 58, 9, 2]], chasms = [[70, 74, 6], [66, 104, 6], [44, 62, 5], [122, 18, 5]],
       ramps = [[36, 80, 45, 74, 7], [36, 97, 45, 103, 6], [82, 52, 75, 46, 6], [94, 64, 101, 70, 6]],
@@ -371,7 +371,7 @@ public static class Maps {
     ["heaven"] = ("Fallen Heaven", new MapOptions {
       N = 192, seed = 91, wilds = 10, theme = "aether", sym = true, scatter = 20, wrecks = 12,
       posts = [
-        new() { id = "x_gun", x = 96, y = 96 }, new() { id = "x_rig", x = 60, y = 100 }, new() { id = "x_mast", x = 72, y = 60 }, new() { id = "x_gun", x = 40, y = 66 }, new() { id = "x_mast", x = 30, y = 30 },
+        new() { id = "x_rig", x = 60, y = 100 }, new() { id = "x_mast", x = 72, y = 60 }, new() { id = "x_mast", x = 30, y = 30 },
       ],
       plateaus = [[24, 166, 18, 2], [96, 96, 13, 2], [40, 66, 9, 2], [150, 170, 14, 2]], chasms = [[76, 128, 7], [52, 78, 5], [96, 62, 6], [118, 178, 5]],
       ramps = [[36, 154, 45, 146, 7], [104, 88, 111, 80, 7], [45, 65, 55, 62, 6], [38, 61, 33, 51, 6], [140, 162, 132, 156, 6]],

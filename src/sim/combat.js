@@ -312,7 +312,7 @@ export const combat = {
     e.hurtBy = src;
     if (e.brace > this.tick) d *= .5;
     if (e.ward > this.tick) d *= ORBIT.ward;
-    if (e.shield > this.tick) d *= .3;
+    if (e.shield > this.tick) d *= .4;
     this.log?.(src, pl, d, e);
     e.hp -= d;
     if (e.hp > 0) return;

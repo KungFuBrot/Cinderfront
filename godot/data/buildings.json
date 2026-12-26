@@ -1326,42 +1326,6 @@
   "tier": 1
  },
  {
-  "n": "Fortress Howitzer",
-  "hp": 1,
-  "size": 2,
-  "cost": [
-   0,
-   0
-  ],
-  "t": 1,
-  "si": 11,
-  "special": 1,
-  "inert": 1,
-  "w": [
-   {
-    "dmg": 42,
-    "rg": 13,
-    "min": 4,
-    "cd": 3.2,
-    "vs": "g",
-    "spl": 1.6,
-    "fx": "shell",
-    "v": 17
-   }
-  ],
-  "d": "Older than the war, and nobody ever ran out of shells. Fires at every enemy of its holder on the ground, but not at those right next to it.",
-  "id": "x_gun",
-  "f": "x",
-  "kind": "b",
-  "ar": 0,
-  "tags": [
-   "building",
-   "armored"
-  ],
-  "r": 1,
-  "tier": 1
- },
- {
   "n": "Old Derrick",
   "hp": 1,
   "size": 2,

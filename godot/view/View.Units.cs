@@ -105,7 +105,9 @@ public sealed partial class View {
     }
     (u.beam, u.beamY, u.beamZ) = (st.bm, st.bmY, st.bmZ);
     u.carry = st.ld = Clamp(st.ld + (e.load != 0 ? 5 : -5) * dt, 0, 1);
-    u.unfold = house ? 1 - st.up : 1;
+    u.unfold = e.def.house == "e_hq" ? 1 - st.up : 1;
+    u.fly = house ? st.up : 0;
+    u.grow = 1;
     u.G = null;
     if (e.guns != null) {
       u.G = new double[e.guns.Length];
@@ -293,13 +295,6 @@ public sealed partial class View {
           pAdd.Add(x, y, z, 0, 0, 0, .03, .9, .9, c, .8, 0, 0, STAR, 0, 0);
           Glow(ex, ez, .9 + l * .2, c, .42, .001);
           Glow(ex, ez, 1.7 + l * .34, c, .2, .03, 1.2);
-          break;
-        }
-        case "scan": { // a laser that feels its way over the ground
-          Vector3 w = m.At(s.x + 1, s.y, s.z) - p;
-          double l = Or(Hyp(w.X, w.Z), 1), d = a * (.75 + .25 * Sin(T * 1.7)), ex = x + w.X / l * d, ez = z + w.Z / l * d, ey = GroundY(ex, ez) + .06;
-          Beam(x, y, z, ex, ey, ez, .03, new(1, .08, .03), .02, .9, RAY);
-          pAdd.Add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
           break;
         }
       }

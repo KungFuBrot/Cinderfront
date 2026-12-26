@@ -189,7 +189,7 @@
   "place": "The gate of Shaft Zero",
   "brief": [
    "The train has reached Varn, and with it the plans of Shaft Zero. The way down leads through a gate that was built to keep tanks out.",
-   "Behind the ridge sit three settlements that have not spoken to each other for years: Hedda's derrick, the mast of Pater Lorenz, the howitzer of Sergeant Dorn.",
+   "Behind the ridge sit three settlements that have not spoken to each other for years: Hedda's derrick, the mast of Pater Lorenz, the fuel pump of Sergeant Dorn.",
    "None of them has enough to break a gate. Marta takes the bus and goes to ask what they would be able to spare."
   ],
   "after": [
@@ -261,7 +261,7 @@
      "y": 110
     },
     {
-     "id": "x_gun",
+     "id": "x_rig",
      "x": 66,
      "y": 70
     }
@@ -1284,7 +1284,7 @@
      "y": 100
     },
     {
-     "id": "x_gun",
+     "id": "x_mast",
      "x": 66,
      "y": 54
     }
@@ -1792,7 +1792,7 @@
      "y": 72
     },
     {
-     "id": "x_gun",
+     "id": "x_mast",
      "x": 74,
      "y": 62
     },

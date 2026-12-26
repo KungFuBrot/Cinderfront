@@ -5,7 +5,8 @@
 <canvas id="c"></canvas>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <script type="module">
-// Developer page: ?f=s|m|r|e shows every model of a faction, ?anim=walk|attack|work|siege picks the motion.
+// Developer page: ?f=s|m|r|e shows every model of a faction, ?anim=walk|attack|work|siege picks the motion, ?age=12 shows the buildings
+// 12 seconds after they were ordered, ?built=.4 when 40 % is done.
 import { View } from './src/render.js';
 import { Sim } from './src/sim.js';
 import { makeMap } from './src/map.js';
@@ -35,9 +36,31 @@ window.v = v;
 window.s = s;
 let last = performance.now();
 const anim = q.get('anim');
+window.age = q.has('age') ? +q.get('age') : null;
+window.built = q.has('built') ? +q.get('built') : null;
+// Several moments side by side: sheet([[.1, 'built'], [.5, 'built']], 2) in the console
+window.sheet = async (at, cols, [cx, cy, cw, ch] = [0, 0, 1, 1]) => {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), G = v.r.domElement, w = innerWidth / cols, h = w * G.height * ch / G.width / cw;
+  c.width = innerWidth;
+  c.height = h * Math.ceil(at.length / cols);
+  c.style.cssText = 'position:fixed;left:0;top:0;z-index:9;width:auto;height:auto';
+  for (const [i, [val, key]] of at.entries()) {
+    window[key] = val;
+    for (let k = 0; k < 8; k++) step(.05);
+    g.drawImage(G, cx * G.width, cy * G.height, cw * G.width, ch * G.height, i % cols * w, Math.floor(i / cols) * h, w, h);
+    g.fillStyle = '#fff';
+    g.fillText(`${key} ${val}`, i % cols * w + 6, Math.floor(i / cols) * h + 14);
+  }
+  document.querySelectorAll('.sheet').forEach(e => e.remove());
+  c.className = 'sheet';
+  document.body.append(c);
+};
 const loop = n => {
-  const dt = Math.min(.05, (n - last) / 1000);
+  const dt = Math.max(0, Math.min(.05, (n - last) / 1000)); // the first picture may be older than the clock
   last = n;
+  if (!document.querySelector('.sheet')) step(dt);
+  requestAnimationFrame(loop);
+}, step = dt => {
   s.tick += dt * 20;
   for (const e of s.list) if (e.kind === 'u') {
     if (anim === 'walk') {
@@ -50,8 +73,12 @@ const loop = n => {
     if (anim === 'work') { e.work = s.tick; e.ate = s.tick; }
     if (anim === 'siege') { e.sieged = !!e.def.siege; e.aim = .3; }
   }
+  if (window.age !== null || window.built !== null) for (const e of s.list) if (e.kind === 'b') {
+    const t = window.age ?? 5 + (e.def.t - 5) * window.built;
+    e.prog = Math.min(.9999, t / e.def.t);
+    e.born = s.tick - t * 20;
+  }
   v.frame(dt, 0, null);
-  requestAnimationFrame(loop);
 };
 requestAnimationFrame(loop);
 </script>

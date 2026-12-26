@@ -52,27 +52,70 @@ public static class Moves {
     P["armR"].rz += (.16 - P["armR"].rz) * k;
     P["torso"].rz += .1 * k;
   }
+  /// <summary>How people run: hip and knee over one stride, as sums of four waves. Explained in src/models/kit.js.</summary>
+  static readonly double[] Hip = [0, .342, -.554, -.066, .057, -.044, .02, -.035, -.015], Knee = [.978, -.626, -.513, .019, .246, -.106, .079, -.038, -.019];
+  static double Waves(double[] l, double q) {
+    double r = l[0];
+    for (int i = 1; i < 5; i++) r += l[i * 2 - 1] * Cos(q * i) + l[i * 2] * Sin(q * i);
+    return r;
+  }
+  public static void Sprint(Rig P, double w, double m, double k, double far) {
+    double lead = Cos(w + 1.02), on = Cos(w - .94), hop = Sin(w * 2);
+    for (int i = 0; i < 2; i++) {
+      double q = w + i * 3.1416;
+      P[Thighs[i]].rz = (.24 + Waves(Hip, q) * far) * m;
+      P[Shins[i]].rz = -Math.Max(.08, Waves(Knee, q)) * m;
+    }
+    Joint H = P["hip"], T = P["torso"], N = P["head"], L = P["armL"], R = P["armR"];
+    H.y = (.04 - .022 * hop) * k * m;
+    H.z = -on * .012 * k * m;
+    H.rx = on * .07 * m;
+    H.ry = -lead * .17 * m;
+    T.rx = -on * .1 * m;
+    T.ry = lead * .4 * m;
+    T.rz = (-.27 + hop * .035) * m;
+    N.ry = -lead * .2 * m;
+    N.rz = (.2 - hop * .03) * m;
+    L.rz = (.15 - lead * .75) * m;
+    R.rz = (.15 + lead * .75) * m;
+    L.y = R.y = hop * .014 * k * m;
+  }
+  static readonly string[] Thighs = ["legL", "legR"], Shins = ["shinL", "shinR"];
+  /// <summary>What waits h deep below the deck of an Elite house comes up out of it.</summary>
+  public static void Rise(Joint p, double k, double h) {
+    p.y -= h * (1 - k);
+    if (k <= 0) p.s = .001;
+  }
+  /// <summary>The leaves of the deck lie down first, then the lid goes away. A house that flies lifts them a little.</summary>
+  public static void Fan(Rig P, Pose u, double n, double a0) {
+    double o = u.unfold;
+    for (int i = 0; i < n; i++) {
+      Joint p = P["leaf" + i];
+      p.ry = -a0 - i * 6.283 / n;
+      p.rz = (1 - Ss(o, i * .01, .13 + i * .01)) * 1.46 + u.fly * .55;
+    }
+    P["lid"].y = -Ss(o, .08, .2) * .9;
+    if (o > .2) P["lid"].s = .001;
+  }
   const double Turn = .7;
   /// <summary>Two hands on a weapon: the left shoulder points forward, the eyes stay on the target. Lowered after a while without one.</summary>
   public static void Ready(Rig P, Pose u, double back = .1, double lift = .12, double low = .38, double rest = 1.3) {
-    double f = Kick(u.a, .2), q = Max0(Math.Min(1, (u.a - rest) * 3)) * (1 - u.mv * .75);
+    double f = Kick(u.a, .2), q = Max0(Math.Min(1, (u.a - rest) * 3)) * (1 - u.mv * .75),
+      r = u.mv * Max0(Math.Min(1, u.a * 2 - 1)), turn = Turn * (1 - r * .8); // whoever only runs carries it across the chest and faces forward
     Joint T = P["torso"], H = P["head"];
-    T.ry = T.ry * .4 - Turn;
-    H.ry = H.ry * (.3 + q) + Turn;
+    T.ry = T.ry * (.4 + r * .45) - turn;
+    H.ry = H.ry * (.3 + q) + turn;
     H.rz -= (1 - q) * .07 * (1 - u.mv);
     H.rx = (1 - q) * .1;
     foreach (string s in Arms) {
       Joint A = P[s];
-      A.rz = A.rz * .12 + f * lift - q * low;
+      A.rz = A.rz * .12 + f * lift - q * low - r * .2;
       A.x = -f * back * Cos(Turn);
       A.z = f * back * Sin(Turn);
     }
     T.rz += f * .05 - (1 - q) * .05;
   }
-  public static void AimPose(Rig P, Pose u, double back = .08, double lift = .14) {
-    P["torso"].rz = -.1 * u.mv;
-    Ready(P, u, back, lift, .4, 1.6);
-  }
+  public static void AimPose(Rig P, Pose u, double back = .08, double lift = .14) => Ready(P, u, back, lift, .4, 1.6);
   /// <summary>Breath, noise and swinging weight. Comes last: adds to whatever the pose already does.</summary>
   public static void Alive(Rig P, Pose u, double breath = 1.9, double k = 1) {
     double sw = u.sway, br = Sin(u.t * breath) + .3 * Sin(u.t * 4.1), calm = 1 - u.mv;

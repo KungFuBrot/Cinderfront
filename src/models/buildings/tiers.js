@@ -1,8 +1,9 @@
 // What the main buildings grow when they reach tier II and III
-import { C, L, ca, sa, B, pair, S, ringOf, R, T, O, place } from '../../shapes.js';
-import { grows, sin, kick, spike, max0, engine, ports } from '../kit.js';
+import { C, L, ca, sa, B, pair, S, ringOf, R, T, O, place, chain } from '../../shapes.js';
+import { grows, sin, kick, spike, engine, ports, ss, rise } from '../kit.js';
 import { Q, boards, sheet, chim, mast, crate, man, bulbs, row } from './survivors.js';
 import { flower, leaf, fern, lantern, moth, tree } from '../garden.js';
+import { fork, relic, crow, head } from './mutants.js';
 
 // A second floor and a proper light, then the great gun Old Thunder on top of it
 grows(
@@ -48,23 +49,28 @@ grows(
   }
 );
 
-// A ring of cherry trees, then the greatest blossom of them all opens on top
+// A ring of trees, half of them in blood red blossom and half of them dead, then the greatest blossom of them all opens on top, with a wreath
+// of thorns around it
 grows(
   'm_hq',
   {
     ribs2: [
       2, 'base', [0, .1, 0],
-      ...ringOf(8, (a, i) => [
-        tree([ca(a) * 2.05, 0, sa(a) * 2.05], 1.5 + i % 2 * .3, [ca(a) * .14, sa(a) * .14], i % 2 ? 'blossom' : 'petal', 90, i * 3 + 1, i % 2 ? 'honey' : ''), lantern([ca(a + .2) * 2.2, 1.45, sa(a + .2) * 2.2], .3, 'glowE'), fern(ca(a + .4) * 2.0, .1, sa(a + .4) * 2.0, 7, .42),
-        flower('team', [ca(a + .39) * 2.1, .42, sa(a + .39) * 2.1], [ca(a + .39), 1, sa(a + .39)], .22, 9),
-      ]).flat(9),
+      ...ringOf(8, (a, i) => {
+        const x = ca(a + .2) * 2.05, z = sa(a + .2) * 2.05, dead = x < -.1;
+        return [
+          dead ? [fork([x, -.1, z], [ca(a) * .12, .99, sa(a) * .12], .75, .13, 4, i * 1.9 + 1), i % 2 ? relic([x + ca(a) * .2, 1.7, z + sa(a) * .2], .5, a, 1) : crow(x, 1.75, z, a + 1), head(ca(a + .55) * 2.05, .3, sa(a + .55) * 2.05, a + .5, .9)]
+            : [tree([x, 0, z], 1.5 + i % 2 * .3, [ca(a) * .14, sa(a) * .14], i % 2 ? 'rose' : 'grove', 90, i * 3 + 1, i % 2 ? '' : 'rose'), lantern([ca(a + .2) * 2.2, 1.45, sa(a + .2) * 2.2], .3, 'glowE'), fern(ca(a + .4) * 2.0, .1, sa(a + .4) * 2.0, 7, .42)],
+          flower('team', [ca(a + .39) * 2.1, .42, sa(a + .39) * 2.1], [ca(a + .39), 1, sa(a + .39)], .22, 9),
+        ];
+      }).flat(9),
     ],
     crown3: [
       3, 'atria', [0, .62, 0],
       ...[
-        flower('petal', [0, 0, 0], [0, 1, 0], 1.25, 11, .5, 'glowE', .3), flower('blossom', [0, .06, 0], [0, 1, 0], .95, 9, .85, 'glowE', .32), flower('lily', [0, .1, 0], [0, 1, 0], .62, 8, 1.1, 'glowE', .32),
-        ringOf(9, (a, i) => leaf('sprig', [ca(a) * .15, -.05, sa(a) * .15], [ca(a) * 1.25, .02 - i % 2 * .1, sa(a) * 1.25], .24, .22)), ringOf(10, (a, i) => [L('lily', .016, .012, [0, .1, 0], [ca(a) * .22, .82 + i % 3 * .1, sa(a) * .22]), S('honey', .055, ca(a) * .22, .86 + i % 3 * .1, sa(a) * .22)]),
-        place(moth('honey', 1.9), .9, 1.1, .4), place(moth('petal', 1.6), -.8, 1.35, -.5),
+        flower('dusk', [0, 0, 0], [0, 1, 0], 1.3, 11, .45, 'glowE', .3), flower('rose', [0, .06, 0], [0, 1, 0], 1.0, 9, .85, 'glowE', .32), flower('lily', [0, .1, 0], [0, 1, 0], .6, 8, 1.1, 'glowE', .3),
+        ringOf(9, (a, i) => leaf(ca(a) < 0 ? 'wilt' : 'grove', [ca(a) * .15, -.05, sa(a) * .15], [ca(a) * 1.25, .02 - i % 2 * .1, sa(a) * 1.25], .24, .22)), ringOf(10, (a, i) => [L('lily', .016, .012, [0, .1, 0], [ca(a) * .22, .82 + i % 3 * .1, sa(a) * .22]), S('honey', .055, ca(a) * .22, .86 + i % 3 * .1, sa(a) * .22)]),
+        ringOf(12, a => chain('horn2', [[ca(a) * .7, -.12, sa(a) * .7, .06], [ca(a + .12) * 1.15, .12, sa(a + .12) * 1.15, .045], [ca(a + .2) * 1.45, .62, sa(a + .2) * 1.45, .004]])), place(moth('honey', 1.9), .9, 1.1, .4), place(moth('coal', 2.4), -.8, 1.35, -.5),
       ].flat(9),
     ],
   },
@@ -108,17 +114,16 @@ grows(
 grows(
   'e_hq',
   {
-    fins2: [
-      2, 'base', [-.55, 1.75, 0],
-      ...pair(s => [
+    ...Object.fromEntries([-1, 1].map((s, i) => ['fin2' + 'ab'[i], [ // folded they lie across the back of the ship
+      2, 'base', [-.55, 1.98, s * .42], ...place([
         T('cera', [1.25, .1], [.5, .05], 1.75, -.25, .95, s * .92, s * .42, 0, 0, -.45),
         T('gold', [.05, .11], [.04, .06], 1.75, .36, .95, s * .92, s * .42, 0, .22),
         T('team', [.62, .115], [.36, .07], .62, -.3, 1.02, s * .95, s * .42, 0, 0, -.16), S('blinkB', .05, -.72, 1.86, s * 1.32),
         T('navy', [.6, .06], [.3, .04], .5, -.3, .26, s * .72, s * .3), ...engine(-1.25, .12, s * 1.32, .17),
         ...ports(6, -.6, .15, .5, s * .78),
-      ]),
-      B('glowB', .7, .3, .03, 1.05, -.62, .88), B('glowB', .7, .3, .03, 1.05, -.62, -.88),
-    ],
+      ], 0, -.23, s * -.42),
+    ]])),
+    bay2: [2, 'base', [.5, 1.13, 0], ...pair(s => B('glowB', .7, .3, .03, 0, 0, s * .88))], // the light of the hangar
     spire3: [
       3, 'base', [-.72, 2.9, 0], C('cera', .16, .32, .5, 0, .1, 0, 0, 0, 0, 24), L('cera', .13, .03, [0, .3, 0], [0, 2.1, 0]),
       R('gold', .24, .02, 0, .36, 0, 1.57, 0, 0, 28),
@@ -129,10 +134,21 @@ grows(
       ...ringOf(4, a => S('cera', .06, ca(a) * .67, 0, sa(a) * .67, 1.4, .7, 1)),
     ],
   },
-  (P, u) => {
-    P.ring3.ry = u.t * .9;
-    P.ring3.rx = sin(u.t * .7) * .16;
-    P.ring3.y = sin(u.t * 1.1) * .16;
-    P.fins2.rx = sin(u.t * .5) * .008 * max0(1);
+  (P, u) => { // u.grow: how far the newest parts have come out
+    const o = u.out ?? 1, k = u.grow ?? 1, f = ss(o, .3, .7) * ss(k, .12, .85), up = ss(o, .5, .9) * ss(k, .08, .62);
+    if (u.tier > 1.9) {
+      P.fin2a.rx = 2.05 * (1 - f) + sin(u.t * .5) * .008;
+      P.fin2b.rx = -P.fin2a.rx;
+      P.fin2a.s = P.fin2b.s = Math.max(.001, ss(k, 0, .14));
+      P.bay2.s = Math.max(.001, ss(k, .7, .9));
+    }
+    if (u.tier > 2.9) {
+      P.spire3.s = 1;
+      rise(P.spire3, up, 2.3);
+      P.ring3.s = Math.max(.001, ss(k, .66, .95) * ss(o, .85, 1));
+      P.ring3.ry = u.t * .9;
+      P.ring3.rx = sin(u.t * .7) * .16;
+      P.ring3.y = sin(u.t * 1.1) * .16;
+    }
   }
 );

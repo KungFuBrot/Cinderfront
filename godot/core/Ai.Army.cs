@@ -439,7 +439,7 @@ public partial class Ai {
         case "thunder" or "grasp" or "lance": If(Thick(land, A.r, Worth), A.id == "lance" ? 5 : 8); break;
         case "blackout": If(Thick(fight.Count > 3 ? foes : [], A.r, Worth), 11); break;
         case "frenzy": If(Thick(fight, A.r, e => e.def.sup * (1.5 - e.hp / e.hpMax)), 7); break;
-        case "bulwark": If(Thick(fight.FindAll(e => T - e.hurtAt < 40), A.r, e => e.def.sup * (.4 + e.hp / e.hpMax)), 11); break;
+        case "bulwark": If(Thick(fight.FindAll(e => T - e.hurtAt < 40), A.r, e => e.def.sup * (.4 + e.hp / e.hpMax)), 8); break;
       }
     }
   }

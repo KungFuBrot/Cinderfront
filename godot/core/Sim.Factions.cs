@@ -453,7 +453,10 @@ public sealed partial class Sim {
           if (e.kind == Kind.Building || e.def.Has(Tag.Mech)) e.stun = T + (e.def.Has(Tag.Massive) ? A.t / 2 : A.t) * Rules.Tick;
           else e.blind = T + A.t * Rules.Tick;
         break;
-      case "lance": zones.Add(Z(T + 30, T + 92, A.dps, true)); break;
+      case "lance": // long enough for whoever is awake to walk out of it
+        zones.Add(Z(T + A.wait * Rules.Tick, T + (A.wait + A.t) * Rules.Tick, A.dps, true));
+        foreach (Player q in players) if (Hostile(pl, q.id)) Say(new Ev { t = "marked", pl = q.id, x = x, y = y });
+        break;
       case "bulwark":
         zones.Add(Z(0, T + A.t * Rules.Tick, 0));
         foreach (Entity e in Near(x, y, A.r, e => e.kind != Kind.Node && e.pl == pl)) e.shield = T + A.t * Rules.Tick;

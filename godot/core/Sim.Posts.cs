@@ -28,7 +28,6 @@ public sealed partial class Sim {
       p.stats.mined += e.def.gives[0] / 2;
       if (p.f != 'r') p.res[1] += e.def.gives[1] / 2; // energy of the robots: see Power
     }
-    foreach (Entity e in posts) if (e.own >= 0 && e.def.w != null) Shell(e);
   }
   void Seize(Entity e, double s) {
     int A = -1;
@@ -58,32 +57,6 @@ public sealed partial class Sim {
       e.own = A;
       Say(new Ev { t = "post", id = e.id, x = e.x, y = e.y, own = A, was = -1, by = A });
     }
-  }
-  // The old howitzer turns slowly and cannot hit what stands right in front of it
-  void Shell(Entity e) {
-    Weapon w = e.def.w![0];
-    if (e.cd > 0) e.cd -= Rules.Dt;
-    bool Fits(Entity f) {
-      double d = M.Hyp(f.x - e.x, f.y - e.y) - f.r;
-      return d <= w.rg + (Above(e, f) ? High.Rg : 0) && d >= w.min && Sees(e.own, f);
-    }
-    Entity? f = Get(e.tgt);
-    if (f == null || !Hostile(e.own, f.pl) || !Fits(f) || (tick + e.id) % 20 == 0) {
-      f = null;
-      double best = 1e9;
-      foreach (Entity o in Near(e.x, e.y, w.rg + 2, o =>
-          Hostile(e.own, o.pl) && !o.def.inert && o.def.trap == null && !o.def.air && (o.kind == Kind.Unit || o.def.w != null) && Fits(o))) {
-        double s = M.Hyp(o.x - e.x, o.y - e.y) - o.def.sup + (o.doom >= o.hp ? 9 : 0);
-        if (s < best) { best = s; f = o; }
-      }
-      e.tgt = f?.id ?? 0;
-    }
-    if (f == null) return;
-    e.aim = M.Atan2(f.y - e.y, f.x - e.x);
-    if (!Swivel(e, e.aim, 1.3) || e.cd > 0) return;
-    e.cd = w.cd;
-    e.shotAt = tick;
-    Launch(e, f, w, 1, e.own);
   }
   /// <summary>A free spot next to an outpost, on the side of (x, y).</summary>
   public (double x, double y) Beside(Entity e, double x, double y) {

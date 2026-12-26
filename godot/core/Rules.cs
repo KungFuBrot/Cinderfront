@@ -3,7 +3,7 @@ namespace Cinderfront.Core;
 /// <summary>Numbers of the rules. What belongs to a single unit, building or ability stands in data/*.json.</summary>
 public static class Rules {
   /// <summary>Saved games only run with the rules they were played with. See RULES in src/data.js.</summary>
-  public const int Version = 2;
+  public const int Version = 3;
   /// <summary>Ticks per second.</summary>
   public const int Tick = 20;
   public const double Dt = 1.0 / Tick;
@@ -51,7 +51,7 @@ public static class Mind { public const double Lost = .55, Speed = 1.2, Fire = 1
 public static class Orbit { public const double Fall = 2, Hit = 26, R = 1.5, Up = 2.2, Stay = 5, Heal = .08, Ward = .65; }
 
 /// <summary>Buildings from above. Robots: seconds of the fall, damage and radius; Elites: seconds until the cruiser has set it down.</summary>
-public static class Landing { public const double Shot = 1.5, Hit = 32, R = 1.2, Lower = 4.4; }
+public static class Landing { public const double Shot = 1.5, Hit = 32, R = 1.2, Lower = 5; }
 
 /// <summary>Who shoots at whom without an order, see Sim.Crowd.</summary>
 public static class Spread { public const double Ahead = 2.5, Free = .5, Each = 4, Most = 4, Dead = 9, Keep = .6, Hot = .5; }

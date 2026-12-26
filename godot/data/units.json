@@ -1855,7 +1855,7 @@
     "fx": "melee"
    }
   ],
-  "d": "Mines, and marks the place where a cruiser is to set down a module.",
+  "d": "Mines, and marks the place where a dropship is to set down a house.",
   "id": "e_worker",
   "f": "e",
   "kind": "u",
@@ -1864,7 +1864,7 @@
  },
  {
   "n": "Vanguard",
-  "hp": 240,
+  "hp": 260,
   "ar": 1,
   "sp": 2.8,
   "r": 0.5,
@@ -1888,7 +1888,7 @@
     "vs": "ga",
     "spl": 0.4,
     "bonus": {
-     "mech": 3
+     "mech": 5
     },
     "fx": "plasma",
     "v": 26
@@ -2045,7 +2045,7 @@
  },
  {
   "n": "Lancer",
-  "hp": 585,
+  "hp": 630,
   "ar": 2,
   "sp": 3.2,
   "r": 1,

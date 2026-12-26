@@ -245,7 +245,7 @@ export const MAPS = {
     name: 'The Cauldron',
     opts: {
       N: 100, seed: 11, wilds: 4, theme: 'ash', sym: 1, scatter: 7,
-      posts: [['x_gun', 50, 50], ['x_mast', 56, 28], ['x_rig', 30, 62]],
+      posts: [['x_mast', 56, 28], ['x_rig', 30, 62]],
       plateaus: [[18, 18, 15, 2], [50, 50, 9, 2]], chasms: [[72, 24, 7]],
       ramps: [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
       bases: [
@@ -258,7 +258,7 @@ export const MAPS = {
     name: 'Maw of Varn',
     opts: {
       N: 112, seed: 23, wilds: 4, theme: 'rot', sym: 1, scatter: 9,
-      posts: [['x_gun', 56, 38], ['x_mast', 48, 96], ['x_rig', 42, 72]],
+      posts: [['x_mast', 48, 96], ['x_rig', 42, 72]],
       plateaus: [[18, 56, 15, 2], [40, 20, 10, 2]], chasms: [[56, 56, 8]],
       ramps: [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
       bases: [
@@ -271,7 +271,7 @@ export const MAPS = {
     name: 'Broken Orrery',
     opts: {
       N: 108, seed: 41, wilds: 4, theme: 'aether', sym: 1, scatter: 8,
-      posts: [['x_gun', 40, 38], ['x_rig', 34, 64]],
+      posts: [['x_mast', 40, 38], ['x_rig', 34, 64]],
       plateaus: [[20, 86, 15, 2], [54, 54, 7, 3]], chasms: [[24, 40, 7], [54, 78, 5]],
       ramps: [[30, 77, 36, 71, 6]],
       bases: [

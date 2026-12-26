@@ -1,7 +1,7 @@
 // Sim, part: outposts. Things from before the war that still work, and belong to whoever keeps soldiers next to them.
 // An outpost is a node of the map (kind 'n', t 'post'), so nobody shoots at it and it counts as nobody's house. own = player who holds it
 // or -1, by = who is taking it, cap = how far it is held, 0 to 1
-import { BUILDINGS, POST, HIGH, DT } from '../data.js';
+import { BUILDINGS, POST, DT } from '../data.js';
 import { hyp } from './shared.js';
 
 const STEP = 5; // ticks between two looks at who stands there
@@ -26,7 +26,6 @@ export const posts = {
       p.stats.mined += a / 2;
       if (p.f !== 'r') p.res[1] += b / 2; // energy of the robots: see power()
     }
-    for (const e of this.posts) if (e.own >= 0 && e.def.w) this.shell(e);
   },
   seize(e, s) {
     let A = -1, two = false;
@@ -54,33 +53,6 @@ export const posts = {
       e.cap = 1;
       e.own = A;
       this.ev('post', { id: e.id, x: e.x, y: e.y, own: A, was: -1, by: A });
-    }
-  },
-  // The old howitzer turns slowly and cannot hit what stands right in front of it
-  shell(e) {
-    const w = e.def.w[0];
-    if (e.cd > 0) e.cd -= DT;
-    const fits = f => {
-      const d = hyp(f.x - e.x, f.y - e.y) - f.r;
-      return d <= w.rg + (this.above(e, f) ? HIGH.rg : 0) && d >= w.min && this.sees(e.own, f);
-    };
-    let f = this.get(e.tgt);
-    if (!f || !this.hostile(e.own, f.pl) || !fits(f) || (this.tick + e.id) % 20 === 0) {
-      f = null;
-      let best = 1e9;
-      for (const o of this.near(e.x, e.y, w.rg + 2, o =>
-          this.hostile(e.own, o.pl) && !o.def.inert && !o.def.trap && !o.def.air && (o.kind === 'u' || o.def.w) && fits(o))) {
-        const s = hyp(o.x - e.x, o.y - e.y) - o.def.sup + (o.doom >= o.hp ? 9 : 0);
-        if (s < best) { best = s; f = o; }
-      }
-      e.tgt = f?.id;
-    }
-    if (!f) return;
-    e.aim = Math.atan2(f.y - e.y, f.x - e.x);
-    if (this.swivel(e, e.aim, 1.3) && e.cd <= 0) {
-      e.cd = w.cd;
-      e.shotAt = this.tick;
-      this.launch(e, f, w, 1, e.own);
     }
   },
   // A free spot next to an outpost, on the side of (x, y)

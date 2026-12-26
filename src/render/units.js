@@ -89,7 +89,7 @@ export const units = {
         : Math.max(0, Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))),
       G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null,
       tier: base.hq ? (e.tier || 1) + (e.q[0]?.tier ? Math.min(.99, e.q[0].t / e.q[0].T) : 0) : 1,
-      out: house ? 1 - (st.up || 0) : 1, made: e.def.cradle && e.q[0] ? Math.min(1, e.q[0].t / e.q[0].T) : 0,
+      out: house && base.hq ? 1 - (st.up || 0) : 1, fly: house ? st.up || 0 : 0, made: e.def.cradle && e.q[0] ? Math.min(1, e.q[0].t / e.q[0].T) : 0,
     });
     // a beam that wanders: the emitter follows it
     if (e.def.w?.[0].sweep) {
@@ -276,12 +276,6 @@ export const units = {
         A.add(x, y, z, 0, 0, 0, .03, .9, .9, ...b, .8, 0, 0, STAR, 0, 0);
         this.glow(ex, ez, .9 + l * .2, b, .75, .001);
         this.glow(ex, ez, 1.7 + l * .34, b, .35, .03, 1.2);
-      } else if (kind === 'scan') { // a laser that feels its way over the ground
-        const q = at(part, X + 1, Y, Z, tw).sub(tv), l = Math.hypot(q.x, q.z) || 1,
-          d = a * (.75 + .25 * Math.sin(T * 1.7)), ex = x + q.x / l * d,
-          ez = z + q.z / l * d, ey = this.groundY(ex, ez) + .06;
-        this.beam(x, y, z, ex, ey, ez, .03, [1, .08, .03], .02, .9, RAY);
-        this.pAdd.add(ex, ey, ez, 0, 0, 0, .05, .4, .3, 1, .2, .1, .8);
       }
     }
   },

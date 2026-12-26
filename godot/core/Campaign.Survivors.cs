@@ -187,21 +187,22 @@ sealed class S4 : Story {
     BaseSite b = s.map.bases[0];
     foreach (Entity p in s.posts) {
       if (p.own != 0) continue;
-      Once(p.def.id, true, () => {
+      int who = s.posts.IndexOf(p);
+      Once($"post{who}", true, () => {
         friends++;
         Gift(g, 150, 80);
-        switch (p.def.id) {
-          case "x_rig":
+        switch (who) {
+          case 0:
             Squad(g, 0, "s_walk:3 s_hound:3", p.x + 3, p.y + 2);
             g.Say(Hedda, "My derrick runs again? Then you can have my son's legs. Do not look like that, he has built himself longer ones.");
             break;
-          case "x_mast":
+          case 1:
             Squad(g, 0, "s_gun:6 s_burn:2", p.x + 3, p.y + 2);
             g.Say(Lorenz, "We have listened to this mast every night, Marta. It was the only voice that never wanted anything from us. My people are with you.");
             break;
           default:
             Squad(g, 0, "s_tank:2", p.x + 3, p.y + 2);
-            g.Say(Dorn, "The howitzer stays here, it is bolted down. But its little brother fits on anything with tracks.");
+            g.Say(Dorn, "The pump stays here, it is bolted down. But the two tanks that drink from it are yours.");
             break;
         }
       });

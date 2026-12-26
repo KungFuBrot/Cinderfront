@@ -92,7 +92,7 @@ rb(
   },
   (P, u) => {
     P.core.ry = twitch(u.t, 3, 2.4) * 1.9 - 1;
-    P.core.rz = -.24 + twitch(u.t, 8, 3) * .2;
+    P.core.rz = -.5 + twitch(u.t, 8, 3) * .16; // its eye is a searchlight
     P.core.y = sin(u.t * 1.1) * .05;
     P.core.s = 1 + u.wk * sin(u.t * 9) * .02;
     P.r1.ry = u.t * .5;
@@ -106,7 +106,7 @@ rb(
   {
     signs: [
       ['pool', 'base', 0, 0, .7, 3.4, [1, .1, .04], .3], ['arc', 'mind', 0, -.2, 0, 'core', 0, .5, 0, [1, .25, .12], 1.2],
-      ['scan', 'core', .6, 0, 0, 3.6],
+      ['cone', 'core', .55, 0, 0, 9, [1, .4, .26]],
     ],
   }
 );

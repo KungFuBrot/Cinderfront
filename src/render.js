@@ -142,7 +142,7 @@ vec4 wear(vec3 a,float k){return textureGrad(tW,face(vL,a)*k,face(ldx,a)*k,face(
           // building ghosts and cloaked units are only half there
           float edge=vFx.x-vW.y;
           // what is being built comes plate by plate, not as if a curtain was lifted
-          if(vFx.x<900.&&(vFx.z<.2||vFx.z>4.5&&vFx.z<5.5))edge-=.75*fract(sin(dot(floor(vL*vec3(3.3,3.7,3.3)+.5),vec3(12.9,78.2,37.7)))*4375.5);
+          if(vFx.x<900.&&vFx.z<.2)edge-=.75*fract(sin(dot(floor(vL*vec3(3.3,3.7,3.3)+.5),vec3(12.9,78.2,37.7)))*4375.5);
           if(edge<0.)discard;
           // fine stripes that lie in the world, not in the pixels
           if(vFx.z>1.5&&vFx.z<4.5&&fract((vW.x+vW.z)*3.5+vW.y*7.)<.5)discard;
@@ -229,7 +229,7 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
           totalEmissiveRadiance+=diffuseColor.rgb*vMat.z*lit*(vMat.z>.9?1.-.7*nap:1.);
           if(vFx.z>6.5)diffuseColor.rgb=vTeam*(.7+.5*w1.y);
           totalEmissiveRadiance+=(diffuseColor.rgb*3.5+vec3(.12,.08,.05))*(vFx.z>6.5?0.:vFx.y)+(diffuseColor.rgb+.015)*vGl;
-          if(vFx.x<900.&&(vFx.z<.2||vFx.z>4.5&&vFx.z<6.5))totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
+          if(vFx.x<900.&&vFx.z<.2)totalEmissiveRadiance+=vTeam*3.*smoothstep(.22,0.,edge);
           // burnt out, ghost of a building, cloaked, not switched on yet
           if(vFx.z>.5&&vFx.z<1.5){
             totalEmissiveRadiance*=0.;
@@ -244,10 +244,6 @@ float metalnessFactor=max(0.,vMat.x)*(1.-.75*w1.y*w2.y);
             float fr=pow(1.-abs(normalize(vNormal).z),1.6);
             diffuseColor.rgb*=.02;
             totalEmissiveRadiance=vTeam*(.12+1.5*fr+1.6*smoothstep(.05,0.,abs(fract(vW.y*.3-uT*.4)-.5)));
-          }else if(vFx.z>4.5&&vFx.z<5.5){
-            totalEmissiveRadiance*=.04;
-            diffuseColor.rgb*=.6;
-            totalEmissiveRadiance+=vec3(.12,.4,.7)*smoothstep(.06,0.,abs(fract(vL.y*.33-uT*.35)-.5)*2.);
           }`)
           .replace(
             '#include <opaque_fragment>',

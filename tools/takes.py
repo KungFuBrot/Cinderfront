@@ -1,14 +1,13 @@
-"""Cuts and mixes the recorded sound effects into sfx/sfx.mp3 plus sfx/sfx.json ({name: [[start, seconds], ...]}).
+"""Cuts and mixes recordings into tools/takes.mp3 plus tools/takes.json ({name: [[start, seconds], ...]}), the raw material of tools/forge.py.
 
-Usage: python tools/sfx.py <folder with the recordings> <folder with synthesised layers>
-Recordings: see docs/sounds.md (all CC0). Synthesised layers: node tools/layers.mjs <folder>. Needs numpy and soundfile.
-A name that is missing here is synthesised in the browser instead (src/foley.js).
+Usage: python tools/takes.py <folder with the recordings>
+Recordings: see docs/sounds.md (all CC0). Needs numpy and soundfile.
 """
 import json, pathlib, sys
 import numpy as np, soundfile as sf
 
 SR = 44100
-root, synth, here = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(__file__).resolve().parent.parent
+root, out = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).resolve().parent
 FILES = sorted(p for p in root.rglob('*') if p.suffix.lower() in ('.flac', '.ogg', '.wav'))
 rng = np.random.default_rng(7)
 
@@ -24,7 +23,7 @@ def eq(x, lo=0, hi=0, tilt=None):
     return np.fft.irfft(X * g, n)[:len(x)]
 
 def loud(x):
-    """Strongest 60 ms without the lowest bass, the same measure as in src/foley.js."""
+    """Strongest 60 ms without the lowest bass, the same measure as in tools/bench.py."""
     y = eq(x, 120)
     w = int(SR * .06)
     c = np.cumsum(np.concatenate([[0], y ** 2]))
@@ -51,11 +50,6 @@ def cut(name, at=None, sec=1., v=1., p=1., lo=0, hi=0, out=.35, a=.002, d=None, 
     y[-k:] *= np.linspace(1, 0, k) ** 1.6
     if d: y *= np.exp(-t / d)
     return y / (loud(y) + 1e-9) * v
-
-def syn(name, v=1., i=0, sec=None):
-    y = np.fromfile(synth / f'{name}-{i}.f32', dtype='<f4').astype(float)
-    y = y[:int(sec * SR)] if sec else y
-    return y / loud(y) * v
 
 def crack(v=1., d=.006, lo=2200):  # the bright edge that old recordings have lost
     n = int(d * 9 * SR)
@@ -140,12 +134,12 @@ S = {
     'cast_m': (.13, [mix(1.5, cut('alligator_growls', 1.2, 1.4, .9, .9, a=.05), (.1, slime('slime_06', sec=.5, v=.15, p=.7))), mix(1.1, cut('Panther', 20.18, 1, .9, .9, a=.04))]),
     # ---- Robots ----
     'blade': (.11, [mix(.7, cut(SWISH, w, .3, .5, 1.05), (.05, cut(SWORD, h, .5, .6, .72, d=.14)), (.05, sub(.4, 190, 80, .04))) for w, h in ((19.34, 3.42), (13.9, 6.26), (2.86, 15.3), (5.48, 19.85), (11.88, 28.01))]),
-    'bolt': (.11, [mix(.5, syn('bolt', .75, i), cut(SPARK, t, .3, .5, .85, d=.06), sub(.3, 180, 75, .05)) for i, t in ((0, .18), (1, .7), (2, 1.3), (3, 2.85))]),
-    'zap': (.08, [mix(.45, syn('zap', .5, i), cut(ARC, t, .4, .7, .8, d=.07)) for i, t in ((0, 11.24), (1, 12.77), (2, 23.87), (3, 22.45))]),
-    'beam': (.11, [mix(.8, syn('beam', .7, i), cut(ARC, t, .7, .5, .75, d=.2, hi=8000)) for i, t in ((0, 12.77), (1, 11.6), (2, 24.1))]),
-    'ray': (.3, [mix(1.9, cut(BOLT, t, 1.8, .9, .95, d=.8), syn('ray', .6, i), crack(.8, .006), sub(.7, 170, 50, .14), drive=1.3, punch=.22) for i, t in ((0, .04), (1, 7.0))]),
-    'sweep': (.22, [mix(1.3, syn('sweep', .7, i), cut('G32-10', t, 1.2, .6, .9, a=.04)) for i, t in ((0, 2.6), (1, 14.5))]),
-    'shield': (.08, [mix(.45, syn('shield', .8, i), cut(SPARK, t, .3, .35, .7, d=.05)) for i, t in ((0, .4), (1, 1.1), (2, 3.1), (3, 3.6))]),
+    'bolt': (.11, [mix(.5, cut(SPARK, t, .3, .5, .85, d=.06), sub(.3, 180, 75, .05)) for t in (.18, .7, 1.3, 2.85)]),
+    'zap': (.08, [mix(.45, cut(ARC, t, .4, .7, .8, d=.07)) for t in (11.24, 12.77, 23.87, 22.45)]),
+    'beam': (.11, [mix(.8, cut(ARC, t, .7, .5, .75, d=.2, hi=8000)) for t in (12.77, 11.6, 24.1)]),
+    'ray': (.3, [mix(1.9, cut(BOLT, t, 1.8, .9, .95, d=.8), crack(.8, .006), sub(.7, 170, 50, .14), drive=1.3, punch=.22) for t in (.04, 7.0)]),
+    'sweep': (.22, [mix(1.3, cut('G32-10', t, 1.2, .6, .9, a=.04)) for t in (2.6, 14.5)]),
+    'shield': (.08, [mix(.45, cut(SPARK, t, .3, .35, .7, d=.05)) for t in (.4, 1.1, 3.1, 3.6)]),
     'glass': (.09, [mix(.45, hit(g, sec=.4, v=.45, p=.6), hit(h, sec=.3, v=.7, p=.9), sub(.25, 180, 80, .04)) for g, h in (('glass_hit_01', 'hit_08'), ('glass_hit_02', 'metal_hit_04'), ('glass_hit_01', 'metal_hit_02'))]),
     'shatter': (.13, [mix(1.2, hit(g, sec=1.1, v=.7, p=.72), hit('hit_07', sec=.4, v=.6), (.02, cut(ARC, t, .7, .35, .8, d=.18)), sub(.35, 170, 60, .06)) for g, t in (('glass_breaking_01', 11.3), ('glass_breaking_03', 13.0), ('glass_breaking_04', 23.9), ('glass_breaking_06', 22.6))]),
     'collapse': (.46, [mix(3.2, cut(BOLT, t, 2.6, .9, .85, d=1.2), cut('Heavy_sharp', .03, 1.8, .5, .9), crack(1, .008), sub(1, 140, 44, .28), (.08, hit('glass_breaking_04', sec=1.2, v=.4, p=.6)), (.35, hit('glass_breaking_06', sec=1.4, v=.35, p=.55)), (.5, cut('Wooden_building', .1, 2.4, .35, .8)), (.9, hit('glass_falling_02', sec=1.2, v=.2, p=.6)), drive=1.4, air=.15, punch=.28) for t in (.04, 7.0)]),
@@ -168,8 +162,6 @@ for name, (level, L) in S.items():
         index.setdefault(name, []).append([round(at / SR, 4), round(len(y) / SR, 3), round(float(loud(y)), 3)])
         parts += [y, np.zeros(int(.06 * SR))]
         at += len(y) + int(.06 * SR)
-out = here / 'sfx'
-out.mkdir(exist_ok=True)
-sf.write(out / 'sfx.mp3', np.concatenate(parts).astype(np.float32), SR, format='MP3', bitrate_mode='VARIABLE', compression_level=.35)
-(out / 'sfx.json').write_text(json.dumps(index, separators=(',', ':')) + '\n', newline='\n')
-print(len(index), 'sounds,', sum(map(len, index.values())), 'versions,', round(at / SR), 's,', (out / 'sfx.mp3').stat().st_size // 1024, 'KB')
+sf.write(out / 'takes.mp3', np.concatenate(parts).astype(np.float32), SR, format='MP3', bitrate_mode='VARIABLE', compression_level=.35)
+(out / 'takes.json').write_text(json.dumps(index, separators=(',', ':')) + '\n', newline='\n')
+print(len(index), 'sounds,', sum(map(len, index.values())), 'versions,', round(at / SR), 's,', (out / 'takes.mp3').stat().st_size // 1024, 'KB')

@@ -180,7 +180,7 @@ def score(T):
 
 def effects(T, n):
     """what the scenes sounded like, played from the recordings of the game"""
-    index = json.loads((ROOT / 'sfx/sfx.json').read_text('utf8'))
+    index = json.loads((ROOT / 'sfx/sfx.json').read_text('utf8'))['index']
     x, r = sf.read(ROOT / 'sfx/sfx.mp3')
     x = x if x.ndim == 1 else x.mean(1)
     from scipy.signal import resample_poly

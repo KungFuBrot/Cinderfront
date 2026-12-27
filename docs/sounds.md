@@ -1,13 +1,18 @@
 # Sound effects
 
-`sfx/sfx.mp3` holds all recorded effects in one file, `sfx/sfx.json` says where each version starts. `tools/sfx.py` cuts, pitches and mixes them; every sound is one entry in its table `S`. Effects without an entry in `sfx.json` are synthesised by `src/foley.js`: all lasers, the machine gun, everything that lands, takes off or is being built, and the sounds of the interface. Nothing may rattle between 14 and 70 times a second unless it is a gun: that sounds like a broken loudspeaker.
-
-To rebuild: put the recordings below into one folder (archives unpacked, spaces in file names replaced by `_`), then
+`sfx/sfx.mp3` holds all effects in one file, `sfx/sfx.json` says where each version starts. `tools/forge.py` builds both, for the browser and for Godot (about 20 seconds). Every sound is one short function in it: layers of real recordings, noise and simulated things that swing. The tools for that are in `tools/bench.py`, among them a tight steel cable (lasers), creaking wood, jet engines and servos.
 
 ```
-node tools/layers.mjs <layer folder>
-python tools/sfx.py <recordings folder> <layer folder>
+python tools/forge.py
 ```
+
+Rules that have proved useful:
+
+- Every faction passes its sounds through a body of its own: iron plate (Survivors), a hollow trunk (Mutants), a steel hull (Robots), a clean shell (Elites).
+- Nothing may rattle between 14 and 70 times a second unless it is a gun: that sounds like a broken loudspeaker.
+- The room is not part of the files. Both versions add the same valley while they play, more of it the further away something is.
+
+`tools/takes.mp3` is the raw material: cuts of the recordings below. To cut them again, put the recordings into one folder (archives unpacked, spaces in file names replaced by `_`) and run `python tools/takes.py <folder>`.
 
 ## Sources
 

@@ -9,7 +9,8 @@ using Godot;
 namespace Cinderfront;
 
 /// <summary>
-/// Mixer and effects. The recordings lie in a few long files with an index; they are cut into pieces in the background when the game starts.
+/// Mixer and effects. All effects lie in one long file with an index (tools/forge.py); it is cut into pieces in the background when the game
+/// starts.
 /// </summary>
 public static class Sound {
   const int Rate = 44100, Far = 3;
@@ -18,11 +19,11 @@ public static class Sound {
   sealed class Crowd { public double t = -1e9, n; public int i; }
   static readonly Dictionary<string, Crowd> near = [];
   static readonly Dictionary<string, double> heavy = new() {
-    ["shell"] = .75, ["impact"] = .8, ["boom"] = .7, ["crash"] = .7, ["boiler"] = .8, ["collapse"] = .7, ["bombs"] = .5, ["thud"] = .45, ["ray"] = .3, ["verdict"] = .6, ["slam"] = .8,
+    ["shell"] = .75, ["impact"] = .8, ["boom"] = .7, ["crash"] = .7, ["boiler"] = .8, ["collapse"] = .7, ["bombs"] = .5, ["thud"] = .45, ["ray"] = .3, ["verdict"] = .6, ["slam"] = .8, ["lance"] = .6,
   };
   // milliseconds between two equal sounds
   static readonly Dictionary<string, double> gap = new() {
-    ["saw"] = 110, ["laser"] = 45, ["rocket"] = 60, ["glob"] = 90, ["eat"] = 160, ["mg"] = 95, ["bees"] = 120, ["broadside"] = 60, ["claw"] = 55, ["melee"] = 60, ["blade"] = 60, ["clang"] = 80, ["gore"] = 80,
+    ["saw"] = 110, ["laser"] = 45, ["rocket"] = 60, ["glob"] = 90, ["eat"] = 160, ["mg"] = 140, ["bees"] = 120, ["broadside"] = 60, ["claw"] = 55, ["melee"] = 60, ["blade"] = 60, ["clang"] = 80, ["gore"] = 80,
     ["glass"] = 80, ["shield"] = 70, ["flame"] = 160, ["steam"] = 200, ["shell"] = 70, ["impact"] = 70, ["boom"] = 120, ["alarm"] = 6000, ["err"] = 200,
     ["ebeam"] = 45, ["torch"] = 220, ["fall"] = 200, ["haul"] = 300, ["setdown"] = 150, ["podland"] = 90, ["hammer"] = 120, ["weld"] = 200, ["unfold"] = 250, ["grow"] = 250,
   };
@@ -52,23 +53,26 @@ public static class Sound {
   public static void Start(Node at) {
     home = at;
     AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -.5f });
-    Bus("Sfx", "Master");
+    Bus("Sfx", "Master", new AudioEffectCompressor { Threshold = -4, Ratio = 5, AttackUs = 4000, ReleaseMs = 110 }); // only catches peaks, so that loud stays louder than quiet
     Bus("Small", "Sfx");
     Bus("Heavy", "Sfx");
     Bus("Ui", "Sfx"); // what the player does himself is never pushed aside
     Bus("Music", "Master");
     Bus("Voice", "Master");
-    // distance takes the brightness away: three steps
-    for (int i = 1; i < Far; i++) foreach (string s in new[] { "Small", "Heavy" }) Bus(s + i, s, new AudioEffectLowPassFilter { CutoffHz = i == 1 ? 5200 : 1700, Resonance = .3f });
+    // Everything happens in the same wide valley between ruins. Distance takes the brightness away and leaves more of the valley: three steps
+    for (int i = 0; i < Far; i++) foreach (string s in new[] { "Small", "Heavy" }) {
+      int b = Bus(s + i, s, i == 0 ? null : new AudioEffectLowPassFilter { CutoffHz = i == 1 ? 5200 : 1700, Resonance = .3f });
+      AudioServer.AddBusEffect(b, new AudioEffectReverb { RoomSize = .62f, Damping = .72f, Spread = 1, Hipass = .12f, PredelayMsec = 32, PredelayFeedback = .12f, Dry = 1, Wet = .04f + .07f * i });
+    }
     Level();
     for (int i = 0; i < 64; i++) {
-      AudioStreamPlayer2D p = new() { MaxDistance = 1e6f, Attenuation = 0.0001f, PanningStrength = 1 };
+      AudioStreamPlayer2D p = new() { MaxDistance = 1e6f, Attenuation = 0.0001f, PanningStrength = 3 };
       players.Add(p);
       at.AddChild(p);
     }
-    byte[] mp3 = Bytes("sfx.tape"), wav = Bytes("foley.pcm");
-    JsonElement index = Json("sfx.json"), more = Json("foley.json");
-    alias = more.GetProperty("alias").Deserialize<Dictionary<string, string>>()!;
+    byte[] mp3 = Bytes("sfx.tape");
+    JsonElement all = Json("sfx.json"), index = all.GetProperty("index");
+    alias = all.GetProperty("alias").Deserialize<Dictionary<string, string>>()!;
     Task.Run(() => {
       Dictionary<string, AudioStreamWav[]> b = [];
       short[] x = Decode(mp3);
@@ -76,9 +80,6 @@ public static class Sound {
       for (int i = 0; i < Rate * .4; i++) if (Math.Abs((int)x[i]) > Math.Abs((int)x[click])) click = i;
       foreach (JsonProperty p in index.EnumerateObject())
         b[p.Name] = [.. p.Value.EnumerateArray().Select(e => Cut(x, Math.Max(0, click + (int)((e[0].GetDouble() - .1) * Rate) - 40), (int)(e[1].GetDouble() * Rate) + 40))];
-      short[] f = new short[(wav.Length - 44) / 2];
-      Buffer.BlockCopy(wav, 44, f, 0, f.Length * 2);
-      foreach (JsonProperty p in more.GetProperty("index").EnumerateObject()) b[p.Name] = [.. p.Value.EnumerateArray().Select(e => Cut(f, (int)(e[0].GetDouble() * Rate), (int)(e[1].GetDouble() * Rate)))];
       Callable.From(() => { foreach (var (k, v) in b) bank[k] = v; }).CallDeferred();
     });
   }
@@ -116,8 +117,8 @@ public static class Sound {
     if (v < .03 || vol < .01 || !bank.TryGetValue(name, out AudioStreamWav[]? l)) return;
     double t = Time.GetTicksMsec(), h = heavy.GetValueOrDefault(name);
     if (!near.TryGetValue(name, out Crowd? N)) near[name] = N = new Crowd();
-    if (t - N.t < gap.GetValueOrDefault(name, 40)) return;
-    N.n = N.n * Math.Exp(-(t - N.t) / (h > 0 ? 1500 : 350)) + 1;
+    if (t - N.t < gap.GetValueOrDefault(name, 55)) return;
+    N.n = N.n * Math.Exp(-(t - N.t) / (h > 0 ? 1500 : 450)) + 1;
     N.t = t;
     N.i = (N.i + 1 + Tone.dice.Next(Math.Max(1, l.Length - 1))) % l.Length;
     v = Math.Min(1, v);
@@ -128,8 +129,8 @@ public static class Sound {
     int far = v > .6 ? 0 : v > .3 ? 1 : 2;
     p.Stream = l[N.i];
     p.PitchScale = plain.Contains(name) || name == "torch" ? 1 : (float)(.93 + Tone.R() * .14);
-    p.VolumeDb = Db(v / (.75 + .25 * N.n)) + 6; // the middle of the picture is 6 dB quieter for the engine
-    p.Bus = plain.Contains(name) ? "Ui" : (h > 0 ? "Heavy" : "Small") + (far > 0 ? far : "");
+    p.VolumeDb = Db(v / (.7 + .3 * N.n)) + 3; // for the engine the middle of the picture is 6 dB quieter than one side, for the browser 3
+    p.Bus = plain.Contains(name) ? "Ui" : (h > 0 ? "Heavy" : "Small") + far;
     Vector2 size = home.GetViewport().GetVisibleRect().Size;
     p.Position = new Vector2(size.X * (float)(.5 + Math.Clamp(pan, -.8, .8) * .5), size.Y / 2);
     p.Play();

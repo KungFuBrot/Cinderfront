@@ -9,10 +9,10 @@ import { Sim } from '../src/sim.js';
 import { makeMap } from '../src/map.js';
 import { prepare } from '../src/meshes.js';
 import { heard } from '../src/heard.js';
-import { ALIAS } from '../src/foley.js';
 import { DT, UNITS } from '../src/data.js';
 import { webm } from './webm.js';
 
+const { alias } = await (await fetch('/sfx/sfx.json')).json();
 const W = 1600, H = 900, FPS = 30, BAR = 104, PI = Math.PI, out = n => fetch('/out/' + n), { sin, cos, min, max } = Math, R = Math.random;
 const v = new View(document.getElementById('c')), f = document.getElementById('f'), g = f.getContext('2d');
 const mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), soft = k => k * k * (3 - 2 * k);
@@ -345,7 +345,7 @@ class Take {
         heard(e, {
           sim: s, view: v, k: 1,
           play: (n, k = 1, pan = 0) => {
-            if (k > .03) sounds.push([+(this.T.at + this.t).toFixed(3), ALIAS[n] || n, +k.toFixed(2), +pan.toFixed(2)]);
+            if (k > .03) sounds.push([+(this.T.at + this.t).toFixed(3), alias[n] || n, +k.toFixed(2), +pan.toFixed(2)]);
           },
         });
       }

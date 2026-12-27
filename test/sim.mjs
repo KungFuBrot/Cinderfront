@@ -116,30 +116,21 @@ const flat = (players, seed) => new Sim(
   run(s, 4);
   assert(t.x > 21, 'tank mode drives again');
 }
-{ // every weapon and every sound the game asks for exists and is audible
-  const { NAMES, ALIAS, make, loudness } = await import('../src/foley.js'),
-    src = (await import('fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+{ // every weapon and every sound the game asks for exists, is audible and cut cleanly
+  const fs = await import('fs'), read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'),
+    { alias, index } = JSON.parse(read('sfx/sfx.json')), has = n => index[alias[n] || n];
   for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)])
-    for (const w of [...(d.w || []), ...(d.guns || []), d.siege].filter( Boolean )) assert(
-      NAMES.includes(ALIAS[w.fx] || w.fx), 'sound for ' + w.fx
-    );
-  for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{(.*?)\};/g))
-    for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(NAMES.includes(n), 'sound ' + n);
-  for (const n of NAMES) {
-    const b = make(n);
-    assert(b.every(Number.isFinite) && loudness(b) > .02 && b.every(x => Math.abs(x) <= 1.51), n + ' is audible and clean');
-  }
-}
-{ // the index of the recordings fits the game: known names, no overlaps, sensible loudness
-  const fs = await import('fs'), { NAMES } = await import('../src/foley.js'),
-    I = JSON.parse(fs.readFileSync(new URL('../sfx/sfx.json', import.meta.url), 'utf8'));
+    for (const w of [...(d.w || []), ...(d.guns || []), d.siege].filter(Boolean)) assert(has(w.fx), 'sound for ' + w.fx);
+  const src = read('src/heard.js');
+  for (const [, l] of src.matchAll(/const (?:HIT|CAST) = \{([^}]*)\};/g)) for (const [, n] of l.matchAll(/: '(\w+)'/g)) assert(has(n), 'sound ' + n);
+  for (const f of 'smre') assert(has('cast_' + f) && has('sel_' + f), 'sounds of ' + f);
   let end = .5;
-  for (const [n, L] of Object.entries(I)) for (const [at, len, loud] of L) {
-    assert(NAMES.includes(n), 'unknown recording ' + n);
-    assert(at >= end && len > .05 && len < 5 && loud > .02 && loud < .8, n + ' is cut cleanly');
+  for (const [n, L] of Object.entries(index)) for (const [at, len, loud] of L) {
+    assert(at >= end && len > .05 && len < 5.1 && loud > .02 && loud < .6, n + ' is audible and cut cleanly');
     end = at + len;
   }
   assert(fs.statSync(new URL('../sfx/sfx.mp3', import.meta.url)).size > 5e5);
+  assert(read('sfx/sfx.json') === read('godot/assets/sound/sfx.json'), 'both versions sound the same');
 }
 { // Survivors: wrecks can be stripped or driven again, weak mutants change sides
   const s = flat([{ faction: 's', res: [200, 200] }, { faction: 'r' }, { faction: 'm' }]), P = s.players[0];

@@ -21,16 +21,14 @@ Plain ES modules, no build step. Models and textures are generated in code. The 
 | `src/render.js` | Drawing: setup, instancing, fog of war, the frame loop, picking. The rest is in `src/render/`: `ground` (terrain, weather), `nature` (plants, stones, animals), `textures` (close-up surfaces, drawn once at the start), `post` (bloom, tone mapping, smooth edges, sharpening), `units`, `field` (shots, the fallen, landings), `events` (what each event of the simulation looks like), `effects` (explosions, sparks, smoke and the other building blocks), `particles`, `light` (beams, lightning, waves, burns, domes), `portrait` |
 | `src/ui.js` | HUD, selection, input, minimap. The command grid is in `src/ui/card.js` |
 | `src/codex.js` | Codex: texts, numbers and moving models of all units and buildings |
-| `src/foley.js` | Synthesised sound effects: used where there is no recording, and for all if the recordings cannot be loaded |
-| `src/foley.worker.js` | Computes them in the background after the page has loaded |
-| `src/audio.js` | Mixer: distance, crowds, heavy blows push the rest aside |
+| `src/audio.js` | Mixer: distance, crowds, the valley around everything, heavy blows push the rest aside |
 | `src/music.js` | Plays the score: a calm track per faction, and a battle track of the same length that fades in over it when there is fighting |
 | `src/heard.js` | What each event of the simulation sounds like |
 | `src/voice.js` | When units speak, and how rarely |
 | `voice/` | Unit voices, one mp3 and one index per faction |
 | `music/`, `film/` | The score and the intro film, see below |
-| `sfx/` | Recorded sound effects in one mp3 with an index. Sources and how to rebuild it: [sounds.md](sounds.md) |
-| `tools/` | `soles.mjs` measures the feet of all walkers, to be run after legs were changed. `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `sfx.py` and `layers.mjs` build `sfx/`. `band.py` holds the instruments and `music.py` the score. `film.*` and `webm.js` make the intro film. |
+| `sfx/` | All sound effects in one mp3 with an index. How they are made and where the recordings come from: [sounds.md](sounds.md) |
+| `tools/` | `soles.mjs` measures the feet of all walkers, to be run after legs were changed. `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `forge.py` with `bench.py` builds `sfx/`. `band.py` holds the instruments and `music.py` the score. `film.*` and `webm.js` make the intro film. |
 | `src/main.js` | Menus, start and end of a match, main loop |
 | `gallery.html` | All models of a faction: `?f=s|m|r|e&anim=walk|attack|work|siege`, buildings on their way with `&age=12` (seconds) or `&built=.4` |
 

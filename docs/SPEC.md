@@ -1,0 +1,72 @@
+# Cinderfront: specification
+
+What the game is supposed to be. How it is built is in [development.md](development.md). Planned changes are GitHub issues, not part of this file.
+
+## Idea
+
+A dark real-time strategy game. The woods eat the cities, the machines eat the woods, and in between people are still alive. Four factions that play differently, small armies, and fights that can be read and steered.
+
+## Versions
+
+| | Windows (Godot) | Android (Godot) | Browser (three.js) |
+| --- | --- | --- | --- |
+| Campaign | 16 spoken missions, bonus goals, decisions | no | 12 missions |
+| Skirmish against the computer | yes | no | yes |
+| One against one (LAN, internet) | yes, no server | no | no |
+| Arena, codex, intro film, settings | yes | yes | yes |
+| Proving ground | yes | no | yes |
+| Saved games (under Arena) | yes | yes | yes |
+
+The browser version is frozen apart from fixes, because Godot cannot export C# to the web.
+
+## Factions
+
+| Faction | Core idea | Super unit |
+| --- | --- | --- |
+| Survivors | Use what they find: salvage wrecks, tame small mutants, siege tanks, traps and towers anywhere | Old Bertha |
+| Mutants | Grow from overgrown ground, eat the dead, each modelled on a different animal or human | World Mammoth, born in the Tree of Life |
+| Robots | A swarm with one mind, energy as second resource, masses first and war machines later, one atomic bomb very late | Titan |
+| Elites | Fled into space: drop pods, buildings from cruisers, recall to orbit, houses that can fly | Battle Cruiser |
+
+## Rules of play
+
+- Main buildings have three tiers. Each opens better units. Tier II and III each bring one favour (an ability with a cooldown).
+- Abilities of units are researched once per player. Favours and abilities of buildings are not.
+- One super unit per player at a time, from works of its own with a visible construction.
+- Outposts on skirmish maps (radio mast, derrick) can be captured but not destroyed. No guns to capture.
+- High ground reaches farther, and shots uphill do less damage.
+- A sieged tank hits at once, without a flying shell.
+- Two armies of the same value fight for about 40 seconds.
+- Developer mode (endless money, fast building) is off by default and never helps the computer.
+
+## Decisions that stand
+
+**Play**
+- No heroes. Units may have abilities, named characters only speak.
+- Few units that take a lot, slow movement, abilities before numbers. New content keeps armies small.
+- Units must be readable from above before they are realistic.
+- The arena has no panels for whoever watches, starts at normal speed, and can be paused.
+
+**Looks**
+- Sharpness goes before frames per second.
+- People look like people, not like shapes put together. Women and men are split evenly over the unit types, and one type always looks the same.
+- Survivors: tinkered, but no steampunk robots. Skulls and bones only now and then.
+- Mutants: organic and frightening, never robotic, no centipedes. Their buildings stand between life and death. Green slime only for the Bile Toad and the toads the Survivors use.
+- Robots: plain, functional, dark grey, never black, nothing for the looks.
+- Elites: soldiers in space suits, visors are never transparent.
+- Nothing floats without an engine, and no weapon sticks in a limb or a hull.
+- Signal colours on units only in matches between two people.
+
+**Sound**
+- Unit voices are rare. Every faction has its own sound body.
+- Lasers are thin and each has its own sound. Only super units and the fleet have broad ones.
+- Nothing may flutter between 14 and 70 times a second unless it is a gun.
+
+**Text and money**
+- All game text is English.
+- Only free tools, models and recordings. Recordings must be CC0.
+
+## Not planned
+
+- Further CGI films
+- Voice control and play through a language model (ideas, parked)

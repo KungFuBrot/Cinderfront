@@ -28,6 +28,7 @@ public sealed partial class Shell : Node {
   string level = Settings.Get("level", "normal");
   bool demo;
   double acc, endT, was;
+  double? bookmark;
   /// <summary>A match against a friend goes on behind the menu.</summary>
   bool Still => Paused && (mis is not Duel || endT > End);
   const double End = 2.2;
@@ -56,7 +57,7 @@ public sealed partial class Shell : Node {
     fade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
     top.AddChild(fade);
     meter.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
-    meter.Visible = Settings.Get("meter", false);
+    meter.Visible = Engine.GetWriteMoviePath() == "" && Settings.Get("meter", false);
     top.AddChild(meter);
     BuildTalk();
     patient.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop, Control.LayoutPresetMode.Minsize, 90);
@@ -65,20 +66,20 @@ public sealed partial class Shell : Node {
     patient.AddThemeColorOverride("font_outline_color", Colors.Black);
     top.AddChild(patient);
     Settings.Remember();
-    view.onCrash = (x, y, flesh) => {
+    view.onCrash = (x, y, flesh) => Local(flesh ? "thud" : "crash", x, y, 1, 1);
+    view.onWork = (what, x, y) => Local(what, x, y, .8, 1);
+    view.onMove = Local;
+    void Local(string what, double x, double y, double gain, double pitch) {
       var (v, p) = Heard.At(view, x, y);
-      Sound.Play(flesh ? "thud" : "crash", v * (demo ? .25 : 1), p);
-    };
-    view.onWork = (what, x, y) => { // somebody is building over there
-      var (v, p) = Heard.At(view, x, y);
-      Sound.Play(what, v * (demo ? .2 : .8), p);
-    };
+      Sound.Play(what, v, p, gain * FieldLevel, pitch);
+    }
     Rate();
     Demo();
     Home();
     Music.Play('x');
     Reveal();
   }
+  double FieldLevel => !demo ? 1 : film != null || codex != null ? 0 : .18;
   // Panels keep their size in relation to the screen, also on very large ones
   void Scale() {
     Window w = GetWindow();
@@ -165,6 +166,8 @@ public sealed partial class Shell : Node {
     fac = m.f;
     demo = false;
     Paused = false;
+    bookmark = null;
+    Voice.Hush();
     Voice.Load(fac);
     Look.Set(fac);
     lines.Clear();
@@ -190,7 +193,7 @@ public sealed partial class Shell : Node {
     view.zoom = view.zoomT * 1.3;
     hud.Refresh();
     Music.Play(fac);
-    Music.heat = 0;
+    Sound.Country(ses.sim.map.theme);
     acc = endT = 0;
     if (m.Watching) hud.Toast("The camera follows the fight. " + (Main.Mobile ? "Drag to look around, two fingers to zoom, tap twice to follow again." : "Space: let it follow again. P: pause. + and −: speed. M: map. H: panels."));
   });
@@ -201,10 +204,16 @@ public sealed partial class Shell : Node {
   } }
 
   public void Pause(bool on) {
-    if (hud == null || ses!.result != null) return;
+    if (hud == null || ses!.result != null || Paused == on) return;
     Paused = on;
-    if (!on) { Close(); return; }
-    Settings.Set("zoom", view.zoomT);
+    if (!on) {
+      Close();
+      if (bookmark is double at) Voice.Resume(at);
+      bookmark = null;
+      return;
+    }
+    if (Still) bookmark = Voice.Bookmark;
+    if (!Lab.On) Settings.Set("zoom", view.zoomT);
     Look.Set(fac);
     PauseMenu();
   }
@@ -216,6 +225,7 @@ public sealed partial class Shell : Node {
     haste = 1;
     halted = false;
     Music.Play('x');
+    Sound.Country(null);
     if (was > 0) { speed = was; was = 0; } // the proving ground has a clock of its own
     then();
   });
@@ -223,7 +233,7 @@ public sealed partial class Shell : Node {
   // ---------- the loop ----------
   public override void _Process(double real) {
     double dt = Min(.1, real);
-    Sound.Step(dt);
+    Sound.Step(dt, Still || halted, view.zoom);
     NetStep();
     if (ses == null) return;
     if (!Still) {
@@ -235,8 +245,8 @@ public sealed partial class Shell : Node {
         foreach (Ev e in ses.sim.events) {
           view.Event(e);
           hud?.Event(e);
-          Heard.Event(e, ses.sim, view, demo ? .25 : 1, hud?.pl ?? -1);
-          if (e.t == "shot" && !demo) Music.Heat(.012);
+          if (FieldLevel > 0) Heard.Event(e, ses.sim, view, FieldLevel, hud?.pl ?? -1);
+          if (!demo && e.t is "shot" or "ray" or "sunfall" or "rod" or "dawn") Music.Battle(e, view);
         }
         ses.sim.events.Clear();
       }
@@ -252,6 +262,7 @@ public sealed partial class Shell : Node {
       }
       if (ses.result != null && !demo && (endT += dt) > End) {
         Paused = true;
+        Music.Finish(ses.result, mis!.Watching);
         Finish();
       }
     }
@@ -268,7 +279,11 @@ public sealed partial class Shell : Node {
   }
 
   // ---------- story dialogue ----------
-  sealed class Line { public string who = "", icon = "", text = ""; public double t, end, speed = 38; }
+  sealed class Line {
+    public string who = "", icon = "", text = "";
+    public double t, end, speed = 38;
+    public bool recorded;
+  }
   readonly Queue<Line> lines = new();
   Line? talking;
   readonly PanelContainer talkBox = new() { Visible = false };
@@ -317,7 +332,7 @@ public sealed partial class Shell : Node {
       Sound.Play("objective");
     }
     patience.Value = (q.until - ses.time) / Session.Think;
-    talkFace.Step(GetProcessDeltaTime(), Rgb.Hex(Data.Factions[q.icon[0]].color), talking: Voice.Speaking ? 1 : 0);
+    talkFace.Step(GetProcessDeltaTime(), Rgb.Hex(Data.Factions[q.icon[0]].color), talking: Voice.Talking("story"));
   }
   /// <summary>1 or 2 on the keyboard answers as well. Returns false if nobody is asking.</summary>
   public bool AnswerKey(int n) {
@@ -346,6 +361,7 @@ public sealed partial class Shell : Node {
     talkBox.Visible = talking != null;
     if (talking is not Line t) return;
     double spoken = ShowLine(t.who, t.icon, t.text);
+    t.recorded = spoken > 0;
     t.end = spoken > 0 ? spoken + .7 : t.text.Length / 38.0 + 3.2 + t.text.Length / 45.0;
     t.speed = spoken > 0 ? Max(38, t.text.Length / spoken * 1.15) : 38;
   }
@@ -366,7 +382,8 @@ public sealed partial class Shell : Node {
     if (talking is not Line t) return;
     t.t += dt;
     talkText.VisibleCharacters = t.t * t.speed >= t.text.Length ? -1 : (int)(t.t * t.speed);
-    talkFace.Step(dt, Rgb.Hex(Data.Factions[t.icon[0]].color), talking: Voice.Speaking || (t.speed == 38 && t.t * 38 < t.text.Length) ? 1 : 0);
+    double mouth = t.recorded ? Voice.Talking("story") : t.t * 38 < t.text.Length ? .5 + .4 * Sin(t.t * 29) : 0;
+    talkFace.Step(dt, Rgb.Hex(Data.Factions[t.icon[0]].color), talking: mouth);
     if (t.t > t.end) NextLine();
   }
 }

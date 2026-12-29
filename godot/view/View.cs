@@ -369,7 +369,11 @@ public sealed partial class View : Node3D {
       if (range > 0) Ring(x, GroundY(x, y), y, range, 0xffffff);
     }
     if (aim is var (ax, ay, ar)) Ring(ax, GroundY(ax, ay), ay, ar, 0x88ccff);
-    foreach (Blip m in marks) { m.t += dt; Ring(m.x, GroundY(m.x, m.y), m.y, .75 * (1 - m.t / .45) + .1, m.c); }
+    foreach (Blip m in marks) {
+      m.t += dt;
+      double k = Moves.Ss(m.t, 0, .45);
+      Ring(m.x, GroundY(m.x, m.y), m.y, .85 - .72 * k, m.c * (1 - .7 * k));
+    }
     marks.RemoveAll(m => m.t >= .45);
     foreach (Marker m in sim.markers) Ring(m.x, GroundY(m.x, m.y), m.y, m.r * (.96 + Sin(time * 3) * .04), m.c);
     DrawWaves(dt);

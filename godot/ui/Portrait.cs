@@ -20,12 +20,13 @@ public sealed partial class Portrait : SubViewport {
   readonly MeshInstance3D disc = new() { Mesh = new CylinderMesh { TopRadius = 1, BottomRadius = 1.06f, Height = .12f, RadialSegments = 64 }, Visible = false };
   ShaderMaterial hard = null!, soft = null!;
   Particles fire = null!;
+  Particles? sparks;
   Batch? batch;
   string id = "";
   Pose u = new();
   State st = new();
   int of;
-  double at = 9, talk, tier = 1, acc = 1;
+  double at = 9, talk, tier = 1, acc = 1, zoom = 1;
   Vector3 mid, lo, rest;
   int held = -1;
   Mat[] calm = [];
@@ -80,6 +81,8 @@ public sealed partial class Portrait : SubViewport {
     batch?.Free();
     Model M = Model.Get(id);
     batch = new Batch(M, root, M.flesh ? soft : hard);
+    fire.Clear();
+    sparks?.Clear();
     u = new Pose { t = Tone.R() * 9, aim = -.6 };
     st = new State();
     (at, talk, tier, acc) = (9, 0, 1, 1);
@@ -112,14 +115,20 @@ public sealed partial class Portrait : SubViewport {
     Weapon? w = d?.w != null ? dug ? d.siege : d.w[0] : null;
     bool hit = o != null && w != null && (o.mode == "attack" || (dug && u.sg == 1));
     at = hit ? at + dt : 9;
-    if (hit && at > Max(.8, w!.cd)) { at = 0; u.shots++; }
-    u.mv += ((e?.move > 0 || o?.mode == "walk" ? 1 : 0) - u.mv) * Min(1, dt * 7);
-    u.w += dt * (d?.sp ?? 0) * .85 * u.mv;
-    u.wk += ((busy ? 1 : 0) - u.wk) * Min(1, dt * 6);
+    if (hit && at > Max(.8, w!.cd)) {
+      at = 0;
+      u.shots++;
+      Preview(M, d!, w, dug);
+    }
+    u.mv = Moves.Blend(u.mv, e?.move > 0 || o?.mode == "walk" ? 1 : 0, dt * 10);
+    double distance = dt * (d?.sp ?? 0) * .85 * u.mv;
+    u.w += distance;
+    u.wk = Moves.Blend(u.wk, busy ? 1 : 0, dt * 9);
     u.sg = Clamp(u.sg + (dug ? dt : -dt) / 1.4, 0, 1);
-    talk += (talking - talk) * Min(1, dt * 12);
+    talk = Moves.Blend(talk, talking, dt * (talking > talk ? 36 : 17));
     tier += ((o != null ? o.mode == "tier2" ? 2 : o.mode == "tier3" ? 3 : 1 : Max(1, e?.tier ?? 1)) - tier) * Min(1, dt * 3);
     u.a = hit ? at : e == null || idle ? 9 : (s!.tick + alpha - e.shotAt) * Rules.Dt;
+    if (o != null) u.aim = hit ? 0 : -.6;
     if (e != null) u.shots = e.shots;
     u.belt = u.t * .2;
     u.brace = e != null && e.brace > s!.tick;
@@ -133,7 +142,10 @@ public sealed partial class Portrait : SubViewport {
     if (d?.w != null && d.w[0].fx == "flame") u.fire = Clamp(u.fire + (u.a < d.w[0].cd * 1.35 ? dt * 9 : -dt * 5), 0, 1);
 
     Mat[] m = View.Solve(batch, 0, 0, 0, 0, 1, u);
-    if (o == null && face) for (int i = 0; i < m.Length; i++) m[i] = Mat.Mix(calm[i], m[i], (float)(.25 + .4 * talk)); // it lives, but it holds still
+    if (o?.mode == "walk" && d != null && u.mv > .4 && View.Movement(d, M, st, u.t, dt, 0, distance, out _) is string sample)
+      Sound.Play(sample, gain: .46, pitch: 1.12 - Math.Clamp(d.r, .35, 1.8) * .26);
+    // Keep the framing steady even as the voice changes level between syllables.
+    if (o == null && face) for (int i = 0; i < m.Length; i++) m[i] = Mat.Mix(calm[i], m[i], .46f);
     batch.n = 0;
     batch.want = 2;
     batch.Put(bones.Add(M.rig, m), team.Array, 999, e != null ? Max(0, 1 - (s!.tick + alpha - e.hurtAt) * .16) * .22 : 0, 0, .3);
@@ -144,6 +156,7 @@ public sealed partial class Portrait : SubViewport {
       View.Jet(batch, m, st, dt, fire, .45, 2.7, -.05);
     }
     fire.Step(dt);
+    sparks?.Step(dt);
     foreach (ShaderMaterial k in new[] { hard, soft }) k.SetShaderParameter("time", u.t);
     rim.LightColor = new Color(team.r * .6f + .4f, team.g * .6f + .4f, team.b * .6f + .4f).LinearToSrgb();
     env.BackgroundColor = new Color(.012f + team.r * .018f, .012f + team.g * .018f, .014f + team.b * .018f).LinearToSrgb();
@@ -152,9 +165,34 @@ public sealed partial class Portrait : SubViewport {
       disc.Scale = new(wide * .54f, 1, wide * .54f);
       disc.Position = new(mid.X, lo.Y - .06f - (d?.air == true ? .5f : 0), mid.Z);
     }
-    double D = o != null ? diag * 1.95 * o.zoom : diag * (face ? 2 : 1.75) * (1 + u.sg * .3), yaw = o?.yaw ?? (face ? fromSide : .75), h = o?.pitch ?? (face ? .1 : .42);
+    if (o != null) zoom = Moves.Blend(zoom, o.zoom, dt * 15);
+    double D = o != null ? diag * 1.95 * zoom : diag * (face ? 2 : 1.75) * (1 + u.sg * .3);
+    double yaw = o?.yaw ?? (face ? fromSide : .75), h = o?.pitch ?? (face ? .1 : .42);
     Look(yaw, h, D, o == null && held >= 0 ? new Vector3(m[held].x, m[held].y, m[held].z) - rest : default);
     RenderTargetUpdateMode = UpdateMode.Once;
+  }
+  // Only the codex plays a sample. An in-game portrait must never echo the real weapon.
+  void Preview(Model model, Def d, Weapon w, bool dug) {
+    Sound.Play(w.fx, gain: .46);
+    double[]? muzzle = dug ? model.siegeMuzzle : model.muzzle;
+    if (muzzle == null || w.fx is "flame" or "saw" or "dust") return;
+    if (sparks == null) {
+      ShaderMaterial light = new() { Shader = ResourceLoader.Load<Shader>("res://shaders/particles_light.gdshader") };
+      sparks = new Particles(root, 48, true, light, (_, _) => -99);
+    }
+    double scale = d.unit ? 1 / model.Size : 1;
+    double x = muzzle[0] * scale, y = muzzle[1] * scale, z = muzzle[2] * scale;
+    if (model.side > 0 && u.shots % 2 == 0) z *= -1;
+    bool powder = w.fx is "mg" or "cannon" or "broadside" or "shell" or "scatter";
+    Rgb c = powder ? Tone.EMBER : Tone.Fx.Of(d.F);
+    double r = Math.Clamp(diag * .14, .2, .75);
+    int shots = w.fx == "mg" ? 4 : w.fx == "gatling" ? 3 : 1;
+    for (int i = 0; i < shots; i++) {
+      double delay = i * .082;
+      sparks.Add(x, y, z, 0, 0, 0, .13, r * 1.5, .04, c, .94, kind: Tone.STAR, late: delay);
+      sparks.Add(x, y, z, 3.2, 0, 0, .15, r * .4, .02, c, 1, kind: Tone.STREAK, late: delay);
+    }
+    if (powder) fire.Add(x, y, z, .6, .48, 0, .55, r * .6, r * 2.4, .45, .37, .31, .45);
   }
   void Look(double yaw, double h, double D, Vector3 off = default) {
     Vector3 to = new((float)(Cos(yaw) * Cos(h)), (float)Sin(h), (float)(Sin(yaw) * Cos(h)));

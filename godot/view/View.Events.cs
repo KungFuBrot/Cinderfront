@@ -52,7 +52,11 @@ public sealed partial class View {
     }
   }
   /// <summary>A place the player has clicked on.</summary>
-  public void Mark(double x, double y, int c) => marks.Add(new Blip { x = x, y = y, c = Rgb.Hex(c) });
+  public void Mark(double x, double y, int c) {
+    Rgb color = Rgb.Hex(c);
+    marks.Add(new Blip { x = x, y = y, c = color });
+    Wave(x, GroundY(x, y), y, 1.2, color, .38, .68);
+  }
   void OnShot(Ev e) {
     Sim s = sim;
     if (!Lit(e.x, e.y) && !Lit(e.tx, e.ty)) return;
@@ -691,7 +695,7 @@ public sealed partial class View {
   void OnSpawn(Ev e) {
     if (!Lit(e.x, e.y)) return;
     double g = GroundY(e.x, e.y);
-    if (e.def[0] == 'm') {
+    if (e.def![0] == 'm') {
       Petals(e.x, g + .3, e.y, 9, 2.8);
       Gore(e.x, g + .4, e.y, 5, 0, 0, 2);
     } else if (e.def[0] == 'r') Spark(e.x, g + .5, e.y, 8, Fx.r, 2.4, .1);

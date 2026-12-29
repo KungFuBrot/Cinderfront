@@ -12,6 +12,10 @@ public sealed class State {
   /// <summary>Height, unknown until it was drawn once.</summary>
   public double? y;
   public double smoke, fl, fire, tw, bank, belt, pumped = -9;
+  // Ground contact and the last part of the track or engine sound.
+  public ulong planted;
+  public double stepAt, roll, lastMove = -1;
+  public double selection;
   /// <summary>Slope of the ground below it.</summary>
   public double gx = double.NaN, gz;
   // springs: swinging after a turn, nodding, thrown back by a blow, blown off its feet

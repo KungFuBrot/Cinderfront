@@ -145,6 +145,9 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "voice": GD.Print($"fps - voice {a[0]} {a[1]}: {Voice.Say(a[0], a[1], true)}"); break;
       case "load": Voice.Load(a[0][0]); break;
       case "heat": Music.Heat(D(a[0])); break;
+      case "mix":
+        GD.Print($"fps - {a.FirstOrDefault()} battle {Music.BattleLevel:0.00}, voice {Voice.Mouth:0.00}, story {Voice.Bookmark:0.00}");
+        break;
       case "seek": GD.Print($"fps - music at {Music.Seek(D(a[0])):0.00} s"); break;
       case "music": Music.volume = D(a[0]); break;
       case "sel": GD.Print($"fps - {a.FirstOrDefault()}: " + string.Join(", ", sim!.list.Where(e => e.sel).Take(4).Select(e => $"{e.def?.id ?? e.t} hp {e.hp:0} orders [{string.Join(" ", e.q.Select(q => q.t + (q.def != null ? ":" + q.def : "")))}] jobs [{string.Join(" ", e.jobs.Select(j => j.u ?? j.up ?? j.ab ?? "tier" + j.tier))}]")) + $", {sim.list.Count(e => e.sel)} selected, paused {shell.Paused}"); break;
@@ -210,6 +213,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         break;
       }
       case "win": shell.ses!.Win(); break;
+      case "lose": shell.ses!.Lose("Test"); break;
       case "say": GD.Print($"tick {sim!.tick}, player {string.Join(" ", sim.players.Select(q => $"{q.f}:{sim.Units(q.id).Count}u{sim.Builds(q.id).Count}b"))}, ore {sim.players[0].res[0]:0}, result {shell.ses!.result?.win}"); break;
       default: GD.PrintErr("unknown step " + step); break;
     }

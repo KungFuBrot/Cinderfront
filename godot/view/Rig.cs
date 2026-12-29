@@ -16,6 +16,7 @@ public sealed class Pose {
   public double t, wind, w, mv, a = 9, wk, sg;
   /// <summary>Turret against the hull, swinging after a turn, nodding, thrown head, where it aims, shots so far, fire of a burner.</summary>
   public double tw, sway, pitch, jolt, aim, shots, fire, hot, eat, belt, hp = 1, open, talk;
+  public double sideHit;
   /// <summary>Gathered charge, warhead ready, tier, how far the super unit in the works is.</summary>
   public double cg, load = 1, tier = 1, made = .5;
   public bool brace, dash;
@@ -110,15 +111,20 @@ public sealed class Rig {
     foreach (Joint j in joints) j.Rest();
     if (u != null) {
       anim(this, u);
+      if (feet.Length > 0 && Find("torso") is Joint torso && Find("head") is Joint head)
+        Moves.Balance(u, torso, head);
       if (u.talk > 0) {
-        double w = Math.Sin(u.t * 23) * Math.Sin(u.t * 7.3);
-        if (Find("jaw") is Joint jaw) jaw.rz -= Math.Abs(w) * .5 * u.talk;
+        if (Find("jaw") is Joint jaw) jaw.rz -= .48 * u.talk;
         if ((Find("head") ?? Find("bust") ?? Find("tur") ?? Find("body") ?? Find("hull")) is Joint h) {
-          h.rz += Math.Sin(u.t * 3.7) * .025 * u.talk;
-          h.ry += Math.Sin(u.t * 2.3) * .04 * u.talk;
+          h.rz += (.048 + Math.Sin(u.t * 3.7) * .046) * u.talk;
+          h.ry += Math.Sin(u.t * 2.3) * .085 * u.talk;
         }
       }
-      if (u.jolt != 0 && (Find("head") ?? Find("bust") ?? Find("tur")) is Joint q) { q.rz += u.jolt * .9; q.ry += u.jolt * .5; }
+      if ((u.jolt != 0 || u.sideHit != 0) && (Find("head") ?? Find("bust") ?? Find("tur")) is Joint q) {
+        q.rz -= u.jolt * .66;
+        q.rx += u.sideHit * .48;
+        q.ry -= u.sideHit * .26;
+      }
     }
     Mat root = Mat.Of(0, 0, 0, tilt, -yaw, 0, s);
     if (lx != 0 || lz != 0) root = Mat.Lean(lx, lz) * root;

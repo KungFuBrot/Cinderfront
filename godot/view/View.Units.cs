@@ -46,7 +46,11 @@ public sealed partial class View {
     double y = st.y.Value, d = Min(1, Hyp(x - st.x, z - st.z));
     st.x = x;
     st.z = z;
-    if (e.sel && !Secret(e)) Ring(x, g, z, e.r * 1.25 + .1, e.pl == pl ? 0x5dff6a : sim.Hostile(pl, e.pl) ? 0xff4a3a : 0xffd84a);
+    if (e.sel && !Secret(e)) {
+      st.selection = Min(1, st.selection + dt / .24);
+      double radius = (e.r * 1.25 + .1) * (1.24 - .24 * Moves.Ss(st.selection, 0, 1));
+      Ring(x, g, z, radius, e.pl == pl ? 0x5dff6a : sim.Hostile(pl, e.pl) ? 0xff4a3a : 0xffd84a);
+    } else st.selection = 0;
     if (!Shows(e) || !Near(x, z)) return;
     Sway(e, st, d, air, dt);
     st.fl = Max(0, st.fl - dt * 3.2);
@@ -57,7 +61,7 @@ public sealed partial class View {
     if (f == 'r' && unit && V > .7) st.t = T;
     else st.t = (st.t != 0 ? st.t : st.seed * 20) + dt * V * (shop ? (f == 'm' ? .55 : .16) + st.wk * (f == 'm' ? .75 : 1.04) : 1);
     double since = (sim.tick + alpha - e.shotAt) * Rules.Dt, busy = unit ? sim.tick - e.work < 4 ? 1 : 0 : (sim.tick + e.id) % 5 != 0 ? st.bz : st.bz = AtWork(e, st);
-    st.wk += (busy - st.wk) * Min(1, dt * (unit ? 6 : 2.2));
+    st.wk = Moves.Blend(st.wk, busy, dt * (unit ? 9 : 2.2));
     double jet = e.def.w is { Length: > 0 } arms && arms[0].fx == "flame" ? arms[0].cd : 0; // seconds between two bursts of a flamethrower
     if (jet > 0) st.fire = Clamp(st.fire + (since < jet * 1.35 ? dt * 9 : -dt * 5), 0, 1);
     if (st.hv != 0 || st.hy != 0) { // blown off its feet
@@ -80,7 +84,12 @@ public sealed partial class View {
     u.tw = st.tw;
     u.sway = st.sw;
     u.pitch = st.pi;
-    u.jolt = st.jo * (st.seed > .5 ? 1 : -1);
+    u.jolt = u.sideHit = 0;
+    if (st.jo > 0) {
+      double c = Cos(st.yaw), n = Sin(st.yaw);
+      u.jolt = st.jo * (st.hx * c + st.hz * n);
+      u.sideHit = st.jo * (st.hz * c - st.hx * n);
+    }
     u.aim = e.aim;
     u.shots = e.shots;
     u.fire = st.fire;
@@ -104,7 +113,9 @@ public sealed partial class View {
       }
     }
     (u.beam, u.beamY, u.beamZ) = (st.bm, st.bmY, st.bmZ);
-    u.carry = st.ld = Clamp(st.ld + (e.load != 0 ? 5 : -5) * dt, 0, 1);
+    double previousLoad = st.ld;
+    st.ld = Clamp(st.ld + (e.load != 0 ? 5 : -5) * dt, 0, 1);
+    u.carry = Moves.Ss(st.ld, 0, 1);
     u.unfold = e.def.house == "e_hq" ? 1 - st.up : 1;
     u.fly = house ? st.up : 0;
     u.grow = 1;
@@ -126,11 +137,16 @@ public sealed partial class View {
     // a main building that is being raised: what is new is drawn on its own
     bool next = e.Building && job is { tier: > 0 };
     if (next && !org) u.tier = Max(1, e.tier);
-    if (unit && org && age < .4 && e.born > sim.tick - 40) sc *= .3 + .7 * age / .4;
+    if (unit && org && age < .4 && e.born > sim.tick - 40) sc *= .3 + .7 * Moves.Ss(age, 0, .4);
     double ln = still ? .22 : 1.15;
     var (tx, tz) = unit && !air ? Tilt(e, st, b.M, x, z, dt) : (0, 0);
     double leap = e.leap != null ? Sin(Min(1, e.leap.t) * PI) * 1.5 : 0;
     Mat[] mats = Solve(b, still ? x : x + st.jx, y + st.hy + leap, still ? z : z + st.jz, st.yaw, still ? sc : sc * b.M.Size, u, still ? 0 : st.bank, st.jx * ln + tx, st.jz * ln + tz);
+    if (!still && dt > 0 && Lit(x, z)) {
+      if (previousLoad == 1 && e.load == 0) Unload(st, x, y, z);
+      if (st.mv > .4 && d > .001 && st.hy == 0 && e.leap == null && zoom < 44)
+        Travel(e, st, b.M, x, g, z, d, dt);
+    }
     double mind = 0; // a thought runs out from the core through all bodies
     if (f == 'r' && unit && V > .7) foreach (Entity c in cores)
       if (c.pl == e.pl) mind = Max(mind, 1 - Abs(((T * 13 - Hyp(c.x - x, c.y - z)) % 70 + 70) % 70 - 3) / 3);
@@ -192,11 +208,11 @@ public sealed partial class View {
   void Sway(Entity e, State st, double d, bool air, double dt) {
     if (e.Unit) {
       st.w += d / Max(.6, e.scale);
-      st.mv += ((e.move != 0 && d > .002 ? 1 : 0) - st.mv) * Min(1, dt * 9);
+      st.mv = Moves.Blend(st.mv, e.move != 0 && d > .001 ? 1 : 0, dt * 11);
       double da = (e.def.house != null ? 0 : e.ang) - st.yaw;
       while (da > PI) da -= Tau;
       while (da < -PI) da += Tau;
-      st.yaw += da * Min(1, dt * 12);
+      st.yaw += da * (1 - Exp(-dt * 14));
       double pull = Max(-1.2, Min(1.2, da * 1.6));
       double kd = Min(.05, dt);
       st.sv = st.sv + ((pull - st.sw) * 70 - st.sv * 7) * kd;
@@ -208,13 +224,18 @@ public sealed partial class View {
       double go = W != null ? (v - st.vs) * 1.5 : (e.move != 0 ? 1 : 0) - st.mv;
       st.pv = st.pv + ((go - st.pi) * 60 - st.pv * 6) * kd;
       st.pi = st.pi + st.pv * kd;
-      st.bank = st.bank + ((air ? -da * .8 : 0) - st.bank) * Min(1, dt * 5);
+      if (air) {
+        double limit = .55 / Max(1, e.r);
+        double target = Clamp(-da * .85, -limit, limit) * st.mv;
+        st.bank += (target - st.bank) * (1 - Exp(-dt * 6));
+      }
       st.sg = Max(0, Min(1, st.sg + (e.sieged ? dt : -dt) / 1.4));
       if (W?.turret > 0) {
         double ta = (double.IsNaN(e.yaw) ? e.ang : e.yaw) - st.yaw - st.tw;
         st.tw = st.tw + Atan2(Sin(ta), Cos(ta)) * Min(1, dt * 14);
       }
     }
+    st.jo = Max(0, st.jo - dt * 3.2);
     if (st.jv) {
       // struck bodies swing back like on a spring
       double j = Min(.05, dt);
@@ -222,12 +243,78 @@ public sealed partial class View {
       st.jvz += (-st.jz * 170 - st.jvz * 13) * j;
       st.jx += st.jvx * j;
       st.jz += st.jvz * j;
-      st.jo = Max(0, st.jo - j * 5);
       if (Abs(st.jx) + Abs(st.jz) + Abs(st.jvx) + Abs(st.jvz) < .01) {
         st.jv = false;
         st.jx = st.jz = st.jvx = st.jvz = 0;
       }
     }
+  }
+  /// <summary>A nearby foot, engine or delivery. The shell sets the listening distance and stereo position.</summary>
+  public Action<string, double, double, double, double>? onMove;
+  void Unload(State st, double x, double y, double z) {
+    bool gas = st.ware == 1;
+    Rgb c = gas ? new(.66, .42, 1) : new(.4, .85, 1);
+    onMove?.Invoke(gas ? "aether" : "ore", x, z, .45, 1);
+    for (int i = 0; i < 5; i++) {
+      double a = st.yaw + i * Tau / 5;
+      pAdd.Add(x, y + .55, z, Cos(a) * .55, .8 + R(), Sin(a) * .55, .36, .12, .02, c, .86, 0, 1.8, STREAK);
+    }
+  }
+  void Travel(Entity e, State st, Model model, double x, double g, double z, double distance, double dt) {
+    string? sample = Movement(e.def, model, st, time, dt, g, distance, out Vector3 touch);
+    if (sample == null) return;
+    double size = Clamp(e.r, .35, 1.8), pitch = 1.12 - size * .26;
+    double gain = (.28 + size * .24) * (1 - Moves.Ss(zoom, 14, 44));
+    if (model.rig.feet.Length == 0) {
+      onMove?.Invoke(sample, x, z, gain * .78, pitch);
+      return;
+    }
+    if (e.def.tread == null) onMove?.Invoke(sample, touch.X, touch.Z, gain, pitch);
+    if (zoom > 30 && size < .7) return;
+    double r = .11 + size * .18;
+    pSmoke.Add(touch.X, touch.Y + .035, touch.Z, -Cos(st.yaw) * .46, .22, -Sin(st.yaw) * .46,
+      .27 + r * .34, r * .55, r * 2.1, .34, .27, .19, .29);
+  }
+  // Read the pose before another unit uses this rig. The codex follows the same contacts on its turntable.
+  internal static string? Movement(Def def, Model model, State st, double now, double dt, double g, double distance, out Vector3 touch) {
+    bool start = now - st.lastMove > dt + .001;
+    st.lastMove = now;
+    touch = default;
+    if (model.rig.feet.Length == 0) {
+      if (def.air && model.rig.Find("wL") is Joint wing) {
+        double was = st.roll;
+        st.roll = wing.rx;
+        return !start && was > 0 && wing.rx <= 0 ? "wing" : null;
+      }
+      if (start) st.roll = 0;
+      st.roll -= distance;
+      if (st.roll > 0) return null;
+      bool jet = def.air || def.id == "e_tank";
+      st.roll = jet ? Max(2.4, def.sp * 1.3) : .93;
+      return jet ? "thrust" : def.F == 'm' ? "paw" : "tracks";
+    }
+    // Test the same soles that place the body. Several sample points can belong to a single foot.
+    ulong mask = 0;
+    double low = double.MaxValue;
+    foreach (var (joint, px, py, pz) in model.rig.feet) {
+      ulong bit = 1UL << joint;
+      bool down = (st.planted & bit) != 0;
+      Vector3 point = model.rig.mats[joint].At(px, py, pz);
+      if (point.Y - g > (down ? .09 : .04) * model.Size) continue;
+      mask |= bit;
+      if (down || point.Y >= low) continue;
+      low = point.Y;
+      touch = point;
+    }
+    bool landed = (mask & ~st.planted) != 0;
+    st.planted = mask;
+    if (start || !landed || now < st.stepAt) return null;
+    st.stepAt = now + .115;
+    return def.id switch {
+      "s_hound" or "s_beast" => "paw",
+      "s_walk" or "e_exo" => "strut",
+      _ => def.F switch { 'm' => "paw", 'r' => "strut", 'e' => "suit", _ => "boot" },
+    };
   }
   // A welding spot: a blue-white point that throws sparks
   void Weld(double x, double y, double z, Rgb? c = null) {

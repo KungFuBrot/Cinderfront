@@ -41,6 +41,8 @@ public sealed partial class Shell {
     MarginContainer m = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
     foreach (var (k, v) in Main.Mobile ? [("left", 44), ("right", 44), ("top", 18), ("bottom", 18)] : new[] { ("left", wide ? 50 : 90), ("right", 50), ("top", 36), ("bottom", 36) }) m.AddThemeConstantOverride("margin_" + k, v);
     scroll.AddChild(m);
+    m.Modulate = new Color(1, 1, 1, .2f);
+    m.CreateTween().TweenProperty(m, "modulate:a", 1f, .18).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     scroll.ScrollVertical = 0;
     if (Main.Mobile) { scroll.ScrollDeadzone = 12; Callable.From(() => Look.Slide(scroll)).CallDeferred(); }
     return m.Add(new VBoxContainer { Alignment = middle ? BoxContainer.AlignmentMode.Center : BoxContainer.AlignmentMode.Begin }.Gap(10));
@@ -198,7 +200,7 @@ public sealed partial class Shell {
     foreach (string t in text) {
       RichTextLabel r = p.Add(Look.Rich(t, 19, 700));
       r.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-      r.Modulate = Colors.Transparent;
+      r.Modulate = new Color(1, 1, 1, 0);
       Tween w = r.CreateTween();
       w.TweenInterval(late);
       double spoken = Voice.Length(t);

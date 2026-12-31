@@ -21,6 +21,10 @@ public sealed partial class Portrait : SubViewport {
   ShaderMaterial hard = null!, soft = null!;
   Particles fire = null!;
   Particles? sparks;
+  readonly Vector4[] lights = new Vector4[4];
+  readonly Vector3[] colors = new Vector3[4];
+  Vector3 flashColor;
+  int flashes;
   Batch? batch;
   string id = "";
   Pose u = new();
@@ -83,6 +87,7 @@ public sealed partial class Portrait : SubViewport {
     batch = new Batch(M, root, M.flesh ? soft : hard);
     fire.Clear();
     sparks?.Clear();
+    ClearLight();
     u = new Pose { t = Tone.R() * 9, aim = -.6 };
     st = new State();
     (at, talk, tier, acc) = (9, 0, 1, 1);
@@ -128,7 +133,7 @@ public sealed partial class Portrait : SubViewport {
     talk = Moves.Blend(talk, talking, dt * (talking > talk ? 36 : 17));
     tier += ((o != null ? o.mode == "tier2" ? 2 : o.mode == "tier3" ? 3 : 1 : Max(1, e?.tier ?? 1)) - tier) * Min(1, dt * 3);
     u.a = hit ? at : e == null || idle ? 9 : (s!.tick + alpha - e.shotAt) * Rules.Dt;
-    if (o != null) u.aim = hit ? 0 : -.6;
+    if (o != null) u.aim = hit ? 0 : Moves.Blend(u.aim, -.6, dt * 7);
     if (e != null) u.shots = e.shots;
     u.belt = u.t * .2;
     u.brace = e != null && e.brace > s!.tick;
@@ -157,8 +162,10 @@ public sealed partial class Portrait : SubViewport {
     }
     fire.Step(dt);
     sparks?.Step(dt);
+    if (flashes > 0) FlashLight(M);
     foreach (ShaderMaterial k in new[] { hard, soft }) k.SetShaderParameter("time", u.t);
     rim.LightColor = new Color(team.r * .6f + .4f, team.g * .6f + .4f, team.b * .6f + .4f).LinearToSrgb();
+    rim.LightEnergy = (float)((4 + (d?.F is 'r' or 'e' ? talk * 2.2 : 0)) / PI);
     env.BackgroundColor = new Color(.012f + team.r * .018f, .012f + team.g * .018f, .014f + team.b * .018f).LinearToSrgb();
     disc.Visible = o != null;
     if (o != null) {
@@ -183,16 +190,42 @@ public sealed partial class Portrait : SubViewport {
     double scale = d.unit ? 1 / model.Size : 1;
     double x = muzzle[0] * scale, y = muzzle[1] * scale, z = muzzle[2] * scale;
     if (model.side > 0 && u.shots % 2 == 0) z *= -1;
-    bool powder = w.fx is "mg" or "cannon" or "broadside" or "shell" or "scatter";
-    Rgb c = powder ? Tone.EMBER : Tone.Fx.Of(d.F);
+    bool powder = w.fx is "mg" or "cannon" or "broadside" or "shell" or "scatter" or "slug";
+    Rgb c = w.fx switch {
+      "gatling" or "cryo" => new(.75, .88, 1),
+      "arc" => new(.35, .6, 1),
+      "pulse" => Tone.RED,
+      _ => powder ? Tone.EMBER : Tone.Fx.Of(d.F),
+    };
     double r = Math.Clamp(diag * .14, .2, .75);
-    int shots = w.fx == "mg" ? 4 : w.fx == "gatling" ? 3 : 1;
-    for (int i = 0; i < shots; i++) {
+    flashes = w.fx == "mg" ? 4 : w.fx == "gatling" ? 3 : 1;
+    lights[0] = new Vector4((float)x, (float)y, (float)z, diag * .78f);
+    flashColor = new Vector3(c.r, c.g, c.b);
+    for (int i = 0; i < flashes; i++) {
       double delay = i * .082;
       sparks.Add(x, y, z, 0, 0, 0, .13, r * 1.5, .04, c, .94, kind: Tone.STAR, late: delay);
       sparks.Add(x, y, z, 3.2, 0, 0, .15, r * .4, .02, c, 1, kind: Tone.STREAK, late: delay);
     }
     if (powder) fire.Add(x, y, z, .6, .48, 0, .55, r * .6, r * 2.4, .45, .37, .31, .45);
+  }
+  // The barrel, hands and armour catch each flash in the same rhythm as the muzzle particles.
+  void FlashLight(Model model) {
+    double age = at - Min(flashes - 1, Floor(at / .082)) * .082;
+    if (age >= .14) {
+      ClearLight();
+      return;
+    }
+    ShaderMaterial material = model.flesh ? soft : hard;
+    colors[0] = flashColor * (float)(3 * Moves.Kick(age, .14));
+    material.SetShaderParameter("fires", lights);
+    material.SetShaderParameter("fire_colors", colors);
+  }
+  void ClearLight() {
+    if (flashes == 0) return;
+    flashes = 0;
+    colors[0] = Vector3.Zero;
+    hard.SetShaderParameter("fire_colors", colors);
+    soft.SetShaderParameter("fire_colors", colors);
   }
   void Look(double yaw, double h, double D, Vector3 off = default) {
     Vector3 to = new((float)(Cos(yaw) * Cos(h)), (float)Sin(h), (float)(Sin(yaw) * Cos(h)));

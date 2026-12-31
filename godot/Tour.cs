@@ -132,7 +132,10 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         int n = ear.GetFramesAvailable();
         double l = 0, r = 0, peak = 0;
         foreach (Vector2 q in n > 0 ? ear.GetBuffer(n) : []) { l += q.X * q.X; r += q.Y * q.Y; peak = Math.Max(peak, Math.Max(Math.Abs(q.X), Math.Abs(q.Y))); }
-        GD.Print($"fps - {a.FirstOrDefault()}: {n / 44100.0:0.00} s, left {Math.Sqrt(l / Math.Max(1, n)):0.0000}, right {Math.Sqrt(r / Math.Max(1, n)):0.0000}, peak {peak:0.00}");
+        double seconds = n / AudioServer.GetMixRate();
+        l = Math.Sqrt(l / Math.Max(1, n));
+        r = Math.Sqrt(r / Math.Max(1, n));
+        GD.Print($"fps - {a.FirstOrDefault()}: {seconds:0.00} s, left {l:0.0000}, right {r:0.0000}, peak {peak:0.00}");
         break;
       }
       case "rec": { // what was heard since the last time, as a file
@@ -150,6 +153,13 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         break;
       case "seek": GD.Print($"fps - music at {Music.Seek(D(a[0])):0.00} s"); break;
       case "music": Music.volume = D(a[0]); break;
+      case "tales": Voice.tales = a[0] == "on"; break;
+      case "levels": // Set the four sliders for a listening test without changing the saved settings.
+        Sound.volume = D(a[0]);
+        Sound.ambience = D(a[1]);
+        Music.volume = D(a[2]);
+        Sound.speech = D(a[3]);
+        break;
       case "sel": GD.Print($"fps - {a.FirstOrDefault()}: " + string.Join(", ", sim!.list.Where(e => e.sel).Take(4).Select(e => $"{e.def?.id ?? e.t} hp {e.hp:0} orders [{string.Join(" ", e.q.Select(q => q.t + (q.def != null ? ":" + q.def : "")))}] jobs [{string.Join(" ", e.jobs.Select(j => j.u ?? j.up ?? j.ab ?? "tier" + j.tier))}]")) + $", {sim.list.Count(e => e.sel)} selected, paused {shell.Paused}"); break;
       case "at": { // clicks on a place of the map: at:20,20,right
         if (shell.view.Screen(D(a[0]), shell.view.GroundY(D(a[0]), D(a[1])), D(a[1])) is not Vector2 q) break;

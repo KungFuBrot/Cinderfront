@@ -10,7 +10,7 @@ Godot also uses `python tools/field_audio.py` (NumPy, SciPy and SoundFile). It c
 from the same sources into `movement.tape` and `movement.json`. It arranges the menu theme for three results and mixes a 22-second
 stereo loop for each landscape. All outputs go into `godot/assets/sound/`. The browser files stay unchanged.
 
-The effects slider controls the landscape and voices too. The music slider controls both layers of the score and the ending.
+Godot has separate sliders for effects, ambience, music and voices. Music controls both layers of the score and the ending.
 In a Godot tour, `listen` reports the stereo levels and `mix` reports battle intensity, mouth movement and the story position.
 
 Rules that have proved useful:

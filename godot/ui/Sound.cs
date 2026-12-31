@@ -37,16 +37,34 @@ public static class Sound {
   public static Node home = null!;
   static int next;
   static double duck, quiet, windLevel;
-  static readonly AudioStreamPlayer wind = new() { Bus = "Small", VolumeDb = -80 };
+  static readonly AudioStreamPlayer wind = new() { VolumeDb = -80 };
   static string? landscape;
-  static double vol = Settings.Get("sfx", .7);
-  public static double volume { get => vol; set { vol = value; Level(); } }
-  internal static float Db(double v) => v < .0001 ? -80 : (float)(Math.Log10(v) * 20);
-  static void Level() {
-    foreach (string bus in new[] { "Sfx", "Voice" }) {
-      int i = AudioServer.GetBusIndex(bus);
-      if (i > 0) AudioServer.SetBusVolumeDb(i, Db(vol));
+  // Old saves had a single level. Keep it as the initial value for each independent slider.
+  static readonly double initial = Settings.Get("sfx", .7);
+  static double vol = Settings.Get("effects", initial), voices = Settings.Get("voices", initial);
+  public static double ambience = Settings.Get("ambience", initial);
+  public static double volume {
+    get => vol;
+    set {
+      vol = value;
+      Level("Sfx", value);
     }
+  }
+  public static double speech {
+    get => voices;
+    set {
+      voices = value;
+      Level("Voice", value);
+      if (value == 0) Voice.Hush();
+    }
+  }
+  // Use the time of the rendered frame for cooldowns, including offline movie capture.
+  internal static double Clock { get; private set; }
+  internal static float Db(double v) => v < .0001 ? -80 : (float)(Math.Log10(v) * 20);
+  static void Level(string bus, double value) {
+    int i = AudioServer.GetBusIndex(bus);
+    AudioServer.SetBusVolumeDb(i, Db(value));
+    AudioServer.SetBusMute(i, value == 0);
   }
 
   static int Bus(string name, string to, AudioEffect? fx = null) {
@@ -70,13 +88,15 @@ public static class Sound {
     Bus("Ui", "Sfx"); // what the player does himself is never pushed aside
     Bus("Music", "Master");
     Bus("Voice", "Master");
+    Bus("Speaker", "Voice"); // Read the peaks before the volume slider for lip sync.
     at.AddChild(wind);
     // Everything happens in the same wide valley between ruins. Distance takes the brightness away and leaves more of the valley: three steps
     for (int i = 0; i < Far; i++) foreach (string s in new[] { "Small", "Heavy" }) {
       int b = Bus(s + i, s, i == 0 ? null : new AudioEffectLowPassFilter { CutoffHz = i == 1 ? 5200 : 1700, Resonance = .3f });
       AudioServer.AddBusEffect(b, new AudioEffectReverb { RoomSize = .62f, Damping = .72f, Spread = 1, Hipass = .12f, PredelayMsec = 32, PredelayFeedback = .12f, Dry = 1, Wet = .04f + .07f * i });
     }
-    Level();
+    Level("Sfx", volume);
+    Level("Voice", speech);
     for (int i = 0; i < 64; i++) {
       AudioStreamPlayer2D p = new() { MaxDistance = 1e6f, Attenuation = 0.0001f, PanningStrength = 1.65f };
       players.Add(p);
@@ -132,7 +152,7 @@ public static class Sound {
     name = alias.GetValueOrDefault(name, name);
     double level = Math.Min(1, v) * gain;
     if (level < .025 || vol < .01 || !bank.TryGetValue(name, out AudioStreamWav[]? l)) return;
-    double t = Time.GetTicksMsec(), h = heavy.GetValueOrDefault(name);
+    double t = Clock * 1000, h = heavy.GetValueOrDefault(name);
     if (!near.TryGetValue(name, out Crowd? N)) near[name] = N = new Crowd();
     // Let a close shot through even when the far side of the battle fired first.
     if (t - N.t < gap.GetValueOrDefault(name, 55) && level < N.level * 2.5) return;
@@ -181,16 +201,18 @@ public static class Sound {
   }
   /// <summary>Every frame: a heavy blow pushes everything else aside for a moment, that is what makes it feel loud.</summary>
   public static void Step(double dt, bool paused, double zoom) {
+    Clock += dt;
     duck *= Math.Exp(-dt / .24);
     Voice.Step();
-    double speech = Voice.Speaking ? 1 : Voice.Active ? .48 : 0;
-    quiet += (speech - quiet) * (1 - Math.Exp(-dt * (speech > quiet ? 18 : 3)));
-    AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Small"), Db((1 - duck * .5) * (1 - quiet * .5)));
+    double speaking = Voice.Speaking ? 1 : Voice.Active ? .48 : 0;
+    quiet += (speaking - quiet) * (1 - Math.Exp(-dt * (speaking > quiet ? 18 : 3)));
+    double room = (1 - duck * .5) * (1 - quiet * .5);
+    AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Small"), Db(room));
     AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Heavy"), Db(1 - quiet * .44));
     if (wind.Playing) {
       double target = landscape == null ? 0 : paused ? .035 : Math.Clamp(.27 - zoom * .0035, .1, .23);
       windLevel += (target - windLevel) * (1 - Math.Exp(-dt * (target > windLevel ? 1.2 : 5)));
-      wind.VolumeDb = Db(windLevel);
+      wind.VolumeDb = Db(windLevel * ambience * room);
       if (landscape == null && windLevel < .001) wind.Stop();
     }
     Music.Step(dt, (1 - duck * .36) * (1 - quiet * .52), paused);
@@ -205,7 +227,7 @@ public static class Music {
   const double Lead = .25; // the files start this much before the loop
   static readonly Dictionary<char, double> length = new() { ['s'] = 48 * 240 / 96.0, ['m'] = 40 * 240 / 76.0, ['r'] = 48 * 240 / 100.0, ['e'] = 48 * 240 / 84.0, ['x'] = 32 * 240 / 66.0 };
   public static double volume = Settings.Get("music", .5);
-  static double heat, war, hold, rest;
+  static double heat, peak, war, hold, rest;
   static char now;
   sealed class Tape {
     public AudioStreamPlayer p = null!;
@@ -220,7 +242,10 @@ public static class Music {
   };
   public static void Heat(double k) {
     heat = Math.Min(1, heat + k);
-    hold = 1.8;
+    if (heat >= peak) {
+      peak = heat;
+      hold = 1.8;
+    }
   }
   // Only heard or visible combat drives the arrangement. A single burst of a rapid weapon carries little weight.
   public static void Battle(Ev e, View view) {
@@ -241,7 +266,7 @@ public static class Music {
       _ => .052,
   };
   public static void Play(char f) {
-    heat = hold = 0;
+    heat = peak = hold = war = 0;
     if (now == f) return;
     now = f;
     foreach (Tape t in tapes) t.leaving = true;
@@ -254,7 +279,6 @@ public static class Music {
     Sound.home.AddChild(p);
     p.Play((float)Lead);
     tapes.Add(new Tape { p = p, s = s });
-    war = 0;
   }
   // Fade the battle out under a single ending. The wind remains on the results screen.
   public static void Finish(Result r, bool watching) {
@@ -275,10 +299,13 @@ public static class Music {
     if (to >= 0) p.Seek((float)to);
     return p.GetPlaybackPosition();
   }
-  // Bridge the gaps between volleys. While paused, remember the fight beneath the quieter mix.
+  // Hold a volley briefly, but let old shots lose weight even while a single gun keeps firing.
   public static void Step(double dt, double room, bool paused) {
-    if (!paused && (hold -= dt) <= 0) heat = Math.Max(0, heat - dt * .12);
-    double to = paused ? 0 : Moves.Ss(heat, .08, .68);
+    if (!paused) {
+      heat *= Math.Exp(-dt / 3.2);
+      if ((hold -= dt) <= 0) peak = heat;
+    }
+    double to = paused ? 0 : Moves.Ss(peak, .08, .68);
     war += (to - war) * (1 - Math.Exp(-dt / (paused ? .4 : to > war ? .7 : 2.4)));
     rest += ((paused ? 1 : 0) - rest) * (1 - Math.Exp(-dt * 3));
     for (int i = tapes.Count - 1; i >= 0; i--) {
@@ -309,16 +336,16 @@ public static class Voice {
   sealed class Pack { public short[]? tape; public Dictionary<string, Dictionary<string, double[][]>> lines = []; }
   static readonly Dictionary<char, Pack> packs = [];
   static readonly Dictionary<string, int> last = [];
-  static readonly AudioStreamPlayer player = new() { Bus = "Voice" };
+  static readonly AudioStreamPlayer player = new() { Bus = "Speaker" };
   static Dictionary<string, double[]> story = [];
   static AudioStreamMP3? storyTape; // half an hour, so it is played from the file and not cut into pieces
   static double storyEnd;
   static string on = "", seen = "";
-  static double until, seenAt = -99;
+  static double until = -99, seenAt = -99;
   public static string mode = Settings.Get("voice", "normal");
   /// <summary>Are the lines of the story spoken?</summary>
   public static bool tales = Settings.Get("tales", true);
-  static double Now => Time.GetTicksMsec() / 1000.0;
+  static double Now => Sound.Clock;
   public static void Start(Node at) {
     at.AddChild(player);
     player.Finished += () => on = "";
@@ -341,6 +368,8 @@ public static class Voice {
     player.Stop();
     on = "";
     Mouth = 0;
+    until = -99;
+    seen = "";
   }
   public static bool Active => on.Length != 0 && player.Playing;
   public static double Mouth { get; private set; }
@@ -350,7 +379,7 @@ public static class Voice {
   // The codex can use the same player while a mission is paused.
   public static double? Bookmark => Speaking ? player.GetPlaybackPosition() : null;
   public static void Resume(double at) {
-    if (tales && Sound.volume >= .02 && storyTape != null && at < storyEnd) Speak("story", storyTape, at);
+    if (tales && Sound.speech > 0 && storyTape != null && at < storyEnd) Speak("story", storyTape, at);
   }
   /// <summary>Drive the portrait with the peaks of the voice alone. Pause between words and stop at the next line on the tape.</summary>
   public static void Step() {
@@ -359,7 +388,7 @@ public static class Voice {
       Mouth = 0;
       return;
     }
-    float db = AudioServer.GetBusPeakVolumeLeftDb(AudioServer.GetBusIndex("Voice"), 0);
+    float db = AudioServer.GetBusPeakVolumeLeftDb(AudioServer.GetBusIndex("Speaker"), 0);
     Mouth = Moves.Ss(db, -46, -10);
   }
   static void Speak(string who, AudioStream s, double from = 0) {
@@ -371,13 +400,14 @@ public static class Voice {
   /// <summary>must: a line the player asked for, such as siege mode. It only waits for the current line to end.</summary>
   public static bool Say(string id, string kind, bool must = false) {
     if (!packs.TryGetValue(id[0], out Pack? P)) { Load(id[0]); return false; } // a captured machine or a tamed mutant: next time it will answer
-    double t = Now, gap = pauses[mode].gap;
-    if (P.tape == null || mode == "off" || Sound.volume < .02 || on != "" || t < (must ? until - gap + .5 : until) || !P.lines.TryGetValue(id, out var kinds) || !kinds.TryGetValue(kind, out double[][]? l)) return false;
+    if (P.tape == null || mode == "off" || Sound.speech == 0 || on != "" || Now < until + (must ? .5 : pauses[mode].gap))
+      return false;
+    if (!P.lines.TryGetValue(id, out var kinds) || !kinds.TryGetValue(kind, out double[][]? l)) return false;
     int i = Tone.dice.Next(l.Length);
     if (l.Length > 1 && last.TryGetValue(id + kind, out int was) && was == i) i = (i + 1) % l.Length;
     last[id + kind] = i;
     Speak(id, Sound.Line(P.tape, l[i][0], l[i][1]));
-    until = t + l[i][1] + gap;
+    until = Now + l[i][1];
     return true;
   }
   /// <summary>A click on the same kind of unit again stays quiet for a while.</summary>
@@ -389,7 +419,8 @@ public static class Voice {
     if (Tone.R() < pauses[mode].share && !Say(id, attack ? "a" : "o") && attack) Say(id, "o");
   }
   /// <summary>Seconds a line of the story takes, 0 if there is no recording of it.</summary>
-  public static double Length(string text) => storyTape != null && tales && Sound.volume >= .02 && story.TryGetValue(text, out double[]? l) ? l[1] : 0;
+  public static double Length(string text) =>
+    storyTape != null && tales && Sound.speech > 0 && story.TryGetValue(text, out double[]? l) ? l[1] : 0;
   /// <summary>A line of the story. Returns how many seconds it takes, 0 if there is no recording of it.</summary>
   public static double Story(string text) {
     if (Length(text) == 0) return 0;

@@ -64,7 +64,9 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - Lasers are thin and each has its own sound. Only super units and the fleet have broad ones.
 - Nothing may flutter between 14 and 70 times a second unless it is a gun.
 - In Godot, each landscape has its own wind. Steps, tracks, wings, engines and deliveries are easiest to hear up close.
-- Nearby visible fighting brings in the battle music. Pausing softens the score and holds the current story line.
+- Godot saves separate levels for effects, ambience, music and voices. Older saves start with their effects level for ambience and voices.
+- Nearby visible fighting brings in the battle music. Isolated shots fade from the mix between volleys.
+- Pausing softens the score and holds the current story line.
 - Victory, defeat and a draw have different endings to the theme. Orders and warnings keep their own channels during battles.
 
 **Text and money**

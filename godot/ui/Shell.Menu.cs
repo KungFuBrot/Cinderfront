@@ -322,8 +322,19 @@ public sealed partial class Shell {
     }));
     right.Add(Look.Label("Sound", 20, Look.Brass2, Look.Head));
     g = Form(right);
-    Field(g, "Sound effects", Slider(Sound.volume, v => { Sound.volume = v; Settings.Set("sfx", v); Sound.Play("click"); }));
-    Field(g, "Music", Slider(Music.volume, v => { Music.volume = v; Settings.Set("music", v); }));
+    void Volume(string title, string key, double level, Action<double> apply) {
+      Field(g, title, Slider(level, v => {
+        apply(v);
+        Settings.Set(key, v);
+      }));
+    }
+    Volume("Sound effects", "effects", Sound.volume, v => {
+      Sound.volume = v;
+      Sound.Play("click");
+    });
+    Volume("Ambience", "ambience", Sound.ambience, v => Sound.ambience = v);
+    Volume("Music", "music", Music.volume, v => Music.volume = v);
+    Volume("Voice volume", "voices", Sound.speech, v => Sound.speech = v);
     Field(g, "Unit voices", Look.Pick([("normal", "Now and then"), ("rare", "Rare"), ("off", "Off")], Voice.mode, Voice.Set));
     if (!Main.Mobile) Field(g, "Story voices", Switch(Voice.tales, v => { Voice.tales = v; Settings.Set("tales", v); if (!v) Voice.Hush(); }));
     right.Add(Look.Label("Game", 20, Look.Brass2, Look.Head));

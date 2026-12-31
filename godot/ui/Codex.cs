@@ -84,6 +84,7 @@ public sealed class Codex {
   }
 
   void Pick(Def x) {
+    if (d != x) Voice.Hush();
     d = x;
     table.mode = "idle";
     drift = 0;
@@ -183,6 +184,7 @@ public sealed class Codex {
       table.mode = m;
       Modes();
     }, m == table.mode ? "On" : "Small"));
-    if (d.unit && d.from != null && Voice.mode != "off") modes.Add(Look.Btn("Speak", () => Voice.Say(d.id, "s", true), "Small"));
+    if (d.unit && d.from != null && Voice.mode != "off" && Sound.speech > 0)
+      modes.Add(Look.Btn("Speak", () => Voice.Say(d.id, "s", true), "Small"));
   }
 }

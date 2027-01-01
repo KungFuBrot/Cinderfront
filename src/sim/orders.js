@@ -211,6 +211,7 @@ export const orders = {
       this.cast(b, ab, x, y);
       return true;
     }
+    if (ab === 'jump' && !p.seen[this.ci(x, y)]) return this.err(p.id, 'Explore the target first');
     const go = u => {
       if (!queue) { this.release(u); u.q = []; }
       u.q.push({ t: 'cast', ab, x, y });
@@ -218,6 +219,16 @@ export const orders = {
     if (A.each) ready.forEach(go);
     else go(ready.sort((a, b) => hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y))[0]);
     return true;
+  },
+  // The flagship has gathered enough: it is gone here, and there
+  leapt(u) {
+    const { x, y } = u.jump;
+    this.ev('jump', { id: u.id, x0: u.x, y0: u.y, x, y, pl: u.pl });
+    u.x = u.px = u.gx = x;
+    u.y = u.py = u.gy = y;
+    u.wp = null;
+    u.tgt = 0;
+    u.jump = null;
   },
   cast(u, ab, x, y) {
     const A = ABILITIES[ab], T = this.tick, p = this.players[u.pl];
@@ -227,7 +238,7 @@ export const orders = {
     }
     if (A.ore) p.res[0] -= A.ore;
     u.ab[ab] = T + A.cd * TICK;
-    if (ab === 'sear') {
+    if (ab === 'sear' || ab === 'dragonfire') {
       const a = Math.atan2(y - u.y, x - u.x);
       x = u.x + Math.cos(a) * A.rg;
       y = u.y + Math.sin(a) * A.rg;
@@ -359,6 +370,22 @@ export const orders = {
         this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'sweep' });
         this.damage(e, A.dmg, u.id, u.pl);
       }
+    } else if (ab === 'dragonfire') {
+      const dx = (x - u.x) / A.rg, dy = (y - u.y) / A.rg, line = [];
+      for (let i = 2; i <= A.rg; i += 2) line.push([u.x + dx * i, u.y + dy * i]);
+      for (const e of this.near(u.x + dx * 5, u.y + dy * 5, 7, e => e.kind !== 'n' && !e.def.inert && e !== u)) {
+        const X = e.x - u.x, Y = e.y - u.y, k = X * dx + Y * dy;
+        if (k < -e.r || k > A.rg + e.r || Math.abs(X * dy - Y * dx) > A.r + e.r) continue;
+        if (this.hostile(u.pl, e.pl)) {
+          this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'breath' });
+          this.damage(e, A.dmg, u.id, u.pl);
+        } else if (e.pl === u.pl && e.kind === 'u' && has(e.def, 'bio')) e.hp = Math.min(e.hpMax, e.hp + A.heal);
+      }
+      for (const [X, Y] of line) this.zones.push({ k: 'blaze', x: X, y: Y, r: A.r, end: T + A.t * TICK, pl: u.pl, ground: 1, lit: A.fire });
+      this.later(A.t, () => { for (const [X, Y] of line) this.green(X, Y, A.lawn, A.last, u.pl); });
+    } else if (ab === 'jump') {
+      u.jump = { x: Math.max(2, Math.min(this.N - 2, x)), y: Math.max(2, Math.min(this.N - 2, y)), t0: T, at: T + A.t * TICK };
+      u.v = u.vx = u.vy = 0;
     } else if (ab === 'assemble') u.fab = { n: 6, at: T + 14 };
     else if (ab === 'spores') this.zones.push({ k: ab, x, y, r: A.r, end: T + 120, dps: A.dps, pl: u.pl, slow: 1 });
     else if (ab === 'bombs' || ab === 'barrage') this.zones.push({ k: ab, x, y, r: A.r, end: T + 32, dps: A.dps, pl: u.pl, ground: 1 });

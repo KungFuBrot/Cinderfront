@@ -167,7 +167,7 @@ public sealed partial class View {
   }
   void Flower(Entity e, double x, double z, double k) {
     double a = R() * 6.28;
-    if (sprouts.Count < 80) sprouts.Add(new Sprout { x = x + Cos(a) * e.r * 1.15, z = z + Sin(a) * e.r * 1.15, a = R() * 6.28, k = k, pl = e.pl, seed = R(), calm = true });
+    if (sprouts.Count < 80) sprouts.Add(new Sprout { x = x + Cos(a) * e.r * 1.15, z = z + Sin(a) * e.r * 1.15, a = R() * 6.28, k = k, pl = e.pl, seed = R() });
   }
   // A main building on its way to the next tier: its new parts are put together where they will stay
   void Raising(Entity e, Job j, Batch b, double x, double y, double z, Pose u, double dt) {

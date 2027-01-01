@@ -47,6 +47,7 @@ public sealed partial class Sim {
       Kill(u, -1, true);
       return;
     }
+    if (u.jump != null && T >= u.jump.at) Leapt(u);
     if (d.guns != null) Battery(u);
     if (d.aura > 0 && T % 5 == 0) foreach (Entity e in Near(u.x, u.y, d.aura, e => e.kind == Kind.Unit && e.pl == u.pl && e.def != d)) e.ward = T + 7;
     if (u.cd > 0) u.cd -= Rules.Dt;
@@ -79,7 +80,6 @@ public sealed partial class Sim {
       }
       return;
     }
-    if (d.tread != null) Tread(u, d.tread);
     if (u.trample > T && T % 5 == 0) foreach (Entity e in Near(u.x, u.y, u.r + .4, e => Hostile(u.pl, e.pl) && !e.def.air)) if (!e.def.inert) {
       Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = 14, fx = "smash" });
       Damage(e, 15, u.id, u.pl);
@@ -130,7 +130,7 @@ public sealed partial class Sim {
         if (A.each || M.Hyp(o.x - u.x, o.y - u.y) <= rg) {
           u.ang = M.Atan2(o.y - u.y, o.x - u.x);
           Cast(u, o.ab!, o.x, o.y);
-          u.busy = u.mark != null ? u.mark.at + 2 : T + 6;
+          u.busy = u.mark != null ? u.mark.at + 2 : u.jump != null ? u.jump.at + 6 : T + 6;
           Next(u);
         } else Go(u, o.x, o.y, rg - .1);
         break;

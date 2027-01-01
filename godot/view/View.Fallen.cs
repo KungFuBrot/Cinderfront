@@ -11,7 +11,7 @@ namespace Cinderfront;
 public sealed partial class View {
   // Seconds that a giant staggers before it goes down
   static readonly Dictionary<string, double> agony = new() {
-    ["s_tank"] = .55, ["s_ship"] = 1.5, ["m_col"] = 2, ["m_vat"] = .75, ["m_brute"] = .4, ["m_shell"] = .4, ["s_beast"] = .5, ["r_thresh"] = .35, ["r_tri"] = .4, ["r_bomb"] = .9,
+    ["s_tank"] = .55, ["s_ship"] = 1.5, ["m_col"] = 1.3, ["m_drake"] = 2.2, ["m_vat"] = .75, ["m_brute"] = .4, ["m_shell"] = .4, ["s_beast"] = .5, ["r_thresh"] = .35, ["r_tri"] = .4, ["r_bomb"] = .9,
     ["r_moloch"] = 1.6, ["e_tank"] = .4, ["e_frig"] = 1.1, ["e_dread"] = 2.4, ["s_fort"] = 1.7, ["r_titan"] = 2.4, ["m_deep"] = .5, ["r_tetra"] = .8, ["e_exo"] = .4,
   };
   static Vector3 V(Vector3 a, double k) => a * (float)k;
@@ -321,8 +321,8 @@ public sealed partial class View {
         // a pod falls, brakes on its jets, and touches the ground at a walking pace
         fall = k * k * (.25 + .75 * k), y = D.air ? Max(Rules.Level, g) + 3 + k * k * 22 : g + fall * 34, x = d.x - (D.air ? 0 : fall * 5);
       Batch b = Get(D.air ? d.def : "e_pod");
-      Ring(d.x, g, d.y, D.r + .35 + k * 1.2, 0x7ccfff);
-      Put(b, Solve(b, x, y, d.y, d.ang, D.air ? b.M.Size : .85 + D.r * .5, new Pose { t = time }), TeamCol(d.pl));
+      Ring(d.x, g, d.y, D.r + .5 + k * 1.2, 0x7ccfff);
+      Put(b, Solve(b, x, y, d.y, d.ang, D.air ? b.M.Size : PodSize(D.r), new Pose { t = time }, 0, D.air ? 0 : fall * .5), TeamCol(d.pl), 999, k > .62 && !D.air ? (k - .62) * .5 : 0);
       if (D.air) {
         Beam(d.x, y - .3, d.y, d.x, g + .1, d.y, D.r * .5, new(.3, .66, 1), .03, .4, FLOW);
         pAdd.Add(d.x, y - .6, d.y, 0, -4, 0, .3, D.r * 1.5, .3, .35, .7, 1, .35);
@@ -335,7 +335,7 @@ public sealed partial class View {
         continue;
       }
       // four small jets, and dust that drifts away
-      double j = Min(1, (.66 - k) * 5) * (.55 + .45 * Min(1, k * 6)), l = (1 + R() * .3) * j * (.8 + k * 2), w = .16 + D.r * .12, near = 1 - Min(1, (y - g) / 3);
+      double j = Min(1, (.66 - k) * 5) * (.55 + .45 * Min(1, k * 6)), l = (1 + R() * .3) * j * (.8 + k * 2), w = .3 * PodSize(D.r), near = 1 - Min(1, (y - g) / 3);
       foreach (int a in Both) foreach (int c in Both) Beam(x + a * w, y + .25, d.y + c * w, x + a * w * 1.3, Max(g, y + .15 - l), d.y + c * w * 1.3, .09, new(.45, .75, 1), .03, 1.5, RAY);
       if (near > 0) {
         Glow(x, d.y, 2.6, new(.4, .7, 1), .5 * near, .04);
@@ -347,6 +347,56 @@ public sealed partial class View {
       if (R() < .4) pSmoke.Add(x, y + .9, d.y, (R() - .5) * .4, .5, (R() - .5) * .4, 1.2, .16, .8, .62, .64, .68, .22);
     }
   }
+  static double PodSize(double r) => .92 + r * .42;
+  /// <summary>A pod that stands on the ground, t: seconds since it came down. id: who came in it.</summary>
+  sealed class Capsule { public double x, z, g, r, ang, t; public int pl, id; public bool thud; }
+  readonly List<Capsule> pods = [];
+  readonly Pose podU = new();
+  // It sinks into its legs, the walls fold down and the one inside walks out. When nobody is left in there it closes, and its jets carry it back to the fleet
+  void DrawPods(double dt) {
+    const double Open = .22, Down = 1.15, Close = 3.4, Shut = 4.3, Off = 4.5, Gone = 7.2;
+    Batch b = Get("e_pod");
+    pods.RemoveAll(p => p.t > Gone || sim.occ[sim.Ci(p.x, p.z)] != 0); // or somebody has built a house there
+    foreach (Capsule p in pods) {
+      p.t += dt;
+      // it waits until everybody is out of the way
+      if (p.t > Close && p.t < Close + .3 && sim.Near(p.x, p.z, 1.5 * PodSize(p.r), e => e.Unit && !e.def.air).Count > 0) p.t = Close - .2;
+      if (!Near(p.x, p.z, 9) || !Lit(p.x, p.z)) continue;
+      double t = p.t, sc = PodSize(p.r), up = Max(0, t - Off), rise = up * up * (2.2 + up * 2.4), sag = t < Off ? -.09 * sc * Exp(-t * 3.2) * Cos(t * 11) : 0;
+      podU.t = time;
+      podU.open = t < Close ? Min(1, Max(0, t - Open) / (Down - Open)) : 1 - Min(1, (t - Close) / (Shut - Close));
+      podU.open += t > Down && t < Down + .3 ? Sin((t - Down) / .3 * PI) * -.05 : 0; // the walls bounce once
+      double y = p.g + sag + rise, drift = up * up * .5;
+      Put(b, Solve(b, p.x + drift * .6, y, p.z - drift, p.ang, sc, podU, 0, Min(.16, up * .1), 0), TeamCol(p.pl), 999, Max(0, .18 - t * .5));
+      if (t > Open && t < Down) { // air hisses out along the edges, and the light from inside falls on the ground
+        Glow(p.x, p.z, 2.6 * sc, BLUE, .3 * (1 - podU.open * .5), .05);
+        for (int i = 0; i < 2; i++) if (R() < dt * 26) {
+          double a = p.ang + .785 + (int)(R() * 4) * 1.571, v = 1.4 + R();
+          pSmoke.Add(p.x + Cos(a) * .5 * sc, p.g + .3 + R() * 1.1, p.z + Sin(a) * .5 * sc, Cos(a) * v, .3, Sin(a) * v, .5 + R() * .3, .1, .7, .78, .84, .9, .34, 0, 2.4);
+        }
+      }
+      if (t >= Down && !p.thud) { // and down they are
+        p.thud = true;
+        onWork?.Invoke("unfold", p.x, p.z);
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+          double a = p.ang + i * 1.571 + (R() - .5) * .7, v = 1 + R();
+          pSmoke.Add(p.x + Cos(a) * 1.7 * sc, p.g + .1, p.z + Sin(a) * 1.7 * sc, Cos(a) * v, .25, Sin(a) * v, .7 + R() * .4, .14, .7, .38, .32, .26, .36, 0, 2);
+        }
+      }
+      if (t < Off - .25) continue;
+      double push = Min(1, (t - Off + .25) * 3), l = (1.1 + R() * .4) * push * (1 + Min(1.5, up)), near = Max(0, 1 - rise / 4);
+      for (int i = 0; i < 4; i++) {
+        double a = -p.ang + i * 1.571, X = p.x + drift * .6 + Cos(a) * .3 * sc, Z = p.z - drift + Sin(a) * .3 * sc;
+        Beam(X, y + .1, Z, X, Max(p.g, y - l), Z, .09 * sc, new(.45, .75, 1), .03, 1.5, RAY);
+        if (near <= 0 || R() > .5 * near) continue;
+        double v = 2 + R() * 2;
+        pSmoke.Add(X, p.g + .12, Z, Cos(a) * v, .3, Sin(a) * v, 1 + R() * .5, .25, 1.3, .45, .41, .37, .34, 0, 1.4);
+      }
+      if (near > 0) Glow(p.x, p.z, 2.8, new(.4, .7, 1), .5 * near * push, .04);
+    }
+  }
+  // Still behind the walls of its pod?
+  bool Inside(Entity e, double x, double z) => pods.Count > 0 && pods.Exists(p => p.id == e.id && p.t < .42 && Hyp(p.x - x, p.z - z) < .9);
   void DrawSlugs() { // Swarm Slugs on their way down
     double Fall(Slug s) => (sim.tick + alpha - s.t) * Rules.Dt / 1.5;
     slugs.RemoveAll(s => Fall(s) >= 1);
@@ -404,7 +454,7 @@ public sealed partial class View {
     char f = d.F;
     bool lit = Lit(x, z);
     calm.t = f == 'm' ? T : .4;
-    if (d.id == "m_col") { // in a drop of sap between the roots, no larger than the hollow lets it
+    if (d.id == "m_drake") { // in a drop of sap between the roots, no larger than the hollow lets it
       double up = Ease(k), q = sc * (.12 + .34 * up), beat = Max(0, Sin(T * 3.2));
       Put(b, Solve(b, x, g + 1.15 - up * .55 + Sin(T * 1.3) * .05, z, .9 + Sin(T * .3) * .3, q, calm), team, 999, beat * .16 * (1 - k * .5));
       if (!lit) return;

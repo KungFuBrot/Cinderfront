@@ -249,23 +249,19 @@ public sealed partial class Sim {
     u.ate = tick;
     Say(new Ev { t = "eat", id = u.id, x = x, y = y, v = v });
   }
-  // The World Mammoth: every step, and every blow, is one for the living and one against them
-  void Tread(Entity u, Tread W) {
-    if (double.IsNaN(u.sx)) { u.sx = u.x; u.sy = u.y; u.trod = u.shots; }
-    if (M.Hyp(u.x - u.sx, u.y - u.sy) < W.each && u.trod == u.shots) return;
-    u.sx = u.x;
-    u.sy = u.y;
-    u.trod = u.shots;
-    u.foot++;
-    double s = (u.foot % 2 != 0 ? 1 : -1) * u.r * .42, x = u.x + M.Cos(u.ang) * u.r * .4 - M.Sin(u.ang) * s, y = u.y + M.Sin(u.ang) * u.r * .4 + M.Cos(u.ang) * s;
-    foreach (Entity e in Near(u.x, u.y, W.r + u.r, e => e.Unit && e != u && !e.def.inert)) {
-      if (e.pl == u.pl) { if (e.def.Has(Tag.Bio)) e.hp = Math.Min(e.hpMax, e.hp + W.heal); } else if (Hostile(u.pl, e.pl) && !e.def.air) Damage(e, W.dmg, u.id, u.pl);
+  // The breath of the dragon: what burns the one heals the other, and grass grows out of the ashes. a: direction, w: the weapon
+  void Bloom(Entity u, double x, double y, double a, bool air, Weapon w) {
+    Bloom B = w.bloom!;
+    foreach (Entity e in Near(u.x, u.y, w.rg + u.r, e => e.Unit && e != u && e.pl == u.pl && e.def.Has(Tag.Bio) && e.hp < e.hpMax)) {
+      double b = M.Atan2(e.y - u.y, e.x - u.x) - a;
+      if (Math.Abs(M.Atan2(M.Sin(b), M.Cos(b))) <= w.cone + e.r / Math.Max(.5, M.Hyp(e.x - u.x, e.y - u.y))) e.hp = Math.Min(e.hpMax, e.hp + B.heal);
     }
-    if (u.foot % 2 == 0) {
-      patches.Add(new Patch { id = $"t{u.id}.{u.foot}", x = u.x, y = u.y, cr = W.lawn, pl = u.pl, end = tick + W.last * Rules.Tick });
-      creepDirty = true;
-    }
-    Say(new Ev { t = "tread", id = u.id, x = x, y = y, pl = u.pl, r = W.r + u.r });
+    if (!air && u.shots % 2 == 0) Green(x, y, B.lawn, B.last, u.pl);
+  }
+  // A patch of overgrowth without a building, for some seconds
+  void Green(double x, double y, double r, double sec, int pl) {
+    patches.Add(new Patch { id = $"g{nextId++}", x = x, y = y, cr = r, pl = pl, end = tick + sec * Rules.Tick });
+    creepDirty = true;
   }
   // Last Breath: whatever lives there loses it, and the tree drinks half of that
   void Drink(Zone z, Entity e) {

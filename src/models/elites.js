@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { fine, L, S, ca, R, sh, T, B, D, X, put, pair, C, M, E, loft, chain, ringOf, sa, place, at } from '../shapes.js';
 import { thigh, shin, hips, jacket, collar, sleeve } from '../people.js';
-import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, twitch, reach, raise, hug } from './kit.js';
+import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, twitch, reach, raise, hug, ss } from './kit.js';
 
 // Many-legged crawlers: n leg pairs, each upper + lower segment
 const legParts = (n, o) => {
@@ -544,18 +544,42 @@ def(
   },
   { h: 3.3, muzzle: [3.02, 1.96, .97] }
 );
+// Drop pod: a heat shield with four jets, and four walls that fold down around whoever has come. u.open: how far they are down
+const podWall = i => {
+  const a = i * 1.5708, t = [0, -a, 0];
+  return [
+    loft('cera', 'y', [[0, .05, -.03, .39, 4], [.16, .1, -.01, .42, 4], [.75, .13, .03, .41, 4], [1.2, .04, -.06, .33, 4], [1.5, -.14, -.22, .2, 3.4], [1.62, -.27, -.33, .1, 3]], [0, 0, 0], t),
+    loft('navy', 'y', [[.1, -.0, -.045, .34, 4], [.7, .045, -.005, .35, 4], [1.15, -.03, -.085, .27, 4], [1.4, -.14, -.2, .16, 3.4]], [0, 0, 0], t), // padded inside
+    place([
+      T('team', [.05, .46], [.05, .36], .2, .125, .56, 0), B('gold', .02, .03, .7, .095, .3, 0), B('gold', .02, .025, .58, .1, 1.02, 0), B('glowB', .02, .2, .07, .135, .78, .24), B('glowB', .02, .2, .07, .135, .78, -.24),
+      B('runB', .015, .7, .03, .0, .55, .2), B('runB', .015, .7, .03, .0, .55, -.2), C('silver', .045, .045, .5, .0, .03, 0, 1.5708, 0, 0, 12),
+      ...fine([...pair(q => [L('silver', .018, .018, [-.03, .12, q * .3], [.02, .5, q * .3]), S('gold', .02, .13, .2, q * .33), S('gold', .02, .12, 1.0, q * .28)])]),
+    ], 0, 0, 0, 1, 0, -a, 0),
+  ].flat(9);
+};
 def(
   'e_pod',
   {
-    body: [
-      '', [0, .55, 0], C('cera', .3, .42, .8, 0, 0, 0, 0, 0, 0, 20), S('cera', .3, 0, .4, 0, 1, .7, 1), trim(.4, 0, -.28, 0, .03),
-      ...ringOf(4, a => [
-        B('glowB', .03, .4, .06, ca(a) * .37, .05, sa(a) * .37, 0, -a, .15),
-        L('navy', .05, .03, [ca(a + .78) * .36, -.1, sa(a + .78) * .36], [ca(a + .78) * .62, -.52, sa(a + .78) * .62]),
-      ]),
+    base: [
+      '', [0, .3, 0], C('navy', .5, .44, .14, 0, 0, 0, 0, 0, 0, 24), D('char', .5, 1.15, .05, 0, .24, 0, 3.14159, 0, 0, 1, .9, 1), R('gold', .49, .018, 0, .06, 0, 1.5708, 0, 0, 30),
+      C('silver', .36, .38, .05, 0, .085, 0, 0, 0, 0, 24), R('glowB', .3, .016, 0, .115, 0, 1.5708, 0, 0, 30),
+      ...ringOf(4, a => {
+        const q = a + .785;
+        return [
+          L('cera', .07, .05, [ca(q) * .4, .0, sa(q) * .4], [ca(q) * .72, -.12, sa(q) * .72]), L('silver', .035, .03, [ca(q) * .72, -.1, sa(q) * .72], [ca(q) * .78, -.26, sa(q) * .78]), C('navy', .1, .13, .05, ca(q) * .78, -.27, sa(q) * .78, 0, 0, 0, 14),
+          C('navy', .07, .1, .14, ca(a) * .3, -.14, sa(a) * .3, 0, 0, 0, 14), S('glowB', .06, ca(a) * .3, -.21, sa(a) * .3, 1, .4, 1),
+        ];
+      }),
     ],
+    ...Object.fromEntries([0, 1, 2, 3].map(i => ['w' + i, ['base', [ca(i * 1.5708) * .44, .1, sa(i * 1.5708) * .44], ...podWall(i)]])),
   },
-  null, { h: 1.3 }
+  (P, u) => { // one after the other, and each falls a little before it is caught
+    const o = u.open || 0, a = ss(o, 0, .7) * 1.86, b = ss(o, .08, .8) * 1.86, c = ss(o, .18, .9) * 1.86, d = ss(o, .28, 1) * 1.86;
+    P.w0.rz = -a;
+    P.w2.rz = b;
+    P.w1.rx = c;
+    P.w3.rx = -d;
+  }, { h: 1.9 }
 );
 // Dropship: short and broad, a cockpit in front, four engines on strong arms that turn towards where the thrust is needed, and claws that
 // hold a folded house under the belly. u.aim: how far the engines are turned back, u.open: how far the claws are open

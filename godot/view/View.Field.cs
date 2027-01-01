@@ -45,6 +45,54 @@ public sealed partial class View {
     double c = Cos(st.yaw), n = Sin(st.yaw), x = a[0] - 1.1, z = a[2];
     return [p.x0 + x * c - z * n, (st.y ?? GroundY(p.x0, p.y0)) + a[1], p.y0 + x * n + z * c];
   }
+  // Where a shot left its barrel: forwards, height, sideways, seen in the direction X, Z in which it flies
+  (double f, double h, double s) BarrelOf(Shot p, double X, double Z) {
+    double floor = GroundY(p.x0, p.y0);
+    if (Who(p.src) is not Entity u || StateOf(p.src) is not State st) return (0, floor + (p.a0 ? 3.4 : .7 + p.big * .8), 0);
+    Model M = Model.Get(u.def.id);
+    double[] m = p.w.at ?? M.muzzle ?? [.4, M.h * .6, 0];
+    double k = u.scale * (p.w.at != null ? M.grow : 1), side = p.w.at == null && M.side > 0 && p.side < 0 ? -1 : 1, c = Cos(st.yaw), n = Sin(st.yaw);
+    if (u.Building || M.side == 0) (c, n) = (X, Z); // it has turned towards its target
+    double x = (m[0] * c - m[2] * side * n) * k, z = (m[0] * n + m[2] * side * c) * k;
+    return (x * X + z * Z, (st.y ?? floor) + m[1] * k, -x * Z + z * X);
+  }
+  /// <summary>A rocket on its way: where it began, and the last place its smoke reached.</summary>
+  sealed class Flight { public double f, h, s, x, y, z, seen; public bool lit; }
+  readonly Dictionary<int, Flight> flights = [];
+  // A rocket flies along one smooth curve: out of the barrel, up a little and apart from the others, and nose first into the target. Body, flame
+  // and smoke all follow this curve: the flame points straight back, and the smoke stays where the rocket has been
+  void Rocket(Shot p, double x, double y1, double z, double X, double Z, double tot, double k) {
+    if (!flights.TryGetValue(p.id, out Flight? o)) {
+      if (flights.Count > 200) foreach (int id in new List<int>(flights.Keys)) if (time - flights[id].seen > 1) flights.Remove(id);
+      var (f, h, s) = BarrelOf(p, X, Z);
+      flights[p.id] = o = new Flight { f = Min(f, tot * .5), h = h, s = s };
+    }
+    o.seen = time;
+    double up = p.a0 || y1 - o.h > 2 ? .12 : .6, down = p.a0 ? .1 : .5, apart = p.side * .3, room = tot - o.f, hover = (y1 - o.h) / Max(1, tot);
+    (double, double, double) At(double q) { // q: share of the way. A curve through both ends with a given slope at each of them
+      double a = q * q * q - 2 * q * q + q, b = q * q * q - q * q, c = q * q * (3 - 2 * q), side = o.s * (1 - c) + a * apart * room, along = o.f + (tot - o.f) * q - tot * k;
+      return (x + X * along - Z * side, o.h + (y1 - o.h) * c + a * (up + Max(0, hover)) * room + b * -down * room, z + Z * along + X * side);
+    }
+    var (rx, ry, rz) = At(k);
+    var (ax, ay, az) = At(k + .01);
+    double ux = ax - rx, uy = ay - ry, uz = az - rz, l = Or(Hyp(ux, uy, uz), 1);
+    (ux, uy, uz) = (ux / l, uy / l, uz / l);
+    double tail = 1 + R() * .5;
+    Beam(rx - ux * .22, ry - uy * .22, rz - uz * .22, rx + ux * .22, ry + uy * .22, rz + uz * .22, .055, new Rgb(.5, .46, .42), .04, 1.1, ROPE);
+    Beam(rx - ux * .22, ry - uy * .22, rz - uz * .22, rx - ux * tail, ry - uy * tail, rz - uz * tail, .1, new Rgb(1, .5, .15), .04, 1.5, RAY);
+    pAdd.Add(rx - ux * .28, ry - uy * .28, rz - uz * .28, 0, 0, 0, .06, .5, .4, 1, .62, .25, 1);
+    // smoke, evenly spaced however long the picture took
+    double sx = rx - ux * .5, sy = ry - uy * .5, sz = rz - uz * .5, gone = o.lit ? Hyp(sx - o.x, sy - o.y, sz - o.z) : 0;
+    int n = Min(12, (int)(gone / .2));
+    for (int i = 1; i <= n; i++) {
+      double q = i / (double)n;
+      pSmoke.Add(o.x + (sx - o.x) * q, o.y + (sy - o.y) * q, o.z + (sz - o.z) * q, -ux * .5 + (R() - .5) * .2, -uy * .5 + .12, -uz * .5 + (R() - .5) * .2,
+        .8 + R() * .5, .12, .6, .4, .38, .37, .42);
+    }
+    if (n > 0 || !o.lit) (o.x, o.y, o.z, o.lit) = (sx, sy, sz, true);
+    if (R() < .3)
+      pAdd.Add(rx - ux * .4, ry - uy * .4, rz - uz * .4, -ux * 4 + (R() - .5) * 1.5, -uy * 4 + (R() - .5) * 1.5, -uz * 4 + (R() - .5) * 1.5, .25, .05, .02, 1, .6, .25, 1, 6, .8, STREAK);
+  }
   void DrawProj(double alpha) {
     foreach (var p in sim.proj) {
       if (p.done || !Lit(p.x, p.y)) continue;
@@ -127,19 +175,7 @@ public sealed partial class View {
         D.Add(x, y, z, 0, 0, 0, .045, .13, .13, .16, .15, .14, 1, 0, 0, CHUNK);
         if (R() < .5) A.Add(x, y, z, R() - .5, .3, R() - .5, .3, .12, .03, 1, .5, .15, .9);
       } else if (fx == "rocket") {
-        double q = Sin(k * PI) * p.side * .8;
-        double up = Sin(k * PI) * (p.a0 ? .3 : 1.6);
-        double rx = x - Z * q;
-        double rz = z + X * q;
-        double ry = y + up;
-        double w = Cos(k * PI) * PI / tot * (p.a0 ? .3 : 1.6) + dyy;
-        Beam(rx - X * .42, ry - w * .42, rz - Z * .42, rx, ry, rz, .055, new Rgb(.5, .46, .42), .04, 1.1, ROPE);
-        Beam(rx - X * .42, ry - w * .42, rz - Z * .42, rx - X * 1.25, ry - w * 1.25, rz - Z * 1.25, .1, new Rgb(1, .5, .15), .04, 1.5, RAY);
-        A.Add(rx - X * .5, ry - w * .5, rz - Z * .5, 0, 0, 0, .06, .5, .4, 1, .62, .25, 1);
-        D.Add(rx - X * .9, ry - w * .9, rz - Z * .9, (R() - .5) * .5, .2, (R() - .5) * .5, .8 + R() * .5, .14, .7, .4, .38, .37, .5);
-        if (R() < .3) {
-          A.Add(rx - X * .6, ry, rz - Z * .6, -X * 3 + (R() - .5) * 2, R(), -Z * 3 + (R() - .5) * 2, .3, .05, .02, 1, .6, .25, 1, 6, .8, STREAK);
-        }
+        Rocket(p, x, y1, z, X, Z, tot, k);
       } else {
         Beam(x - X * .7, y - dyy * .7, z - Z * .7, x, y, z, .07, new Rgb(1, .3, .12), .04, 1.8, TRACE);
         A.Add(x, y, z, 0, 0, 0, .05, .5, .4, 1, .4, .2, 1);
@@ -348,7 +384,7 @@ public sealed partial class View {
           var (x, y) = pt();
           double a = R() * 6.28;
           for (int i = 0; i < 7; i++) {
-            pSmoke.Add(x + Cos(a) * i * .4, g + .5 + i * .75, y + Sin(a) * i * .4, 0, .2, 0, .7 + i * .06, .2, .6, .45, .42, .4, .5);
+            pSmoke.Add(x + Cos(a) * i * .4, g + .2 + i * .8, y + Sin(a) * i * .4, 0, .2, 0, .7 + i * .06, .2, .6, .45, .42, .4, .5);
           }
           Beam(x + Cos(a) * 2.6, g + 5.4, y + Sin(a) * 2.6, x, g + .2, y, .08, new Rgb(1, .5, .2), .12, 2, TRACE);
           Boom(x, g + .2, y, 1, new Rgb(1, .5, .12));

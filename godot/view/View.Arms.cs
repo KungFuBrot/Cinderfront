@@ -218,7 +218,8 @@ public sealed partial class View {
   // Ground that is still burning
   void Embers(Zone z, double dt) {
     double left = Min(1, (z.end - sim.tick) / 25);
-    if (R() < dt * 8 * left) {
+    double wide = Max(1, z.r * z.r);
+    for (double n = dt * 8 * left * wide; n > 0; n--) if (R() < n) {
       double a = R() * 6.28, r = R() * z.r, X = z.x + Cos(a) * r, Z = z.y + Sin(a) * r;
       Lick(X, GroundY(X, Z), Z, .35 + R() * .35);
     }

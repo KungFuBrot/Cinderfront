@@ -25,6 +25,8 @@ public sealed class Order {
 public sealed class Job { public string? u, up, ab; public int tier; public double t, T; }
 public sealed class Rally { public double x, y; public int id; }
 public sealed class Leap { public double t, x0, y0, x, y; }
+/// <summary>The flagship is about to be somewhere else: where, since when, and the tick in which it happens.</summary>
+public sealed class Jump { public double x, y, t0, at; }
 public sealed class Fly { public double x, y; public int n; }
 public sealed class Fab { public int n; public double at; }
 public sealed class Laser { public double x, y, at; public int to; public bool air; public Zone z = null!; }
@@ -43,9 +45,6 @@ public sealed class Entity {
   public double x, y, px, py, z = Rules.Level, r, ang, scale = 1, hp, hpMax;
   public double cd, born, shotAt = -99, hurtAt = -999, cr, aim;
   public int hurtBy, tgt, shots, busyBy;
-  /// <summary>The World Mammoth: where it last set down a foot, how many steps so far, and the blows it had struck by then.</summary>
-  public double sx = double.NaN, sy;
-  public int foot, trod;
   public int move;
   public double busy, work = -99;
   /// <summary>Cooldowns: ability and the tick from which it is ready.</summary>
@@ -66,6 +65,7 @@ public sealed class Entity {
   public double stim, slow, snare, dash, trample, brace, blind, siegeAt, veil, held, lift, rage, away, salvo = -99, post = -99, ward, stun, shield;
   public Leap? leap;
   public Fly? fly;
+  public Jump? jump;
   public Laser? mark;
   public Fab? fab;
   public double[]? guns;

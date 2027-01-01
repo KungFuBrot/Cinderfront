@@ -222,6 +222,7 @@ public sealed partial class Sim {
   void Spray(Entity u, Entity e, Hit p) {
     Weapon w = p.w;
     double a = M.Atan2(e.y - u.y, e.x - u.x);
+    if (w.bloom != null) Bloom(u, e.x, e.y, a, e.def.air, w);
     p.hx = e.x;
     p.hy = e.y;
     foreach (Entity t in Near(u.x, u.y, Reach(u, w, e) + u.r, t => t.kind != Kind.Node && Hostile(p.pl, t.pl) && t.def.air == e.def.air)) {

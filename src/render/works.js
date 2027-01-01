@@ -18,7 +18,7 @@ export const works = {
     const T = this.time, k = min(1, j.t / j.T), b = this.model(d.id), sc = size(b.M),
       team = this.teamCol(e.pl), f = d.f, lit = this.lit(x, z);
     calm.t = f === 'm' ? T : .4;
-    if (d.id === 'm_col') { // in a drop of sap between the roots, no larger than the hollow lets it
+    if (d.id === 'm_drake') { // in a drop of sap between the roots, no larger than the hollow lets it
       const up = ease(k), q = sc * (.12 + .34 * up), beat = max(0, sin(T * 3.2));
       this.put(b, this.solve(b, x, g + 1.15 - up * .55 + sin(T * 1.3) * .05, z, .9 + sin(T * .3) * .3, q, calm), team, 999, beat * .16 * (1 - k * .5));
       if (lit) {
@@ -119,43 +119,15 @@ export const works = {
     if (f === 'm') this.petals(e.x, g + 2.5, e.y, 60, 4, 1.6);
     else this.spark(e.x, g + 3, e.y, 24, f === 'e' ? [.6, .85, 1] : EMBER, 4, .1);
   },
-  // One step of the World Mammoth: flowers shoot up all around the foot, and before the next one falls they are dead
-  footfall(e) {
-    if (!this.lit(e.x, e.y)) return;
-    const g = this.groundY(e.x, e.y), n = this.gfx.effects === 0 ? 4 : 9;
-    for (let i = 0; i < n && this.sprouts.length < 90; i++) {
-      const a = i / n * 6.28 + R() * .5, d = .7 + R() * 1.7;
-      this.sprouts.push({ x: e.x + cos(a) * d, z: e.y + sin(a) * d, t: -R() * .35, a: R() * 6.28, k: .9 + R() * .8, pl: e.pl, seed: R() });
-    }
-    this.dust(e.x, g, e.y, 1.5);
-    this.wave(e.x, g, e.y, 2.6, [.55, 1, .3], .55, .9);
-    this.wave(e.x, g, e.y, e.r, [.85, .08, .05], 1.1, .5, .22);
-    this.shakeAt(e.x, e.y, .16);
-    for (const u of this.sim.near(e.x, e.y, e.r, u => u.kind === 'u' && u.id !== e.id && !u.def.air)) { // it goes out of the one and into the other
-      const h = this.groundY(u.x, u.y) + .5, foe = this.sim.hostile(e.pl, u.pl);
-      if (!foe && u.pl !== e.pl) continue;
-      for (let i = 0; i < 4; i++) {
-        const q = R() * .5;
-        if (foe) this.pAdd.add(u.x, h + q, u.y, (e.x - u.x) * .9, .8, (e.y - u.y) * .9, .9, .12, .03, 1, .14, .08, 1);
-        else this.pAdd.add(u.x + (R() - .5) * u.r, h - .3 + q, u.y + (R() - .5) * u.r, 0, 1.3, 0, .9, .13, .03, .5, 1, .3, 1);
-      }
-    }
-  },
   drawSprouts(dt) {
     if (!this.sprouts?.length) return;
-    const live = this.model('fx_bloom'), dead = this.model('fx_rot');
-    for (const s of this.sprouts) {
+    const live = this.model('fx_bloom');
+    for (const s of this.sprouts) { // a flower that opens and closes again
       s.t += dt;
       if (s.t < 0) continue;
-      const y = this.groundY(s.x, s.z), up = min(1, s.t / .3), over = s.t < .3 ? sin(up * 1.9) * 1.06 : 1, team = this.teamCol(s.pl);
+      const over = s.t < .3 ? sin(s.t / .3 * 1.9) * 1.06 : min(1, (4.8 - s.t) * .6);
       calm.t = this.time + s.seed * 9;
-      if (s.t < 1.7) this.put(live, this.solve(live, s.x, y, s.z, s.a, s.k * max(.02, over) * (s.calm ? 1 : 1 - max(0, s.t - 1.45) * 1.6), calm), team, 999, max(0, 1 - s.t * 3) * .4, 0, s.seed);
-      if (s.calm) { // only a flower, nobody has stepped on it
-        if (s.t > 1.7) this.put(live, this.solve(live, s.x, y, s.z, s.a, s.k * min(1, (4.8 - s.t) * .6), calm), team, 999, 0, 0, s.seed);
-        continue;
-      }
-      if (s.t > 1.4) this.put(dead, this.solve(dead, s.x, y - max(0, s.t - 3.4) * .3, s.z, s.a, s.k * min(1, (s.t - 1.4) * 4), calm), team, 999, 0, 0, s.seed);
-      if (s.t > 1.4 && s.t < 1.4 + dt * 1.5) this.pSmoke.add(s.x, y + .3, s.z, 0, .5, 0, 1, .16, .5, .05, .04, .04, .6);
+      this.put(live, this.solve(live, s.x, this.groundY(s.x, s.z), s.z, s.a, s.k * max(.02, over), calm), this.teamCol(s.pl), 999, max(0, 1 - s.t * 3) * .4, 0, s.seed);
     }
     this.sprouts = this.sprouts.filter(s => s.t < 4.8);
   },

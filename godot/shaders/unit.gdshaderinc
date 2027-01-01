@@ -7,6 +7,10 @@ uniform sampler2D wear_tex : filter_linear_mipmap, repeat_enable; // red scratch
 const vec4 AVERAGE = vec4(.513, .464, .404, .588); // of wear_tex
 uniform vec4 fires[4]; // the strongest fires nearby: place and reach
 uniform vec3 fire_colors[4];
+const int LAMPS = 3;
+uniform vec4 lamps[LAMPS]; // searchlights: where they hang, how long their light is
+uniform vec4 lamp_rays[LAMPS]; // where they point, how wide the light is at its end
+uniform vec3 lamp_colors[LAMPS];
 uniform vec3 sky_color : source_color = vec3(.5);
 uniform vec3 ground_color : source_color = vec3(.2);
 uniform float hemisphere = .48;
@@ -59,6 +63,15 @@ void vertex() {
 		float l = length(d), a = max(0., 1. - l / max(fires[i].w, .01));
 		fire_light += fire_colors[i] * a * a * (.3 + .7 * max(0., dot(n, d / max(l, .01))));
 	}
+	// whoever stands in the cone of a searchlight is lit by it, on the side that faces the lamp
+	for (int i = 0; i < LAMPS; i++) {
+		if (lamps[i].w <= 0.) continue;
+		vec3 d = world_pos - lamps[i].xyz, ray = lamp_rays[i].xyz;
+		float along = dot(d, ray), k = along / lamps[i].w;
+		if (k < .02 || k > 1.3) continue;
+		float off = length(d - ray * along) / (lamp_rays[i].w * mix(.14, 1., min(k, 1.)));
+		fire_light += lamp_colors[i] * smoothstep(1.25, .55, off) * smoothstep(1.3, 1., k) * (.3 + .7 * max(0., dot(n, -normalize(d))));
+	}
 	VERTEX = (VIEW_MATRIX * vec4(world_pos, 1.)).xyz;
 	NORMAL = mat3(VIEW_MATRIX) * n;
 }
@@ -82,8 +95,11 @@ void fragment() {
 		vec3 q = abs(fract(local_pos * 1.5 + .5) - .5) + step(vec3(.62), abs(local_normal)) * 9.;
 		if (world_pos.y < fx.y || min(q.x, min(q.y, q.z)) > .06) discard;
 	}
-	// ghosts of buildings, cloaked units and plans of light are only half there: in fine stripes that lie in the world, not in the pixels
-	if (fx.z > 1.5 && fx.z < 4.5 && fract((world_pos.x + world_pos.z) * 3.5 + world_pos.y * 7.) < .5) discard;
+#ifdef DEPTH
+	ALBEDO = vec3(0.);
+	ALPHA = 0.;
+#else
+	// plans of light are only half there: in fine stripes that lie in the world, not in the pixels
 	if (fx.z > 5.5 && !frame && fract(world_pos.y * 8. - time * .7) > .3) discard;
 	vec3 c = tint, lx = dFdx(local_pos), ly = dFdy(local_pos), la = abs(local_normal);
 	float track = 0.;
@@ -192,7 +208,11 @@ void fragment() {
 		glow *= 0.;
 		c = mix(vec3(dot(c, vec3(.33))), c, .4) * vec3(.17, .14, .12);
 	}
-	if (fx.z > 1.5 && fx.z < 3.5) glow += fx.z < 2.5 ? vec3(.05, .6, .15) : vec3(.8, .06, .02);
+	if (fx.z > 1.5 && fx.z < 3.5) { // a plan: its own shape and shading, in the colour of yes or no
+		vec3 tone = fx.z < 2.5 ? vec3(.12, .85, .3) : vec3(1., .12, .06);
+		c = mix(vec3(dot(c, vec3(.33))), c, .35) * (.6 + tone);
+		glow = tone * (.1 + .9 * pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 2.));
+	}
 	if (fx.z > 3.5 && fx.z < 4.5) {
 		c *= .2;
 		glow = vec3(.13, .46, .75) * (.45 + .55 * smoothstep(.45, .6, vn(vec3(local_pos.xy * 6., time * 1.3 + local_pos.z * 6.))));
@@ -215,4 +235,8 @@ void fragment() {
 	ALBEDO = c * s;
 	SPECULAR = .5 * s;
 	EMISSION = glow * s;
+#ifdef GHOST
+	ALPHA = fx.z < 3.5 ? .5 + .45 * rim : .2 + .7 * sqrt(rim);
+#endif
+#endif
 }

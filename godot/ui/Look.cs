@@ -104,21 +104,49 @@ public static class Look {
   public static string Clock(double t) => $"{(int)(t / 60)}:{(int)(t % 60):00}";
 
   // ---------- pictures ----------
-  static Dictionary<string, string> paths = [];
+  static Dictionary<string, string[]> signs = [];
   static readonly Dictionary<string, Texture2D> glyphs = [], icons = [];
   public static Dictionary<string, string> Lore = [];
   public static void Load(Func<string, string> read) {
-    paths = JsonSerializer.Deserialize<Dictionary<string, string>>(read("glyphs"))!;
+    signs = JsonSerializer.Deserialize<Dictionary<string, string[]>>(read("glyphs"))!;
     Lore = JsonSerializer.Deserialize<Dictionary<string, string>>(read("lore"))!;
   }
-  /// <summary>The sign of a command, white, so it can be tinted.</summary>
-  public static Texture2D Glyph(string k) {
-    if (glyphs.TryGetValue(k, out Texture2D? t)) return t;
+  // Signs of commands: light, middle and dark of every tone
+  static readonly Dictionary<string, (string a, string b, string c)> tones = new() {
+    ["fire"] = ("#ffe0a0", "#e8591c", "#8a2410"), ["steel"] = ("#eef3f7", "#7f8d9c", "#39434f"), ["life"] = ("#dcff9e", "#55a52c", "#235a1c"), ["bile"] = ("#f0ff8a", "#8fb320", "#47600f"),
+    ["blood"] = ("#ffb9a6", "#cf3326", "#6e1414"), ["volt"] = ("#dcf3ff", "#3f93e0", "#173f78"), ["violet"] = ("#f0d8ff", "#8e50de", "#3f1f78"), ["gold"] = ("#ffeeb8", "#cf9138", "#6b4214"),
+  };
+  /// <summary>
+  /// The sign of a command, in its own colours. data/glyphs.json holds a tone and then layers from back to front, drawn on a 24 grid: a letter, perhaps
+  /// @x,y,angle,size, and a path. f body, d darker part, l light, k hole, s thick line, t thin line, x crossed out. tile: with a glow behind it, for buttons.
+  /// </summary>
+  public static Texture2D Glyph(string k, bool tile = false) {
+    string key = tile ? k + "#" : k;
+    if (glyphs.TryGetValue(key, out Texture2D? t)) return t;
+    string[] l = signs.GetValueOrDefault(k, ["gold", "f M6 6h12v12H6z"]);
+    var (a, b, c) = tones[l[0]];
+    string shade = "", body = "";
+    foreach (string q in l.Skip(1)) {
+      int cut = q.IndexOf(' ');
+      string path = q[(cut + 1)..], turn = "";
+      if (cut > 1) { string[] n = q[2..cut].Split(','); turn = $" transform=\"translate({n[0]} {n[1]}) rotate({n[2]}) scale({n[3]})\""; }
+      bool line = q[0] is 's' or 't' or 'x';
+      if (q[0] != 'k') shade += $"<g{turn}><path d=\"{path}\" fill=\"{(line ? "none" : "#000")}\" stroke=\"#000\" stroke-width=\"{q[0] switch { 's' or 'x' => "4", 't' => "2.8", _ => "1.8" }}\"/></g>";
+      string how = q[0] switch {
+        'f' => $"fill=\"url(#a)\" stroke=\"{c}\" stroke-width=\".5\"", 'd' => $"fill=\"url(#b)\" stroke=\"{c}\" stroke-width=\".5\"", 'l' => $"fill=\"{a}\"", 'k' => "fill=\"#140e0a\"",
+        's' => "fill=\"none\" stroke=\"url(#a)\" stroke-width=\"2.1\"", 't' => $"fill=\"none\" stroke=\"{a}\" stroke-width=\"1.2\"", _ => "fill=\"none\" stroke=\"#ff5a3c\" stroke-width=\"2.4\"",
+      };
+      body += $"<g{turn}><path d=\"{path}\" {how}/></g>";
+    }
+    string Ramp(string id, string from, string to) =>
+      $"<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"1\" x2=\"0\" y2=\"23\"><stop offset=\"0\" stop-color=\"{from}\"/><stop offset=\"1\" stop-color=\"{to}\"/></linearGradient>";
+    string glow = tile ? "<rect x=\"-5\" y=\"-5\" width=\"34\" height=\"34\" fill=\"url(#g)\"/>" : "", box = tile ? "-5 -5 34 34" : "0 0 24 24";
     Image i = new();
-    i.LoadSvgFromString($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"72\" height=\"72\"><path d=\"{paths.GetValueOrDefault(k, "M6 6h12v12H6z")}\" fill=\"none\" "
-      + "stroke=\"#fff\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", 1);
+    i.LoadSvgFromString($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{box}\" width=\"{(tile ? 136 : 96)}\" height=\"{(tile ? 136 : 96)}\"><defs>{Ramp("a", a, b)}{Ramp("b", b, c)}"
+      + $"<radialGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" cx=\"12\" cy=\"12\" r=\"19\"><stop offset=\"0\" stop-color=\"{b}\" stop-opacity=\".42\"/><stop offset=\"1\" stop-color=\"{c}\" stop-opacity=\"0\"/></radialGradient></defs>"
+      + $"{glow}<g stroke-linecap=\"round\" stroke-linejoin=\"round\"><g opacity=\".6\" transform=\"translate(0 .5)\">{shade}</g>{body}</g></svg>", 1);
     i.GenerateMipmaps();
-    return glyphs[k] = ImageTexture.CreateFromImage(i);
+    return glyphs[key] = ImageTexture.CreateFromImage(i);
   }
   /// <summary>The face of a unit or the picture of a building.</summary>
   public static Texture2D? Icon(string id) {

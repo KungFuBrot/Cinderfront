@@ -30,9 +30,13 @@ public sealed class State {
   /// <summary>How much its beam burns and where the emitter points; how high a house hangs; how much of its load a worker shows, and of what.</summary>
   public double bm, bmY, bmZ, up, ld;
   public int ware;
+  /// <summary>When it arrived from a jump.</summary>
+  public double came = -9;
   /// <summary>Flame of a burner: length and slope, and where the nozzle was in the last frame.</summary>
   public double jl, jy = double.NaN;
   public (Vector3 p, Vector3 d)? jet;
+  /// <summary>Where the mouth of the dragon was when it was last drawn.</summary>
+  public Vector3? mouth;
   /// <summary>Health bar: the part that was just lost runs after.</summary>
   public double bar = double.NaN;
 }

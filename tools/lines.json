@@ -36,8 +36,13 @@
   "e_tank": {"s": ["Lancer, hovering.", "Coils are charged."], "o": ["Gliding."], "a": ["Plasma away.", "Melt that."], "r": ["Lancer, released from the hold."]},
   "e_wing": {"s": ["Interceptor here.", "Lovely view."], "o": ["Banking."], "a": ["On his tail.", "Engaging."]},
   "e_frig": {"s": ["Frigate on station.", "All decks ready."], "o": ["Changing course."], "a": ["Beams, fire.", "Hold her steady."], "r": ["Frigate, leaving orbit."]},
-  "e_dread": {"s": ["This is the flagship.", "The fleet is watching."], "o": ["Take us forward."], "a": ["Main battery, fire.", "End this."], "r": ["Battle Cruiser, entering the atmosphere."]},
+  "e_dread": {"s": ["This is the flagship.", "The fleet is watching."], "o": ["Take us forward."], "a": ["Main battery, fire.", "End this."], "r": ["Battle Cruiser, entering the atmosphere."], "j": ["Brace for the jump.", "Drives are hot. Jumping."]},
   "s_fort": {"s": ["Old Bertha here. All of us.", "Kettle's on."], "o": ["Everybody hold on.", "Mind the laundry."], "a": ["Everything we have.", "All guns. Yes, all of them."], "r": ["Old Bertha is leaving the yard."]},
   "m_deep": {"s": ["We hear you think.", "We know your name."], "o": ["The deep is moving."], "a": ["Open your mind.", "Be quiet now."], "r": ["It was listening all the time."]},
-  "r_titan": {"s": ["This body will do.", "I am no longer many."], "o": ["Walking."], "a": ["All weapons.", "Kneel."], "r": ["I have made myself a body."]}
+  "r_titan": {"s": ["This body will do.", "I am no longer many."], "o": ["Walking."], "a": ["All weapons.", "Kneel."], "r": ["I have made myself a body."]},
+  "m_drake": {"s": ["One wing lives.", "Ash, and then grass."], "o": ["Upwards.", "We carry the wind."], "a": ["Burn, and bloom.", "Breathe out."], "r": ["Something has climbed out of the roots."]},
+  "s_hq": {"t2": ["The second floor is up. We are getting somewhere."], "t3": ["Old Thunder is on the roof. Let them come."]},
+  "m_hq": {"t2": ["The heart beats louder. We grow."], "t3": ["We are in full bloom. We are awake."]},
+  "r_hq": {"t2": ["Second ring online. Thoughts doubled."], "t3": ["Third ring online. I have stopped asking."]},
+  "e_hq": {"t2": ["Flagship here. Wings unfolded, hangar open."], "t3": ["Flagship at full power. The fleet is listening."]}
 }

@@ -207,6 +207,7 @@ public sealed partial class Sim {
       Cast(b, ab, x, y);
       return true;
     }
+    if (ab == "jump" && p.seen[Ci(x, y)] == 0) return Err(p.id, "Explore the target first");
     void Send(Entity u) {
       if (!queue) { Release(u); u.q = []; }
       u.q.Add(new Order { t = Do.Cast, ab = ab, x = x, y = y });
@@ -215,6 +216,16 @@ public sealed partial class Sim {
     return true;
   }
 
+  // The flagship has gathered enough: it is gone here, and there
+  void Leapt(Entity u) {
+    double x = u.jump!.x, y = u.jump.y;
+    Say(new Ev { t = "jump", id = u.id, x0 = u.x, y0 = u.y, x = x, y = y, pl = u.pl });
+    u.x = u.px = u.gx = x;
+    u.y = u.py = u.gy = y;
+    u.wp = false;
+    u.tgt = 0;
+    u.jump = null;
+  }
   public void Cast(Entity u, string ab, double x, double y) {
     Ability A = Data.Abilities[ab];
     int T = tick;
@@ -225,7 +236,7 @@ public sealed partial class Sim {
     }
     if (A.ore > 0) p.res[0] -= A.ore;
     u.ab[ab] = T + A.cd * Rules.Tick;
-    if (ab == "sear") {
+    if (ab is "sear" or "dragonfire") {
       double a = M.Atan2(y - u.y, x - u.x);
       x = u.x + M.Cos(a) * A.rg;
       y = u.y + M.Sin(a) * A.rg;
@@ -387,6 +398,27 @@ public sealed partial class Sim {
         }
         break;
       }
+      case "dragonfire": {
+        double dx = (x - u.x) / A.rg, dy = (y - u.y) / A.rg;
+        List<(double x, double y)> line = [];
+        for (int i = 2; i <= A.rg; i += 2) line.Add((u.x + dx * i, u.y + dy * i));
+        foreach (Entity e in Near(u.x + dx * 5, u.y + dy * 5, 7, e => e.kind != Kind.Node && !e.def.inert && e != u)) {
+          double X = e.x - u.x, Y = e.y - u.y, k = X * dx + Y * dy;
+          if (k < -e.r || k > A.rg + e.r || Math.Abs(X * dy - Y * dx) > A.r + e.r) continue;
+          if (Hostile(u.pl, e.pl)) {
+            Hurts(e, A.dmg, "breath");
+            Damage(e, A.dmg, u.id, u.pl);
+          } else if (e.pl == u.pl && e.Unit && e.def.Has(Tag.Bio)) e.hp = Math.Min(e.hpMax, e.hp + A.heal);
+        }
+        foreach (var (X, Y) in line) zones.Add(new Zone { k = "blaze", x = X, y = Y, r = A.r, end = T + A.t * Rules.Tick, pl = u.pl, ground = true, lit = A.fire });
+        int pl = u.pl;
+        After(A.t, () => { foreach (var (X, Y) in line) Green(X, Y, A.lawn, A.last, pl); });
+        break;
+      }
+      case "jump":
+        u.jump = new Jump { x = Math.Max(2, Math.Min(N - 2, x)), y = Math.Max(2, Math.Min(N - 2, y)), t0 = T, at = T + A.t * Rules.Tick };
+        u.v = u.vx = u.vy = 0;
+        break;
       case "assemble": u.fab = new Fab { n = 6, at = T + 14 }; break;
       case "spores": AddZone(120, false, true); break;
       case "bombs" or "barrage": AddZone(32, true); break;

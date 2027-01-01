@@ -79,7 +79,8 @@ public sealed partial class Shell : Node {
     Music.Play('x');
     Reveal();
   }
-  double FieldLevel => !demo ? 1 : film != null || codex != null ? 0 : .18;
+  /// <summary>The battle behind the menu is only a picture: nobody wants to hear guns while choosing something.</summary>
+  double FieldLevel => demo ? 0 : 1;
   // Panels keep their size in relation to the screen, also on very large ones
   void Scale() {
     Window w = GetWindow();

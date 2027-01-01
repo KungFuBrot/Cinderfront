@@ -158,6 +158,24 @@ public sealed partial class Hud {
     w.TweenProperty(l, "modulate:a", 0f, .3);
     w.TweenCallback(Callable.From(l.QueueFree));
   }
+  /// <summary>News that matter for the rest of the match: a headline and a line below it, for as long as somebody needs to read it.</summary>
+  public void Tidings(string head, string text) {
+    VBoxContainer v = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore }.Gap(2);
+    foreach (var (t, size, c, f) in new[] { (head, 26, Look.Brass2, Look.Head), (text, 15, Look.Ink, Look.Body) }) {
+      Label l = v.Add(Look.Label(t, size, c, f));
+      l.HorizontalAlignment = HorizontalAlignment.Center;
+      l.AddThemeConstantOverride("outline_size", 7);
+      l.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, .8f));
+    }
+    AddChild(v);
+    v.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop, LayoutPresetMode.Minsize, 96);
+    v.GrowHorizontal = GrowDirection.Both;
+    Tween w = v.CreateTween();
+    w.TweenProperty(v, "modulate:a", 1f, .5).From(0f);
+    w.TweenInterval(5);
+    w.TweenProperty(v, "modulate:a", 0f, .8);
+    w.TweenCallback(Callable.From(v.QueueFree));
+  }
   double darkAt = -99, hungry = -99, lastAlert = -999;
   string lastErr = "";
   ulong lastErrT;
@@ -220,8 +238,8 @@ public sealed partial class Hud {
         Toast($"{Data.Abilities[e.ab!].n} researched");
         break;
       case "tier" when me:
-        Sound.Play("built");
-        Toast($"{Name(Data.Factions[P.f].hq)} {Rules.Roman[e.lvl]}{(e.first && Data.Specials(P.f).Find(a => a.tier == e.lvl) is Ability A ? $". New favour: {A.n}" : "")}");
+        Tidings($"{Name(Data.Factions[P.f].hq)} {Rules.Roman[e.lvl]}", Data.TierLook[P.f][e.lvl] + "." + (e.first && Data.Specials(P.f).Find(a => a.tier == e.lvl) is Ability A ? $" New favour: {A.n}" : ""));
+        if (!Voice.Announce(Data.Factions[P.f].hq, "t" + e.lvl)) Sound.Play("built");
         Spot(e.x, e.y);
         break;
       case "trained" when me && Data.All[e.def!].only:
@@ -406,7 +424,7 @@ public sealed partial class Hud {
       Color shade = k.off && !k.tick ? new Color(.45f, .43f, .42f) : on ? new Color(1.2f, 1.2f, 1.2f) : Colors.White;
       c.DrawRect(r, on ? Look.Button1.Lightened(.1f) : Look.Button1);
       if (k.img != null && Look.Icon(k.img) is Texture2D t) c.DrawTextureRect(t, r, false, shade);
-      else if (k.glyph != null) c.DrawTextureRect(Look.Glyph(k.glyph), r.Grow(-11), false, Look.Brass2 * (k.tick ? new Color(1, 1, 1, .55f) : shade));
+      else if (k.glyph != null) c.DrawTextureRect(Look.Glyph(k.glyph, true), r.Grow(-1), false, k.tick ? new Color(1, 1, 1, .55f) : shade);
       if (k.cd > 0) c.DrawRect(new Rect2(r.Position + new Vector2(0, Cell * (1 - (float)Min(1, k.cd))), new Vector2(Cell, Cell * (float)Min(1, k.cd))), new Color(0, 0, 0, .73f));
       if (k.locked) { // a small lock
         Vector2 q = r.End - new Vector2(16, 13);
@@ -426,7 +444,7 @@ public sealed partial class Hud {
       double left = Max(0, P.Ready(A.id) - sim.tick) / Rules.Tick;
       bool shut = P.tier < A.tier, on = i == favourOver;
       c.DrawRect(r, on ? Look.Button1.Lightened(.12f) : Look.Button1);
-      c.DrawTextureRect(Look.Glyph(A.id), new Rect2(r.Position + new Vector2(10, 9), 28, 28), false, Look.Brass2 * new Color(1, 1, 1, shut ? .3f : left > 0 ? .5f : 1));
+      c.DrawTextureRect(Look.Glyph(A.id, true), r.Grow(-1), false, shut ? new Color(.5f, .5f, .5f, .6f) : left > 0 ? new Color(.8f, .8f, .8f, .8f) : Colors.White);
       if (!shut && left > 0) { float h = 46 * (float)Min(1, left / A.cd); c.DrawRect(new Rect2(r.Position + new Vector2(0, 46 - h), 48, h), new Color(0, 0, 0, .7f)); }
       if (shut || left > 0) c.Write(shut ? Rules.Roman[A.tier] : $"{Ceiling(left)}", r.End - new Vector2(4, 4), 12, Look.Brass2, null, HorizontalAlignment.Right, true);
       c.DrawRect(r, mode?.ab == A.id || (!shut && left == 0) ? Look.Accent : Look.Brass, false, mode?.ab == A.id ? 2 : 1);
@@ -457,7 +475,7 @@ public sealed partial class Hud {
       var (r, img, glyph, k, col, act, _) = chips[i];
       c.DrawRect(r, Colors.Black);
       if (img != null && Look.Icon(img) is Texture2D t) c.DrawTextureRect(t, r, false);
-      else if (glyph != null) c.DrawTextureRect(Look.Glyph(glyph), r.Grow(-8), false, Look.Brass2);
+      else if (glyph != null) c.DrawTextureRect(Look.Glyph(glyph, true), r.Grow(-1), false);
       c.DrawRect(new Rect2(r.Position.X, r.End.Y - 5, r.Size.X * (float)Clamp(k, 0, 1), 5), col);
       c.DrawRect(r, act || i == crowdOver ? Look.Brass2 : new Color("4a3a24"), false, 1);
     }

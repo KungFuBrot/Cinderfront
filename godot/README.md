@@ -25,9 +25,12 @@ Against a friend both machines compute the same match, and only commands travel 
 
 All units of one kind are one draw call. Their joints lie in a texture that the shader reads (`Batch` and `Bones` in `view/Models.cs`, `shaders/bones.gdshaderinc`). A row holds whole joints only: what lies outside of a texture is read differently by every graphics chip.
 
+Signs of commands are in `data/glyphs.json`: a tone and a few layers of paths each, painted by `Look.Glyph`. `-- lab icons=m_drake` photographs a model for `assets/icons`.
+
 `Lab.cs` and `Tour.cs` are for development: they show a match without a player, or play the whole program from a list of steps, take pictures and measure the frame rate.
 
 After building, run `node tests/mix.mjs [godot-executable]` to check the four audio levels, stereo, dialogue and battle music.
+Without a graphics chip, `lazy=1` together with `--fixed-fps 10` lets a tour draw only the pictures it keeps.
 The tour uses the dummy audio driver and leaves saved settings alone.
 
 Matches between two people use signal colours: red and blue bands on every unit, painted by the shader where `data/marks.json` says (boxes around the resting model).

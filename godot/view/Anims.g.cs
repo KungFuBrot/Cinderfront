@@ -62,7 +62,7 @@ public static class Anims {
     ["k_aether2"] = bush0,
     ["fx_bloom"] = bush0,
     ["fx_vine"] = fx_vine,
-    ["fx_rot"] = bush0,
+    ["m_drake"] = m_drake,
     ["s_worker"] = s_worker,
     ["s_gun"] = s_gun,
     ["s_burn"] = s_burn,
@@ -82,7 +82,7 @@ public static class Anims {
     ["e_wing"] = e_wing,
     ["e_frig"] = e_frig,
     ["e_dread"] = e_dread,
-    ["e_pod"] = bush0,
+    ["e_pod"] = e_pod,
     ["e_haul"] = e_haul,
     ["e_exo"] = e_exo,
     ["r_mite"] = r_mite,
@@ -750,6 +750,39 @@ public static class Anims {
       P[n].rz = (-0.12 - (i * 0.13)) + (Math.Sin((u.t * 0.8) - (i * 0.7)) * 0.12);
     }
   }
+  static void m_drake(Rig P, Pose u) {
+    var p = u.t * (2.5 + (u.mv * 0.7));
+    var f = Math.Sin(p);
+    var g = Math.Sin(p - 0.95);
+    var b = Swing(u.a, 1.15);
+    var d = Kick(u.a, 0.2);
+    P["wR"].rx = -0.16 - (f * 0.42);
+    P["wL"].rx = 0.16 + (f * 0.42);
+    P["wR2"].rx = 0.12 - (g * 0.5);
+    P["wL2"].rx = -0.12 + (g * 0.5);
+    P["wR"].ry = (0.1 * f) - (u.mv * 0.14);
+    P["wL"].ry = (-0.1 * f) + (u.mv * 0.14);
+    P["body"].y = -f * 0.1;
+    P["body"].rz = (0.1 - (u.mv * 0.14)) - (b * 0.05);
+    P["neck"].rz = ((0.16 - (b * 0.3)) + (Math.Sin(u.t * 0.7) * 0.06)) - (u.mv * 0.12);
+    P["neck2"].rz = ((-0.06 - (b * 0.24)) + (Math.Sin((u.t * 0.7) - 0.6) * 0.07)) - (u.mv * 0.1);
+    P["neck"].ry = Nz(u.t * 0.6, 3.0) * 0.16;
+    P["neck2"].ry = (Nz(u.t * 0.7, 5.0) * 0.18) + ((b * Math.Sin((u.a * 5.2) + 1.1)) * 0.18);
+    P["head"].rz = ((-0.22 + (b * 0.5)) + (u.mv * 0.12)) - (d * 0.1);
+    P["head"].ry = Nz(u.t * 0.8, 8.0) * 0.16;
+    P["jaw"].rz = (-0.1 - (Max0(Math.Sin(u.t * 0.8)) * 0.06)) - (b * 0.62);
+    P["tail"].ry = Math.Sin(u.t * 0.9) * 0.2;
+    P["tail2"].ry = Math.Sin((u.t * 0.9) - 0.9) * 0.3;
+    P["tail3"].ry = Math.Sin((u.t * 0.9) - 1.8) * 0.42;
+    P["tail"].rz = (Math.Sin(p - 0.5) * 0.1) + 0.06;
+    P["tail2"].rz = Math.Sin(p - 1.2) * 0.12;
+    P["tail3"].rz = Math.Sin(p - 1.9) * 0.14;
+    P["fl"].rz = (-0.35 - (u.mv * 0.25)) + (Math.Sin(p - 0.4) * 0.08);
+    P["fr"].rz = (-0.35 - (u.mv * 0.25)) + (Math.Sin(p - 0.7) * 0.08);
+    P["hl"].rz = (-0.5 - (u.mv * 0.35)) + (Math.Sin(p - 0.9) * 0.1);
+    P["hr"].rz = (-0.5 - (u.mv * 0.35)) + (Math.Sin(p - 1.2) * 0.1);
+    Alive(P, u, breath: 1.0, k: 2.0);
+  }
   static void s_worker_own(Rig P, Pose u) {
     if ((u.wk) != 0) {
       P["armR"].rz = -0.2 + (Math.Sin(u.t * 9.0) * 0.7);
@@ -1024,6 +1057,17 @@ public static class Anims {
     for (double i = 0.0; i < 10.0; i++) {
       P[$"g{i + 2.0}"].x = -Kick((u.G != null ? u.G[(int)i] : 9.0), 0.16) * 0.05;
     }
+  }
+  static void e_pod(Rig P, Pose u) {
+    var o = u.open;
+    var a = Ss(o, 0.0, 0.7) * 1.86;
+    var b = Ss(o, 0.08, 0.8) * 1.86;
+    var c = Ss(o, 0.18, 0.9) * 1.86;
+    var d = Ss(o, 0.28, 1.0) * 1.86;
+    P["w0"].rz = -a;
+    P["w2"].rz = b;
+    P["w1"].rx = c;
+    P["w3"].rx = -d;
   }
   static void e_haul(Rig P, Pose u) {
     P["body"].y = Math.Sin(u.t * 1.3) * 0.03;

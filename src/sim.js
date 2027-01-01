@@ -24,7 +24,7 @@ const U = undefined,
     // resources, buildings, pods
     gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U,
     snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U,
-    sx: U, sy: U, trod: U, foot: 0, open: U,
+    jump: U, open: U,
     arm: U, charge: 0, yaw: U, v: 0, vx: 0, vy: 0, went: 0, z: LV, slope: 0, claim: 0, doom: 0, own: U, by: U, cap: 0, raid: 0, shots: 0,
     mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
     // units
@@ -515,6 +515,7 @@ export class Sim {
       this.kill(u, null, true);
       return;
     }
+    if (u.jump && T >= u.jump.at) this.leapt(u);
     if (d.guns && !(u.stun > T)) this.battery(u);
     if (d.aura && T % 5 === 0) for (const e of this.near(u.x, u.y, d.aura, e => e.kind === 'u' && e.pl === u.pl && e.def !== d)) e.ward = T + 7;
     if (u.cd > 0) u.cd -= DT;
@@ -548,7 +549,6 @@ export class Sim {
       }
       return;
     }
-    if (d.tread) this.tread(u, d.tread);
     if (u.trample > T && T % 5 === 0)
       for (const e of this.near(u.x, u.y, u.r + .4, e => this.hostile(u.pl, e.pl) && !e.def.air)) if (!e.def.inert) {
         this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 14, fx: 'smash' });
@@ -607,7 +607,7 @@ export class Sim {
         if (A.each || hyp(o.x - u.x, o.y - u.y) <= rg) {
           u.ang = Math.atan2(o.y - u.y, o.x - u.x);
           this.cast(u, o.ab, o.x, o.y);
-          u.busy = u.mark ? u.mark.at + 2 : T + 6;
+          u.busy = u.mark ? u.mark.at + 2 : u.jump ? u.jump.at + 6 : T + 6;
           next();
         } else this.go(u, o.x, o.y, rg - .1);
         break;

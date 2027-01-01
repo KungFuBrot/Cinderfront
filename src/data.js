@@ -6,15 +6,15 @@
 //             everybody else in the line of fire, fire {dps, t} sets the victim on fire, slow seconds, rust armour eaten per hit (at most
 //             3, for 6 s), drink share of the damage that heals the shooter, spin gain in pace while it keeps firing, pool {r, dps, t}
 //             puddle that stays, bomb the small ones it sheds, sweep cells per second of a beam that never goes out, trail seconds the
-//             ground burns behind it}
+//             ground burns behind it, bloom {heal, lawn radius, last seconds} a spray that heals its own side and lets the ground bloom}
 // cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
-// main building has to be, cradle = makes its creature or machine in front of everybody, tread = what every step of it does, nose = cells
+// main building has to be, cradle = makes its creature or machine in front of everybody, nose = cells
 // from which it notices hidden things (others: HIDE.near).
 
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 // Saved games only run with the rules they were played with. One more whenever a number, a rule or a map changes; test/replay.mjs notices it.
 // The same number stands in godot/core/Rules.cs
-export const RULES = 3;
+export const RULES = 4;
 
 // Rules that belong to one faction only
 // Survivors: share of the price gained by stripping / paid for restoring, health of a restored machine, seconds a wreck lasts, health share
@@ -50,7 +50,8 @@ export const ALOFT = { up: 2.4, down: 2.4, sp: 1.8 };
 // so many radians per second; glide: drifts on in the old direction. Whoever is not listed starts, stops and turns at once.
 export const MASS = {
   s_tank: { acc: 1, stop: .5, turn: 2.6, turret: 4 }, s_beast: { acc: .5, stop: .3, turn: 5 }, s_fort: { acc: 2.2, stop: .9, turn: 1.2 },
-  s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_shell: { acc: .6, stop: .4, turn: 4 }, m_col: { acc: 1.6, stop: .9, turn: 1.5 },
+  s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_shell: { acc: .6, stop: .4, turn: 4 }, m_col: { acc: 1.2, stop: .7, turn: 2 },
+  m_drake: { acc: 1.2, stop: 1, turn: 1.7, glide: 1 },
   m_vat: { acc: .8, stop: .4, turn: 2.6 }, m_deep: { acc: .6, stop: .3, turn: 4 }, r_thresh: { acc: .5, stop: .25, turn: 3.6 },
   r_moloch: { acc: 1.7, stop: .7, turn: 1.4, turret: 2.4 }, r_tetra: { acc: .7, stop: .3, turn: 3 }, e_exo: { acc: .4, stop: .25, turn: 5 }, r_bomb: { acc: .7, stop: .6, turn: 3.4, glide: 1 },
   r_titan: { acc: 1, stop: .5, turn: 1.9 }, e_tank: { acc: .8, stop: .8, turn: 3, turret: 4.5, glide: 1 },
@@ -104,9 +105,9 @@ export const FACTIONS = {
     style: 'Rats, toads, stags, a man who used to be a miner: everything that drank the poison and did not die of it. They sprout '
       + 'wherever the ground is overgrown. More land means more of them.',
     traits: [
-      'Twelve creatures, each with its own way to kill', 'Pods sprout anywhere on overgrown ground',
+      'Thirteen creatures, each with its own way to kill', 'Pods sprout anywhere on overgrown ground',
       'Whoever eats the dead grows larger and stronger', 'Overgrowth: run faster, heal, and swallow foreign buildings',
-      'Super unit: The World Mammoth. It is born in the Tree of Life, and life and death follow its steps',
+      'Super unit: the Dragon of Life and Death. It is born in the Tree of Life, and its breath burns the one and heals the other',
     ],
     worker: 'm_worker', hq: 'm_hq', supply: 'm_sup', gas: 'm_gas', second: 'aether',
   },
@@ -280,17 +281,25 @@ export const UNITS = {
     d: 'Spellcaster. It came up through the deepest shaft and whispers: it takes a will away, or freezes everybody who can hear.',
   },
   m_col: {
-    n: 'World Mammoth', body: 'Giant', gene: 'Life and death', hp: 3350, ar: 4, sp: 2, r: 2.4, si: 12, cost: [820, 645], sup: 16, t: 110,
-    only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_tree',
-    w: [{ dmg: 58, rg: 1.3, cd: 1.35, vs: 'g', spl: 2.4, push: 2.2, fx: 'smash' }],
-    guns: [
-      ...[[-.1, 3.8, .55], [-.3, 4.2, .2], [.1, 3.7, -.55]].map((at, i) => ({
-        dmg: 19, rg: 8, cd: 1.15 + i * .1, vs: 'ga', spl: .9, bonus: { mech: 5 }, fx: 'thorn', v: 17, at,
-      })),
-    ],
-    tread: { each: 1.5, r: 3.4, heal: 12, dmg: 10, lawn: 1.9, last: 16 }, ab: ['stampede'],
-    d: 'Super unit, only one at a time. The last forest walks on its back. Every step makes the ground bloom and heals your creatures around '
-      + 'it, and takes the life of every enemy who stands too close. The tree throws thorns at whatever flies.',
+    n: 'World Mammoth', body: 'Giant', gene: 'Forest', hp: 1550, ar: 4, sp: 2.1, r: 1.8, si: 10, cost: [490, 385], sup: 11, t: 85,
+    tags: ['armored', 'bio', 'massive'], from: 'm_hq', req: ['m_bone', 'm_nest'],
+    w: [{ dmg: 36, rg: .9, cd: 1.35, vs: 'g', spl: 1.9, push: 2, fx: 'smash' }],
+    guns: [[-.1, 3.8, .55], [.1, 3.7, -.55]].map((at, i) => ({
+      dmg: 13, rg: 7.5, cd: 1.25 + i * .1, vs: 'ga', spl: .9, bonus: { mech: 4 }, fx: 'thorn', v: 17, at,
+    })),
+    ab: ['stampede'],
+    d: 'The last forest walks on its back. Tusks like a plough for whatever stands in the way, and trees that throw thorns at whatever flies.',
+  },
+  m_drake: {
+    n: 'Dragon of Life and Death', gene: 'Life and death', hp: 2700, ar: 3, sp: 2.5, r: 2.3, si: 13, cost: [820, 645], sup: 16, t: 110,
+    only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_tree', air: 1,
+    w: [{
+      dmg: 36, rg: 5, cd: 1.5, vs: 'ga', cone: .4, fire: { dps: 9, t: 3 }, bonus: { building: 12 }, bloom: { heal: 16, lawn: 1.8, last: 14 }, fx: 'breath',
+    }],
+    guns: [1.3, -1.3].map((z, i) => ({ dmg: 15, rg: 7.5, cd: 1.15 + i * .1, vs: 'ga', spl: .7, fx: 'thorn', v: 18, at: [-.1, 1.2, z] })),
+    ab: ['dragonfire'],
+    d: 'Super unit, only one at a time. One wing is in leaf, the other is bare bone. Its breath burns every enemy in front of it, heals your own '
+      + 'creatures in the same flames, and where the fire has passed the ground blooms.',
   },
   m_brood: {
     n: 'Leech', hp: 65, sp: 4, r: .3, si: 6, cost: [0, 0], sup: 0, t: 1, tags: ['light', 'bio'],
@@ -404,7 +413,7 @@ export const UNITS = {
   },
   e_frig: {
     n: 'Frigate', hp: 900, ar: 2, sp: 2.6, r: 1.3, si: 11, cost: [315, 210], sup: 7, t: 60, tags: ['armored', 'mech'], from: 'e_port',
-    air: 1, w: [{ dmg: 22, rg: 6.5, cd: 1, vs: 'ga', fx: 'ebeam' }], ab: ['ion', 'recall'],
+    air: 1, w: [{ dmg: 22, rg: 6.5, cd: 1, vs: 'ga', fx: 'ebeam' }], ab: ['ion'],
     d: 'Star ship with beam cannons. Its ion pulse switches machines off.',
   },
   e_dread: {
@@ -423,9 +432,9 @@ export const UNITS = {
       { dmg: 13, rg: 7.5, cd: 1.91, vs: 'ga', fx: 'ebeam', at: [-.82, .49, -.94] },
       { dmg: 13, rg: 7.5, cd: 2.22, vs: 'ga', fx: 'ebeam', at: [-.82, .49, .94] },
     ],
-    ab: ['dawn', 'ion', 'recall'],
+    ab: ['dawn', 'ion', 'jump'],
     d: 'Super unit, only one at a time. Flagship of the fleet: a dozen small lasers that find their own targets, and one great gun in the '
-      + 'bow that has to gather light first.',
+      + 'bow that has to gather light first. When it gets too hot it jumps.',
   },
 };
 
@@ -509,7 +518,7 @@ export const BUILDINGS = {
   },
   m_tree: {
     n: 'Tree of Life', hp: 1500, ar: 1, size: 5, cost: [275, 175], t: 55, si: 10, only: 1, cradle: 1, creep: 6, ab: ['sap', 'wither'],
-    d: 'One half of it blooms, the other half is dead, and both are needed. The World Mammoth is born between its roots. It heals '
+    d: 'One half of it blooms, the other half is dead, and both are needed. The Dragon of Life and Death hatches between its roots. It heals '
       + 'whoever stands around it, and drinks the life out of any place you can see.',
   },
   m_tur: {
@@ -638,7 +647,7 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
 // What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
 const STEP = {
   2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_moth m_veil m_spore m_den m_nest r_weld r_tri r_tetra r_heavy r_spire e_rail e_aegis e_exo e_tank e_wing e_fac e_port',
-  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_vat m_deep m_bone m_womb m_tree r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
+  3: 's_beast s_ship s_fort s_air s_yard m_shell m_col m_drake m_vat m_deep m_bone m_womb m_tree r_moloch r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
 };
 export const DEF = { ...UNITS, ...BUILDINGS };
 for (const d of Object.values(DEF)) d.tier = 1;
@@ -664,7 +673,7 @@ export const LAB = {
   cost: [null, [50, 25], [75, 75], [100, 100]], t: [0, 25, 35, 45], more: { recall: [100, 75] },
   at: {
     s: 's_tech', r: 'r_tech', e: 'e_tech', leap: 'm_pit', pool: 'm_aci', detonate: 'm_aci', spores: 'm_aci', brood: 'm_aci', hurl: 'm_den',
-    stampede: 'm_bone', dominate: 'm_womb', scream: 'm_womb',
+    stampede: 'm_bone', dragonfire: 'm_tree', dominate: 'm_womb', scream: 'm_womb',
   },
 };
 export const STUDY = {}; // faction -> ability -> lesson
@@ -743,6 +752,15 @@ export const ABILITIES = {
   recall: {
     n: 'Recall', type: 'self', cd: 30,
     d: 'Back to orbit within 2 s. The unit heals up there and lands again at the rally point of the Flagship.',
+  },
+  jump: {
+    n: 'Jump', type: 'point', rg: 30, cd: 60, en: 50, t: 2,
+    d: 'The drives gather for 2 s, then the cruiser is somewhere else: up to 30 cells away, at any place you have explored. Costs 50 aether.',
+  },
+  dragonfire: {
+    n: 'Dragonfire', type: 'point', rg: 10, r: 1.5, cd: 28, en: 40, t: 4, dmg: 110, heal: 150, fire: { dps: 12, t: 2 }, lawn: 1.8, last: 18,
+    d: 'Breathes along a line of 10 cells: 110 damage to every enemy on it, in the air too, and the ground burns for 4 s. Your own creatures '
+      + 'on the line get back 150 health, and behind the fire it turns green. Costs 40 aether.',
   },
   dawn: {
     n: 'Daybreak Cannon', type: 'point', rg: 12, r: 1.6, cd: 45, en: 40, t: 3, dmg: 450,

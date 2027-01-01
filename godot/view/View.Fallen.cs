@@ -455,7 +455,8 @@ public sealed partial class View {
     bool lit = Lit(x, z);
     calm.t = f == 'm' ? T : .4;
     if (d.id == "m_drake") { // in a drop of sap between the roots, no larger than the hollow lets it
-      double up = Ease(k), q = sc * (.12 + .34 * up), beat = Max(0, Sin(T * 3.2));
+      double up = Ease(k), q = sc * (.16 + .36 * up), beat = Max(0, Sin(T * 3.2));
+      z += 1.1; // in front of the trunk, where everybody can see it
       Put(b, Solve(b, x, g + 1.15 - up * .55 + Sin(T * 1.3) * .05, z, .9 + Sin(T * .3) * .3, q, calm), team, 999, beat * .16 * (1 - k * .5));
       if (!lit) return;
       Bubble(x, g + .35, z, .9 + up * 1.15, new(1, .74, .3), .1, .1 + beat * .05);

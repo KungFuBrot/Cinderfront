@@ -139,7 +139,7 @@ def cast_m(i): return land(eq(hollow(take('cast_m', 0, p=1 - .13 * i)), 110, she
 def smash(i): return mix(1.6, take('smash', i), thump(1.2, 130, 42, .15, .05, h=.4), burst(.4, .1, .01, 50, 6000, -3, .7))
 @sound(.36, 3)
 def thud(i): return hollow(take('thud', 0, p=(1, .92, 1.07)[i]))
-@sound(.24, 3)
+@sound(.14, 3)
 def breath(i):
     """The dragon breathes out: a chest as large as a barn, then the fire, and dry leaves in it."""
     q, e = R(.94, 1.06), ramp((0, 0), (.06, 1), (.9, .85), (1.5, 0))
@@ -147,7 +147,7 @@ def breath(i):
     chest = take('cast_m', 0, p=.55 * q, sec=1.5, a=.04, v=.5)
     wind = paint(1.6, lambda t, f: e(t) * ((f / 400) ** -.7 * (f > 70) + band(2600, .8, .5)(t, f))) * slow(1.6, 22, .25)
     return land(hollow(drive(mix(1.9, fire, chest, wind * .8, (.02, thump(.8, 120, 48, .12, h=.5)), many(22, .1, 1.3, lambda l: click(l, .0009, 2800), .18)), 1.7)), .2, .48, .85, dull=1500, v=.24)
-@sound(.3, 2)
+@sound(.22, 2)
 def roar(i):
     """Two animals in one throat: something old and wooden, and something that has just woken up."""
     q = (1, .9)[i]

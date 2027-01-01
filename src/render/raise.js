@@ -131,7 +131,7 @@ export const raise = {
     if (R() < dt * 5) this.pSmoke.add(x + (R() - .5) * e.r * 2, g + .08, z + (R() - .5) * e.r * 2, (R() - .5), 1.6 + R(), (R() - .5), .7, .12, .1, .2, .13, .07, 1, 7, .3, GOO);
     if (R() < dt * 1.6 && this.sprouts?.length < 80) {
       const a = R() * 6.28;
-      this.sprouts.push({ x: x + cos(a) * e.r * 1.15, z: z + sin(a) * e.r * 1.15, t: 0, a: R() * 6.28, k: .5 + R() * .4, pl: e.pl, seed: R(), calm: 1 });
+      this.sprouts.push({ x: x + cos(a) * e.r * 1.15, z: z + sin(a) * e.r * 1.15, t: 0, a: R() * 6.28, k: .5 + R() * .4, pl: e.pl, seed: R() });
     }
     if (R() < dt * .9) this.onWork?.('grow', x, z);
   },
@@ -143,7 +143,7 @@ export const raise = {
       const a = R() * 6.28, q = e.r * (.6 + R() * .5);
       if (R() < dt * 22) this.pAdd.add(x + cos(a) * q, y + .1 + R() * H, z + sin(a) * q, cos(a + 1.6) * .9, .9 + R() * .8, sin(a + 1.6) * .9, 1.4, .13, .03, .65, 1, .3, 1);
       if (R() < dt * .9) this.wave(x, y + .05, z, e.r * 1.9, [.5, 1, .3], 1.2, .5);
-      if (R() < dt * 2 && this.sprouts?.length < 80) this.sprouts.push({ x: x + cos(a) * e.r * 1.15, z: z + sin(a) * e.r * 1.15, t: 0, a, k: .8, pl: e.pl, seed: R(), calm: 1 });
+      if (R() < dt * 2 && this.sprouts?.length < 80) this.sprouts.push({ x: x + cos(a) * e.r * 1.15, z: z + sin(a) * e.r * 1.15, t: 0, a, k: .8, pl: e.pl, seed: R() });
       if (R() < dt * .9) this.onWork?.('grow', x, z);
       return;
     }

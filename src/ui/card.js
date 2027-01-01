@@ -182,7 +182,7 @@ export const card = {
       });
       lessons(id).forEach((l, i) => {
         const A = ABILITIES[l.ab], done = p.know[l.ab], shut = p.tier < l.tier;
-        C[(d.up ? 5 : 0) + i] = {
+        C[(d.up || trains(id).length ? 5 : 0) + i] = {
           g: l.ab, n: A.n, cost: done ? null : l.cost, tick: done,
           d: `For: ${l.who.map(u => u.n).join(', ')}.<br>${A.d}` + (done ? '' : `<br><small>Takes ${l.t} s</small>`),
           off: done || p.busy[l.ab] || shut, lock: shut && !done,

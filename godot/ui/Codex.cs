@@ -163,7 +163,7 @@ public sealed class Codex {
   void Ability(string a, Lesson? l, string before) {
     Ability A = Data.Abilities[a];
     HBoxContainer h = info.Add(new HBoxContainer().Gap(12));
-    h.Add(new TextureRect { Texture = Look.Glyph(a), Modulate = Look.Brass2, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new(30, 30), SizeFlagsVertical = Control.SizeFlags.ShrinkBegin });
+    h.Add(new TextureRect { Texture = Look.Glyph(a), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new(36, 36), SizeFlagsVertical = Control.SizeFlags.ShrinkBegin });
     h.Add(Look.Rich($"<b>{before}{A.n}</b> {A.d}{(A.cd > 3 ? $" <small>Ready every {Look.Num(A.cd)} s.</small>" : "")}{(l != null ? $" <small>{Look.At(l)} for</small> {Look.Cost(l.cost, f)}" : "")}", 15));
   }
   void Modes() {

@@ -15,7 +15,17 @@ const KICK = {
 };
 
 export const ON = {
-  tread(e) { this.footfall(e); },
+  // The flagship is gone here, and there. Plain here, the whole show is in the Godot version
+  jump(e) {
+    for (const [x, z] of [[e.x0, e.y0], [e.x, e.y]]) {
+      if (!this.lit(x, z)) continue;
+      const g = this.groundY(x, z), y = Math.max(2, g) + 4;
+      this.flash(x, y, z, 4, [.4, .72, 1], .16);
+      this.wave(x, g, z, 6, [.4, .72, 1], .5, 1);
+      this.glow(x, z, 10, [.4, .72, 1], .8, .6, 3);
+      this.crackle(x, y, z, 2.6, 7, [.15, .46, 1], .45);
+    }
+  },
   shot(e) {
     const s = this.sim, c = FXCOL;
     if (!this.lit(e.x, e.y) && !this.lit(e.tx, e.ty)) return;
@@ -55,6 +65,17 @@ export const ON = {
       case 'pulse':
       case 'arc':
       case 'cryo': this.volley(e.fx, x, y, z, X, Y, Z, a); break;
+      case 'breath': { // green and red fire, side by side
+        const l = Math.hypot(X - x, Y - y, Z - z) || 1, v = l / .42, ux = (X - x) / l, uy = (Y - y) / l, uz = (Z - z) / l;
+        for (let k = 0; k < 18; k++) this.after(k * .05, () => {
+          for (let i = 0; i < 5; i++) {
+            const q = R() * 2 - 1, w = .3 * v * q, c = q < .1 ? [.55, 1, .16] : [1, .45, .07];
+            this.pSmoke.add(x, y, z, ux * v - uz * w, uy * v + (R() - .5) * v * .12, uz * v + ux * w, .45, .16, 1.1, ...c, .9, -1, .6, FIRE);
+          }
+        });
+        this.glow(x + (X - x) * .6, z + (Z - z) * .6, 4, [1, .6, .15], .5, 1);
+        break;
+      }
       // see flamer()
       case 'flame':
         if (e.mz) {

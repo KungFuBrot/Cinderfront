@@ -81,6 +81,7 @@ public sealed partial class View {
     world.AddChild(new MeshInstance3D {
       Mesh = new PlaneMesh { Size = new Vector2(N, N) }, MaterialOverride = deep, Position = V(N / 2.0, -3.3, N / 2.0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
     });
+    Skirt(pos, G);
     // stones and landmarks
     statics.Clear();
     foreach (Prop p in map.props) statics.Add(($"p_{map.theme}{p.k}", p.x, map.Height(p.x, p.y) - .05, p.y, p.a, p.big ? p.s : p.s * .38, 5));
@@ -94,6 +95,32 @@ public sealed partial class View {
     for (int i = 0; i < 500; i++) mm.SetInstanceTransform(i, new Transform3D(Basis.Identity, V(air.Next(), air.Next(), air.Next())));
     dust = new() { Multimesh = mm, MaterialOverride = dustMat, CustomAabb = new Aabb(-500, -500, -500, 1500, 1000, 1500), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     world.AddChild(dust);
+  }
+
+  // The edge of the world drops into the dark. Without it the glowing flood of the abyss, which lies deeper, would show as a strip below the last row
+  void Skirt(Vector3[] pos, int G) {
+    const float Deep = -40;
+    List<Vector3> P = [];
+    List<int> I = [];
+    for (int side = 0; side < 4; side++) for (int i = 0; i < G; i++) {
+      int a = side switch { 0 => i, 1 => (G - 1) * G + i, 2 => i * G, _ => i * G + G - 1 };
+      P.Add(pos[a]);
+      P.Add(pos[a] with { Y = Deep });
+      if (i == 0) continue;
+      int k = P.Count - 4;
+      I.AddRange([k, k + 1, k + 2, k + 1, k + 3, k + 2]);
+    }
+    Godot.Collections.Array arr = [];
+    arr.Resize((int)Mesh.ArrayType.Max);
+    arr[(int)Mesh.ArrayType.Vertex] = P.ToArray();
+    arr[(int)Mesh.ArrayType.Index] = I.ToArray();
+    ArrayMesh mesh = new();
+    mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
+    world.AddChild(new MeshInstance3D {
+      Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = new StandardMaterial3D {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, CullMode = BaseMaterial3D.CullModeEnum.Disabled, AlbedoColor = env.BackgroundColor, DisableFog = true,
+      },
+    });
   }
 
   // ---------- fog of war ----------

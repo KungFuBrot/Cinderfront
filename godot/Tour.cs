@@ -10,6 +10,7 @@ namespace Cinderfront;
 
 /// <summary>
 /// For development only: plays the whole program by itself from a list of steps and takes pictures.
+/// lazy=1 draws the 3D picture only for the shots, for machines without a graphics chip (together with --fixed-fps 10).
 /// Godot -- tour out=folder "do=wait:1;shot:home;call:SettingsPage;shot:settings;match:s,m,cauldron;steps:2000;select:s_worker;key:Q;click:600,400"
 /// </summary>
 public sealed partial class Tour(IEnumerable<string> args) : Node {
@@ -39,6 +40,13 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
     }
     if ((wait -= dt) > 0) return;
     if (todo.Count == 0) { GetTree().Quit(); return; }
+    if (o.ContainsKey("lazy")) { // without a graphics chip: only the last pictures before a shot are really drawn
+      bool shot = todo.Peek().StartsWith("shot");
+      if (GetViewport().Disable3D == shot) {
+        GetViewport().Disable3D = !shot;
+        if (shot) { wait = 1.5 * dt; return; }
+      }
+    }
     string step = todo.Dequeue();
     string[] p = step.Split(':', 2), a = p.Length > 1 ? p[1].Split(',') : [];
     wait = .12;
@@ -65,6 +73,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "ai": shell.ses!.ais.Add(new Ai(sim!, 0, "normal")); break; // somebody has to play
       case "steps": for (int i = 0; i < (int)D(a[0]); i++) { shell.ses!.Step(); sim!.events.Clear(); } break;
       case "spawn": sim!.Spawn(a[0], (int)D(a[1]), D(a[2]), D(a[3])); break;
+      case "cast": foreach (Entity q in sim!.list.Where(q => q.def?.id == a[0] && !q.dead).Take(1).ToArray()) { sim.players[q.pl].know.Add(a[1]); sim.UseAbility([q.id], a[1], D(a[2]), D(a[3])); } break;
       case "fell": foreach (Entity q in sim!.list.Where(q => q.def?.id == a[0] && !q.dead).ToArray()) sim.Kill(q); break; // see how they go down
       case "march": sim!.Command(sim.list.Where(q => q.Unit && !q.dead).ToList(), Do.Move, D(a[0]), D(a[1])); break;
       case "build": sim!.Build(a[0], (int)D(a[1]), D(a[2]), D(a[3])); break;
@@ -74,7 +83,9 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         q.born = sim.tick - (int)(q.prog * q.def.t * Rules.Tick);
         break;
       }
-      case "raise": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true } && q.Building).ToArray()) q.jobs.Insert(0, new Job { tier = (int)D(a[0]), t = D(a[1]) * 100, T = 100 }); break;
+      case "raise": // raise:2,.5 starts half way to tier II, raise:2,.5,still stays there
+        if (a.Length > 2) { foreach (Entity q in sim!.list.Where(q => q.jobs is [{ tier: > 0 }, ..])) (q.tier, q.jobs[0].t) = ((int)D(a[0]) - 1, D(a[1]) * q.jobs[0].T); break; }
+        foreach (Entity q in sim!.list.Where(q => q.def is { hq: true } && q.Building).ToArray()) q.jobs.Insert(0, new Job { tier = (int)D(a[0]), t = D(a[1]) * 100, T = 100 }); break;
       case "zoo": { // on the proving ground: one of everything there is, houses in the air included
         int k = 0;
         foreach (Def d in Data.All.Values) {
@@ -91,6 +102,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "cargo": foreach (Entity q in sim!.list.Where(q => q.def is { worker: true })) { q.load = 5; q.loadKind = (int)D(a[0]); } break;
       case "tiers": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true })) q.tier = (int)D(a[0]); break;
       case "rich": { Player q = sim!.players[0]; q.res = [5000, 5000]; q.tier = 3; q.dev = true; break; }
+      case "nodev": foreach (Player q in sim!.players) q.dev = false; break; // everything takes as long as in a real match
       case "rise": foreach (Entity q in sim!.list.Where(q => q.def?.id == a[0]).ToArray()) sim.TakeOff(q.id); break;
       case "speed": shell.haste = D(a[0]); break;
       case "select": shell.hud!.Select(sim!.list.Where(e => e.kind != Kind.Node && !e.dead && e.pl == shell.hud.pl && e.def.id == a[0]).Take(a.Length > 1 ? (int)D(a[1]) : 1).Select(e => e.id).ToList()); break;

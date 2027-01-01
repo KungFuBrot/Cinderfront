@@ -174,7 +174,7 @@ public sealed partial class Hud {
         };
       }
     }
-    at = d.up ? 5 : 0;
+    at = d.up || list.Count > 0 ? 5 : 0; // below what is trained here
     foreach (Lesson l in Data.LessonsAt(d.id)) {
       Ability A = Data.Abilities[l.ab];
       bool done = p.know.Contains(l.ab), shut = p.tier < l.tier, busy = p.busy.Contains(l.ab);

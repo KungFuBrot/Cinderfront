@@ -21,7 +21,7 @@ public static class Sound {
   }
   static readonly Dictionary<string, Crowd> near = [];
   static readonly Dictionary<string, double> heavy = new() {
-    ["shell"] = .75, ["impact"] = .8, ["boom"] = .7, ["crash"] = .7, ["boiler"] = .8, ["collapse"] = .7, ["bombs"] = .5, ["thud"] = .45, ["ray"] = .3, ["verdict"] = .6, ["slam"] = .8, ["lance"] = .6,
+    ["shell"] = .75, ["impact"] = .8, ["boom"] = .7, ["crash"] = .7, ["boiler"] = .8, ["collapse"] = .7, ["bombs"] = .5, ["thud"] = .45, ["ray"] = .3, ["verdict"] = .6, ["slam"] = .8, ["lance"] = .6, ["rail"] = .45, ["roar"] = .6, ["leapin"] = .7, ["leapout"] = .5,
   };
   // milliseconds between two equal sounds
   static readonly Dictionary<string, double> gap = new() {
@@ -29,7 +29,7 @@ public static class Sound {
     ["glass"] = 80, ["shield"] = 70, ["flame"] = 160, ["steam"] = 200, ["shell"] = 70, ["impact"] = 70, ["boom"] = 120, ["alarm"] = 6000, ["err"] = 200,
     ["ebeam"] = 45, ["torch"] = 220, ["fall"] = 200, ["haul"] = 300, ["setdown"] = 150, ["podland"] = 90, ["hammer"] = 120, ["weld"] = 200, ["unfold"] = 250, ["grow"] = 250,
     ["boot"] = 125, ["paw"] = 125, ["strut"] = 140, ["suit"] = 125, ["tracks"] = 270, ["thrust"] = 500, ["wing"] = 260,
-    ["ore"] = 320, ["aether"] = 320,
+    ["ore"] = 320, ["aether"] = 320, ["breath"] = 250,
   };
   static readonly HashSet<string> plain = ["click", "order", "err", "built", "alarm", "radio", "objective", "sel_s", "sel_m", "sel_r", "sel_e"];
   static readonly List<AudioStreamPlayer2D> players = [];
@@ -383,6 +383,7 @@ public static class Voice {
   }
   /// <summary>Drive the portrait with the peaks of the voice alone. Pause between words and stop at the next line on the tape.</summary>
   public static void Step() {
+    if (news is var (who, kind) && Now < newsEnd) { if (Say(who, kind, true)) news = null; } else news = null;
     if (Speaking && player.GetPlaybackPosition() > storyEnd) Hush();
     if (!Active) {
       Mouth = 0;
@@ -408,6 +409,14 @@ public static class Voice {
     last[id + kind] = i;
     Speak(id, Sound.Line(P.tape, l[i][0], l[i][1]));
     until = Now + l[i][1];
+    return true;
+  }
+  static (string who, string kind)? news;
+  static double newsEnd;
+  /// <summary>Something the player should hear: it waits some seconds for whoever is speaking. Returns false if there is no voice for it.</summary>
+  public static bool Announce(string id, string kind) {
+    if (mode == "off" || Sound.speech == 0 || !packs.TryGetValue(id[0], out Pack? P) || P.tape == null || P.lines.GetValueOrDefault(id)?.ContainsKey(kind) != true) return false;
+    (news, newsEnd) = ((id, kind), Now + 8);
     return true;
   }
   /// <summary>A click on the same kind of unit again stays quiet for a while.</summary>
@@ -440,7 +449,7 @@ public static class Heard {
     ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
     ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
     ["allguns"] = "siege", ["scream"] = "storm", ["dominate"] = "sweep", ["sap"] = "cast_m", ["wither"] = "collapse", ["tunnel"] = "collapse", ["thunder"] = "cannon", ["frenzy"] = "cast_m",
-    ["grasp"] = "collapse", ["cargo"] = "rocket", ["blackout"] = "storm", ["bulwark"] = "shield",
+    ["grasp"] = "collapse", ["cargo"] = "rocket", ["blackout"] = "storm", ["bulwark"] = "shield", ["jump"] = "leapout", ["dragonfire"] = "roar",
   };
   static readonly Dictionary<int, int> burning = []; // flamethrowers hiss once per burst, not once per flame
   public static void Reset() => burning.Clear();
@@ -483,9 +492,9 @@ public static class Heard {
       case "touch": Here("setdown"); break;
       case "aloft" or "sink": Here("liftoff"); break;
       case "raise": Here("siege"); break;
-      case "tier": Here("boiler", "siege"); break;
+      case "tier": Play(s.players[e.pl].f switch { 's' => "hammer", 'm' => "grow", 'r' => "weld", _ => "unfold" }, e.x, e.y, .7); break; // the news itself is spoken
       case "trained":
-        if (d!.only && s.byId.TryGetValue(e.id, out Entity? b)) foreach (string n in new[] { "boom", "siege", d.F == 'm' ? "cast_m" : "storm" }) Play(n, b.x, b.y);
+        if (d!.only && s.byId.TryGetValue(e.id, out Entity? b)) foreach (string n in new[] { "boom", "siege", d.F == 'm' ? "roar" : "storm" }) Play(n, b.x, b.y);
         break;
       case "snap": Here(e.def switch { "s_jaw" => "clang", "s_mine" => "boiler", _ => "glass" }); break;
       case "launch":
@@ -498,7 +507,9 @@ public static class Heard {
         foreach (string n in new[] { "boom", "boiler", "collapse", "storm" }) Sound.Play(n, Math.Max(v, .5) * loud, p);
         break;
       }
-      case "tread": Play("smash", e.x, e.y, .3); break;
+      case "jump":
+        Play("leapin", e.x, e.y);
+        break;
       case "rod": Here("lance", "boom", "collapse"); break;
       case "dawn": Here("verdict", "lance", "boom"); break;
       case "post":

@@ -139,6 +139,7 @@ public sealed partial class Hud {
         if (!game.Talking) {
           if (m.ab == "snipe") Voice.Say("e_rail", "n", true);
           if (m.ab == "strike") Voice.Say("e_rail", "k", true);
+          if (m.ab == "jump") Voice.Say("e_dread", "j", true);
           if (m.ab == "sunfall") Voice.Say("r_silo", "k", true);
         }
         Done(g.x, g.y, Cyan);

@@ -139,6 +139,21 @@ def cast_m(i): return land(eq(hollow(take('cast_m', 0, p=1 - .13 * i)), 110, she
 def smash(i): return mix(1.6, take('smash', i), thump(1.2, 130, 42, .15, .05, h=.4), burst(.4, .1, .01, 50, 6000, -3, .7))
 @sound(.36, 3)
 def thud(i): return hollow(take('thud', 0, p=(1, .92, 1.07)[i]))
+@sound(.14, 3)
+def breath(i):
+    """The dragon breathes out: a chest as large as a barn, then the fire, and dry leaves in it."""
+    q, e = R(.94, 1.06), ramp((0, 0), (.06, 1), (.9, .85), (1.5, 0))
+    fire = mix(1.6, take('flame', i, p=.62 * q, sec=1.5, a=.03, v=.9), (.1, take('flame', i + 1, p=.9 * q, sec=1.2, a=.05, v=.4)))
+    chest = take('cast_m', 0, p=.55 * q, sec=1.5, a=.04, v=.5)
+    wind = paint(1.6, lambda t, f: e(t) * ((f / 400) ** -.7 * (f > 70) + band(2600, .8, .5)(t, f))) * slow(1.6, 22, .25)
+    return land(hollow(drive(mix(1.9, fire, chest, wind * .8, (.02, thump(.8, 120, 48, .12, h=.5)), many(22, .1, 1.3, lambda l: click(l, .0009, 2800), .18)), 1.7)), .2, .48, .85, dull=1500, v=.24)
+@sound(.22, 2)
+def roar(i):
+    """Two animals in one throat: something old and wooden, and something that has just woken up."""
+    q = (1, .9)[i]
+    x = mix(3, take('cast_m', 0, p=.62 * q, v=1), (.03, take('cast_m', 0, p=.47 * q, v=.7)), (.1, creak(1.5, (95, 190), ((240, 1), (520, .8), (980, .5), (1900, .25))) * .5),
+            (.05, sweep(1.9, ramp((0, 105 * q), (.5, 190 * q), (1.9, 92 * q)), SAW, lambda t: np.sin(np.pi * np.clip(t / 1.9, 0, 1)) ** .7, det=.02, bend=(.5, .8)) * .28), (.1, thump(.9, 90, 46, .4, h=.5)))
+    return land(hollow(drive(eq(x, 60, 7000, shelf=(600, 1.4)), 2)), .3, .7, 1.2, dull=1300, v=.28)
 keep(.11, 'acid', 4, hollow)
 keep(.08, 'sizzle', 3)
 keep(.07, 'melee', 3)
@@ -183,6 +198,14 @@ def ray(i):
     """A railgun: lightning, the cable of a whole bridge, and the air falls back into the hole."""
     x = mix(2.2, take('ray', i, p=1 - .06 * (i // 2)), wire(struck(i, 1.3), 2.1 * R(.93, 1.07), 4, .5, 11000, .3, 1.3) * .75, click(1.6, .0012, 2000), thump(1.9, 180, 40, .15, h=.5), burst(.5, .14, .01, 50, 12000, -1.5, 1))
     return land(drive(x, 2.), .24, .52, .9, v=.26)
+@sound(.34, 4)
+def rail(i):
+    """The rifle of the Spectre: coils snap shut, a slug leaves faster than sound, and its crack rolls over the country."""
+    q = R(.95, 1.05)
+    x = mix(1.7, many(5, 0, .03, lambda l: click(l, .0006, 4200), .5), (.03, click(2.2, .0016, 1400)), (.03, burst(.32, .07, .008, 90, 15000, .4, 1.9)), (.03, thump(2.1, 260 * q, 52, .085, .016, h=.55)),
+            (.03, take('ray', i, p=1.35 * q, sec=.5, d=.13, v=.8)), (.032, wire(struck(i, 1.5), 1.5 * q, 3, .45, 12000, .35, .9) * .8), (.05, glass(930 * q, .22, .16)),
+            (.06, paint(1.2, band(fall_(5200, 700, .16), .7, lambda t: np.minimum(1, t / .01) * np.exp(-t / .2))) * .5))
+    return land(clean(drive(x, 2.3)), .2, .46, .85, dull=1900, v=.3)
 @sound(.36, 2)
 def verdict(i):
     x = mix(2.8, take('ray', i, p=.8), wire(struck(i, 1.4), 3.6, 5, .6, 9000, .2, 2.2) * .9, thump(2, 150, 33, .3, .07, h=.5), burst(1, .3, .015, 40, 10000, -2, 1.1), (.03, hum(1.3, 86) * np.exp(-T(1.3) / .35) * .6))
@@ -266,6 +289,19 @@ keep(.11, 'blade', 5, clean)
 def swell(sec, L, v): return fade(sum(glass(f, sec / 3, .3)[:int(sec * SR)] for f in L)[::-1], .05, .02) * v
 @sound(.12, 2)
 def cast_e(i): return land(clean(mix(1.5, swell(.4, (587, 880, 1175), .5), (.4, thump(1, 240, 82, .09, h=.4)), (.4, glass(587, .5, .4)), (.4, glass(880, .45, .25)), (.4, paint(.8, band(ramp((0, 900), (.8, 4200)), .4, lambda t: np.exp(-t / .22)))))), .2, .44, dull=2600, v=.25)
+@sound(.3, 1)
+def leapout(i):
+    """A ship of the fleet leaves: space is drawn in like a breath, then it snaps shut behind it."""
+    e = ramp((0, 0), (1.6, .8), (1.97, 1), (2, 0))
+    rise = sweep(2, lambda t: 62 + 340 * (t / 2) ** 3, SAW[:7], e, det=.011) * .3 + paint(2, band(lambda t: 260 * 18 ** (t / 2), .45, e)) * .9
+    x = mix(3.8, rise * .7, swell(2, (392, 587, 880), .35), (2, thump(2, 190, 36, .34, .06, h=.5)), (2, burst(.8, .22, .02, 40, 9000, -2, 1.1)), (2, wire(click(1, .0016, 200), 3.2, 4, .5, 8000, .3, 1.5) * .7))
+    return land(clean(drive(x, 1.6)), .35, .8, dull=1500, v=.22)
+@sound(.32, 1)
+def leapin(i):
+    """And arrives: a tear, a blow, and the hull goes on ringing."""
+    tear = paint(.14, band(lambda t: 5200 * .2 ** (t / .14), .6, ramp((0, 0), (.08, 1), (.14, 0)))) * .8
+    x = mix(3, tear, (.07, thump(2.1, 210, 40, .3, .05, h=.5)), (.07, burst(.9, .26, .02, 40, 10000, -1.8, 1.2)), (.07, glass(196, .9, .45)), (.09, glass(294, .7, .25)), (.15, paint(1.6, band(fall_(900, 180, .5), .8, lambda t: np.exp(-t / .45)))))
+    return land(clean(drive(x, 1.6)), .35, .8, dull=1400, v=.22)
 @sound(.4, 1)
 def lance(i):
     """Out of orbit: it hums, it gathers, and then there is only light."""
@@ -329,7 +365,7 @@ def sel_r(i): return mix(.3, sweep(.12, 880, (1, .3), lambda t: np.minimum(1, t 
 def sel_e(i): return mix(.7, glass(880, .16, .5), (.07, glass(1318, .18, .5)))
 
 # Weapons that share a sound with another one
-ALIAS = {'plasma': 'bolt', 'rail': 'ray', 'nova': 'ray', 'lash': 'claw', 'torpedo': 'rocket', 'resin': 'glob', 'cast_s': 'steam'}
+ALIAS = {'plasma': 'bolt', 'nova': 'ray', 'lash': 'claw', 'torpedo': 'rocket', 'resin': 'glob', 'cast_s': 'steam'}
 
 def make(name, i=0, **style):
     level, _, f = S[name]

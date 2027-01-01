@@ -145,6 +145,8 @@ public sealed partial class View {
     var (tx, tz) = unit && !air ? Tilt(e, st, b.M, x, z, dt) : (0, 0);
     double leap = e.leap != null ? Sin(Min(1, e.leap.t) * PI) * 1.5 : 0;
     Mat[] mats = Solve(b, still ? x : x + st.jx, y + st.hy + leap, still ? z : z + st.jz, st.yaw, still ? sc : sc * b.M.Size, u, still ? 0 : st.bank, st.jx * ln + tx, st.jz * ln + tz);
+    if (e.def.w is { Length: > 0 } && e.def.w[0].fx == "breath") st.mouth = mats[b.M.rig.IndexOf("head")].At(.68, -.03, 0);
+    if (e.jump != null || time - st.came < .35) Stretch(mats, st, e, x, y, z, dt);
     if (!still && dt > 0 && Lit(x, z)) {
       if (previousLoad == 1 && e.load == 0) Unload(st, x, y, z);
       if (st.mv > .4 && d > .001 && st.hy == 0 && e.leap == null && zoom < 44)
@@ -154,6 +156,7 @@ public sealed partial class View {
     if (f == 'r' && unit && V > .7) foreach (Entity c in cores)
       if (c.pl == e.pl) mind = Max(mind, 1 - Abs(((T * 13 - Hyp(c.x - x, c.y - z)) % 70 + 70) % 70 - 3) / 3);
     double hurt = Max(flash, mind * .1);
+    if (unit && f == 'e' && Inside(e, x, z)) return;
     Put(b, mats, TeamCol(e.pl), 999, hurt + (e.stim > sim.tick ? .12 : 0) + (e.lift != 0 ? .5 * Max(0, 1 - (e.lift - sim.tick) / 44) : 0),
       e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh || still ? 0 : st.w * e.scale / (sc * b.M.Size)));
     if (e.def.cradle && e.prog >= 1 && job != null) Assemble(e, job, x, g, z, dt);
@@ -167,6 +170,7 @@ public sealed partial class View {
     }
     Ambience(e, st, b, mats, x, g, z, sc, dt, jet, busy, V);
     if (next) Raising(e, job!, b, x, g, z, u, dt);
+    if (e.jump is Jump goal) Arriving(e, goal);
   }
   // A house of the Elites on its engines: how high it is, and what the four jets do to the ground
   double Hover(Entity e, State st, double x, double g, double z, double top, double dt) {
@@ -272,7 +276,7 @@ public sealed partial class View {
       onMove?.Invoke(sample, x, z, gain * .78, pitch);
       return;
     }
-    if (e.def.tread == null) onMove?.Invoke(sample, touch.X, touch.Z, gain, pitch);
+    onMove?.Invoke(sample, touch.X, touch.Z, gain, pitch);
     if (zoom > 30 && size < .7) return;
     double r = .11 + size * .18;
     pSmoke.Add(touch.X, touch.Y + .035, touch.Z, -Cos(st.yaw) * .46, .22, -Sin(st.yaw) * .46,
@@ -383,6 +387,7 @@ public sealed partial class View {
           Vector3 w = (m.At(s.x + 1, s.y, s.z) - p).Normalized();
           double l = Min(a, (y - GroundY(x, z)) / Max(.2, -w.Y)), ex = x + w.X * l, ez = z + w.Z * l, ey = GroundY(ex, ez);
           Beam(x, y, z, ex, ey + .05, ez, .5 + l * .17, c, .02, .75, CONE);
+          lamps.Add((p, w, l, .5 + l * .17, c));
           pAdd.Add(x, y, z, 0, 0, 0, .03, .9, .9, c, .8, 0, 0, STAR, 0, 0);
           Glow(ex, ez, .9 + l * .2, c, .42, .001);
           Glow(ex, ez, 1.7 + l * .34, c, .2, .03, 1.2);

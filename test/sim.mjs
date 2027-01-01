@@ -328,19 +328,30 @@ const flat = (players, seed) => new Sim(
   s.cast(D, 'scream', 20, 45);
   assert(v.stun > s.tick);
 }
-{ // the World Mammoth gives and takes with every step, and so does the tree it comes from
-  const s = flat([{ faction: 'm', res: [0, 999] }, { faction: 's' }]), T = s.build('m_tree', 0, 20.5, 20.5), M = s.spawn('m_col', 0, 26, 40);
+{ // the breath of the dragon burns the one and heals the other, and the tree it comes from gives and takes as well
+  const s = flat([{ faction: 'm', res: [0, 999] }, { faction: 's' }]), T = s.build('m_tree', 0, 20.5, 20.5), D = s.spawn('m_drake', 0, 26, 40);
   s.build('s_hq', 1, 50, 52);
-  const friend = s.spawn('m_brute', 0, 29, 42.5), foe = s.spawn('s_beast', 1, 29, 37);
-  s.order([friend.id], { t: 'hold' });
-  friend.hp = 50;
+  const friend = s.spawn('m_brute', 0, 30.5, 41), foe = s.spawn('s_beast', 1, 32, 40), beside = s.spawn('m_brute', 0, 26, 46);
+  s.order([friend.id, beside.id], { t: 'hold' });
+  friend.hp = beside.hp = 50;
   foe.stun = 9999;
   s.players[1].still = true;
-  s.order([M.id], { t: 'move', x: 34, y: 40 });
+  s.order([D.id], { t: 'attack', id: foe.id });
   run(s, 4);
-  assert(M.foot > 2 && foe.hp < foe.hpMax, 'steps take');
-  assert(friend.hp > 50 + 2 * 12, 'steps give');
-  assert(s.creep[s.ci(M.x - 2, M.y)] === 1, 'the ground blooms behind it');
+  assert(foe.hp < foe.hpMax - 60, 'it burns');
+  assert(friend.hp > beside.hp + 16, 'it heals');
+  assert(s.creep[s.ci(foe.x, foe.y)] === 1, 'the ground blooms under it');
+  const a = s.spawn('s_gun', 1, D.x, D.y + 7), b = s.spawn('s_gun', 1, D.x + 4, D.y + 10);
+  beside.x = D.x;
+  beside.y = D.y + 6;
+  s.step();
+  beside.hp = 50;
+  D.ab.dragonfire = 0;
+  s.players[0].know.dragonfire = 1;
+  s.cast(D, 'dragonfire', D.x, D.y + 8);
+  assert(a.hp < a.hpMax - 100 && b.hp === b.hpMax && beside.hp > 190, 'a line of fire');
+  run(s, 6);
+  assert(s.creep[s.ci(D.x, D.y + 6)] === 1, 'and grass behind it');
   const near = s.spawn('m_claw', 0, 24, 24), far = s.spawn('m_claw', 0, 45, 24);
   near.hp = far.hp = 10;
   s.step();
@@ -356,6 +367,21 @@ const flat = (players, seed) => new Sim(
   run(s, 6);
   assert(hp[0] - man.hp > 100 && hp[1] - tank.hp < hp[0] - man.hp + 60 && hp[1] > tank.hp, 'life is drawn out');
   assert(T.hp > 140 && !s.flora[s.ci(26, 27)], 'the tree drinks');
+}
+{ // the flagship jumps, but only to places that somebody has seen
+  const s = flat([{ faction: 'e', res: [0, 999] }, { faction: 's' }]), D = s.spawn('e_dread', 0, 20, 20);
+  s.build('s_hq', 1, 50, 52);
+  s.players[0].know.jump = 1;
+  s.step();
+  s.vision();
+  s.players[0].seen.fill(0);
+  assert(!s.ability([D.id], 'jump', 40, 30), 'nobody has been there');
+  s.players[0].seen.fill(1);
+  s.ability([D.id], 'jump', 40, 30);
+  run(s, 1);
+  assert(Math.hypot(D.x - 20, D.y - 20) < 1, 'it gathers first');
+  run(s, 1.5);
+  assert(Math.hypot(D.x - 40, D.y - 30) < 1 && s.players[0].res[1] < 960, 'and then it is there');
 }
 { // the arena with bases: both build up, money never runs out if so wished, and somebody watches
   const { feud } = await import('../src/arena.js'), { Session } = await import('../src/missions.js'), { MAPS } = await import('../src/map.js');

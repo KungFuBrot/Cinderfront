@@ -33,6 +33,8 @@ public sealed class Weapon {
   public int chain;
   /// <summary>Sets the victim on fire; a puddle that stays; the small bombs it sheds.</summary>
   public Blaze? fire;
+  /// <summary>A spray that heals its own side and lets the ground bloom.</summary>
+  public Bloom? bloom;
   public Cloud? pool;
   public Weapon? bomb;
   [JsonIgnore] public (Tag tag, double d)[] extra = [];
@@ -48,6 +50,7 @@ public sealed class Weapon {
 public sealed class Mass { public double acc, stop, turn, turret; public bool glide; }
 public sealed class Trap { public double r, dmg, hold, again, spl; public Cloud? cloud; }
 public sealed class Cloud { public double r, dps, t; }
+public sealed class Bloom { public double heal, lawn, last; }
 public sealed class Blaze { public double dps, t; }
 public sealed class Heal { public double rate, rg; }
 
@@ -71,8 +74,6 @@ public sealed class Def {
   public JsonElement? with;
   public double life, rank, aura, nose;
   public Heal? heal;
-  /// <summary>What every step of it does.</summary>
-  public Tread? tread;
   public Mass? mass;
   public string? body, gene;
   // buildings
@@ -105,8 +106,6 @@ public sealed class Def {
   [JsonIgnore] public IEnumerable<Weapon> Arms => (w ?? []).Concat(guns ?? []).Concat(siege != null ? [siege] : []);
 }
 
-public sealed class Tread { public double each, r, heal, dmg, lawn, last; }
-
 public sealed class Ability {
   public string id = "", n = "", d = "", type = "";
   /// <summary>Seconds of cooldown, health it costs, radius, damage, range, damage per second, energy, ore.</summary>
@@ -116,6 +115,9 @@ public sealed class Ability {
   public bool each, set;
   public int shells;
   public Off? off;
+  /// <summary>Dragonfire: what the ground does while it burns, and the overgrowth after it (radius, seconds).</summary>
+  public Blaze? fire;
+  public double lawn, last;
   public Cloud? fallout;
   /// <summary>Favours only: faction and tier.</summary>
   public string? f;
@@ -185,7 +187,7 @@ public static class Data {
   static string LabAt(char f, string ab) => f switch {
     's' => "s_tech", 'r' => "r_tech", 'e' => "e_tech",
     _ => ab switch {
-      "leap" => "m_pit", "pool" or "detonate" or "spores" or "brood" => "m_aci", "hurl" => "m_den", "dominate" or "scream" => "m_womb", _ => "m_bone",
+      "leap" => "m_pit", "pool" or "detonate" or "spores" or "brood" => "m_aci", "hurl" => "m_den", "dominate" or "scream" => "m_womb", "dragonfire" => "m_tree", _ => "m_bone",
     },
   };
   static OrderedDictionary<string, Lesson> Lessons(char f) {

@@ -341,6 +341,11 @@ public partial class Ai {
         }
         case "brace": if (T - u.hurtAt < 8 && u.hp < u.hpMax * .6 && T - u.shotAt < 25) Now(); break;
         case "recall": if (u.hp < u.hpMax * (mode == "attack" ? .34 : .2) && T - u.hurtAt < 30) Now(); break;
+        case "jump": { // out of a fight that is lost, back to the docks
+          Entity? h = s.Builds(pl, b => b.def.hq).FirstOrDefault();
+          if (h != null && u.hp < u.hpMax * .35 && T - u.hurtAt < 30 && M.Hyp(h.x - u.x, h.y - u.y) > 14) s.UseAbility(id, ab, h.x + 4, h.y + 4);
+          break;
+        }
         case "cloak": if (p.res[1] > 60 && (T - u.hurtAt < 20 || Foes(u, 9).Count > 3)) Now(); break;
         case "snipe": {
           if (!(p.res[1] > 55)) break;

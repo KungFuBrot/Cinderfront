@@ -222,23 +222,19 @@ export const factions = {
     u.ate = this.tick;
     this.ev('eat', { id: u.id, x, y, v });
   },
-  // The World Mammoth: every step, and every blow, is one for the living and one against them
-  tread(u, W) {
-    if (u.sx === undefined) { u.sx = u.x; u.sy = u.y; u.trod = u.shots; }
-    if (hyp(u.x - u.sx, u.y - u.sy) < W.each && u.trod === u.shots) return;
-    u.sx = u.x;
-    u.sy = u.y;
-    u.trod = u.shots;
-    u.foot++;
-    const s = (u.foot % 2 ? 1 : -1) * u.r * .42, x = u.x + Math.cos(u.ang) * u.r * .4 - Math.sin(u.ang) * s, y = u.y + Math.sin(u.ang) * u.r * .4 + Math.cos(u.ang) * s;
-    for (const e of this.near(u.x, u.y, W.r + u.r, e => e.kind === 'u' && e !== u && !e.def.inert)) {
-      if (e.pl === u.pl) { if (has(e.def, 'bio')) e.hp = Math.min(e.hpMax, e.hp + W.heal); } else if (this.hostile(u.pl, e.pl) && !e.def.air) this.damage(e, W.dmg, u.id, u.pl);
+  // The breath of the dragon: what burns the one heals the other, and grass grows out of the ashes. a: direction, w: the weapon
+  bloom(u, x, y, a, air, w) {
+    const B = w.bloom;
+    for (const e of this.near(u.x, u.y, w.rg + u.r, e => e.kind === 'u' && e !== u && e.pl === u.pl && has(e.def, 'bio') && e.hp < e.hpMax)) {
+      const b = Math.atan2(e.y - u.y, e.x - u.x) - a;
+      if (Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) <= w.cone + e.r / Math.max(.5, hyp(e.x - u.x, e.y - u.y))) e.hp = Math.min(e.hpMax, e.hp + B.heal);
     }
-    if (u.foot % 2 === 0) {
-      this.patches.push({ id: `t${u.id}.${u.foot}`, x: u.x, y: u.y, cr: W.lawn, pl: u.pl, end: this.tick + W.last * TICK });
-      this.creepDirty = 1;
-    }
-    this.ev('tread', { id: u.id, x, y, pl: u.pl, r: W.r + u.r });
+    if (!air && u.shots % 2 === 0) this.green(x, y, B.lawn, B.last, u.pl);
+  },
+  // A patch of overgrowth without a building, for some seconds
+  green(x, y, r, sec, pl) {
+    this.patches.push({ id: `g${this.nextId++}`, x, y, cr: r, pl, end: this.tick + sec * TICK });
+    this.creepDirty = 1;
   },
   // Last Breath: whatever lives there loses it, and the tree drinks half of that
   drink(z, e) {

@@ -30,7 +30,7 @@ public sealed partial class View {
       case "beam": OnBeam(e); break;
       case "headless": OnHeadless(e); break;
       case "sprout": OnSprout(e); break;
-      case "tread": Footfall(e); break;
+      case "jump": OnJump(e); break;
       case "tame": OnTame(e); break;
       case "mind": OnMind(e); break;
       case "fixed": OnFixed(e); break;
@@ -153,6 +153,9 @@ public sealed partial class View {
         }
         break;
       }
+      case "breath":
+        if (u != null) Breathe(e.id, () => (X, Y, Z), 1.1);
+        break;
       case "harpoon":
         pSmoke.Add(x, y, z, Cos(a), .4, Sin(a), .6, .3, .8, .6, .58, .55, .5);
         pAdd.Add(x, y, z, 0, 0, 0, .18, .2, 1, .9, .8, .6, .5, 0, 0, RING);
@@ -474,15 +477,14 @@ public sealed partial class View {
       pAdd.Add(e.x, g + 3, e.y, 0, 0, 0, .4, .6, 4, BLUE, .6, 0, 0, RING);
       return;
     }
-    // it sets down softly: a sigh of the dampers, a ring of dust, and the hatch goes open
-    Dust(e.x, g, e.y, 1.1);
-    Wave(e.x, g, e.y, 2.2, BLUE, .6, .7);
-    Flash(e.x, g + .6, e.y, 1.1, BLUE, .2);
+    // the legs give way, the dampers sigh, a ring of dust runs out; the rest is in DrawPods
+    Dust(e.x, g, e.y, 1.3);
     for (int i = 0; i < 9; i++) {
       double a = i * .698, v = 1.4 + R();
       pSmoke.Add(e.x + Cos(a) * .4, g + .15, e.y + Sin(a) * .4, Cos(a) * v, .35, Sin(a) * v, .9 + R() * .4, .18, .9, .72, .76, .8, .32, 0, 1.8);
     }
-    ShakeAt(e.x, e.y, .06);
+    ShakeAt(e.x, e.y, .1);
+    if (pods.Count < 40) pods.Add(new Capsule { x = e.x, z = e.y, g = g, r = Data.All[e.def!].r, ang = Who(e.id)?.ang ?? 1, pl = e.pl, id = e.id });
   }
   void OnBeam(Ev e) {
     if (Lit(e.x, e.y)) {
@@ -643,7 +645,8 @@ public sealed partial class View {
           Burnt(X, Z, .7);
         }
       }
-    } else if (e.ab == "assemble") {
+    } else if (e.ab == "dragonfire") Dragonfire(e);
+    else if (e.ab == "assemble") {
       Spark(e.x, g + 1.2, e.y, 30, Fx.r, 4, .12);
       Crackle(e.x, g + 1, e.y, 1.3, 5, new Rgb(1, .3, .15), .4);
       Wave(e.x, g, e.y, 2.6, RED, .5, 1);

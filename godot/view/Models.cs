@@ -221,6 +221,8 @@ public sealed class Batch {
   int cap;
   ArrayMesh? shown;
   public int want;
+  /// <summary>See-through things throw no shadow.</summary>
+  public bool ghost;
 
   public Batch(Model m, Node3D scene, Material mat, Material? shadow = null) {
     M = m;

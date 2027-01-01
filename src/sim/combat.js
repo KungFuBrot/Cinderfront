@@ -215,6 +215,7 @@ export const combat = {
   // Pellets: everybody in a cone, and the farther away the fewer of them
   spray(u, e, p) {
     const w = p.w, a = Math.atan2(e.y - u.y, e.x - u.x);
+    if (w.bloom) this.bloom(u, e.x, e.y, a, e.def.air, w);
     p.hx = e.x;
     p.hy = e.y;
     for (const t of this.near(u.x, u.y, this.reach(u, w, e) + u.r, t => t.kind !== 'n' && this.hostile(p.pl, t.pl) && !!t.def.air === !!e.def.air)) {

@@ -213,6 +213,35 @@
   "id": "recall"
  },
  {
+  "n": "Jump",
+  "type": "point",
+  "rg": 30,
+  "cd": 60,
+  "en": 50,
+  "t": 2,
+  "d": "The drives gather for 2 s, then the cruiser is somewhere else: up to 30 cells away, at any place you have explored. Costs 50 aether.",
+  "id": "jump"
+ },
+ {
+  "n": "Dragonfire",
+  "type": "point",
+  "rg": 10,
+  "r": 1.5,
+  "cd": 28,
+  "en": 40,
+  "t": 4,
+  "dmg": 110,
+  "heal": 150,
+  "fire": {
+   "dps": 12,
+   "t": 2
+  },
+  "lawn": 1.8,
+  "last": 18,
+  "d": "Breathes along a line of 10 cells: 110 damage to every enemy on it, in the air too, and the ground burns for 4 s. Your own creatures on the line get back 150 health, and behind the fire it turns green. Costs 40 aether.",
+  "id": "dragonfire"
+ },
+ {
   "n": "Daybreak Cannon",
   "type": "point",
   "rg": 12,

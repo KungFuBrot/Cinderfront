@@ -1147,12 +1147,97 @@
  {
   "n": "World Mammoth",
   "body": "Giant",
-  "gene": "Life and death",
-  "hp": 3350,
+  "gene": "Forest",
+  "hp": 1550,
   "ar": 4,
-  "sp": 2,
-  "r": 2.4,
-  "si": 12,
+  "sp": 2.1,
+  "r": 1.8,
+  "si": 10,
+  "cost": [
+   490,
+   385
+  ],
+  "sup": 11,
+  "t": 85,
+  "tags": [
+   "armored",
+   "bio",
+   "massive"
+  ],
+  "from": "m_hq",
+  "req": [
+   "m_bone",
+   "m_nest"
+  ],
+  "w": [
+   {
+    "dmg": 36,
+    "rg": 0.9,
+    "cd": 1.35,
+    "vs": "g",
+    "spl": 1.9,
+    "push": 2,
+    "fx": "smash"
+   }
+  ],
+  "guns": [
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.25,
+    "vs": "ga",
+    "spl": 0.9,
+    "bonus": {
+     "mech": 4
+    },
+    "fx": "thorn",
+    "v": 17,
+    "at": [
+     -0.1,
+     3.8,
+     0.55
+    ]
+   },
+   {
+    "dmg": 13,
+    "rg": 7.5,
+    "cd": 1.35,
+    "vs": "ga",
+    "spl": 0.9,
+    "bonus": {
+     "mech": 4
+    },
+    "fx": "thorn",
+    "v": 17,
+    "at": [
+     0.1,
+     3.7,
+     -0.55
+    ]
+   }
+  ],
+  "ab": [
+   "stampede"
+  ],
+  "d": "The last forest walks on its back. Tusks like a plough for whatever stands in the way, and trees that throw thorns at whatever flies.",
+  "id": "m_col",
+  "f": "m",
+  "kind": "u",
+  "mass": {
+   "acc": 1.2,
+   "stop": 0.7,
+   "turn": 2
+  },
+  "tier": 3
+ },
+ {
+  "n": "Dragon of Life and Death",
+  "gene": "Life and death",
+  "hp": 2700,
+  "ar": 3,
+  "sp": 2.5,
+  "r": 2.3,
+  "si": 13,
   "cost": [
    820,
    645
@@ -1166,89 +1251,71 @@
    "massive"
   ],
   "from": "m_tree",
+  "air": 1,
   "w": [
    {
-    "dmg": 58,
-    "rg": 1.3,
-    "cd": 1.35,
-    "vs": "g",
-    "spl": 2.4,
-    "push": 2.2,
-    "fx": "smash"
+    "dmg": 36,
+    "rg": 5,
+    "cd": 1.5,
+    "vs": "ga",
+    "cone": 0.4,
+    "fire": {
+     "dps": 9,
+     "t": 3
+    },
+    "bonus": {
+     "building": 12
+    },
+    "bloom": {
+     "heal": 16,
+     "lawn": 1.8,
+     "last": 14
+    },
+    "fx": "breath"
    }
   ],
   "guns": [
    {
-    "dmg": 19,
-    "rg": 8,
+    "dmg": 15,
+    "rg": 7.5,
     "cd": 1.15,
     "vs": "ga",
-    "spl": 0.9,
-    "bonus": {
-     "mech": 5
-    },
+    "spl": 0.7,
     "fx": "thorn",
-    "v": 17,
+    "v": 18,
     "at": [
      -0.1,
-     3.8,
-     0.55
+     1.2,
+     1.3
     ]
    },
    {
-    "dmg": 19,
-    "rg": 8,
+    "dmg": 15,
+    "rg": 7.5,
     "cd": 1.25,
     "vs": "ga",
-    "spl": 0.9,
-    "bonus": {
-     "mech": 5
-    },
+    "spl": 0.7,
     "fx": "thorn",
-    "v": 17,
+    "v": 18,
     "at": [
-     -0.3,
-     4.2,
-     0.2
-    ]
-   },
-   {
-    "dmg": 19,
-    "rg": 8,
-    "cd": 1.3499999999999999,
-    "vs": "ga",
-    "spl": 0.9,
-    "bonus": {
-     "mech": 5
-    },
-    "fx": "thorn",
-    "v": 17,
-    "at": [
-     0.1,
-     3.7,
-     -0.55
+     -0.1,
+     1.2,
+     -1.3
     ]
    }
   ],
-  "tread": {
-   "each": 1.5,
-   "r": 3.4,
-   "heal": 12,
-   "dmg": 10,
-   "lawn": 1.9,
-   "last": 16
-  },
   "ab": [
-   "stampede"
+   "dragonfire"
   ],
-  "d": "Super unit, only one at a time. The last forest walks on its back. Every step makes the ground bloom and heals your creatures around it, and takes the life of every enemy who stands too close. The tree throws thorns at whatever flies.",
-  "id": "m_col",
+  "d": "Super unit, only one at a time. One wing is in leaf, the other is bare bone. Its breath burns every enemy in front of it, heals your own creatures in the same flames, and where the fire has passed the ground blooms.",
+  "id": "m_drake",
   "f": "m",
   "kind": "u",
   "mass": {
-   "acc": 1.6,
-   "stop": 0.9,
-   "turn": 1.5
+   "acc": 1.2,
+   "stop": 1,
+   "turn": 1.7,
+   "glide": 1
   },
   "tier": 3
  },
@@ -2162,8 +2229,7 @@
    }
   ],
   "ab": [
-   "ion",
-   "recall"
+   "ion"
   ],
   "d": "Star ship with beam cannons. Its ion pulse switches machines off.",
   "id": "e_frig",
@@ -2332,9 +2398,9 @@
   "ab": [
    "dawn",
    "ion",
-   "recall"
+   "jump"
   ],
-  "d": "Super unit, only one at a time. Flagship of the fleet: a dozen small lasers that find their own targets, and one great gun in the bow that has to gather light first.",
+  "d": "Super unit, only one at a time. Flagship of the fleet: a dozen small lasers that find their own targets, and one great gun in the bow that has to gather light first. When it gets too hot it jumps.",
   "id": "e_dread",
   "f": "e",
   "kind": "u",

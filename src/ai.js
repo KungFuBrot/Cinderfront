@@ -43,7 +43,7 @@ const SWARMED = [
 // of unit
 const MIX = {
   s: { s_gun: 8, s_burn: 3, s_catch: 1, s_walk: 1.5, s_beast: 1.5, s_tank: 6, s_ship: 2.5, s_fort: .4 },
-  m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_shell: 2, m_spore: 2, m_moth: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: .4 },
+  m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_shell: 2, m_spore: 2, m_moth: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: 1.2, m_drake: .4 },
   r: { r_mite: 12, r_auto: 10, r_tri: 2.5, r_tetra: 3, r_weld: 1, r_moloch: 1.4, r_bomb: 3, r_titan: .4 },
   e: { e_guard: 7, e_rail: 1.6, e_aegis: 1, e_exo: 2.5, e_tank: 4, e_wing: 1.2, e_frig: 2.4, e_dread: .4 },
 };
@@ -808,6 +808,9 @@ export class AI {
         if (T - u.hurtAt < 8 && u.hp < u.hpMax * .6 && T - u.shotAt < 25) s.ability(id, ab);
       } else if (ab === 'recall') {
         if (u.hp < u.hpMax * (this.mode === 'attack' ? .34 : .2) && T - u.hurtAt < 30) s.ability(id, ab);
+      } else if (ab === 'jump') { // out of a fight that is lost, back to the docks
+        const h = s.builds(pl, b => b.def.hq)[0];
+        if (h && u.hp < u.hpMax * .35 && T - u.hurtAt < 30 && hyp(h.x - u.x, h.y - u.y) > 14) s.ability(id, ab, h.x + 4, h.y + 4);
       } else if (ab === 'cloak') {
         if (s.players[pl].res[1] > 60 && (T - u.hurtAt < 20 || foes(u, 9).length > 3)) s.ability(id, ab);
       } else if (ab === 'snipe') {

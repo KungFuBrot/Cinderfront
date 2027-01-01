@@ -75,7 +75,7 @@ public sealed partial class Portrait : SubViewport {
     ["s_tank"] = ("tur", .5, .62), ["s_fort"] = ("tur", .5, .62), ["e_tank"] = (null, .5, .6), ["r_moloch"] = ("tur", .45, .72), ["r_tri"] = ("head", .3, .85), ["r_weld"] = (null, .35, .55),
     ["s_walk"] = ("body", .3, .5), ["r_mite"] = (null, .35, .52), ["r_thresh"] = (null, .5, .6), ["r_bomb"] = (null, .45, .58), ["m_acid"] = ("body", .3, .7), ["m_spore"] = ("head", .35, 1.15),
     ["r_worker"] = (null, .35, .55), ["s_ship"] = (null, .5, .6), ["e_wing"] = (null, .5, .6), ["e_frig"] = (null, .5, .58), ["e_dread"] = (null, .55, .58), ["m_worker"] = ("head", .3, .85),
-    ["m_brood"] = (null, .3, .6),
+    ["m_brood"] = (null, .3, .6), ["m_drake"] = ("head", .5, .95),
   };
   /// <summary>Puts a model on the stage. closeUp: only the face, seen from the front.</summary>
   public void Set(string id, int of, bool closeUp) {

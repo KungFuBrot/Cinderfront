@@ -24,7 +24,7 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 | Faction | Core idea | Super unit |
 | --- | --- | --- |
 | Survivors | Use what they find: salvage wrecks, tame small mutants, siege tanks, traps and towers anywhere | Old Bertha |
-| Mutants | Grow from overgrown ground, eat the dead, each modelled on a different animal or human | World Mammoth, born in the Tree of Life |
+| Mutants | Grow from overgrown ground, eat the dead, each modelled on a different animal or human | Dragon of Life and Death, hatched in the Tree of Life |
 | Robots | A swarm with one mind, energy as second resource, masses first and war machines later, one atomic bomb very late | Titan |
 | Elites | Fled into space: drop pods, buildings from cruisers, recall to orbit, houses that can fly | Battle Cruiser |
 
@@ -36,6 +36,8 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - Outposts on skirmish maps (radio mast, derrick) can be captured but not destroyed. No guns to capture.
 - High ground reaches farther, and shots uphill do less damage.
 - A sieged tank hits at once, without a flying shell.
+- The Battle Cruiser cannot be recalled, and neither can the Frigate. The cruiser jumps: up to 30 cells, to any place its side has explored.
+- The World Mammoth is an ordinary giant. The dragon is the super unit: its breath burns enemies, heals its own side, and the ground blooms after it.
 - Two armies of the same value fight for about 40 seconds.
 - Developer mode (endless money, fast building) is off by default and never helps the computer.
 
@@ -55,6 +57,10 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - Robots: plain, functional, dark grey, never black, nothing for the looks.
 - Elites: soldiers in space suits, visors are never transparent.
 - Nothing floats without an engine, and no weapon sticks in a limb or a hull.
+- Plans of buildings and cloaked units are see-through, without stripes. Selection rings are thin lines.
+- In Godot, whoever stands in a searchlight is lit by it, and rockets, flame and smoke follow one curve out of the barrel.
+- A main building changes for the whole time of its upgrade. The end of it is no explosion: a headline and a spoken line tell the player.
+- Drop pods land, fold open, and fly back once nobody stands in them.
 - Signal colours on units only in matches between two people.
 - In Godot, heads lead turns, bodies react to the direction of a hit, and nearby feet kick up dust on contact.
 - Godot portraits follow the speaker's voice. The codex previews movement and weapons with sound.
@@ -65,6 +71,7 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - Nothing may flutter between 14 and 70 times a second unless it is a gun.
 - In Godot, each landscape has its own wind. Steps, tracks, wings, engines and deliveries are easiest to hear up close.
 - Godot saves separate levels for effects, ambience, music and voices. Older saves start with their effects level for ambience and voices.
+- The battle behind the main menu is silent.
 - Nearby visible fighting brings in the battle music. Isolated shots fade from the mix between volleys.
 - Pausing softens the score and holds the current story line.
 - Victory, defeat and a draw have different endings to the theme. Orders and warnings keep their own channels during battles.

@@ -10,7 +10,7 @@ const CAST = {
   detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance', dawn: 'charge',
   ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', sap: 'cast_m', wither: 'collapse', tunnel: 'collapse',
   thunder: 'cannon',
-  frenzy: 'cast_m', grasp: 'collapse', cargo: 'rocket', blackout: 'storm', bulwark: 'shield',
+  frenzy: 'cast_m', grasp: 'collapse', cargo: 'rocket', blackout: 'storm', bulwark: 'shield', jump: 'leapout', dragonfire: 'roar',
 };
 const burning = new Map(); // flamethrowers hiss once per burst, not once per flame
 
@@ -58,9 +58,8 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
     play('alarm');
     play('rocket', ...at(e.x0, e.y0));
     play('boiler', ...at(e.x0, e.y0));
-  } else if (e.t === 'tread') {
-    const [v, p] = at(e.x, e.y);
-    play('smash', v * .3, p);
+  } else if (e.t === 'jump') {
+    play('leapin', ...at(e.x, e.y));
   } else if (e.t === 'sunfall') {
     const [k, p] = at(e.x, e.y), q = Math.max(k, .5) * loud;
     for (const n of ['boom', 'boiler', 'collapse', 'storm']) play(n, q, p);

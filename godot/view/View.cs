@@ -32,7 +32,7 @@ public sealed partial class View : Node3D {
   DirectionalLight3D sun = null!, rim = null!;
   Godot.Environment env = null!;
   Node3D world = null!;
-  ShaderMaterial unitMat = null!, fleshMat = null!, unitShade = null!, fleshShade = null!, screenMat = null!;
+  ShaderMaterial unitMat = null!, fleshMat = null!, unitShade = null!, fleshShade = null!, ghostMat = null!, ghostFlesh = null!, screenMat = null!;
   readonly List<ShaderMaterial> mats = [];
   ColorRect screen = null!;
   readonly Dictionary<string, Batch> batches = [];
@@ -55,6 +55,11 @@ public sealed partial class View : Node3D {
   readonly List<Corpse> corpses = [];
   readonly Vector4[] fires = new Vector4[4];
   readonly Vector3[] fireColors = new Vector3[4];
+  // the searchlights of this frame, see LAMPS in unit.gdshaderinc
+  const int Lamps = 3;
+  readonly List<(Vector3 at, Vector3 ray, double reach, double wide, Rgb c)> lamps = [];
+  readonly Vector4[] lampAt = new Vector4[Lamps], lampRay = new Vector4[Lamps];
+  readonly Vector3[] lampColors = new Vector3[Lamps];
   double white;
   static readonly Dictionary<string, Texture2D> tex = [];
   public static Texture2D Tex(string n) => tex.TryGetValue(n, out Texture2D? t) ? t : tex[n] = ResourceLoader.Load<Texture2D>($"res://assets/textures/{n}.png");
@@ -125,7 +130,7 @@ public sealed partial class View : Node3D {
     batches.Clear();
     mats.Clear();
     states.Clear();
-    foreach (System.Collections.IList l in new System.Collections.IList[] { waves, scorch, glows, bubbles, flyers, shocks, queue, slugs, sprouts, mush, marks, corpses }) l.Clear();
+    foreach (System.Collections.IList l in new System.Collections.IList[] { waves, scorch, glows, bubbles, flyers, shocks, queue, slugs, sprouts, mush, marks, corpses, pods }) l.Clear();
     white = shake = 0;
     th = Themes[s.map.theme];
     env.BackgroundColor = Hex(th.fog).Darkened(.45f);
@@ -141,6 +146,8 @@ public sealed partial class View : Node3D {
     unitShade = new ShaderMaterial { Shader = Load("shade") };
     fleshShade = new ShaderMaterial { Shader = Load("shade_flesh") };
     foreach (ShaderMaterial m in new[] { unitShade, fleshShade }) m.SetShaderParameter("bones", bones.tex);
+    ghostMat = GhostMaterial("ghost");
+    ghostFlesh = GhostMaterial("ghost_flesh");
     Signal(duel);
     MakeGround(lean);
     MakePlants();
@@ -163,6 +170,14 @@ public sealed partial class View : Node3D {
     m.SetShaderParameter("bones", bones.tex);
     m.SetShaderParameter("wear_tex", Tex("wear"));
     return m;
+  }
+  // Two turns: first the depth, then the picture
+  ShaderMaterial GhostMaterial(string shader) {
+    ShaderMaterial first = UnitMaterial(shader + "_depth"), then = UnitMaterial(shader);
+    first.RenderPriority = 1;
+    then.RenderPriority = 2;
+    first.NextPass = then;
+    return first;
   }
   /// <summary>A flat ring around the middle, from inner to 1.</summary>
   static ArrayMesh Disc(float inner, int seg) {
@@ -253,6 +268,11 @@ public sealed partial class View : Node3D {
     Model m = Model.Get(id);
     return batches[id] = new Batch(m, world, m.flesh ? fleshMat : unitMat, m.flesh ? fleshShade : unitShade);
   }
+  /// <summary>The same model, but see-through.</summary>
+  Batch Ghost(Batch b) {
+    string id = b.M.id + "~";
+    return batches.TryGetValue(id, out Batch? g) ? g : batches[id] = new Batch(b.M, world, b.M.flesh ? ghostFlesh : ghostMat) { ghost = true };
+  }
   /// <summary>Poses a model and puts it into the world. tilt: around its own axis; lx, lz: lean of the whole body in the world.</summary>
   public static Mat[] Solve(Batch b, double x, double y, double z, double yaw, double s, Pose? u = null, double tilt = 0, double lx = 0, double lz = 0)
     => b.M.rig.Solve(b.M.anim, u, x, y, z, yaw, s, tilt, lx, lz);
@@ -261,6 +281,7 @@ public sealed partial class View : Node3D {
     teamArr[0] = team.r;
     teamArr[1] = team.g;
     teamArr[2] = team.b;
+    if (mode is > 1.5 and < 4.5) b = Ghost(b); // plans and cloaked units
     b.Put(first, teamArr, cut, flash, mode, seed);
   }
   readonly float[] teamArr = new float[3];
@@ -341,6 +362,7 @@ public sealed partial class View : Node3D {
     shake = Max(0, shake - dt * 1.7);
     AimCamera(dt);
     foreach (Batch b in batches.Values) b.n = 0;
+    lamps.Clear();
     foreach (var p in statics) if (Near(p.x, p.z, p.r)) {
       Batch b = Get(p.m);
       Put(b, Solve(b, p.x, p.y, p.z, p.a, p.s), new(.6, .5, .4));
@@ -352,6 +374,7 @@ public sealed partial class View : Node3D {
     DrawBubbles(dt);
     DrawFlyers(dt);
     DrawDrops();
+    DrawPods(dt);
     DrawSlugs();
     DrawSprouts(dt);
     DrawNukes(dt);
@@ -379,7 +402,7 @@ public sealed partial class View : Node3D {
     DrawWaves(dt);
     PickLods();
     if (hideUnits) foreach (Batch b in batches.Values) b.n = 0;
-    foreach (Batch b in batches.Values) b.Show(gfx.shadows > 0);
+    foreach (Batch b in batches.Values) b.Show(gfx.shadows > 0 && !b.ghost);
     rings.Show();
     domeSheet.Show();
     bones.Show();
@@ -388,12 +411,27 @@ public sealed partial class View : Node3D {
     pSmoke.Step(dt);
     Bend(dt);
     foreach (ShaderMaterial m in mats) m.SetShaderParameter("time", time);
+    Shine();
     foreach (ShaderMaterial m in new[] { unitMat, fleshMat }) {
       m.SetShaderParameter("fires", fires);
       m.SetShaderParameter("fire_colors", fireColors);
+      m.SetShaderParameter("lamps", lampAt);
+      m.SetShaderParameter("lamp_rays", lampRay);
+      m.SetShaderParameter("lamp_colors", lampColors);
     }
     dustMat.SetShaderParameter("around", V(lookX, 0, lookZ));
     if (states.Count > sim.list.Count + 200) foreach (int id in states.Keys.Where(k => !sim.byId.ContainsKey(k)).ToArray()) states.Remove(id);
+  }
+  // The searchlights closest to the middle of the picture also fall on whoever stands in them
+  void Shine() {
+    lamps.Sort((a, b) => Hyp(a.at.X - lookX, a.at.Z - lookZ).CompareTo(Hyp(b.at.X - lookX, b.at.Z - lookZ)));
+    for (int i = 0; i < Lamps; i++) {
+      if (i >= lamps.Count) { lampAt[i] = default; continue; }
+      var (at, ray, reach, wide, c) = lamps[i];
+      lampAt[i] = new(at.X, at.Y, at.Z, (float)reach);
+      lampRay[i] = new(ray.X, ray.Y, ray.Z, (float)wide);
+      lampColors[i] = new Vector3(c.r, c.g, c.b) * 3.2f;
+    }
   }
   // Pushed air, as circles on the screen
   void Bend(double dt) {

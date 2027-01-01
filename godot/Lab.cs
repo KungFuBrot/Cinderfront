@@ -20,16 +20,16 @@ public sealed partial class Lab : Node {
   public Lab(IEnumerable<string> args) => o = args.Where(a => a.Contains('=')).Select(a => a.Split('=', 2)).ToDictionary(a => a[0], a => a[1]);
   string S(string k, string d) => o.GetValueOrDefault(k, d);
   double N(string k, double d) => o.TryGetValue(k, out string? v) ? double.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : d;
-  // lab icons: photographs every face and every building for assets/icons
+  // lab icons=all: photographs every face and every building for assets/icons; icons=m_drake,m_col only these
   Portrait? studio;
-  readonly List<string> todo = [];
+  readonly List<string> todo = [], names = [];
   int wait;
   Image? sheet;
   void Photograph() {
     if (wait > 0 && --wait > 0) return;
-    int size = studio!.Size.X, k = Data.All.Count - todo.Count;
+    int size = studio!.Size.X, k = names.Count - todo.Count;
     if (k > 0) {
-      string id = Data.All.Keys.ElementAt(k - 1);
+      string id = names[k - 1];
       Image p = studio.GetTexture().GetImage();
       p.Resize(128, 128, Image.Interpolation.Lanczos);
       p.Convert(Image.Format.Rgb8);
@@ -47,7 +47,8 @@ public sealed partial class Lab : Node {
     if (o.ContainsKey("icons")) {
       System.IO.Directory.CreateDirectory(ProjectSettings.GlobalizePath("res://assets/icons"));
       AddChild(studio = new Portrait(512));
-      todo.AddRange(Data.All.Keys);
+      names.AddRange(Data.All.Keys.Where(id => !S("icons", "").Contains('_') || S("icons", "").Split(',').Contains(id)));
+      todo.AddRange(names);
       sheet = Image.CreateEmpty(14 * 128, (todo.Count + 13) / 14 * 128, false, Image.Format.Rgb8);
       return;
     }

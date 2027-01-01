@@ -39,11 +39,9 @@ public sealed partial class View {
     Rgb c = Fx.Of(f);
     double g = GroundY(e.x, e.y);
     if (!Lit(e.x, e.y)) return;
-    // everybody has watched it grow, so the end of it is only a breath of light
-    for (int i = 0; i < e.lvl; i++) Wave(e.x, g, e.y, 6 + i * 3, c, 1.2, .5, i * .25);
-    Glow(e.x, e.y, 6, c, .35, 1.4, 3);
-    if (f == 'm') Petals(e.x, g + 2.5, e.y, 60, 4, 1.6);
-    else Spark(e.x, g + 3, e.y, 24, f == 'e' ? new Rgb(.6, .85, 1) : EMBER, 4, .1);
+    // everybody has watched it grow for a minute: the lights go on, and that is all. The player is told in words, see Hud.Event
+    Glow(e.x, e.y, 5, c, .22, 2.4, 3);
+    if (f == 'm') Petals(e.x, g + 2.5, e.y, 14, 1.6, 1.6);
   }
   // Somebody has called in a favour. Returns true if this was one
   bool Favour(Ev e) {
@@ -143,48 +141,17 @@ public sealed partial class View {
     } else if (ab != "lance") return false;
     return true;
   }
-  /// <summary>calm: only a flower, nobody has stepped on it.</summary>
-  sealed class Sprout { public double x, z, t, a, k, seed; public int pl; public bool calm; }
-  // One step of the World Mammoth: flowers shoot up all around the foot, and before the next one falls they are dead
-  void Footfall(Ev e) {
-    if (!Lit(e.x, e.y)) return;
-    double g = GroundY(e.x, e.y);
-    int n = gfx.effects == 0 ? 4 : 9;
-    for (int i = 0; i < n && sprouts.Count < 90; i++) {
-      double a = i / (double)n * 6.28 + R() * .5, d = .7 + R() * 1.7;
-      sprouts.Add(new Sprout { x = e.x + Cos(a) * d, z = e.y + Sin(a) * d, t = -R() * .35, a = R() * 6.28, k = .9 + R() * .8, pl = e.pl, seed = R() });
-    }
-    Dust(e.x, g, e.y, 1.5);
-    Wave(e.x, g, e.y, 2.6, new Rgb(.55, 1, .3), .55, .9);
-    Wave(e.x, g, e.y, e.r, new Rgb(.85, .08, .05), 1.1, .5, .22);
-    ShakeAt(e.x, e.y, .16);
-    foreach (var u in sim.Near(e.x, e.y, e.r, o => o.Unit && o.id != e.id && !o.def.air)) { // it goes out of the one and into the other
-      double h = GroundY(u.x, u.y) + .5;
-      bool foe = sim.Hostile(e.pl, u.pl);
-      if (!foe && u.pl != e.pl) continue;
-      for (int i = 0; i < 4; i++) {
-        double q = R() * .5;
-        if (foe) pAdd.Add(u.x, h + q, u.y, (e.x - u.x) * .9, .8, (e.y - u.y) * .9, .9, .12, .03, 1, .14, .08, 1);
-        else pAdd.Add(u.x + (R() - .5) * u.r, h - .3 + q, u.y + (R() - .5) * u.r, 0, 1.3, 0, .9, .13, .03, .5, 1, .3, 1);
-      }
-    }
-  }
+  /// <summary>A flower that opens and closes again.</summary>
+  sealed class Sprout { public double x, z, t, a, k, seed; public int pl; }
   void DrawSprouts(double dt) {
     if (sprouts.Count == 0) return;
-    Batch live = Get("fx_bloom"), dead = Get("fx_rot");
+    Batch live = Get("fx_bloom");
     foreach (Sprout s in sprouts) {
       s.t += dt;
       if (s.t < 0) continue;
-      double y = GroundY(s.x, s.z), over = s.t < .3 ? Sin(Min(1, s.t / .3) * 1.9) * 1.06 : 1;
-      Rgb team = TeamCol(s.pl);
+      double over = s.t < .3 ? Sin(Min(1, s.t / .3) * 1.9) * 1.06 : Min(1, (4.8 - s.t) * .6);
       calm.t = time + s.seed * 9;
-      if (s.t < 1.7) Put(live, Solve(live, s.x, y, s.z, s.a, s.k * Max(.02, over) * (s.calm ? 1 : 1 - Max(0, s.t - 1.45) * 1.6), calm), team, 999, Max(0, 1 - s.t * 3) * .4, 0, s.seed);
-      if (s.calm) {
-        if (s.t > 1.7) Put(live, Solve(live, s.x, y, s.z, s.a, s.k * Min(1, (4.8 - s.t) * .6), calm), team, 999, 0, 0, s.seed);
-        continue;
-      }
-      if (s.t > 1.4) Put(dead, Solve(dead, s.x, y - Max(0, s.t - 3.4) * .3, s.z, s.a, s.k * Min(1, (s.t - 1.4) * 4), calm), team, 999, 0, 0, s.seed);
-      if (s.t > 1.4 && s.t < 1.4 + dt * 1.5) pSmoke.Add(s.x, y + .3, s.z, 0, .5, 0, 1, .16, .5, .05, .04, .04, .6);
+      Put(live, Solve(live, s.x, GroundY(s.x, s.z), s.z, s.a, s.k * Max(.02, over), calm), TeamCol(s.pl), 999, Max(0, 1 - s.t * 3) * .4, 0, s.seed);
     }
     sprouts.RemoveAll(s => s.t >= 4.8);
   }

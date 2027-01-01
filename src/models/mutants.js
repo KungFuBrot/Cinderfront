@@ -16,10 +16,10 @@ const hoof = m => (fr, s, x, y, R) => [
     lay: 'horn',
   })),
 ];
-const lay = (n, l) => [l].flat(9).map(s => ({ ...s, lay: n })); // a layer of its own: it lies on the skin instead of melting into it
-const patch = (p, r, k = .8) => paint(k, r[1] * .8, E('team', p, r)); // the fungus that grows on all of them, in the colour of its owner
+export const lay = (n, l) => [l].flat(9).map(s => ({ ...s, lay: n })); // a layer of its own: it lies on the skin instead of melting into it
+export const patch = (p, r, k = .8) => paint(k, r[1] * .8, E('team', p, r)); // the fungus that grows on all of them, in the colour of its owner
 // Skin between fingers: the edge hangs in curves from tip to tip
-const sail = (m, hub, pts, sag = .16) => {
+export const sail = (m, hub, pts, sag = .16) => {
   const l = [];
   pts.forEach((p, i) => {
     l.push(p);

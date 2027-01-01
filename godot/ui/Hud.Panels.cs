@@ -130,14 +130,30 @@ public sealed partial class Hud {
   }
 
   // ---------- messages ----------
+  Label? latest;
+  string latestText = "";
+  int repeated;
+  ulong latestTime;
   public void Toast(string t, string kind = "") {
-    if (toasts.GetChildCount() > 3) toasts.GetChild(0).QueueFree();
+    // Several targets can be marked on the same tick. Leave space for other warnings.
+    ulong now = Time.GetTicksMsec();
+    if (t == latestText && now - latestTime < 750 && IsInstanceValid(latest) && !latest!.IsQueuedForDeletion()) {
+      latest.Text = $"{t}  ×{++repeated}";
+      return;
+    }
+    if (toasts.GetChildCount() >= 4) {
+      Node oldest = toasts.GetChild(0);
+      toasts.RemoveChild(oldest);
+      oldest.QueueFree();
+    }
     Label l = Look.Label(t, kind == "warn" ? 18 : 15, kind == "err" ? Look.Bad : kind == "warn" ? new Color("ffcf5a") : Look.Ink, Look.Bold);
+    (latest, latestText, repeated, latestTime) = (l, t, 1, now);
     l.HorizontalAlignment = HorizontalAlignment.Center;
     l.AddThemeConstantOverride("outline_size", 6);
     l.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, .8f));
     toasts.AddChild(l);
     Tween w = l.CreateTween();
+    w.TweenProperty(l, "modulate:a", 1f, .12).From(.25f);
     w.TweenInterval(kind == "err" ? 2 : 4);
     w.TweenProperty(l, "modulate:a", 0f, .3);
     w.TweenCallback(Callable.From(l.QueueFree));

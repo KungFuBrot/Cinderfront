@@ -21,7 +21,7 @@ public sealed class Codex {
   readonly HFlowContainer modes;
   readonly VBoxContainer info;
   Def d;
-  double spin = .25;
+  double spin = .25, drift;
   Vector2? drag;
 
   public Codex(Shell game, VBoxContainer page, char f, string? id) {
@@ -60,10 +60,14 @@ public sealed class Codex {
   }
   void Turn(InputEvent e) {
     if (e is InputEventMouseButton b) {
-      if (b.ButtonIndex == MouseButton.Left) { drag = b.Pressed ? b.Position : null; spin = 0; }
+      if (b.ButtonIndex == MouseButton.Left) {
+        drag = b.Pressed ? b.Position : null;
+        if (b.Pressed) spin = drift = 0;
+      }
       if (b.Pressed && b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown) { table.zoom = Math.Clamp(table.zoom * (b.ButtonIndex == MouseButton.WheelUp ? .9 : 1.1), .45, 1.4); game.GetViewport().SetInputAsHandled(); }
     } else if (e is InputEventMouseMotion m && drag != null) {
       table.yaw += m.Relative.X * .01;
+      drift = Math.Clamp(m.Relative.X * .28, -2, 2);
       table.pitch = Math.Clamp(table.pitch + m.Relative.Y * .008, -.05, 1.35);
     }
   }
@@ -74,13 +78,16 @@ public sealed class Codex {
     return true;
   }
   public void Frame(double dt) {
-    table.yaw += spin * dt;
+    if (drag == null) table.yaw += (spin + drift) * dt;
+    drift *= Math.Exp(-dt * 7);
     stage.Step(dt, Rgb.Hex(Data.Factions[f].color), talking: Voice.Talking(d.id), o: table);
   }
 
   void Pick(Def x) {
+    if (d != x) Voice.Hush();
     d = x;
     table.mode = "idle";
+    drift = 0;
     table.zoom = 1;
     stage.Set(d.id, 1, false);
     foreach (var (id, p) in marks) {
@@ -170,7 +177,14 @@ public sealed class Codex {
     if (d.siege != null) l.Add(("siege", "Siege mode"));
     if (d.hq) l.AddRange([("tier2", "Tier II"), ("tier3", "Tier III")]);
     else if (!d.unit && (Data.Trains(d.id).Count > 0 || d.up || d.gas)) l.Add(("work", "At work"));
-    foreach (var (m, n) in l) modes.Add(Look.Btn(n, () => { table.mode = m; Modes(); }, m == table.mode ? "On" : "Small"));
-    if (d.unit && d.from != null && Voice.mode != "off") modes.Add(Look.Btn("Speak", () => Voice.Say(d.id, "s", true), "Small"));
+    foreach (var (m, n) in l) modes.Add(Look.Btn(n, () => {
+      if (m == table.mode) return;
+      if (m == "siege" || table.mode == "siege") Sound.Play("siege", gain: .45);
+      if (m == "work") Sound.Play(d.F switch { 'm' => "grow", 'e' => "unfold", 'r' => "weld", _ => "hammer" }, gain: .35);
+      table.mode = m;
+      Modes();
+    }, m == table.mode ? "On" : "Small"));
+    if (d.unit && d.from != null && Voice.mode != "off" && Sound.speech > 0)
+      modes.Add(Look.Btn("Speak", () => Voice.Say(d.id, "s", true), "Small"));
   }
 }

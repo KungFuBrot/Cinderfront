@@ -56,11 +56,18 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - Elites: soldiers in space suits, visors are never transparent.
 - Nothing floats without an engine, and no weapon sticks in a limb or a hull.
 - Signal colours on units only in matches between two people.
+- In Godot, heads lead turns, bodies react to the direction of a hit, and nearby feet kick up dust on contact.
+- Godot portraits follow the speaker's voice. The codex previews movement and weapons with sound.
 
 **Sound**
 - Unit voices are rare. Every faction has its own sound body.
 - Lasers are thin and each has its own sound. Only super units and the fleet have broad ones.
 - Nothing may flutter between 14 and 70 times a second unless it is a gun.
+- In Godot, each landscape has its own wind. Steps, tracks, wings, engines and deliveries are easiest to hear up close.
+- Godot saves separate levels for effects, ambience, music and voices. Older saves start with their effects level for ambience and voices.
+- Nearby visible fighting brings in the battle music. Isolated shots fade from the mix between volleys.
+- Pausing softens the score and holds the current story line.
+- Victory, defeat and a draw have different endings to the theme. Orders and warnings keep their own channels during battles.
 
 **Text and money**
 - All game text is English.

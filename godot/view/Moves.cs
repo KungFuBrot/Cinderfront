@@ -9,8 +9,18 @@ public static class Moves {
   public static double Max0(double v) => Math.Max(0, v);
   public static double Or(double a, double b) => a != 0 ? a : b;
   public static double Ss(double v, double a, double b) { v = Math.Clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
-  /// <summary>One jerk that fades: 1 right after the shot, 0 after len seconds.</summary>
-  public static double Kick(double a, double len = .25) => a < len ? 1 - a / len : 0;
+  /// <summary>Reach the actual rest pose, including animations that check for zero movement or work.</summary>
+  public static double Blend(double from, double to, double rate) {
+    if (from == to || rate <= 0) return from;
+    double left = (from - to) * Math.Exp(-rate);
+    return Math.Abs(left) < .008 ? to : to + left;
+  }
+  /// <summary>Fast recoil with a soft stop at the end of the return stroke.</summary>
+  public static double Kick(double a, double len = .25) {
+    if (a >= len) return 0;
+    double x = 1 - Max0(a) / len;
+    return x * x * (2 - x);
+  }
   /// <summary>There and back within len seconds.</summary>
   public static double Swing(double a, double len) => a < len ? Sin(a / len * Math.PI) : 0;
   // Living things never move evenly: noise, sudden twitches, weight that swings after every turn, legs that shift while standing
@@ -100,8 +110,8 @@ public static class Moves {
   const double Turn = .7;
   /// <summary>Two hands on a weapon: the left shoulder points forward, the eyes stay on the target. Lowered after a while without one.</summary>
   public static void Ready(Rig P, Pose u, double back = .1, double lift = .12, double low = .38, double rest = 1.3) {
-    double f = Kick(u.a, .2), q = Max0(Math.Min(1, (u.a - rest) * 3)) * (1 - u.mv * .75),
-      r = u.mv * Max0(Math.Min(1, u.a * 2 - 1)), turn = Turn * (1 - r * .8); // whoever only runs carries it across the chest and faces forward
+    double f = Kick(u.a, .2), q = Ss(u.a, rest, rest + .48) * (1 - u.mv * .75);
+    double r = u.mv * Ss(u.a, .5, 1.05), turn = Turn * (1 - r * .8);
     Joint T = P["torso"], H = P["head"];
     T.ry = T.ry * (.4 + r * .45) - turn;
     H.ry = H.ry * (.3 + q) + turn;
@@ -114,6 +124,23 @@ public static class Moves {
       A.z = f * back * Sin(Turn);
     }
     T.rz += f * .05 - (1 - q) * .05;
+  }
+  /// <summary>Eyes lead a turn. Shoulders lean in, then come back under the head as the feet catch up.</summary>
+  public static void Balance(Pose u, Joint torso, Joint head) {
+    double turn = Math.Clamp(u.sway, -1, 1), lean = Math.Clamp(u.pitch, -1, 1);
+    double free = (1 - .75 * u.wk) * Ss(u.a, .22, .7);
+    torso.rx += turn * .105 * u.mv;
+    torso.rz -= lean * .12;
+    head.rz += lean * .09;
+    head.rx -= turn * .08 * u.mv;
+    head.ry -= turn * .26 * free;
+    // An occasional glance while waiting. The shoulders follow only part of the way.
+    double idle = free * (1 - u.mv) * (1 - u.carry);
+    if (idle > .02) {
+      double glance = Twitch(u.t, 2.4, 2.7) * idle;
+      head.ry += glance * .16;
+      torso.ry += glance * .045;
+    }
   }
   public static void AimPose(Rig P, Pose u, double back = .08, double lift = .14) => Ready(P, u, back, lift, .4, 1.6);
   /// <summary>Breath, noise and swinging weight. Comes last: adds to whatever the pose already does.</summary>

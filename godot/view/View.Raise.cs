@@ -98,7 +98,10 @@ public sealed partial class View {
       double w = time * 1.6 + i * PI;
       pAdd.Add(x + Cos(w) * r * 1.02, g + .42, z + Sin(w) * r * 1.02, 0, 0, 0, .35, .22, .04, .4, .75, 1, .8, 0, 0, STAR);
     }
-    if (R() < dt * .9) onWork?.Invoke("unfold", x, z);
+    if (R() < dt * .9) {
+      pSmoke.Add(x + Cos(a) * q, g + .42, z + Sin(a) * q, Cos(a) * v, .45, Sin(a) * v, .65, .25, 1.2, .7, .82, 1, .52);
+      onWork?.Invoke("unfold", x + Cos(a) * q, z + Sin(a) * q);
+    }
   }
   // Four engines that hold a house in the air. near: 0 high up, 1 just above the ground
   void Jets(double x, double y, double z, double g, double n, double full, double dt, double near) {
@@ -116,9 +119,13 @@ public sealed partial class View {
   void Workers(char f, double x, double z, double r, double y, double g, double dt, bool busy = true) {
     if (!busy) return;
     if (f == 's') {
-      if (R() < dt * 9) { double a = R() * 6.28, q = r * (.5 + R() * .45); Weld(x + Cos(a) * q, y, z + Sin(a) * q, new Rgb(1, .75, .4)); }
+      if (R() < dt * 9) {
+        double a = R() * Tau, q = r * (.5 + R() * .45);
+        double X = x + Cos(a) * q, Z = z + Sin(a) * q;
+        Weld(X, y, Z, new Rgb(1, .75, .4));
+        if (R() < 1.0 / 6) onWork?.Invoke("hammer", X, Z);
+      }
       if (R() < dt * 4) pSmoke.Add(x + (R() - .5) * r * 2, g + .2, z + (R() - .5) * r * 2, .2, .4, 0, 1.4, .3, 1.3, .4, .33, .26, .3);
-      if (R() < dt * 1.5) onWork?.Invoke("hammer", x, z);
       return;
     }
     for (int i = 0; i < 4; i++) if (R() < dt * 11) { // the arms of the kit draw along the edge
@@ -126,8 +133,8 @@ public sealed partial class View {
       Beam(x + Cos(a) * r, y + .9, z + Sin(a) * r, X, y, Z, .03, new Rgb(1, .22, .1), .1, 1.7);
       pAdd.Add(X, y, Z, 0, 0, 0, .1, .6, .3, new Rgb(1, .6, .4), 1, 0, 0, STAR);
       if (R() < .5) Spark(X, y, Z, 3, new Rgb(1, .5, .25), 2.2, .08);
+      if (R() < .03) onWork?.Invoke("weld", X, Z);
     }
-    if (R() < dt * 1.3) onWork?.Invoke("weld", x, z);
   }
   // Everything that grows: first a mound with roots around it, then it stretches towards the light
   void Sprouting(Entity e, Batch b, State st, double x, double g, double z, Pose u, double dt, double hurt) {
@@ -149,8 +156,10 @@ public sealed partial class View {
     }
     if (R() < dt * 16) Pollen(x, g + .1 + R() * b.M.h * high, z, e.r * (.3 + R() * .8), .7, 1.3, .1); // pollen and leaves
     if (R() < dt * 5) pSmoke.Add(x + (R() - .5) * e.r * 2, g + .08, z + (R() - .5) * e.r * 2, R() - .5, 1.6 + R(), R() - .5, .7, .12, .1, .2, .13, .07, 1, 7, .3, GOO);
-    if (R() < dt * 1.6) Flower(e, x, z, .5 + R() * .4);
-    if (R() < dt * .9) onWork?.Invoke("grow", x, z);
+    if (R() < dt * 1.6) {
+      Flower(e, x, z, .5 + R() * .4);
+      if (R() < .56) onWork?.Invoke("grow", x, z);
+    }
   }
   void Pollen(double x, double y, double z, double q, double v, double d, double s) {
     double a = R() * 6.28;
@@ -168,9 +177,11 @@ public sealed partial class View {
     if (!added.TryGetValue((f, j.tier), out Added? N)) { // it grows by itself
       if (!lit) return;
       if (R() < dt * 22) Pollen(x, y + .1 + R() * H, z, e.r * (.6 + R() * .5), .9, 1.4, .13);
-      if (R() < dt * .9) Wave(x, y + .05, z, e.r * 1.9, new Rgb(.5, 1, .3), 1.2, .5);
+      if (R() < dt * .9) {
+        Wave(x, y + .05, z, e.r * 1.9, new Rgb(.5, 1, .3), 1.2, .5);
+        onWork?.Invoke("grow", x, z);
+      }
       if (R() < dt * 2) Flower(e, x, z, .8);
-      if (R() < dt * .9) onWork?.Invoke("grow", x, z);
       return;
     }
     double was = u.tier, cut = y + N.lo + (N.hi - N.lo + Plates) * k;

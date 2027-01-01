@@ -113,6 +113,9 @@ public sealed partial class View {
       }
     }
     (u.beam, u.beamY, u.beamZ) = (st.bm, st.bmY, st.bmZ);
+    // Whoever comes back into the picture may have delivered long ago: take the load as it is now, without the effect of unloading.
+    if (T - st.drawn > dt + .001) st.ld = e.load != 0 ? 1 : 0;
+    st.drawn = T;
     double previousLoad = st.ld;
     st.ld = Clamp(st.ld + (e.load != 0 ? 5 : -5) * dt, 0, 1);
     u.carry = Moves.Ss(st.ld, 0, 1);
@@ -300,7 +303,8 @@ public sealed partial class View {
       ulong bit = 1UL << joint;
       bool down = (st.planted & bit) != 0;
       Vector3 point = model.rig.mats[joint].At(px, py, pz);
-      if (point.Y - g > (down ? .09 : .04) * model.Size) continue;
+      // The flattest walkers lift a foot by .08, so it has to count as raised below that.
+      if (point.Y - g > (down ? .06 : .04) * model.Size) continue;
       mask |= bit;
       if (down || point.Y >= low) continue;
       low = point.Y;

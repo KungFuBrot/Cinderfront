@@ -16,6 +16,8 @@ public sealed class State {
   public ulong planted;
   public double stepAt, roll, lastMove = -1;
   public double selection;
+  /// <summary>When it was last drawn. Off screen and in the fog this stands still.</summary>
+  public double drawn = -1;
   /// <summary>Slope of the ground below it.</summary>
   public double gx = double.NaN, gz;
   // springs: swinging after a turn, nodding, thrown back by a blow, blown off its feet

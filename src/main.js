@@ -166,7 +166,7 @@ class Game {
     );
   }
 
-  // The intro film: how it all came about, and who is fighting. Made with tools/film.html
+  // The intro film is cut in tools/cgi/edit.py.
   film() {
     const box = document.createElement('div'),
       end = () => {

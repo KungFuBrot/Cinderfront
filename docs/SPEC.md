@@ -19,6 +19,9 @@ A dark real-time strategy game. The woods eat the cities, the machines eat the w
 
 The browser version is frozen apart from fixes, because Godot cannot export C# to the web.
 
+The intro follows Marta and her sister's boarding pass from the evacuation of Varn to the fleet's return.
+All versions play the same cut with spoken dialogue and English subtitles.
+
 ## Factions
 
 | Faction | Core idea | Super unit |

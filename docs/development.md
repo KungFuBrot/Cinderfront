@@ -28,7 +28,7 @@ Plain ES modules, no build step. Models and textures are generated in code. The 
 | `voice/` | Unit voices, one mp3 and one index per faction |
 | `music/`, `film/` | The score and the intro film, see below |
 | `sfx/` | All sound effects in one mp3 with an index. How they are made and where the recordings come from: [sounds.md](sounds.md) |
-| `tools/` | `soles.mjs` measures the feet of all walkers, to be run after legs were changed. `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `forge.py` with `bench.py` builds `sfx/`. `band.py` holds the instruments and `music.py` the score. `film.*` and `webm.js` make the intro film. |
+| `tools/` | `soles.mjs` measures the feet of all walkers, to be run after legs were changed. `lines.json` holds the spoken lines, `voices.py` turns them into `voice/`. `forge.py` with `bench.py` builds `sfx/`. `band.py` holds the instruments and `music.py` the score. `cgi/` makes the intro film. |
 | `src/main.js` | Menus, start and end of a match, main loop |
 | `gallery.html` | All models of a faction: `?f=s|m|r|e&anim=walk|attack|work|siege`, buildings on their way with `&age=12` (seconds) or `&built=.4` |
 
@@ -173,22 +173,47 @@ One tune runs through everything (`THEME` in `tools/music.py`): a fifth up, a ha
 
 ## Intro film
 
-The film shows the real models on small stages. To make it again, for example after models have changed:
+Marta tells the story of the second ship. The cut uses the 1536 × 640 CGI film below, two new shots of the ticket
+and a new title. The old soundtrack, title and subtitle strip are left out. The original three.js intro tools are in `tools/film.*`.
 
-1. `python tools/film.py <folder> voice` speaks `tools/film.json` and sets the length of the scenes.
-2. `node serve.mjs 5197 <folder>`, open `/tools/film.html` in Chrome or Edge, and call `film.shoot()` in the console. `film.still('m', 4)` shows a single moment.
-3. `python tools/film.py <folder> mix` adds the music and the sounds of the scenes, then `film.finish()` writes `intro.webm`. Copy it to `film/`.
+Use an empty work folder, Blender 5.2, the Python setup for voices plus Pillow, and FFmpeg with libass, x264, VP9, Opus,
+Theora and Vorbis. Set `KOKORO` to the model folder and optionally `FFMPEG` to the executable. Fonts on Windows are
+Georgia Bold, Impact, Consolas Bold and Segoe UI Semibold. Run from the repository root.
+
+```text
+python tools/cgi/intro.py <folder> voice
+python tools/cgi/intro.py <folder> score
+python tools/cgi/intro.py <folder> mix
+python tools/cgi/pass.py <folder>
+blender -b --factory-startup -P tools/cgi/ticket.py -- <folder>
+python tools/cgi/title.py <folder>
+python tools/cgi/edit.py <folder> <cgi-film.mp4>
+```
+
+The script and cues are in `intro.py`. Check the gaps after changing the dialogue. Run `voice`, `mix` and the edit again.
+Use a fresh `ticket/` after changing the prop or camera. Pass `preview` to `ticket.py` for six test frames.
+Copy `intro.ogv` to `godot/assets/film/` and `intro.webm` to `film/`. Keep the MP4 preview and work files outside Git.
 
 ## CGI film (trial scene)
 
-`tools/cgi/` builds a scene for Blender 5.2 from code: `forge` (armour plates, joints, cables, lights), `sentinel` (the robot and its march), `hall` and `yard` (the sets), `blast` (fire simulation), `shots` (cameras, light, timing). The rest of the film is in `story` and `story2`, with figures of the game (`export.mjs`, `cast`) on stages made of `stage` and people made in `folk`. The game never loads any of it.
+`tools/cgi/` builds a scene for Blender 5.2 from code. `forge` makes armour plates, joints, cables and lights, `sentinel` the robot and its march, `hall` and `yard` the sets, `blast` the fire simulation and `shots` the cameras, light and timing. The rest of the film is in `story` and `story2`, with figures of the game (`export.mjs`, `cast`) on stages made of `stage` and people made in `folk`.
 
 1. `blender -b --factory-startup -P tools/cgi/blast.py -- <folder>/blast 160 112` simulates the explosion.
 2. `blender -b --factory-startup -P tools/cgi/shots.py -- <folder> a` renders a shot, then `b` and `c`. A stopped run goes on where it was. `<first> <last> <step> <width> <samples>` at the end makes a preview.
 3. `python tools/cgi/sound.py <folder>` makes the sound (same Python as `voices.py`).
 4. `blender -b --factory-startup -P tools/cgi/cut.py -- <folder> <out.mp4>` puts everything together.
 
-The other chapters: `node tools/cgi/export.mjs <folder>/models <units>`, `blast.py -- <folder>/burst 88 60 burst` for the shell impacts, then `story.py -- <folder> <shot>` for every shot in `SHOTS`.
+To rebuild the full source film, keep shots a, b and c from above. Run the following in the same folder.
+Repeat the `story.py` command for each shot in `SHOTS` in both `story.py` and `story2.py`.
+
+```text
+node tools/cgi/export.mjs <folder>/models r_thresh r_tri e_dread e_frig e_guard e_wing e_tank
+node tools/cgi/export.mjs <folder>/models m_claw m_brute m_acid m_deep m_col m_cobra s_tank s_worker s_gun s_burn s_fort s_walk
+blender -b --factory-startup -P tools/cgi/blast.py -- <folder>/burst 88 60 burst
+blender -b --factory-startup -P tools/cgi/story.py -- <folder> <shot>
+python tools/cgi/filmsound.py <folder>
+blender -b --factory-startup -P tools/cgi/cut.py -- <folder> <cgi-film.mp4> film
+```
 
 ## Voices
 

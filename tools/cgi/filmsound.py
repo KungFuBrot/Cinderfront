@@ -41,8 +41,7 @@ def chord(k, t, d, notes, g=.2, v=.7, kind='pad'):
         k.add(x, t, g, (m - 52) * .025, .55)
 
 
-def music(k):
-    S.music(k, False)  # hall, awakening, gate: they silence what comes after them, so they go first
+def fire_music(k):
     # 1: a small tune by the fire, then every century adds an instrument
     f = T['fire']
     tune = ((0, 62), (.75, 69), (1.5, 70), (2.25, 69), (3.0, 65), (3.75, 64), (4.5, 62), (5.25, 57))
@@ -59,6 +58,12 @@ def music(k):
         k.add(bone(.7, i % 5), q + .12, .3, -.4 + i % 3 * .4, .4)
     chord(k, f + 8.2, 2.3, (36, 48, 55, 60, 64, 67), .2, .95, 'brass')
     k.add(cymbal(1, 2.4), f + 8.2, .4, 0, .4)
+
+
+def music(k, intro=False):
+    S.music(k, False)  # hall, awakening, gate: they silence what comes after them, so they go first
+    if not intro:
+        fire_music(k)
     # 2: the line, a machine that likes its work
     l, b = T['line'], .255
     for i in range(32):
@@ -137,6 +142,8 @@ def music(k):
     e = at('end') + .02
     k.dry[:, int(e * SR):] = 0
     k.wet[:, int(e * SR):] = 0
+    if intro:
+        return
     # the name, and one string that remembers the fire
     k.add(boom(1), e + 3.0, .9, 0, .7)
     chord(k, e + 3.0, 3, (38, 45, 50, 53, 57), .2, .6, 'choir')
@@ -144,8 +151,7 @@ def music(k):
         k.add(pluck(m, 2.8, .4, 3.4), e + a, .34, .1, .7)
 
 
-def noises(k):
-    S.noises(k)
+def fire_noises(k):
     f = T['fire']
     k.add(embers(6, 1.2), f, .9, 0, .2)
     k.add(bp(noise(int(6 * SR)), 90, 700) * (.6 + .4 * slow(int(6 * SR), 8)).clip(.1) * env(6, .6, 2.4), f, .10, .1, .1)
@@ -154,6 +160,12 @@ def noises(k):
         q = f + 2.6 + i * .19
         k.add(drum(60 + r.uniform(0, 30), .5, .4, 24, 9, 1, 700) * r.uniform(.3, .8), q, .16 + i * .004, r.uniform(-.8, .8), .4)
     k.add(lp(noise(int(5 * SR)), 260) * env(5, 2.5, .3), f + 5.4, .25, 0, .3)
+
+
+def noises(k, intro=False):
+    S.noises(k)
+    if not intro:
+        fire_noises(k)
     l = T['line']
     for i in range(17):
         k.add(servo(r.uniform(.2, .5), r.uniform(80, 200), r.uniform(300, 700)), l + i * .48 + r.uniform(0, .2), .34, r.uniform(-.8, .8), .4)
@@ -279,4 +291,5 @@ def main():
     print('dB', ' '.join(f'{c} {q(T[c], T[c] + d / 24)}' for c, d in CHAPTERS))
 
 
-main()
+if __name__ == '__main__':
+    main()

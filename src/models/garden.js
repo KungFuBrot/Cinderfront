@@ -18,7 +18,7 @@ function graft(id, parts, bloom) {
 }
 const h = i => { const v = Math.sin(i * 78.233) * 43758.5; return v - Math.floor(v); };
 // Leaf or petal from a to b, w: half width, sag: how far it arches, n: where its upper side looks
-export const leaf = (m, a, b, w, sag = .18, n = [0, 1, 0]) => lazy(m, () => {
+export const leaf = (m, a, b, w, sag = .18, n = [0, 1, 0], soft = 0) => lazy(m, () => { // soft: fur takes the light of the body it grows on
   const g = new THREE.BufferGeometry(), A = V(...a), d = V(...b).sub(A), l = d.length(), P = [], N = [], I = [],
     side = new THREE.Vector3().crossVectors(d, V(...n)).normalize(), up = new THREE.Vector3().crossVectors(side, d).normalize();
   // folded along the middle, from further away flat
@@ -26,7 +26,7 @@ export const leaf = (m, a, b, w, sag = .18, n = [0, 1, 0]) => lazy(m, () => {
   (near ? [[0, .22], [.25, .85], [.5, 1], [.78, .66], [1, .03]] : [[0, .22], [.45, 1], [1, .03]]).forEach(([t, k], i) => {
     const c = A.clone().addScaledVector(d, t).addScaledVector(up, sag * l * 4 * t * (1 - t));
     for (const q of Q) {
-      const p = c.clone().addScaledVector(side, q * k * w).addScaledVector(up, abs(q) * k * w * .28), o = up.clone().addScaledVector(side, -q * .45).normalize();
+      const p = c.clone().addScaledVector(side, q * k * w).addScaledVector(up, abs(q) * k * w * .28), o = up.clone().addScaledVector(side, -q * .45).normalize().lerp(V(...n).normalize(), soft).normalize();
       P.push(p.x, p.y, p.z);
       N.push(o.x, o.y, o.z);
     }

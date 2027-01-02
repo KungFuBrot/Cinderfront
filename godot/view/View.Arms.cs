@@ -286,6 +286,7 @@ public sealed partial class View {
       double a = R() * 6.28, r = R() * e.r * .8;
       pSmoke.Add(x + Cos(a) * r, sy + R() * h * .8, z + Sin(a) * r, 0, 1.5 + R(), 0, .4, .35 + e.r * .15, .15, 1, .45, .1, .9, -2, 1, FIRE);
     }
+    if (e.litEnd > sim.tick) Glow(x, z, 1.4 + e.r * 1.8, new Rgb(1, .4, .1), .26 + .08 * Sin(time * 13 + e.id), .001);
     if (st.cold > time && R() < dt * 16)
       pSmoke.Add(x + (R() - .5) * e.r * 1.4, sy + R() * h * .7, z + (R() - .5) * e.r * 1.4, 0, -.3, 0, .8, .2, .55, .66, .82, .95, .45);
     if (e.rustEnd > sim.tick && R() < dt * 4 * e.rust)

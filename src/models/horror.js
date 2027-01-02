@@ -1,7 +1,7 @@
 // What the poison did to them: open flanks, bones that grew outwards, mouths where none belong, and what is left of the people they met.
 // Laid over the skeletons in mutants.js.
 import { E, L, S, R, pair, cut, paint, chain, ringOf, put, ca, sa } from '../shapes.js';
-import { more, max0, sin, nz, hash, MODELS } from './kit.js';
+import { more, max0, sin, nz, hash, still, MODELS } from './kit.js';
 
 const grow = (id, parts) => more(id, parts, 0);
 // raw flesh; an eye that glows at the bottom of a black socket; a row of teeth
@@ -301,7 +301,7 @@ for (const [i, id] of [
   M.anim = Object.assign((P, u) => {
     old(P, u);
     const n = Math.floor(u.t / 2.3 + i * .37), f = u.t / 2.3 + i * .37 - n,
-      fit = hash(n * 3.1 + i) > .35 ? max0(1 - f * 3.4) * big : 0, B = P.torso || P.body, H = P.head;
+      fit = !still.calm && hash(n * 3.1 + i) > .35 ? max0(1 - f * 3.4) * big : 0, B = P.torso || P.body, H = P.head;
     if (fit) {
       const k = Math.floor(u.t * 24);
       B.rx += hash(k) * .13 * fit;

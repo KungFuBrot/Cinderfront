@@ -146,19 +146,19 @@ export const combat = {
     u.cd = w.cd * pace * (.95 + this.rand() * .1);
     u.shotAt = this.tick;
     u.shots = (u.shots || 0) + 1;
-    const n = w.join ? this.joined(u, e, w) : 0;
+    const n = w.join ? this.joined(u, e, w, k) : 0;
     if (n) k *= (1 + n) * (1 + w.join.gain * n);
     this.launch(u, e, w, k, u.pl, w.at, n + 1);
     if (w.suicide) this.kill(u, null);
   },
-  // Towers of the same kind that stand close and have nothing better to do give their light to this shot. How many of them
-  joined(u, e, w) {
+  // Towers of the same kind that stand close and are ready give their light to this shot, whatever they were aiming at: whoever is ready first
+  // fires for all of them. Only as many as it takes to bring the target down. How many of them
+  joined(u, e, w, k) {
     const p = this.players[u.pl], T = this.tick, J = w.join, l = this.near(u.x, u.y, J.link, q =>
-      q !== u && q.kind === 'b' && q.def === u.def && q.pl === u.pl && q.prog >= 1 && !(q.stun > T) && q.cd <= 0
-        && (!q.tgt || q.tgt === e.id || !this.get(q.tgt)));
+      q !== u && q.kind === 'b' && q.def === u.def && q.pl === u.pl && q.prog >= 1 && !(q.stun > T) && q.cd <= 0);
     let n = 0;
     for (const q of l) {
-      if (n >= J.crew || (w.en && p.res[fuel(p)] < w.en)) break;
+      if (n >= J.crew || (w.en && p.res[fuel(p)] < w.en) || this.bite(w, k * (1 + n) * (1 + J.gain * n), e) >= e.hp) break;
       if (w.en) p.res[fuel(p)] -= w.en;
       q.cd = w.cd;
       q.charge = 0;

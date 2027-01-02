@@ -16,6 +16,9 @@ varying vec3 local_normal;
 varying vec3 tint;
 varying vec3 up;
 varying float glow;
+uniform vec4 fires[6]; // the same as in unit.gdshaderinc
+uniform vec3 fire_colors[6];
+varying vec3 fire_light;
 void vertex() {
 	tint = COLOR.rgb * COLOR.rgb;
 	glow = CUSTOM0.z * 2.5;
@@ -31,6 +34,11 @@ void vertex() {
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	fire_light = vec3(0.);
+	for (int i = 0; i < 6; i++) {
+		float a = max(0., 1. - length(fires[i].xyz - world_pos) / max(fires[i].w, .01));
+		fire_light += fire_colors[i] * a * a * .6;
+	}
 }
 void fragment() {
 	vec3 c = tint;
@@ -43,7 +51,7 @@ void fragment() {
 	c *= 1. - .22 * wet;
 	float s = seen(world_pos.xz);
 	ALBEDO = c * s;
-	EMISSION = (c * glow + c * (mix(ground_color, sky_color, normalize(up).y * .5 + .5) + rim_color * max(0., dot(normalize(up), rim_dir))) * hemisphere) * s;
+	EMISSION = (c * glow + c * fire_light + c * (mix(ground_color, sky_color, normalize(up).y * .5 + .5) + rim_color * max(0., dot(normalize(up), rim_dir))) * hemisphere) * s;
 	ROUGHNESS = 1.;
 	SPECULAR = 0.;
 }

@@ -609,8 +609,8 @@ export const BUILDINGS = {
   e_tur: {
     n: 'Sentinel', hp: 340, ar: 1, size: 2, tie: 11, cost: [110, 0], t: 22, si: 11, req: 'e_bar',
     w: [{ dmg: 30, rg: 7, cd: 1.1, vs: 'ga', spl: 1, join: { link: 6, crew: 3, gain: .1 }, fx: 'prism' }],
-    d: 'Laser tower against ground and air. Towers within 6 cells of each other join their beams: the idle ones send their light to the one that has a '
-      + 'target. Has to stand near other modules.',
+    d: 'Laser tower against ground and air. Towers within 6 cells of each other join their beams: whoever is ready first fires with the light '
+      + 'of up to three others. Has to stand near other modules.',
   },
   // Mission-only structures, never buildable
   x_seal: {

@@ -149,19 +149,19 @@ public sealed partial class Sim {
     u.cd = w.cd * pace * (.95 + Rand() * .1);
     u.shotAt = tick;
     u.shots++;
-    int n = w.join != null ? Joined(u, e, w) : 0;
+    int n = w.join != null ? Joined(u, e, w, k) : 0;
     if (n > 0) k *= (1 + n) * (1 + w.join!.gain * n);
     Launch(u, e, w, k, u.pl, w.at, n + 1);
     if (w.suicide) Kill(u, -1);
   }
-  // Towers of the same kind that stand close and have nothing better to do give their light to this shot. How many of them
-  int Joined(Entity u, Entity e, Weapon w) {
+  // Towers of the same kind that stand close and are ready give their light to this shot, whatever they were aiming at: whoever is ready first
+  // fires for all of them. Only as many as it takes to bring the target down. How many of them
+  int Joined(Entity u, Entity e, Weapon w, double k) {
     Player p = players[u.pl];
     int T = tick, n = 0;
     Join J = w.join!;
-    foreach (Entity q in Near(u.x, u.y, J.link, q => q != u && q.kind == Kind.Building && q.def == u.def && q.pl == u.pl && q.prog >= 1 && !(q.stun > T) && q.cd <= 0
-        && (q.tgt == 0 || q.tgt == e.id || Get(q.tgt) == null))) {
-      if (n >= J.crew || w.en > 0 && p.res[p.Fuel] < w.en) break;
+    foreach (Entity q in Near(u.x, u.y, J.link, q => q != u && q.kind == Kind.Building && q.def == u.def && q.pl == u.pl && q.prog >= 1 && !(q.stun > T) && q.cd <= 0)) {
+      if (n >= J.crew || w.en > 0 && p.res[p.Fuel] < w.en || Bite(w, k * (1 + n) * (1 + J.gain * n), e) >= e.hp) break;
       if (w.en > 0) p.res[p.Fuel] -= w.en;
       q.cd = w.cd;
       q.charge = 0;

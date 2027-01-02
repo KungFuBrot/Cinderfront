@@ -924,23 +924,44 @@ public static class Anims {
     var m = u.mv;
     var b = Swing((u.G != null ? u.G[0] : 9.0), 0.45);
     var br = Math.Sin(u.t * 2.1) * 0.02;
+    var e = Math.Max(u.engaged, (u.a < 1.1 ? 1.0 : 0.0));
+    var q = e * (1.0 - m);
+    var f = Kick(u.a, 0.5);
+    var pump = Ss(u.a, 0.38, 0.52) * (1.0 - Ss(u.a, 0.62, 0.78));
+    var howl = Ss(u.a, 0.2, 0.42) * (1.0 - Ss(u.a, 0.75, 1.05));
     Pace(P, u, "gallop", 1.85, 0.72);
-    P["body"].rz = ((-Math.Sin(p + 0.1) * 0.1) * m) + (b * 0.08);
-    P["body"].y = ((-Math.Abs(Math.Sin((p * 0.5) + 0.4)) * 0.05) * m) + (br * 0.4);
-    P["neck"].rz = ((0.12 - (m * 0.3)) - (b * 0.55)) + (Nz(u.t * 1.1, 3.0) * 0.06);
-    P["neck"].ry = ((1.0 - m) * Twitch(u.t, 6.0, 2.2)) * 0.22;
-    P["snout"].rz = ((0.02 + (m * 0.2)) + (b * 0.2)) + (Nz(u.t * 1.4, 2.0) * 0.06);
-    P["snout"].ry = ((1.0 - m) * Twitch(u.t, 1.0, 1.7)) * 0.35;
-    P["jaw"].rz = (-0.1 - (b * 0.75)) - ((Max0(Math.Sin(u.t * 5.2)) * 0.1) * (0.4 + m));
-    P["tail"].ry = Nz(u.t * 1.7, 9.0) * 0.3;
-    P["tail"].rz = (-0.1 + (m * 0.5)) + ((Math.Sin(p) * 0.14) * m);
-    P["hip"].y = (0.035 + (Math.Sin((p * 2.0) + 0.6) * 0.03)) * m;
-    P["hip"].rz = ((Math.Sin(p + 0.1) * 0.06) * m) - (b * 0.05);
+    P["body"].rz = ((((-Math.Sin(p + 0.1) * 0.1) * m) + (b * 0.08)) - (q * 0.07)) + ((f * 0.17) * (1.0 - (m * 0.5)));
+    P["body"].x = -f * 0.12;
+    P["body"].y = ((((-Math.Abs(Math.Sin((p * 0.5) + 0.4)) * 0.05) * m) + (br * 0.4)) - (q * 0.05)) - (f * 0.05);
+    foreach (var n in new[] { "fl", "fr" }) {
+      P[n].rz += (q * 0.26) - (f * 0.2);
+      P[n + "d"].rz -= q * 0.12;
+    }
+    foreach (var n in new[] { "hl", "hr" }) {
+      P[n].rz += (q * 0.22) + (f * 0.16);
+      P[n + "d"].rz -= (q * 0.34) + (f * 0.2);
+    }
+    P["neck"].rz = ((((0.12 - (m * 0.3)) - (b * 0.55)) - (q * 0.42)) + (howl * 0.2)) + (Nz(u.t * 1.1, 3.0) * 0.06);
+    P["neck"].ry = ((((1.0 - m) * (1.0 - e)) * Twitch(u.t, 6.0, 2.2)) * 0.22) + (q * 0.2);
+    P["snout"].rz = ((((0.02 + (m * 0.2)) + (b * 0.2)) + (q * 0.4)) + (howl * 0.22)) + (Nz(u.t * 1.4, 2.0) * 0.06);
+    P["snout"].ry = ((((1.0 - m) * (1.0 - e)) * Twitch(u.t, 1.0, 1.7)) * 0.35) - (f * 0.2);
+    P["jaw"].rz = (((-0.14 - (b * 0.75)) - (howl * 0.5)) - (q * 0.12)) - ((Max0(Math.Sin(u.t * 5.2)) * 0.1) * (0.4 + m));
+    P["tail"].ry = ((Nz(u.t * 1.7, 9.0) * 0.3) * (1.0 - (q * 0.6))) + (f * 0.4);
+    P["tail"].rz = (((-0.1 + (m * 0.5)) + (q * 0.35)) + (f * 0.5)) + ((Math.Sin(p) * 0.14) * m);
+    P["hip"].y = (((0.035 + (Math.Sin((p * 2.0) + 0.6) * 0.03)) * m) + (q * 0.07)) - (f * 0.06);
+    P["hip"].x = -f * 0.05;
+    P["hip"].rz = (((Math.Sin(p + 0.1) * 0.06) * m) - (b * 0.05)) + (q * 0.07);
     P["torso"].rz = (-0.14 * m) + br;
-    P["torso"].ry = ((1.0 - m) * Math.Sin(u.t * 0.6)) * 0.1;
+    P["torso"].ry = (((1.0 - m) * (1.0 - e)) * Math.Sin(u.t * 0.6)) * 0.1;
     P["head"].ry = ((1.0 - m) * Math.Sin(u.t * 0.7)) * 0.3;
     P["head"].rz = 0.08 * m;
-    Ready(P, u, lift: 0.28, low: 0.26, rest: 1.5);
+    Ready(P, u, lift: 0.34, low: 0.26, rest: 1.5);
+    P["torso"].rz += f * 0.2;
+    P["torso"].rx = f * 0.09;
+    P["armL"].x -= pump * 0.1;
+    P["armL"].z += pump * 0.075;
+    P["armL"].rz += pump * 0.2;
+    P["armR"].rz += pump * 0.12;
   }
   static void s_beast(Rig P, Pose u) {
     Pace(P, u, "walk", 4.2, 0.5);

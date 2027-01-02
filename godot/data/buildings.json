@@ -1161,7 +1161,7 @@
     "fx": "prism"
    }
   ],
-  "d": "Laser tower against ground and air. Towers within 6 cells of each other join their beams: the idle ones send their light to the one that has a target. Has to stand near other modules.",
+  "d": "Laser tower against ground and air. Towers within 6 cells of each other join their beams: whoever is ready first fires with the light of up to three others. Has to stand near other modules.",
   "id": "e_tur",
   "f": "e",
   "kind": "b",

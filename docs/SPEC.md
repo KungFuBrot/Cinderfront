@@ -34,6 +34,7 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - Ore is the only thing to dig for. A crystal is as large as what is left of it.
 - Survivors pay everything in ore and need supply from shelters. The others need no supply houses but energy: Robots from small fusion reactors, Mutants from leaves that store sunlight, Elites from wind and sun. Energy pays for the better half of their units, buildings and abilities.
 - Weather and the time of day (rain, wind, clouds, sun, night) are only to be seen and heard. No rule knows about them, and the night stays bright enough to play.
+- At night fire, shots and explosions light up more of what is around them, and workers, vehicles, large machines and ships switch on headlights (Godot). People on foot with a rifle and mutants stay dark.
 - Abilities of units are researched once per player. Favours and abilities of buildings are not.
 - One super unit per player at a time, from works of its own with a visible construction.
 - Outposts on skirmish maps (radio mast, derrick) can be captured but not destroyed. No guns to capture.
@@ -44,9 +45,9 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - The Spectre kneels to shoot, and runs with the rifle in both hands.
 - Lancers can join their beams on one target: one takes aim, up to five nearby add their light, and nobody moves meanwhile.
 - The great gun of the Battle Cruiser gathers light for three seconds, and everybody sees where it points. Then the beam burns for three seconds and follows its victim.
-- Laser towers (Sentinel, Verdict Spire) that stand close together join their beams: those with nothing to shoot at give their light to the one that fires.
+- Laser towers (Sentinel, Verdict Spire) that stand close together join their beams: whoever is ready first fires with the light of the others, as many as it takes.
 - A bunker of the Survivors holds four people on foot. They shoot out of it one cell farther, cannot be hurt inside, and climb out when it falls.
-- The Tamer rides a cyborg wolf. The wolf bites and smells hidden things, the shotgun and the net stay with the rider. There are no dogs.
+- The Tamer rides a cyborg wolf. The wolf bites and smells hidden things, the shotgun and the net stay with the rider. There are no dogs. It is grey, shaggy and wild. Shooting has its own animation: the wolf digs in, both are thrown back, the rider pumps.
 - The Paladin is a close fighter with a blade of light and a tower shield. The shield takes half of every hit from the front, and only from there.
 - The Web Cobra of the Mutants throws webs that slow an area to a crawl, aircraft included. The sting of the Dread Hornet eats armour.
 - The World Mammoth is an ordinary giant. Against the ground it has its two tusks and nothing else. The dragon is the super unit: its breath burns enemies, heals its own side, and the ground blooms after it. The birds around it dive at enemies, and the monkeys throw coconuts.
@@ -77,7 +78,7 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - Drop pods land, fold open, and fly back once nobody stands in them.
 - Signal colours on units only in matches between two people.
 - In Godot, heads lead turns, bodies react to the direction of a hit, and nearby feet kick up dust on contact.
-- Godot portraits follow the speaker's voice. The codex previews movement and weapons with sound.
+- Godot portraits follow the speaker's voice. The codex previews movement and weapons with sound. Whoever only stands there moves softly, the twitching of the Mutants belongs to the field.
 
 **Sound**
 - Unit voices are rare. Every faction has its own sound body.

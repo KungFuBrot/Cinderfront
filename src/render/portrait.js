@@ -1,6 +1,7 @@
 // View, part: the moving portrait and the icons
 import * as THREE from 'three';
 import { MODELS } from '../models.js';
+import { still } from '../models/kit.js';
 import { DEF, DT, FACTIONS } from '../data.js';
 import { V3, col } from './shared.js';
 import { Particles } from './particles.js';
@@ -36,7 +37,7 @@ export const portraits = {
     if (q.acc < (o ? .015 : this.avg > .03 ? .06 : .03)) return;
     dt = Math.min(.1, q.acc);
     q.acc = 0;
-    q.t += dt * (!o && d?.kind === 'u' ? .35 + .4 * q.talk : 1); // up close every breath looks like shaking: units take their time
+    q.t += dt * (!o && d?.kind === 'u' ? .35 + .4 * q.talk : d?.kind === 'u' && ['idle', 'tier2', 'tier3'].includes(o?.mode) ? .6 : 1); // up close every breath looks like shaking
     const idle = !e || (s.tick - (e.shotAt ?? -999)) * DT > 4,
       busy = o ? o.mode === 'work' : e ? (e.kind === 'b' ? !!e.q?.length : s.tick - (e.work || -99) < 4) : 0;
     const sg = e?.sieged || o?.mode === 'siege', wp = d?.w && (sg ? d.siege : d.w[0]),
@@ -83,7 +84,8 @@ export const portraits = {
     b.n = 0;
     const own = e?.t === 'post' ? e.own : e?.pl,
       c = e && (e.kind !== 'n' || own >= 0) ? this.teamCol(own) : (col.set(FACTIONS[id[0]]?.color ?? 0x8090a0), [col.r, col.g, col.b]),
-      mats = this.solve(b, 0, 0, 0, -.65, 1, u);
+      mats = (still.calm = !o || ['idle', 'tier2', 'tier3'].includes(o.mode), this.solve(b, 0, 0, 0, -.65, 1, u));
+    still.calm = false;
     if (!o && d?.kind === 'u') mats.forEach((m, i) => { // it lives, but it holds still
       const k = .25 + .4 * q.talk, A = F.calm[i];
       for (let j = 0; j < 16; j++) m.elements[j] = A[j] + (m.elements[j] - A[j]) * k;

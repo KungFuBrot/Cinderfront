@@ -53,8 +53,8 @@ public sealed partial class View : Node3D {
   readonly List<Cloud> mush = [];
   readonly List<Blip> marks = [];
   readonly List<Corpse> corpses = [];
-  readonly Vector4[] fires = new Vector4[4];
-  readonly Vector3[] fireColors = new Vector3[4];
+  readonly Vector4[] fires = new Vector4[6];
+  readonly Vector3[] fireColors = new Vector3[6];
   // the searchlights of this frame, see LAMPS in unit.gdshaderinc
   const int Lamps = 3;
   readonly List<(Vector3 at, Vector3 ray, double reach, double wide, Rgb c)> lamps = [];
@@ -365,6 +365,7 @@ public sealed partial class View : Node3D {
     AimCamera(dt);
     foreach (Batch b in batches.Values) b.n = 0;
     lamps.Clear();
+    shining = 0;
     foreach (var p in statics) if (Near(p.x, p.z, p.r)) {
       Batch b = Get(p.m);
       Put(b, Solve(b, p.x, p.y, p.z, p.a, p.s), new(.6, .5, .4));
@@ -414,9 +415,10 @@ public sealed partial class View : Node3D {
     Bend(dt);
     foreach (ShaderMaterial m in mats) m.SetShaderParameter("time", time);
     Shine();
-    foreach (ShaderMaterial m in new[] { unitMat, fleshMat }) {
+    foreach (ShaderMaterial m in new[] { unitMat, fleshMat, leafMat, stoneMat }) {
       m.SetShaderParameter("fires", fires);
       m.SetShaderParameter("fire_colors", fireColors);
+      if (m == leafMat || m == stoneMat) continue;
       m.SetShaderParameter("lamps", lampAt);
       m.SetShaderParameter("lamp_rays", lampRay);
       m.SetShaderParameter("lamp_colors", lampColors);

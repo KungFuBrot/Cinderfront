@@ -46,6 +46,8 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       bool shot = todo.Peek().StartsWith("shot");
       if (GetViewport().Disable3D == shot) {
         GetViewport().Disable3D = !shot;
+        // nothing at all is drawn in between. Needs --fixed-fps, and that no particles live on the graphics chip
+        RenderingServer.RenderLoopEnabled = shot;
         if (shot) { wait = 1.5 * dt; return; }
       }
     }

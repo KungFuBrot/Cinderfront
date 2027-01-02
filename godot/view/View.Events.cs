@@ -910,8 +910,9 @@ public sealed partial class View {
       : new((float)x, (float)(GroundY(x, y) + (Who(id) is { } q ? Model.Get(q.def.id).h : 2) * .9), (float)y);
     Vector3 a = Top(e.id, e.x0, e.y0), b = Top(e.to, e.x, e.y);
     Rgb c = e.fx == "verdict" ? new(1, .14, .06) : new(.3, .66, 1);
-    Beam(a.X, a.Y, a.Z, b.X, b.Y, b.Z, .05, c, .28, 2.4);
-    Beam(a.X, a.Y, a.Z, b.X, b.Y, b.Z, .15, c, .36, .7, FLOW);
+    double late = e.fx == "verdict" ? .3 : 0;
+    Beam(a.X, a.Y, a.Z, b.X, b.Y, b.Z, .06, c, .28 + late, 2.6);
+    Beam(a.X, a.Y, a.Z, b.X, b.Y, b.Z, .18, c, .36 + late, .8, FLOW);
     Flash(a.X, a.Y, a.Z, .7, c, .1);
     Flash(b.X, b.Y, b.Z, 1.2, c, .14);
     Glow(e.x0, e.y0, 2.4, c, .45, .28);

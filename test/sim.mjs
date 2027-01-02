@@ -840,6 +840,17 @@ for (const f in FACTIONS) {
   };
   assert(hit(2) > hit(1) * 2.1 && hit(4) > hit(2) * 2, 'together they are stronger');
   assert.equal(hit(2, 14), hit(1), 'not across the whole base');
+  // the same for the Robots, also when there are several targets, and nothing is wasted on the weak
+  const sizes = foe => {
+    const s = flat([{ faction: 'r', res: [0, 300], free: 1 }, { faction: 's' }]), out = [];
+    s.players[1].still = true;
+    for (const y of [29, 31, 33]) s.build('r_spire', 0, 24, y);
+    for (let i = 0; i < 3; i++) s.spawn(foe, 1, 32, 27 + i * 4).hp = foe === 's_worker' ? 50 : 535;
+    for (let i = 0; i < 30; i++) { s.step(); for (const q of s.events) if (q.t === 'shot') out.push(q.size); s.events.length = 0; }
+    return out;
+  };
+  assert(Math.max(...sizes('s_tank')) === 3, 'spires join whatever each of them was aiming at');
+  assert(Math.max(...sizes('s_worker')) === 1, 'one is enough for somebody weak');
 }
 { // the bunker: people go in, shoot farther, cannot be hurt, and climb out again
   const s = flat([{ faction: 's', res: [500, 0] }, { faction: 'r' }]), b = s.build('s_bunk', 0, 20.5, 30.5), l = [0, 1, 2, 3, 4].map(i => s.spawn('s_gun', 0, 24, 27 + i)),

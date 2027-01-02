@@ -26,7 +26,7 @@ export const MAT = {
   toad: [0x48511f, 0, .3], toadb: [0x968c58, 0, .32], night: [0x211a26, 0, .55], membrane: [0x4e1f30, 0, .85], dust: [0x8c8360, 0, .95],
   rhino: [0x4d4b4c, 0, .55], heart: [0x74202c, 0, .3, .07], heartb: [0xa04c44, 0, .36, .08],
   deer: [0x50341f, 0, .92], mush: [0xd86c25, 0, .5, .3], mushb: [0x7650d8, 0, .5, .55], shag: [0x3a2218, 0, .95], shell: [0x26331f, .1, .6],
-  shellb: [0x7d6c34, .1, .6], leech: [0x4a2230, 0, .3], wolf: [0x50545a, -.12, .95], wolfb: [0x8f8b82, -.12, .95], dog: [0x6a4a34, 0, .9], dogb: [0xa58a68, 0, .9], bear: [0x3d2c22, 0, .95],
+  shellb: [0x7d6c34, .1, .6], leech: [0x4a2230, 0, .3], wolf: [0x4c596c, -.82, .95], wolfb: [0x6f7c8c, -.82, .95], wolfd: [0x232a34, -.82, .95], dog: [0x6a4a34, 0, .9], dogb: [0xa58a68, 0, .9], bear: [0x3d2c22, 0, .95],
   bearb: [0x6b5138, 0, .95], fur: [0x6b553c, -.12, .98],
   husk: [0x8a7c68, 0, .42], horn: [0x2a221c, 0, .45], horn2: [0xb3a27c, 0, .6], horn3: [0xc7b48c, 0, .6], bone2: [0xd9cba8, 0, .45],
   carap: [0x2f3b22, 0, .5], carapb: [0x8a7638, 0, .55],

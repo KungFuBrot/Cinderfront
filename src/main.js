@@ -20,7 +20,7 @@ const $ = id => document.getElementById(id),
   menu = $('menu'),
   wait = ms => new Promise(r => setTimeout(r, ms)),
   FX = {
-    s: ['s_gun', 's_catch', 's_tank'], m: ['m_claw', 'm_brute', 'm_vat'], r: ['r_mite', 'r_auto', 'r_moloch'],
+    s: ['s_gun', 's_catch', 's_tank'], m: ['m_claw', 'm_brute', 'm_vat'], r: ['r_mite', 'r_auto', 'r_harb'],
     e: ['e_guard', 'e_tank', 'e_dread'],
   };
 const css = n => '#' + n.toString(16).padStart(6, '0'), save = JSON.parse(localStorage.cfSave || '{}');
@@ -103,7 +103,7 @@ class Game {
       T = [
         [['s_gun', 9], ['s_tank', 2], ['s_burn', 3], ['s_walk', 2], ['s_catch', 1], ['s_hound', 3]],
         [['m_claw', 18], ['m_acid', 6], ['m_brute', 3], ['m_vat', 1], ['m_deep', 1]],
-        [['r_auto', 9], ['r_tri', 4], ['r_thresh', 2], ['r_moloch', 1]],
+        [['r_auto', 9], ['r_tri', 4], ['r_thresh', 2], ['r_harb', 1]],
       ],
       P = [[39, 60], [62, 60], [51, 41]];
     const S = (this.ses = new Session(

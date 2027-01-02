@@ -25,10 +25,10 @@ const LORE = {
   s_catch: 'Talks more to the dogs than to people. The dogs do what she says. With the people she is still at the beginning.',
   s_hound: 'Lost a leg to a Thresher and got one back from the same Thresher. The jaw is new as well. It has not looked back since.',
   s_walk: 'Sawed the top off a Tripod, tied a saddle on what was left, and has refused to walk ever since.',
-  s_beast: 'Raised on soup from the day they found it. The arm comes from a Welder, the battery from a Moloch, the bad temper it had before.',
-  s_tank: 'The hull harvested people, the plates come from a Moloch, the barrel from a mine. Harmless on the road, terrible once '
+  s_beast: 'Raised on soup from the day they found it. The arm comes from a Welder, the battery from a Pallbearer, the bad temper it had before.',
+  s_tank: 'The hull harvested people, the plates come from a Tetrapod, the barrel from a mine. Harmless on the road, terrible once '
     + 'the supports are down. Right next to the tracks the great gun is blind.',
-  s_ship: 'Forty-one bats, one mammoth and a Pallbearer. It should not fly. Nobody has told the crew.',
+  s_ship: 'Forty-one leather coats, one mammoth and a Pallbearer. It should not fly. Nobody has told the crew.',
   s_fort: 'It began as a tank. Then everybody brought something along: a gun, a door, a stove, two toads, an aunt. The railgun fell '
     + 'out of the sky and only needed a new trigger. There is only '
     + 'one Bertha, because there is nothing left to build a second one from.',
@@ -53,14 +53,15 @@ const LORE = {
     + 'hug you.',
   m_brute: 'Foreman, level six. When the shaft came down he grew two more hands to hold it up, and he has not put the pickaxe down '
     + 'since. He used to fell trees as well. One of them has forgiven him.',
-  m_shell: 'The zoo of Varn had one rhinoceros and one keeper who gave it well water. The bones kept growing until they met on the outside.',
+  m_cobra: 'Two holes in the same cellar wall, a cobra from the zoo in one and a spider in the other, and the well water ran through both. In '
+    + 'spring only one thing crawled out.',
   m_spore: 'Where it has walked, there are mushrooms a week later. Where it has stood, there is nobody left to pick them.',
-  m_moth: 'Sleeps in chimneys, hunts at noon, and its voice takes the tiles off the roofs.',
+  m_wasp: 'Their nest hangs in the bell tower. They have learned that a sting does not have to stay where it grew, and another one is ready within a second.',
   m_veil: 'The dust on its wings swallows light. Under it a gunner sees his own hands and nothing else. The answer to every siege tank.',
   m_col: 'It lay down next to a locomotive in the first winter, and a forest grew over it. In spring it got up and took the '
     + 'forest along. Birds still nest in it. They have got used to the noise.',
-  m_drake: 'In the third spring something climbed out of the roots. One wing had leaves, the other had never had any skin. It '
-    + 'breathed on a burnt village, and the next morning there was a meadow. Nobody has found the village.',
+  m_drake: 'In the third spring something climbed out of the roots. One wing had leaves, the other had been through a fire. It '
+    + 'breathed on a burnt village, and the next morning there was a meadow. The monkeys of the zoo moved in on its back the same day.',
   m_vat: 'Two hundred years old. It drank slowly, so it had time to make something of the poison. The frog on its head believes '
     + 'that it is in charge.',
   m_deep: 'The miners broke into its cave on a Tuesday. It had been listening to them for eleven years, and it knew all their names. '
@@ -85,8 +86,7 @@ const LORE = {
     + 'drawing.',
   r_bomb: 'No seat, no window, no front: just eyes, fans and missiles. The manual says: for the dignified transport of the '
     + 'deceased. It has found a way to keep itself busy.',
-  r_moloch: 'A factory that no longer waits for material to be delivered. In front go woods, wrecks and houses, at the back come '
-    + 'Automatons, and on top there is always room for more missiles.',
+  r_harb: 'It does not aim at people. It aims at places, and it has a list. Whoever hears it has still two seconds to be somewhere else.',
   r_titan: 'For a long time CUSTODIAN had a billion hands and no body. Then it read what people used to write about gods, left out '
     + 'the beard, and added missiles.',
   r_hq: 'In the middle of it sits CUSTODIAN, who was built to look after mankind. The eye does not blink. It was asked to, once.',

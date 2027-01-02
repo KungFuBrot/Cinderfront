@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cepxf678tbcj6"
-path="res://.godot/imported/r_moloch.png-ec2aabc849bef1310d4c505ee662e23d.ctex"
+uid="uid://c21rd54m4cj5v"
+path="res://.godot/imported/r_harb.png-de8e9caa0cb598906e750915777d7374.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/r_moloch.png"
-dest_files=["res://.godot/imported/r_moloch.png-ec2aabc849bef1310d4c505ee662e23d.ctex"]
+source_file="res://assets/icons/r_harb.png"
+dest_files=["res://.godot/imported/r_harb.png-de8e9caa0cb598906e750915777d7374.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

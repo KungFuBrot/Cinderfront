@@ -1,9 +1,9 @@
 // The Robots: units
 import * as THREE from '../../vendor/three.module.js';
-import { C, ringOf, sh, ca, sa, T, B, S, L, pair, R, place, O } from '../shapes.js';
+import { C, ringOf, sh, ca, sa, T, B, S, L, pair, R, place, O, loft } from '../shapes.js';
 import {
   def, tread, optic, hose, spike, sin, twitch, swing, biped, rLeg, rShin, autoTorso, autoHead, kick, threshHull, abs, triHead, row, missile,
-  pod, wield, ready, reach, raise
+  pod, wield, ready, reach, raise, ss
 } from './kit.js';
 
 const saw = (r, w = .05) => [
@@ -355,62 +355,66 @@ def(
   },
   { h: 1.6 }
 );
+// The Harbinger: a launch ramp on tracks. It drives with the missile lying flat, stands on four feet, and lifts the ramp before each shot
+const greatMissile = [
+  C('plate', .15, .15, 1.55, .1, 0, 0, 0, 0, 1.57, 16), loft('warn', 'x', [[.86, .15, -.15, .15], [1.02, .135, -.135, .135], [1.2, .085, -.085, .085], [1.32, .03, -.03, .03], [1.35, .006, -.006, .006]]),
+  C('char', .1, .14, .16, -.74, 0, 0, 0, 0, -1.57, 14), S('glowO', .07, -.8, 0, 0, .5, 1, 1), ...[-.35, .3, .78].map(x => R('char', .152, .012, x, 0, 0, 0, 1.57)), C('team', .154, .154, .16, .54, 0, 0, 0, 0, 1.57, 16),
+  ...ringOf(4, a => T('gun', [.34, .02], [.16, .02], .2, -.58, ca(a + .785) * .22, sa(a + .785) * .22, a + .785, 0, 0, -.08)), ...ringOf(4, a => T('gun', [.14, .016], [.07, .014], .1, .68, ca(a + .785) * .19, sa(a + .785) * .19, a + .785, 0, 0, -.03)),
+  B('hazard', .18, .02, .1, -.1, .148, 0),
+];
+def('r_missile', { a: ['', [0, 0, 0], ...place(greatMissile, 0, 0, 0, 1)] }, (P, u) => { P.a.rz = u.pitch || 0; P.a.rx = u.t * .9; }, { h: .5 });
 def(
-  'r_moloch',
+  'r_harb',
   {
     hull: [
-      '', [0, .33, 0], ...tread(-1, 3.1, .66, .44), ...tread(1, 3.1, .66, .44), T('gun', [3, 1.5], [2.3, 1.2], .6, 0, .28, 0),
-      T('plate', [1.5, 1.4], [1, .9], .7, -.6, .88, 0), T('plate', [1.1, 1.3], [.4, .8], .6, .75, .66, 0, 0, 0, -.2, -.2),
+      '', [0, .33, 0], ...tread(-.74, 2.3, .6, .36), ...tread(.74, 2.3, .6, .36), T('gun', [2.35, 1.12], [2.05, .96], .42, -.02, .2, 0),
+      // no driver, only a block of eyes in front
+      T('plate', [.56, 1.0], [.3, .72], .36, .98, .5, 0, 0, 0, 0, -.1), T('gun', [.2, .7], [.1, .5], .2, 1.28, .3, 0, 0, 0, -.5), ...optic(.085, 1.2, .5, .2), ...optic(.05, 1.22, .48, -.06, 'glowO'), ...optic(.036, 1.22, .56, -.22),
       ...pair(s => [
-        T('plate', [2.4, .1], [1.8, .05], .44, -.1, .5, s * .82, s * .35),
-        ...[-1, -.5, 0, .5].map(x => spike(.08, [x, .5, s * .85], [x - .12, .8, s * 1.34])),
-        B('team', .9, .3, .03, -.6, .86, s * .6, s * .35), B('glowR', .05, .05, .3, .93, .8, s * .24),
-        C('gun', .15, .2, 1, -1.48, 1.3, s * .36, 0, 0, .12, 8), S('glowO', .1, -1.54, 1.8, s * .36, 1, .5, 1),
-        // arms for the two rollers
-        L('gun', .1, .08, [1.3, .1, s * .66], [2.12, .24, s * .7]), L('gun', .08, .06, [.95, .74, s * .6], [1.86, 1.0, s * .66]),
+        T('plate', [2.1, .08], [1.8, .05], .26, -.05, .42, s * .72, s * .3), B('team', .6, .2, .03, -.1, .46, s * .79, s * .3), ...[-.7, -.25, .2].map(x => B('char', .3, .05, .03, x, .32, s * .55)),
+        C('gun', .09, .11, .5, -1.1, .62, s * .44, 0, 0, .12, 10), S('glowO', .065, -1.13, .88, s * .44, 1, .5, 1), hose(.03, [-.9, .4, s * .46], [-.2, .46, s * .42]),
+        // the bearing of the ramp
+        T('gun', [.5, .12], [.24, .1], .42, -.78, .6, s * .3), C('steel', .1, .1, .2, -.78, .74, s * .3, 1.57, 0, 0, 16), ...[-.95, -.6].map(x => S('silver', .025, x, .46, s * .37)),
       ]),
-      B('glowO', .06, .3, .9, 1.32, .34, 0), ...[-.3, -.1, .1, .3].map(z => spike(.06, [1.36, .56, z * 1.3], [1.5, .2, z * 1.3])),
-      B('char', .1, .7, 1, -1.36, .7, 0),
+      B('hazard', .5, .03, .8, .42, .425, 0), B('char', .06, .3, .7, -1.2, .3, 0),
     ],
-    d1: [
-      'hull', [2.12, .24, 0], C('char', .22, .22, 1.5, 0, 0, 0, 1.57, 0, 0, 10),
-      ...[-.62, -.31, 0, .31, .62].flatMap((z, k) => ringOf(5, a => {
-        const q = a + k * .5;
-        return [L('blade', .1, .008, [ca(q) * .16, sa(q) * .16, z], [ca(q + .4) * .5, sa(q + .4) * .5, z])];
-      })),
-    ],
-    d2: [
-      'hull', [1.86, 1.02, 0], C('char', .16, .16, 1.4, 0, 0, 0, 1.57, 0, 0, 10),
-      ...[-.5, -.17, .17, .5].flatMap((z, k) => ringOf(4, a => {
-        const q = a + k * .5;
-        return [L('blade', .08, .008, [ca(q) * .1, sa(q) * .1, z], [ca(q - .4) * .34, sa(q - .4) * .34, z])];
-      })),
-    ],
-    tur: ['hull', [-.35, 1.26, 0], T('gun', [.9, .9], [.6, .6], .2, 0, .06, 0), ...optic(.12, .36, .2)],
-    gun: [
-      'tur', [0, .36, 0],
-      ...pair(s => [...pod(.05, .1, s * .5, 3, 3, 1.35, 'gun', .22), T('plate', [.5, .04], [.3, .03], .4, 0, .12, s * .8, s * .2)]),
-    ],
-    crane: [
-      'hull', [.35, 1, 0],
-      ...pair(s => [
-        L('char', .06, .05, [0, .1, s * .5], [.75, .02, s * .5]), B('glowR', .5, .02, .03, .5, .11, s * .5),
-        S('glowR', .06, .78, .02, s * .5),
+    // two rams push the ramp up
+    ram: ['hull', [.12, .5, 0], C('char', .1, .1, .5, 0, 0, 0, 1.57, 0, 0, 14), ...pair(s => C('gun', .075, .085, .36, 0, .14, s * .17, 0, 0, 0, 14))],
+    rod: ['ram', [0, .34, 0], ...pair(s => C('silver', .045, .045, .8, 0, .2, s * .17, 0, 0, 0, 14)), C('steel', .06, .06, .46, 0, .6, 0, 1.57, 0, 0, 12)],
+    ramp: [
+      'hull', [-.78, .74, 0], ...pair(s => [
+        T('gun', [2.55, .07], [2.45, .05], .16, 1.02, .02, s * .2), B('steel', 2.4, .03, .05, 1.05, .11, s * .15), ...[.1, .5, .9, 1.3, 1.7, 2.1].map(x => L('plate', .018, .018, [x, -.06, s * .2], [x + .2, .08, s * -.2])),
+        ...[.35, 1.15, 1.85].map(x => T('plate', [.14, .05], [.1, .03], .22, x, .2, s * .235, s * -.25)),
       ]),
+      ...[-.1, .7, 1.5, 2.2].map(x => B('char', .09, .09, .46, x, -.02, 0)), T('gun', [.12, .56], [.2, .5], .5, -.28, .2, 0, 0, 0, .3), B('hazard', .02, .14, .4, -.2, .24, 0, 0, 0, .3), ...pair(s => S('blinkR', .032, 2.26, .12, s * .2)),
     ],
+    shot: ['ramp', [1.0, .31, 0], ...greatMissile],
+    ...Object.fromEntries([[.95, -1], [.95, 1], [-.98, -1], [-.98, 1]].flatMap(([x, z], i) => [
+      [`arm${i}`, ['hull', [x, .12, z * .5], S('char', .08, 0, 0, 0), L('gun', .075, .06, [0, 0, 0], [0, .0, z * .62]), C('char', .085, .085, .18, 0, 0, z * .62)]],
+      [`pad${i}`, [`arm${i}`, [0, 0, z * .62], C('steel', .045, .045, .5, 0, -.14, 0), C('gun', .1, .18, .08, 0, -.4, 0, 0, 0, 0, 10)]],
+    ])),
   },
   (P, u) => {
-    const f = kick(u.a, .6), e = u.eat || 0;
-    P.d1.rz = -(u.t * 3 + u.w * 2);
-    P.d2.rz = u.t * 3 + u.w * 2;
-    P.hull.y = sin(u.t * 13) * .008 + sin(u.w * 3) * .015 * u.mv;
-    P.hull.rz = f * .02 + sin(u.t * 19) * .004 * (1 + e);
-    P.gun.rz = f * .12;
-    P.gun.x = -f * .12;
-    P.tur.ry = -(u.tw || 0) + (u.a > 4 ? twitch(u.t, 6, 2.6) * .4 : 0);
-    P.crane.ry = sin(u.t * .7) * .1;
+    // it stands firm and the ramp goes up while the charge gathers; afterwards it comes down and the next one slides in from behind
+    const c = u.cg || 0, late = ss(u.a, 1.1, 2.6), up = Math.max(ss(c, 0, .75), u.a < 2.6 ? 1 - late : 0), feet = Math.max(ss(c, 0, .35), u.a < 3.4 ? 1 - ss(u.a, 2.4, 3.4) : 0) * (1 - u.mv), f = kick(u.a, .9), next = ss(u.a, 3, 5.4);
+    P.hull.y = sin(u.t * 15) * .005 + feet * .05 + sin(u.w * 3.4) * .012 * u.mv;
+    P.hull.rz = f * .05 + sin(u.w * 3.4) * .006 * u.mv;
+    P.hull.x = -f * .06;
+    for (let i = 0; i < 4; i++) {
+      const z = i % 2 ? 1 : -1;
+      P[`arm${i}`].rx = -z * 1.5 * (1 - feet);
+      P[`arm${i}`].s = .55 + .45 * feet;
+      P[`pad${i}`].y = .06 * (1 - feet) - .05 * feet;
+    }
+    P.ramp.rz = up * .92 - f * .05;
+    const x = -.9 + 1.15 * ca(P.ramp.rz), y = .18 + 1.15 * sin(P.ramp.rz); // the rams follow the ramp
+    P.ram.rz = Math.atan2(-x, y);
+    P.rod.y = Math.sqrt(x * x + y * y) - .94;
+    P.shot.s = u.a < 3 ? .001 : 1;
+    P.shot.x = (1 - next) * -.55;
+    P.shot.y = (1 - next) * .1;
   },
-  { h: 2.9, muzzle: [0, 2.05, .5], side: 1, smoke: [[-1.56, 2.3, -.36, .26], [-1.56, 2.3, .36, .26]] }
+  { h: 1.9, muzzle: [1.0, 2.2, 0], smoke: [[-1.16, 1.35, -.44, .2], [-1.16, 1.35, .44, .2]] }
 );
 
 // Super unit of the Robots: a body for the mind itself, with a weapon in every place where a weapon fits
@@ -467,7 +471,7 @@ def(
       ...[-.1, .1].map(z => B('hazard', .16, .02, .09, 1.45, .775, z, 0, 0, -.19)),
       ...pair(s => [
         // chest lasers, one on each side of the nose
-        C('char', .16, .19, .5, .86, .3, s * .58, 0, 0, 1.57, 14), C('gun', .1, .12, .3, 1.16, .3, s * .58, 0, 0, 1.57, 14), S('glowR', .085, 1.3, .3, s * .58, .5, 1, 1),
+        C('char', .17, .2, .3, .78, .3, s * .58, 0, 0, 1.57, 14),
         T('plate', [1.05, .3], [.85, .24], .74, .02, .5, s * .86), B('team', .4, .26, .03, .1, .62, s * 1.0, s * -.05), C('char', .22, .22, .3, 0, .74, s * 1.05, 1.57, 0, 0, 14),
         ...[0, 1, 2].map(i => B('char', .3, .03, .03, -.24, .34 + i * .08, s * 1.015)),
         // heat sinks and chimneys
@@ -477,6 +481,7 @@ def(
       ]),
       B('char', .3, .8, .5, -.8, .62, 0), T('gun', [.5, .7], [.3, .5], .2, -.35, 1.14, 0),
     ],
+    ...Object.fromEntries([-1, 1].map(s => [s < 0 ? 'eyeL' : 'eyeR', ['torso', [.92, .3, s * .58], S('char', .15, 0, 0, 0), C('gun', .1, .125, .34, .2, 0, 0, 0, 0, 1.57, 14), R('char', .1, .018, .3, 0, 0, 0, 1.57), S('glowR', .082, .38, 0, 0, .5, 1, 1)]])),
     head: [ // the turret behind the nose: a slit that glows, and lenses of which none is like the other
       'torso', [.5, .98, 0], C('char', .3, .34, .12, 0, 0, 0, 0, 0, 0, 14), T('gun', [.74, .62], [.44, .42], .3, .06, .16, 0, 0, 0, -.05, .04), B('glowR', .03, .055, .46, .37, .13, 0, 0, 0, .4),
       T('plate', [.6, .5], [.36, .3], .07, .0, .33, 0), ...optic(.05, .4, .02, .16), ...optic(.032, .41, .02, -.12, 'glowO'), C('steel', .03, .03, .26, -.1, .46, .12), S('blinkR', .03, -.1, .6, .12),

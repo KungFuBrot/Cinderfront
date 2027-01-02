@@ -10,7 +10,7 @@ public sealed class Side { public char f = 's'; public Dictionary<string, int> a
 public sealed class General : Ai {
   int lag;
   double fell = -999;
-  public General(Sim s, int pl, string level) : base(s, pl, level) => skip = ["recall", "assemble"]; // there is no fleet to go to and no factory to run
+  public General(Sim s, int pl, string level) : base(s, pl, level) => skip = ["recall"]; // there is no fleet to go to
   public override void Update() {
     int T = s.tick + off;
     if (s.tick < Rules.Tick) return;

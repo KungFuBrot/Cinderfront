@@ -16,7 +16,7 @@ public sealed partial class Shell {
   Action? back;
   static readonly Dictionary<string, string> levels = new() { ["easy"] = "Easy", ["normal"] = "Normal", ["hard"] = "Hard" };
   static readonly Dictionary<char, string[]> faces = new() {
-    ['s'] = ["s_gun", "s_catch", "s_tank"], ['m'] = ["m_claw", "m_brute", "m_vat"], ['r'] = ["r_mite", "r_auto", "r_moloch"], ['e'] = ["e_guard", "e_tank", "e_dread"],
+    ['s'] = ["s_gun", "s_catch", "s_tank"], ['m'] = ["m_claw", "m_brute", "m_vat"], ['r'] = ["r_mite", "r_auto", "r_harb"], ['e'] = ["e_guard", "e_tank", "e_dread"],
   };
 
   void BuildMenu() {

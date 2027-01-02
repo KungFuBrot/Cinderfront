@@ -252,7 +252,7 @@ export const orders = {
       this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'vent' });
       this.damage(e, A.dmg, u.id, u.pl);
     }
-    else if (ab === 'snare') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
+    else if (ab === 'snare' || ab === 'web') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
     else if (ab === 'leap') {
       const d = hyp(x - u.x, y - u.y) || 1;
       let k = Math.min(1, A.rg / d);
@@ -328,8 +328,8 @@ export const orders = {
         u.shotAt = T;
         u.shots++;
         u.cd = u.def.w[0].cd;
-        this.ev('shot', { id: u.id, to: e.id, fx: 'rail', x: u.x, y: u.y, tx: e.x, ty: e.y, air: false, tair: !!e.def.air, v: 0, big: 1 });
-        this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'rail' });
+        this.ev('shot', { id: u.id, to: e.id, fx: 'sniper', x: u.x, y: u.y, tx: e.x, ty: e.y, air: false, tair: !!e.def.air, v: 0, big: 1 });
+        this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'sniper' });
         this.damage(e, A.dmg, u.id, u.pl);
       }
     } else if (ab === 'strike') {
@@ -350,6 +350,26 @@ export const orders = {
         u.mark = { x: e.x, y: e.y, at: T + A.t * TICK, to: e.id, z: { end: 0 } };
         u.aim = Math.atan2(e.y - u.y, e.x - u.x);
         for (const q of this.players) if (this.hostile(u.pl, q.id)) this.ev('marked', { pl: q.id, x: e.x, y: e.y });
+      }
+    } else if (ab === 'unite') {
+      const e = this.near(x, y, A.r, e => e.kind !== 'n' && this.hostile(u.pl, e.pl) && !e.def.inert && !e.def.air && this.sees(u.pl, e)).sort(
+        (a, b) => b.hp - a.hp
+      )[0];
+      if (!e) {
+        u.ab[ab] = T + 10;
+        p.res[1] += A.en;
+      } else {
+        const at = T + A.t * TICK, l = this.near(u.x, u.y, A.link, q =>
+          q !== u && q.pl === u.pl && q.def === u.def && !q.mark && !q.lend && !(q.stun > T) && !q.lift && (q.ab[ab] || 0) <= T).slice(0, A.crew);
+        for (const q of l) {
+          q.ab[ab] = u.ab[ab];
+          q.lend = { to: u.id, at: at + 2 };
+          q.busy = at + 2;
+          q.v = q.vx = q.vy = 0;
+        }
+        u.mark = { x: e.x, y: e.y, at, to: e.id, crew: l.map(q => q.id), z: { end: 0 } };
+        u.aim = Math.atan2(e.y - u.y, e.x - u.x);
+        u.v = u.vx = u.vy = 0;
       }
     } else if (ab === 'ion') for (const e of this.near(x, y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.inert)) {
       if (e.kind === 'b' || has(e.def, 'mech')) e.stun = T + (has(e.def, 'massive') ? 45 : 80);
@@ -386,8 +406,7 @@ export const orders = {
     } else if (ab === 'jump') {
       u.jump = { x: Math.max(2, Math.min(this.N - 2, x)), y: Math.max(2, Math.min(this.N - 2, y)), t0: T, at: T + A.t * TICK };
       u.v = u.vx = u.vy = 0;
-    } else if (ab === 'assemble') u.fab = { n: 6, at: T + 14 };
-    else if (ab === 'spores') this.zones.push({ k: ab, x, y, r: A.r, end: T + 120, dps: A.dps, pl: u.pl, slow: 1 });
+    } else if (ab === 'spores') this.zones.push({ k: ab, x, y, r: A.r, end: T + 120, dps: A.dps, pl: u.pl, slow: 1 });
     else if (ab === 'bombs' || ab === 'barrage') this.zones.push({ k: ab, x, y, r: A.r, end: T + 32, dps: A.dps, pl: u.pl, ground: 1 });
   },
 };

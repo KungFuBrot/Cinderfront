@@ -312,7 +312,7 @@ const flat = (players, seed) => new Sim(
   );
   s.count();
   assert(s.train(F.id, 's_fort') && !s.train(F.id, 's_fort'), 'only one at a time');
-  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_shell', 1, 45, 36 + i));
+  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_cobra', 1, 45, 36 + i));
   l.forEach(u => s.order([u.id], { t: 'hold' }));
   s.order([b.id], { t: 'hold' });
   run(s, 4);
@@ -789,7 +789,7 @@ for (const f in FACTIONS) {
   assert(r.lost[0] > r.lost[1] && r.lost[1] > 0 && !r.lost[2], 'the slug goes through');
   r = field('e_aegis', [['r_tetra', 23, 30], ['r_tetra', 25, 31], ['r_tetra', 27, 32], ['r_tetra', 29, 33]]);
   assert(r.lost[0] > r.lost[1] && r.lost[1] > r.lost[2] && r.lost[2] > 0 && !r.lost[3], 'lightning jumps twice');
-  r = field('m_acid', [['r_moloch', 24, 30]], 6);
+  r = field('m_acid', [['r_titan', 24, 30]], 6);
   assert(r.l[0].rust === 3, 'acid eats three points of armour');
   r = field('s_burn', [['r_tetra', 22.5, 30]], 2);
   assert(r.l[0].lit, 'it burns');
@@ -805,12 +805,54 @@ for (const f in FACTIONS) {
   assert(r.u.rayAt >= r.s.tick - 2 && r.s.zones.some(z => z.k === 'blaze') && r.lost.every(d => d > 0), 'the beam wanders, and the ground burns');
   r = field('r_bomb', [['s_tank', 23, 30], ['s_tank', 23, 32.3]], 5);
   assert(r.lost.every(d => d > 0), 'small bombs');
-  r = field('e_exo', [['r_moloch', 24, 30]], 1);
+  r = field('e_exo', [['r_titan', 24, 30]], 1);
   const slow = r.u.shots;
   run(r.s, 6);
   const now = r.u.shots;
   run(r.s, 1);
   assert(r.u.shots - now > slow, 'the barrels turn faster and faster');
+  r = field('m_wasp', [['r_titan', 23, 30]], 5);
+  assert(r.l[0].rust > 1, 'the sting carries poison');
+  r = field('m_cobra', [['s_gun', 21.6, 30]], 2);
+  assert(r.l[0].dead || r.l[0].slow > r.s.tick, 'its threads slow whoever it bites');
+}
+{ // Lancers join their beams: three hit more than three times as hard as one, and whoever is switched off does not count
+  const beam = (n, stun) => {
+    const s = flat([{ faction: 'e', res: [0, 500], know: 1 }, { faction: 'r' }]), e = s.spawn('r_titan', 1, 30, 30);
+    s.players[1].still = true;
+    const l = Array.from({ length: n }, (_, i) => s.spawn('e_tank', 0, 22.5 - i % 2 * 2.5, 28 + i * 1.5));
+    l.forEach(u => { u.cd = 99; });
+    s.ability(l.map(u => u.id), 'unite', 30, 30);
+    run(s, .6);
+    if (stun) l.find(u => u.lend).stun = s.tick + 99;
+    let hit = 0, size = 0;
+    for (let i = 0; i < 60; i++) {
+      s.step();
+      for (const q of s.events) { if (q.t === 'hurt' && q.fx === 'nova') hit += q.d; if (q.t === 'unite') size = q.size; }
+      s.events.length = 0;
+    }
+    assert(l.every(u => !u.mark && !u.lend) && l.filter(u => (u.ab.unite || 0) > s.tick).length === Math.min(6, n), 'afterwards everybody is free, and whoever took part has to wait');
+    return [size, Math.round(hit)];
+  };
+  assert.deepEqual(beam(1), [1, 70]);
+  assert.deepEqual(beam(3), [3, 273]);
+  assert.deepEqual(beam(3, true), [2, 161]);
+  assert.equal(beam(8)[0], 6, 'six at most');
+}
+{ // the Harbinger: what stands still is hit, what walks is not, and nobody next to it
+  const shoot = (walk, x = 32) => {
+    const s = flat([{ faction: 'r', res: [0, 300], know: 1 }, { faction: 's' }]), u = s.spawn('r_harb', 0, 20, 30);
+    for (const y of [22, 30, 38, 46]) s.spawn('r_worker', 0, 39, y); // somebody has to look
+    const e = s.spawn('s_tank', 1, x, 30);
+    s.order([u.id], { t: 'attack', id: e.id });
+    s.order([e.id], walk ? { t: 'move', x: 32, y: 52 } : { t: 'hold' });
+    run(s, 7);
+    return [u.shots || 0, e.hpMax - e.hp, s.players[0].res[1]];
+  };
+  const [n, hit, left] = shoot(false), [m, miss] = shoot(true);
+  assert(n === 1 && hit > 80 && left < 300, 'the missile hits whoever stands still, and costs energy');
+  assert(m === 1 && miss === 0, 'whoever keeps walking is gone when it comes down');
+  assert.equal(shoot(false, 23)[0], 0, 'it cannot fire at its own feet');
 }
 { // Elites: a house takes off, flies, and sets down as what it was
   const s = flat([{ faction: 'e' }, { faction: 'r' }]), b = s.base(0, { x: 20, y: 30 }), w = s.spawn('s_burn', 1, 23, 30), cap = s.players[0].cap;

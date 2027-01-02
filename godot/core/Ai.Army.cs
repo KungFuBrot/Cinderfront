@@ -381,12 +381,17 @@ public partial class Ai {
           if (e != null) Use(e);
           break;
         }
+        case "unite": { // worth it from three on
+          if (s.Near(u.x, u.y, 6, q => q.pl == pl && q.def == u.def && q.mark == null && q.lend == 0 && q.Ready(ab) <= T).Count < 3) break;
+          Entity? e = Foes(u, 9, e => !e.def.air && !e.def.inert && e.hp > 250 && (e.kind == Kind.Unit || e.def.w != null)).Best((a, b) => b.hp - a.hp);
+          if (e != null) Use(e);
+          break;
+        }
         case "ion": {
           List<Entity> c = Foes(u, 9, e => e.kind == Kind.Building && e.def.w != null || e.def.Has(Tag.Mech) && e.def.sup > 1);
           if (c.Count > 1) Use(c[0]);
           break;
         }
-        case "assemble": if (p.res[1] > 70 && Foes(u, 12).Count > 1) Now(); break;
         case "stim": if (u.hp > 35 && T - u.shotAt < 15) Now(); break;
         case "siege": if (Foes(u, u.sieged ? 13.5 : 11, Ground).Count > 0 != u.sieged) Now(); break;
         case "vent": if (Foes(u, 2.6, Ground).Count > 1) Now(); break;

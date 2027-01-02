@@ -1,6 +1,6 @@
-// View, part: the newer weapons. Machine gun, blunderbuss, lightning, rotary cannon, laser gatling, autocannon, cold, the beam that never goes
-// out, and what the Mutants throw: thorns, hornets, a scream, dust and boiling sap
-import { STAR, STREAK, CHUNK, FIRE, GOO, RING } from './particles.js';
+// View, part: the newer weapons. Machine gun, shotgun, lightning, rotary cannon, laser gatling, autocannon, cold, the beam that never goes
+// out, and what the Mutants throw: thorns, hornets, dust and boiling sap
+import { STAR, STREAK, CHUNK, FIRE, GOO } from './particles.js';
 import { TRACE, ROPE } from './light.js';
 
 const R = Math.random, SAP = [1, .5, .1], VOLT = [.35, .6, 1], ICE = [.72, .9, 1], HOT = [1, .2, .05];
@@ -37,6 +37,19 @@ export const arsenal = {
         }
         for (let i = 0; i < 7; i++) this.pSmoke.add(x, y, z, C * (1 + R() * 3) + R() - .5, .4, N * (1 + R() * 3) + R() - .5, .9 + R() * .5, .2, 1, .38, .35, .32, .45, 0, 1.8);
         break;
+      case 'sniper': { // one crack: fire to both sides out of the muzzle brake, and a thread of light
+        this.flash(x, y, z, 1.9, [1, .82, .5], .06);
+        this.glow(x, z, 4, [1, .7, .35], .6, .12);
+        for (const q of [-1, 1]) for (let i = 0; i < 5; i++) {
+          const v = 2.5 + R() * 4;
+          this.pSmoke.add(x, y, z, -N * v * q, .2 + R() * .5, C * v * q, .5 + R() * .4, .14, .8, .62, .6, .58, .42, 0, 3);
+        }
+        this.beam(x, y, z, X, Y, Z, .03, [1, .9, .7], .08, 3.2, TRACE);
+        this.beam(x, y, z, X, Y, Z, .045, [.5, .55, .6], .5, .3);
+        this.spark(X, Y, Z, 14, [1, .8, .5], 5, .1);
+        this.chunks(X, Y - .2, Z, 3, 4);
+        break;
+      }
       case 'gatling':
         this.flash(x, y, z, .55 + R() * .25, [.75, .88, 1], .045);
         this.beam(x, y, z, X, Y, Z, .028, [.62, .82, 1], .06, 2.3, TRACE);
@@ -77,7 +90,7 @@ export const arsenal = {
   hurled(fx, x, y, z, a) {
     const C = Math.cos(a), N = Math.sin(a);
     if (fx === 'thorn') this.petals(x, y, z, 3, 1.8, .15);
-    else if (fx === 'howl') for (let i = 0; i < 2; i++) this.pAdd.add(x, y, z, C * (2 + i * 2), 0, N * (2 + i * 2), .24, .25, 1.1 + i * .4, .7, .82, 1, .5, 0, 0, RING);
+    else if (fx === 'sting') this.goo(x, y, z, 3, 1.6, [.5, .9, .14], .06, C * 2, N * 2);
     else if (fx === 'dust') for (let i = 0; i < 6; i++) this.pSmoke.add(x, y, z, C * R() * 2 + R() - .5, .3, N * R() * 2 + R() - .5, .9, .2, .9, .66, .55, .36, .4, 0, 1.2);
     else if (fx === 'resin') { this.goo(x, y, z, 5, 2.2, SAP, .13, C * 2, N * 2); this.pSmoke.add(x, y, z, 0, 1, 0, 1, .3, 1.2, .6, .55, .5, .4); }
   },
@@ -93,7 +106,10 @@ export const arsenal = {
       const q = T * (17 + i * 2.3) + i * 2.4 + p.x0, r = .16 + (i % 3) * .11, bx = x + Math.cos(q) * r - X * (i % 4) * .14, by = y + Math.sin(q * 1.3) * r * .8, bz = z + Math.sin(q) * r - Z * (i % 4) * .14;
       D.add(bx, by, bz, 0, 0, 0, .045, .075, .075, i % 2 ? .75 : .1, i % 2 ? .48 : .07, .03, 1, 0, 0, CHUNK);
     }
-    else if (fx === 'howl') { if (!(p.ring > T)) { p.ring = T + .035; A.add(x, y, z, X * 2, 0, Z * 2, .2, .3, 1, .7, .82, 1, .42, 0, 0, RING); } }
+    else if (fx === 'sting') {
+      this.beam(x - X * .34, y - dy * .34, z - Z * .34, x + X * .1, y + dy * .1, z + Z * .1, .035, [.12, .09, .07], .04, 1.1, ROPE);
+      this.beam(x - X, y - dy, z - Z, x, y, z, .03, [.6, 1, .2], .05, 1.1, TRACE);
+    }
     else if (fx === 'dust') {
       D.add(x, y, z, (R() - .5) * .8, .15, (R() - .5) * .8, .9, .3, .95, .68, .57, .38, .42);
       if (R() < .5) A.add(x, y, z, R() - .5, R() * .5, R() - .5, .5, .06, .02, 1, .85, .5, .9, 0, .5, STREAK);
@@ -117,10 +133,9 @@ export const arsenal = {
       const q = R() * 6.28, v = 2 + R() * 2;
       this.pSmoke.add(x + Math.cos(q) * .5, g + R() * .7 - .2, z + Math.sin(q) * .5, -Math.sin(q) * v, (R() - .5) * 2, Math.cos(q) * v, .3, .08, .07, i % 2 ? .75 : .1, i % 2 ? .48 : .07, .03, 1, 0, 2, CHUNK);
     });
-    else if (fx === 'howl') {
-      this.pAdd.add(x, g, z, 0, 0, 0, .25, .4, 2.2, .7, .82, 1, .7, 0, 0, RING);
-      this.wave(x, g - .5, z, 1.7, [.6, .72, 1], .3, .7);
-      this.spark(x, g, z, 3, [.8, .9, 1], 2, .07);
+    else if (fx === 'sting') {
+      this.goo(x, g, z, 5, 2, [.5, .9, .14], .08);
+      this.spark(x, g, z, 3, [.7, 1, .4], 2, .06);
     } else if (fx === 'dust') {
       for (let i = 0; i < 11; i++) { const q = R() * 6.28, r = R() * 1.2; this.pSmoke.add(x + Math.cos(q) * r, g - .2 + R() * .6, z + Math.sin(q) * r, Math.cos(q) * .5, .25, Math.sin(q) * .5, 1.5 + R(), .5, 1.7, .68, .57, .38, .36); }
       for (let i = 0; i < 6; i++) this.pAdd.add(x + (R() - .5) * 2, g + R(), z + (R() - .5) * 2, 0, .3, 0, 1, .08, .02, 1, .85, .5, .8);

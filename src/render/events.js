@@ -9,7 +9,7 @@ const R = Math.random, EMBER = [1, .6, .25], RED = [1, .1, .04], BLUE = [.15, .4
 
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
 const KICK = {
-  mg: .6, thorn: 1, resin: 2.6, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, torpedo: 3, plasma: 1.2, rail: 2.6,
+  sniper: 2.4, sting: .7, missile: 2.2, mg: .6, thorn: 1, resin: 2.6, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, torpedo: 3, plasma: 1.2, rail: 2.6,
   ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, melee: -1, smash: -2.8, lash: -1.2,
   scatter: 2.2, gatling: .35, slug: .8, pulse: .15, arc: .5, cryo: .2,
 };
@@ -31,7 +31,8 @@ export const ON = {
     if (!this.lit(e.x, e.y) && !this.lit(e.tx, e.ty)) return;
     const u = s.byId.get(e.id), to = s.byId.get(e.to), M = u && MODELS[u.def.id], st = u && this.st.get(e.id),
       a = Math.atan2(e.ty - e.y, e.tx - e.x), k = u?.scale || 1;
-    const mz = (e.mz && e.mz.map(n => n * (M.grow || 1))) || (u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0]),
+    const own = e.mz ? M?.gunMuzzles?.[u.def.guns.findIndex(g => g.at === e.mz)] : null,
+      mz = own || (e.mz && e.mz.map(n => n * (M.grow || 1))) || (u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0]),
       side = M?.side ? (R() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side === 2 ? R() * 2 - .8 : 1),
       oz = mz[2] * side * k;
     const x = e.x + ox * Math.cos(a) - oz * Math.sin(a), z = e.y + ox * Math.sin(a) + oz * Math.cos(a),
@@ -55,7 +56,7 @@ export const ON = {
         break;
       case 'thorn':
       case 'bees':
-      case 'howl':
+      case 'sting':
       case 'dust':
       case 'resin': this.hurled(e.fx, x, y, z, a); break;
       case 'mg':
@@ -64,6 +65,7 @@ export const ON = {
       case 'slug':
       case 'pulse':
       case 'arc':
+      case 'sniper':
       case 'cryo': this.volley(e.fx, x, y, z, X, Y, Z, a); break;
       case 'breath': { // green and red fire, side by side
         const l = Math.hypot(X - x, Y - y, Z - z) || 1, v = l / .42, ux = (X - x) / l, uy = (Y - y) / l, uz = (Z - z) / l;
@@ -230,6 +232,17 @@ export const ON = {
         if (!e.tair) this.burnt(e.tx, e.ty, 1.7);
         break;
       }
+      case 'missile': { // everything behind the ramp is fire and dust for a moment
+        const g = this.groundY(e.x, e.y), bx = e.x - Math.cos(a) * 1.1, bz = e.y - Math.sin(a) * 1.1;
+        this.flash(bx, g + 1.2, bz, 4, [1, .62, .26], .2);
+        this.glow(bx, bz, 8, [1, .42, .14], .9, .9, 2);
+        for (let i = 0; i < 30; i++) {
+          const q = a + Math.PI + (R() - .5) * 2.4, v = 2 + R() * 6;
+          this.pSmoke.add(bx, g + .3 + R() * .5, bz, Math.cos(q) * v, .3 + R() * 1.1, Math.sin(q) * v, 1.6 + R() * 1.3, .5, 2.9, .5, .46, .42, .55, 0, 1.7);
+        }
+        this.shakeAt(e.x, e.y, .4);
+        break;
+      }
       case 'torpedo': { // the great rocket heaves itself off its rail
         const C = Math.cos(a), N = Math.sin(a);
         this.flash(x - C * 1.6, y, z - N * 1.6, 2.6, [1, .6, .25], .16);
@@ -312,7 +325,8 @@ export const ON = {
     if (!this.lit(e.x, e.y)) return;
     const g = this.groundY(e.x, e.y) + (e.air ? 3.4 : .5);
     if (e.fx === 'torpedo') { this.boom(e.x, g + .3, e.y, 1.6, [1, .55, .2]); this.shock(e.x, g + .4, e.y, 5.5, .5, .6); }
-    if (e.fx === 'shell' || e.fx === 'torpedo') { // earth and fire go up, the pressure wave runs out, and a black crater stays
+    if (e.fx === 'missile') { this.boom(e.x, g + .3, e.y, 2.2, [1, .5, .18]); this.shock(e.x, g + .4, e.y, 8, .6, .9); }
+    if (e.fx === 'shell' || e.fx === 'torpedo' || e.fx === 'missile') { // earth and fire go up, the pressure wave runs out, and a black crater stays
       const G = g - .5;
       this.glow(e.x, e.y, 9, [1, .4, .1], .35, .5, 2);
       this.boom(e.x, G + .2, e.y, 2.3, c.s);
@@ -619,6 +633,14 @@ export const ON = {
         const a = i / 26 * 6.28;
         this.pSmoke.add(e.x, g + .6, e.y, Math.cos(a) * 5, .5, Math.sin(a) * 5, .9 + R() * .4, .4, 1.8, .75, .7, .66, .5, 0, 2);
       }
+    } else if (e.ab === 'web') { // thrown from the hind part, and it opens like a hand
+      const w = [.86, .88, .9], r = e.r;
+      this.beam(e.x0, this.groundY(e.x0, e.y0) + 1.5, e.y0, e.x, g + .4, e.y, .03, w, .3, 1.1, ROPE);
+      for (let i = 0; i < 11; i++) {
+        const p = i * .5712, n = p + .5712, at = (b, q) => [e.x + Math.cos(b) * r * q, g + .2 - q * .1, e.y + Math.sin(b) * r * q];
+        this.beam(...at(p, 0), ...at(p, 1.05), .018, w, 4.6, .9, ROPE);
+        for (const q of [.28, .5, .72, .93]) this.beam(...at(p, q), ...at(n, q), .012, w, 4.6, .8, ROPE);
+      }
     } else if (e.ab === 'snare') {
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * 6.28;
@@ -756,8 +778,8 @@ export const ON = {
   dawn(e) {
     const c = FXCOL, u = this.sim.byId.get(e.id), st = this.st.get(e.id), a = Math.atan2(e.y - e.y0, e.x - e.x0), k = u?.scale || 1;
     if (!this.lit(e.x, e.y) && !this.lit(e.x0, e.y0)) return;
-    const g = this.groundY(e.x, e.y), yaw = st?.yaw ?? a, x = e.x0 + Math.cos(yaw) * 4.4 * k, z = e.y0 + Math.sin(yaw) * 4.4 * k,
-      y = (st?.y ?? this.groundY(e.x0, e.y0) + 4) + 1.35 * k, Y = e.tair ? g + 4.2 : g + .5;
+    const g = this.groundY(e.x, e.y), yaw = st?.yaw ?? a, x = e.x0 + Math.cos(yaw) * 4.08 * k, z = e.y0 + Math.sin(yaw) * 4.08 * k,
+      y = (st?.y ?? this.groundY(e.x0, e.y0) + 4) + 1.24 * k, Y = e.tair ? g + 4.2 : g + .5;
     this.beam(x, y, z, e.x, Y, e.y, .42, [.45, .75, 1], .75, 3);
     this.beam(x, y, z, e.x, Y, e.y, .95, [.12, .42, 1], .95, 1, FLOW);
     for (let i = 0; i < 4; i++) this.after(i * .1, () => this.bolt(x, y, z, e.x, Y, e.y, [.35, .7, 1], .3, 1.6, .28));
@@ -777,6 +799,19 @@ export const ON = {
     this.dust(e.x, g, e.y, 4);
     this.burnt(e.x, e.y, 2.4);
     this.chunks(e.x, g + .3, e.y, 18, 8, [.1, .085, .075], .22);
+  },
+  unite(e) {
+    if (!this.lit(e.x, e.y) && !this.lit(e.x0, e.y0)) return;
+    const n = e.size, a = Math.atan2(e.y - e.y0, e.x - e.x0), x = e.x0 + Math.cos(a) * 1.5, z = e.y0 + Math.sin(a) * 1.5, y = this.groundY(e.x0, e.y0) + 1.05, g = this.groundY(e.x, e.y);
+    this.beam(x, y, z, e.x, g + .7, e.y, .06 + n * .035, [.7, .9, 1], .5, 3);
+    this.beam(x, y, z, e.x, g + .7, e.y, .16 + n * .09, [.12, .42, 1], .7, 1, FLOW);
+    this.flash(x, y, z, 1.6 + n * .5, BLUE, .2);
+    this.boom(e.x, g + .3, e.y, .9 + n * .28, FXCOL.e);
+    this.bubble(e.x, g, e.y, 1.3 + n * .25, BLUE, .6, 1.6);
+    this.crackle(e.x, g + .7, e.y, .8 + n * .2, 2 + n, BLUE, .4);
+    this.glow(e.x, e.y, 4 + n, BLUE, .8, .6, 2);
+    this.burnt(e.x, e.y, 1 + n * .2);
+    this.shakeAt(e.x, e.y, .12 + n * .09);
   },
   rod(e) {
     const c = FXCOL;

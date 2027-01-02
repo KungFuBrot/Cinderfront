@@ -3,6 +3,8 @@ import './models/robots.js';
 import './models/mutants.js';
 import './models/horror.js';
 import './models/garden.js';
+import './models/serpent.js';
+import './models/wasp.js';
 import './models/dragon.js';
 import './models/survivors.js';
 import './models/elites.js';
@@ -21,9 +23,11 @@ import './models/world.js';
 import './models/plants.js';
 import './models/landmarks.js';
 import './models/wildlife.js';
+import { Euler, Quaternion, Vector3 } from '../vendor/three.module.js';
 import { MODELS } from './models/kit.js';
 import { SIZE } from './models/sizes.js';
 import { SOLES } from './models/soles.js';
+import { ARMS } from './models/arms.js';
 
 export { MODELS };
 
@@ -39,4 +43,25 @@ for (const id in SOLES) {
   const M = MODELS[id];
   M.light = LIGHT[id] || 0;
   M.feet = SOLES[id].flatMap(([n, ...l]) => l.map(p => [M.parts.findIndex(q => q.n === n), ...p]));
+}
+// Muzzles come from the posed model, at the moment of the shot: sized like the body, seen from its middle. side: 1 when barrels to the left and
+// right take turns
+const posed = (M, [j, , tip], i) => {
+  const P = M.P, zero = { t: 1, wind: 1, w: 0, mv: 0, a: .3, wk: 0, sg: i === 'siege' ? 1 : 0, shots: 0, aim: 0, hp: 1, tier: 1, fire: 1, engaged: 1, G: [] };
+  for (const p of M.pose) Object.assign(p, { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 });
+  M.anim(P, zero);
+  const v = new Vector3(...tip), q = new Quaternion();
+  for (let k = M.parts.findIndex(p => p.n === j); k >= 0; k = M.parts[k].parent) {
+    const a = M.pose[k], [x, y, z] = M.parts[k].p;
+    v.multiplyScalar(a.s).applyQuaternion(q.setFromEuler(new Euler(a.rx, a.ry, a.rz, 'YXZ'))).add(new Vector3(x + a.x, y + a.y, z + a.z));
+  }
+  return v.multiplyScalar(M.sc || 1.15).toArray();
+};
+for (const [id, l] of Object.entries(ARMS)) {
+  const M = MODELS[id];
+  M.arms = l;
+  if (l.w.length) M.muzzle = posed(M, l.w.at(-1), 'w');
+  if (l.w.length > 1 && !M.side) M.side = 1;
+  if (l.siege) M.siegeMuzzle = posed(M, l.siege[0], 'siege');
+  if (l.guns) M.gunMuzzles = l.guns.map((g, i) => posed(M, g, i));
 }

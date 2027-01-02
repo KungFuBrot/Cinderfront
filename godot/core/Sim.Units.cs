@@ -29,10 +29,12 @@ public sealed partial class Sim {
     }
     if (u.stun > T) {
       if (u.mark != null) { u.mark.z.end = 0; u.mark = null; }
+      u.lend = 0;
       return;
     }
     Player p = players[u.pl];
     if (p.still) return;
+    if (u.lend != 0 && T > u.lendEnd) u.lend = 0;
     if (u.mark != null) {
       if (u.mark.to != 0 && byId.TryGetValue(u.mark.to, out Entity? e)) (u.mark.x, u.mark.y, u.mark.air) = (e.x, e.y, e.def.air);
       if (T >= u.mark.at) Rod(u);
@@ -52,18 +54,6 @@ public sealed partial class Sim {
     if (d.aura > 0 && T % 5 == 0) foreach (Entity e in Near(u.x, u.y, d.aura, e => e.kind == Kind.Unit && e.pl == u.pl && e.def != d)) e.ward = T + 7;
     if (u.cd > 0) u.cd -= Rules.Dt;
     if (d.eat) Munch(u);
-    if (u.fab != null && T >= u.fab.at) {
-      u.fab.at = T + 14;
-      string kind = u.fab.n % 3 != 0 ? "r_mite" : "r_auto";
-      if (p.sup + Data.All["r_auto"].sup > p.cap || u.fab.n-- == 0) u.fab = null;
-      else {
-        var (x, y) = FreeSpot(u.x - M.Cos(u.ang) * (u.r + .7), u.y - M.Sin(u.ang) * (u.r + .7));
-        Entity n = Spawn(kind, u.pl, x, y, u.ang);
-        n.guard = u.guard;
-        n.q = u.q.Where(o => o.t == Do.Attackmove).Select(o => o.Copy()).ToList();
-        Count();
-      }
-    }
     if (d.F == 'm' && u.hp < u.hpMax) u.hp = Math.Min(u.hpMax, u.hp + (creep[Ci(u.x, u.y)] != 0 ? 3 : .5) * Rules.Dt);
     if (u.leap != null) {
       Leap L = u.leap;

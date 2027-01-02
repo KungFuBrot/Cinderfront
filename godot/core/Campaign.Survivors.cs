@@ -134,7 +134,7 @@ sealed class S2 : Story {
     });
     Once("collect", g.time > 400 && !loose && Told("b") && g.question == null, () => {
       g.Say(Dorn, "Something big from the north-east! It is eating the track as it goes!");
-      Wave(g, 1, "r_moloch:1 r_auto:6 r_weld:1", 70, 24, train.x, train.y);
+      Wave(g, 1, "r_tetra:2 r_auto:6 r_weld:1", 70, 24, train.x, train.y);
     });
     Once("c", left < 60, () => g.Say(Driver, "Pressure's rising! One more minute, hold those ramps!"));
     if (train.dead) g.Lose("The armoured train was destroyed.");
@@ -228,7 +228,7 @@ sealed class S4 : Story {
       if (Count(g, 0, "s_fort") > 0) {
         built = true;
         g.Done("yard");
-        Squad(g, 1, "r_moloch:1 r_tri:3 r_auto:6 r_weld:1", gate.x - 12, gate.y + 14, true);
+        Squad(g, 1, "r_harb:2 r_tetra:1 r_tri:3 r_auto:6 r_weld:1", gate.x - 12, gate.y + 14, true);
         g.Aim("gate", "Burn down both Verdict Spires at the gate");
         g.Aim("core", "Destroy the Central Core behind the gate");
         Until(g, "bertha", "Old Bertha comes home", () => Count(g, 0, "s_fort") > 0);

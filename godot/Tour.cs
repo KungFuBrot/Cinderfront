@@ -20,6 +20,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
   readonly AudioEffectCapture ear = new() { BufferLength = 8 };
   double wait = .5, slowest, sum, gpu, cpu, code;
   int frames;
+  List<(string id, int slot, double side, double up, double reach)>? gauge;
   public override void _Ready() {
     GetWindow().Mode = Window.ModeEnum.Windowed;
     GetWindow().Size = new Vector2I(int.Parse(o.GetValueOrDefault("w", "1500")), int.Parse(o.GetValueOrDefault("h", "900")));
@@ -30,6 +31,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
   }
   static double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
   public override void _Process(double dt) {
+    gauge?.AddRange(shell.view.Alignment());
     if (frames++ > 3) {
       slowest = Math.Max(slowest, dt);
       sum += dt;
@@ -132,6 +134,27 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "signals": // as in a match between two people
         (sim!.players[0].color, sim.players[4].color) = (0xf00020, 0x1c74ff);
         shell.view.Signal(true);
+        break;
+      case "arms": { // everybody against targets all around, a few seconds long: how far barrel and line of fire are apart. arms:s or arms:s_gun
+        char f = a[0][0];
+        int me = Proving.Owner(f, 0), foe = Proving.Owner(f == 's' ? 'm' : 's', 1), k = 0;
+        foreach (Def d in Data.All.Values.Where(d => d.F == f && d.w != null && (d.guns != null || d.w[0].rg > 1) && (a[0].Length == 1 || d.id == a[0]))) {
+          double x = 14 + k % 4 * 17, y = 14 + k / 4 * 15;
+          k++;
+          Entity u = d.building ? sim!.Build(d, me, Math.Floor(x) + .5 * (d.size % 2), Math.Floor(y) + .5 * (d.size % 2)) : sim!.Spawn(d, me, x, y);
+          double far = Math.Min(7, Math.Max(3, d.w![0].rg * .8)) + d.r;
+          for (int i = 0; i < 7; i++) sim.Spawn(i % 2 == 0 && d.w[0].air ? "e_wing" : "s_tank", foe, x + Math.Cos(i * .9) * far, y + Math.Sin(i * .9) * far);
+        }
+        foreach (Player q in sim!.players) q.undying = true;
+        gauge = [];
+        break;
+      }
+      case "gauge": // what came out of it
+        foreach (var l in gauge!.GroupBy(q => (q.id, q.slot)).OrderBy(q => q.Key.id)) {
+          double Worst(Func<(string id, int slot, double side, double up, double reach), double> v) => l.Select(q => Math.Abs(v(q))).Order().ElementAt((int)(l.Count() * .95));
+          GD.Print($"fps - {(Worst(q => q.side) > 3 || Worst(q => q.up) > 4 ? "OFF" : "ok ")} {l.Key.id} {l.Key.slot}: {l.Count()} pictures, to the side {Worst(q => q.side):0.0}, up {Worst(q => q.up):0.0} degrees");
+        }
+        gauge = null;
         break;
       case "soles": // how far the lowest point of everybody who walks is from the ground, over a few steps
         foreach (Model M in Model.All.Where(M => M.rig.feet.Length > 0)) {

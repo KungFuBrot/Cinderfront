@@ -258,7 +258,7 @@ public sealed partial class Sim {
           Damage(e, A.dmg, u.id, u.pl);
         }
         break;
-      case "snare": foreach (Entity e in Near(x, y, A.r, e => e.kind == Kind.Unit && Hostile(u.pl, e.pl))) e.snare = T + 100; break;
+      case "snare" or "web": foreach (Entity e in Near(x, y, A.r, e => e.kind == Kind.Unit && Hostile(u.pl, e.pl))) e.snare = T + 100; break;
       case "leap": {
         double d = M.Hyp(x - u.x, y - u.y);
         if (d == 0) d = 1;
@@ -350,8 +350,8 @@ public sealed partial class Sim {
         u.shotAt = T;
         u.shots++;
         u.cd = u.def.w![0].cd;
-        Say(new Ev { t = "shot", id = u.id, to = e.id, fx = "rail", x = u.x, y = u.y, tx = e.x, ty = e.y, tair = e.def.air, big = true });
-        Hurts(e, A.dmg, "rail");
+        Say(new Ev { t = "shot", id = u.id, to = e.id, fx = "sniper", x = u.x, y = u.y, tx = e.x, ty = e.y, tair = e.def.air, big = true });
+        Hurts(e, A.dmg, "sniper");
         Damage(e, A.dmg, u.id, u.pl);
         break;
       }
@@ -373,6 +373,26 @@ public sealed partial class Sim {
         u.mark = new Laser { x = e.x, y = e.y, at = T + A.t * Rules.Tick, to = e.id, z = new Zone() };
         u.aim = M.Atan2(e.y - u.y, e.x - u.x);
         foreach (Player q in players) if (Hostile(u.pl, q.id)) Say(new Ev { t = "marked", pl = q.id, x = e.x, y = e.y });
+        break;
+      }
+      case "unite": {
+        Entity? e = Near(x, y, A.r, e => e.kind != Kind.Node && Hostile(u.pl, e.pl) && !e.def.inert && !e.def.air && Sees(u.pl, e)).Best((a, b) => b.hp - a.hp);
+        if (e == null) {
+          u.ab[ab] = T + 10;
+          p.res[1] += A.en;
+          break;
+        }
+        double at = T + A.t * Rules.Tick;
+        List<Entity> l = Near(u.x, u.y, A.link, q => q != u && q.pl == u.pl && q.def == u.def && q.mark == null && q.lend == 0 && !(q.stun > T) && q.lift == 0 && q.Ready(ab) <= T).Take(A.crew).ToList();
+        foreach (Entity q in l) {
+          q.ab[ab] = u.ab[ab];
+          q.lend = u.id;
+          q.lendEnd = q.busy = at + 2;
+          q.v = q.vx = q.vy = 0;
+        }
+        u.mark = new Laser { x = e.x, y = e.y, at = at, to = e.id, crew = [.. l.Select(q => q.id)], z = new Zone() };
+        u.aim = M.Atan2(e.y - u.y, e.x - u.x);
+        u.v = u.vx = u.vy = 0;
         break;
       }
       case "ion":
@@ -419,7 +439,6 @@ public sealed partial class Sim {
         u.jump = new Jump { x = Math.Max(2, Math.Min(N - 2, x)), y = Math.Max(2, Math.Min(N - 2, y)), t0 = T, at = T + A.t * Rules.Tick };
         u.v = u.vx = u.vy = 0;
         break;
-      case "assemble": u.fab = new Fab { n = 6, at = T + 14 }; break;
       case "spores": AddZone(120, false, true); break;
       case "bombs" or "barrage": AddZone(32, true); break;
     }

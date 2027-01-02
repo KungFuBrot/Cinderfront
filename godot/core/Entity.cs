@@ -28,8 +28,8 @@ public sealed class Leap { public double t, x0, y0, x, y; }
 /// <summary>The flagship is about to be somewhere else: where, since when, and the tick in which it happens.</summary>
 public sealed class Jump { public double x, y, t0, at; }
 public sealed class Fly { public double x, y; public int n; }
-public sealed class Fab { public int n; public double at; }
-public sealed class Laser { public double x, y, at; public int to; public bool air; public Zone z = null!; }
+/// <summary>crew: Lancers that lend their light to this beam.</summary>
+public sealed class Laser { public double x, y, at; public int to; public int[]? crew; public bool air; public Zone z = null!; }
 public sealed class Run { public string u = ""; public int n; }
 
 /// <summary>
@@ -67,7 +67,9 @@ public sealed class Entity {
   public Fly? fly;
   public Jump? jump;
   public Laser? mark;
-  public Fab? fab;
+  /// <summary>Lends its light to this Lancer, until that tick.</summary>
+  public int lend;
+  public double lendEnd;
   public double[]? guns;
   public double charge, dodge, spun;
   /// <summary>Beam that never goes out: its spot, where the ground last caught fire, and the last tick it burnt.</summary>

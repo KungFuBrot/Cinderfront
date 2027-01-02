@@ -425,9 +425,28 @@ public sealed partial class Sim {
       Damage(e, d, u.id, u.pl);
     }
   }
+  // Lancers with their beams joined: whoever still stands and lends its light counts, and every one more makes all of them stronger
+  void United(Entity u, Laser m) {
+    Ability A = Data.Abilities["unite"];
+    int n = 1;
+    foreach (int id in m.crew!) if (byId.TryGetValue(id, out Entity? q) && !q.dead && q.lend == u.id) { n++; q.lend = 0; }
+    double D = A.dmg * n * (1 + A.gain * (n - 1));
+    byId.TryGetValue(m.to, out Entity? t);
+    u.mark = null;
+    u.shotAt = tick;
+    u.shots++;
+    u.cd = u.def.w![0].cd;
+    Say(new Ev { t = "unite", id = u.id, x0 = u.x, y0 = u.y, x = m.x, y = m.y, r = A.r, size = n, pl = u.pl });
+    foreach (Entity e in Near(m.x, m.y, A.r, e => e.kind != Kind.Node && !e.def.inert && !e.def.air && Hostile(u.pl, e.pl))) {
+      double d = D * (e == t ? 1 : .35);
+      Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = d, fx = "nova" });
+      Damage(e, d, u.id, u.pl);
+    }
+  }
   // A Spectre held the laser long enough
   void Rod(Entity u) {
     Laser m = u.mark!;
+    if (m.crew != null) { United(u, m); return; }
     if (m.to != 0) { Dawn(u, m); return; }
     Ability A = Data.Abilities["strike"];
     u.mark = null;

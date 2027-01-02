@@ -530,7 +530,7 @@
   "req": [
    "m_aci"
   ],
-  "d": "Unlocks bats and moths.",
+  "d": "Unlocks hornets and moths.",
   "id": "m_nest",
   "f": "m",
   "kind": "b",
@@ -555,7 +555,7 @@
   "req": [
    "m_den"
   ],
-  "d": "Unlocks the Bone Rhino and the giants, and wakes what the giants can do.",
+  "d": "Unlocks the Web Cobra and the giants, and wakes what they can do.",
   "id": "m_bone",
   "f": "m",
   "kind": "b",
@@ -827,7 +827,7 @@
    "r_line"
   ],
   "line": 1,
-  "d": "War machines: Tripods, Tetrapods and Molochs. They swallow whole stores of energy.",
+  "d": "War machines: Tripods, Tetrapods and Harbingers. They swallow whole stores of energy.",
   "id": "r_heavy",
   "f": "r",
   "kind": "b",

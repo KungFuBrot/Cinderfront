@@ -37,6 +37,10 @@ public sealed class State {
   public (Vector3 p, Vector3 d)? jet;
   /// <summary>Where the mouth of the dragon was when it was last drawn.</summary>
   public Vector3? mouth;
+  /// <summary>Its weapons (see View.Aim.cs), whom it is fighting, and how far it has gone into its stance.</summary>
+  public readonly List<Aiming> arms = [];
+  public int quarry;
+  public double engaged;
   /// <summary>Health bar: the part that was just lost runs after.</summary>
   public double bar = double.NaN;
 }

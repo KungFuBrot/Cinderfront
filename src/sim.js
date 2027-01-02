@@ -23,13 +23,13 @@ const U = undefined,
     t: U, amt: U, max: U, cover: U, node: U, uid: U, T: U, home: U, crew: U, run: U, loop: U, rot: U,
     // resources, buildings, pods
     gx: 0, gy: 0, die: 0, wp: U, wpx: U, wpy: U, best: 0, bestAt: 0, mine: 0, load: U, last: U, from: U, guard: U, stim: U, slow: U,
-    snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, held: U,
+    snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, lend: U, held: U,
     jump: U, open: U,
     arm: U, charge: 0, yaw: U, v: 0, vx: 0, vy: 0, went: 0, z: LV, slope: 0, claim: 0, doom: 0, own: U, by: U, cap: 0, raid: 0, shots: 0,
     mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
     // units
     guest: U, shield: 0, tier: 0,
-    fed: U, stage: U, might: U, line: U, hot: U, hotId: U, fab: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
+    fed: U, stage: U, might: U, line: U, hot: U, hotId: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
   });
 
 export class Sim {
@@ -434,9 +434,26 @@ export class Sim {
       this.damage(e, d, u.id, u.pl);
     }
   }
+  // Lancers with their beams joined: whoever still stands and lends its light counts, and every one more makes all of them stronger
+  united(u, m) {
+    const A = ABILITIES.unite, t = this.byId.get(m.to), l = m.crew.map(i => this.byId.get(i)).filter(q => q && !q.dead && q.lend?.to === u.id),
+      n = 1 + l.length, D = A.dmg * n * (1 + A.gain * (n - 1));
+    u.mark = null;
+    u.shotAt = this.tick;
+    u.shots++;
+    u.cd = u.def.w[0].cd;
+    for (const q of l) q.lend = null;
+    this.ev('unite', { id: u.id, x0: u.x, y0: u.y, x: m.x, y: m.y, r: A.r, size: n, pl: u.pl });
+    for (const e of this.near(m.x, m.y, A.r, e => e.kind !== 'n' && !e.def.inert && !e.def.air && this.hostile(u.pl, e.pl))) {
+      const d = D * (e === t ? 1 : .35);
+      this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d, fx: 'nova' });
+      this.damage(e, d, u.id, u.pl);
+    }
+  }
   // A Spectre held the laser long enough
   rod(u) {
     const m = u.mark, A = ABILITIES.strike;
+    if (m.crew) return this.united(u, m);
     if (m.to) return this.dawn(u, m);
     u.mark = null;
     this.ev('rod', { x: m.x, y: m.y, r: A.r, pl: u.pl });
@@ -498,9 +515,11 @@ export class Sim {
     }
     if (u.stun > T) {
       if (u.mark) { u.mark.z.end = 0; u.mark = null; }
+      u.lend = null;
       return;
     }
     if (this.players[u.pl].still) return;
+    if (u.lend && T > u.lend.at) u.lend = null;
     if (u.mark) {
       const e = u.mark.to && this.byId.get(u.mark.to);
       if (e) { u.mark.x = e.x; u.mark.y = e.y; u.mark.air = !!e.def.air; }
@@ -520,19 +539,6 @@ export class Sim {
     if (d.aura && T % 5 === 0) for (const e of this.near(u.x, u.y, d.aura, e => e.kind === 'u' && e.pl === u.pl && e.def !== d)) e.ward = T + 7;
     if (u.cd > 0) u.cd -= DT;
     if (d.eat) this.munch(u);
-    if (u.fab && T >= u.fab.at) {
-      const p = this.players[u.pl], A = UNITS.r_auto;
-      u.fab.at = T + 14;
-      const kind = u.fab.n % 3 ? 'r_mite' : 'r_auto';
-      if (p.sup + A.sup > p.cap || !u.fab.n--) u.fab = null;
-      else {
-        const [x, y] = this.freeSpot(u.x - Math.cos(u.ang) * (u.r + .7), u.y - Math.sin(u.ang) * (u.r + .7)),
-          n = this.spawn(kind, u.pl, x, y, { ang: u.ang });
-        n.guard = u.guard;
-        n.q = u.q.filter(o => o.t === 'amove').map(o => ({ ...o }));
-        this.count();
-      }
-    }
     if (d.f === 'm' && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + (this.creep[this.ci(u.x, u.y)] ? 3 : .5) * DT);
     if (u.leap) {
       const L = u.leap;

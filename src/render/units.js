@@ -83,7 +83,7 @@ export const units = {
       jolt: (st.jo || 0) * (st.seed > .5 ? 1 : -1), aim: e.aim || 0, shots: e.shots || 0, fire: st.fire || 0, brace: e.brace > s.tick,
       hot: e.hot || 0, eat: s.tick - (e.ate ?? -99) < 14 ? 1 : 0,
       belt: (st.belt = (st.belt || 0) + dt * V * .22 * st.wk * (1 + (e.run?.n || 0) * .15)), dash: e.dash > s.tick, hp: e.hp / e.hpMax,
-      open: e.open > s.tick, cg: e.mark?.to ? this.gather(e, st) : e.charge ? Math.min(1, e.charge / e.def.w[0].charge) : 0,
+      open: e.open > s.tick, cg: e.mark?.to && !e.mark.crew ? this.gather(e, st) : e.charge ? Math.min(1, e.charge / e.def.w[0].charge) : 0,
       load: e.arm === undefined || e.arm === null
         ? 0
         : Math.max(0, Math.min(1, (s.tick - e.arm) / Math.max(1, (e.ab.sunfall || 0) - e.arm))),
@@ -132,7 +132,8 @@ export const units = {
       (e.def.f === 'r' ? 0 : st.seed) + (b.bones || still ? 0 : st.w * e.scale / (sc * size(b.M)))
     );
     if (e.def.cradle && e.prog >= 1 && e.q[0]) this.assemble(e, x, g, z, dt);
-    if (e.mark?.to) this.daybreak(e, st, x, z, dt, ring);
+    if (e.mark?.crew) this.converge(e, x, z);
+    else if (e.mark?.to) this.daybreak(e, st, x, z, dt, ring);
     else if (e.mark) {
       const m = e.mark, G = this.groundY(m.x, m.y), k = Math.max(0, (m.at - s.tick - alpha) / 60),
         X = m.x + Math.sin(T * 23) * .06, Z = m.y + Math.cos(T * 19) * .06;
@@ -156,8 +157,18 @@ export const units = {
   },
   // The great gun of the flagship: how much light it has gathered, and what that looks like
   gather(e) { return Math.max(0, Math.min(1, 1 - (e.mark.at - this.sim.tick - this.alpha) / (ABILITIES.dawn.t * 20))); },
+  // Lancers join their beams: the light of the others runs together at the one that fires
+  converge(e, x, z) {
+    const y = (this.st.get(e.id)?.y ?? 0) + 1.05, at = (q, f = 1.5) => [q.x + Math.cos(q.aim ?? q.ang) * f, q.y + Math.sin(q.aim ?? q.ang) * f], [X, Z] = at(e), m = e.mark;
+    for (const id of m.crew) {
+      const q = this.sim.byId.get(id);
+      if (q?.lend?.to === e.id) this.beam(q.x, this.groundY(q.x, q.y) + 1.05, q.y, X, y, Z, .05, [.25, .62, 1], .04, 1.8, RAY);
+    }
+    this.pAdd.add(X, y, Z, 0, 0, 0, .07, 1 + m.crew.length * .2, .9, .3, .65, 1, .9, 0, 0, STAR);
+    this.beam(X, y, Z, m.x, this.groundY(m.x, m.y) + .6, m.y, .02, [.2, .6, 1], .04, .8, RAY);
+  },
   daybreak(e, st, x, z, dt, ring) {
-    const k = this.gather(e), c = Math.cos(st.yaw), n = Math.sin(st.yaw), X = x + c * 4.4 * e.scale, Z = z + n * 4.4 * e.scale, Y = st.y + 1.35 * e.scale,
+    const k = this.gather(e), c = Math.cos(st.yaw), n = Math.sin(st.yaw), X = x + c * 4.08 * e.scale, Z = z + n * 4.08 * e.scale, Y = st.y + 1.24 * e.scale,
       m = e.mark, t = this.st.get(m.to), g = this.groundY(m.x, m.y), T = this.time;
     // light runs together between the prongs
     for (let i = R() < (dt * (40 + 90 * k)) % 1 ? 1 : 0, l = Math.floor(dt * (40 + 90 * k)) + i; l > 0; l--) {

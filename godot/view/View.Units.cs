@@ -94,13 +94,14 @@ public sealed partial class View {
     u.shots = e.shots;
     u.fire = st.fire;
     u.brace = e.brace > sim.tick;
+    Stance(e, st, u, dt);
     u.hot = e.hot;
     u.eat = sim.tick - e.ate < 14 && e.ate > 0 ? 1 : 0;
     u.belt = st.belt += dt * V * .22 * st.wk * (1 + (e.run?.n ?? 0) * .15);
     u.dash = e.dash > sim.tick;
     u.hp = e.hp / e.hpMax;
     u.open = e.open > sim.tick ? 1 : 0;
-    u.cg = e.mark is { to: not 0 } ? Gathered(e) : e.charge > 0 ? Min(1, e.charge / e.def.w![0].charge) : 0;
+    u.cg = e.mark is { to: not 0, crew: null } ? Gathered(e) : e.charge > 0 ? Min(1, e.charge / e.def.w![0].charge) : 0;
     u.load = double.IsNaN(e.arm) ? 0 : Clamp((sim.tick - e.arm) / Max(1, e.Ready("sunfall") - e.arm), 0, 1);
     // a beam that wanders: the emitter follows it
     if (e.def.w is { Length: > 0 } W0 && W0[0].sweep > 0) {
@@ -145,6 +146,7 @@ public sealed partial class View {
     var (tx, tz) = unit && !air ? Tilt(e, st, b.M, x, z, dt) : (0, 0);
     double leap = e.leap != null ? Sin(Min(1, e.leap.t) * PI) * 1.5 : 0;
     Mat[] mats = Solve(b, still ? x : x + st.jx, y + st.hy + leap, still ? z : z + st.jz, st.yaw, still ? sc : sc * b.M.Size, u, still ? 0 : st.bank, st.jx * ln + tx, st.jz * ln + tz);
+    Train(e, st, b.M, mats, dt);
     if (e.def.w is { Length: > 0 } && e.def.w[0].fx == "breath") st.mouth = mats[b.M.rig.IndexOf("head")].At(.68, -.03, 0);
     if (e.jump != null || time - st.came < .35) Stretch(mats, st, e, x, y, z, dt);
     if (!still && dt > 0 && Lit(x, z)) {
@@ -160,7 +162,8 @@ public sealed partial class View {
     Put(b, mats, TeamCol(e.pl), 999, hurt + (e.stim > sim.tick ? .12 : 0) + (e.lift != 0 ? .5 * Max(0, 1 - (e.lift - sim.tick) / 44) : 0),
       e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh || still ? 0 : st.w * e.scale / (sc * b.M.Size)));
     if (e.def.cradle && e.prog >= 1 && job != null) Assemble(e, job, x, g, z, dt);
-    if (e.mark is { to: not 0 }) Daybreak(e, st, x, y, z, dt);
+    if (e.mark is { crew: not null }) Converge(e, st, g, dt);
+    else if (e.mark is { to: not 0 }) Daybreak(e, st, x, y, z, dt);
     else if (e.mark is Laser m) {
       double G = GroundY(m.x, m.y), k = Max(0, (m.at - sim.tick - alpha) / 60), X = m.x + Sin(T * 23) * .06, Z = m.y + Cos(T * 19) * .06, r = Data.Abilities["strike"].r;
       Beam(x + Cos(e.aim) * 1.2, y + 1, z + Sin(e.aim) * 1.2, X, G + .05, Z, .025, new(1, .06, .05), .04, 1.6, RAY);
@@ -186,7 +189,7 @@ public sealed partial class View {
   public double Gathered(Entity e) => Clamp(1 - (e.mark!.at - sim.tick - alpha) / (Data.Abilities["dawn"].t * Rules.Tick), 0, 1);
   void Daybreak(Entity e, State st, double x, double y, double z, double dt) {
     Laser m = e.mark!;
-    double k = Gathered(e), X = x + Cos(st.yaw) * 4.4 * e.scale, Z = z + Sin(st.yaw) * 4.4 * e.scale, Y = y + 1.35 * e.scale, g = GroundY(m.x, m.y), r0 = Data.Abilities["dawn"].r;
+    double k = Gathered(e), X = x + Cos(st.yaw) * 4.08 * e.scale, Z = z + Sin(st.yaw) * 4.08 * e.scale, Y = y + 1.24 * e.scale, g = GroundY(m.x, m.y), r0 = Data.Abilities["dawn"].r;
     // light runs together between the prongs
     for (double l = dt * (40 + 90 * k) + R(); l >= 1; l--) {
       double a = R() * 6.28, b = R() * 3.14, r = 1.1 + R() * 1.6, dx = Cos(a) * Sin(b), dy = Cos(b), dz = Sin(a) * Sin(b), v = r / .42;
@@ -296,6 +299,7 @@ public sealed partial class View {
       if (start) st.roll = 0;
       st.roll -= distance;
       if (st.roll > 0) return null;
+      if (def.id == "m_wasp") { st.roll = 1.9; return "buzz"; }
       bool jet = def.air || def.id == "e_tank";
       st.roll = jet ? Max(2.4, def.sp * 1.3) : .93;
       return jet ? "thrust" : def.F == 'm' ? "paw" : "tracks";

@@ -49,7 +49,8 @@ def rec(name, i=0):
     """a recording from the game"""
     if not _rec:
         x, r = sf.read(ROOT / 'sfx/sfx.mp3')
-        _rec.update(x=x if x.ndim == 1 else x.mean(1), r=r, ix=json.loads((ROOT / 'sfx/sfx.json').read_text('utf8')))
+        index = json.loads((ROOT / 'sfx/sfx.json').read_text('utf8'))['index']
+        _rec.update(x=x if x.ndim == 1 else x.mean(1), r=r, ix=index)
         _rec['first'] = int(np.abs(_rec['x'][:int(r * .4)]).argmax())
     t, d = _rec['ix'][name][i % len(_rec['ix'][name])][:2]
     a = max(0, _rec['first'] + round((t - .1) * _rec['r']) - 40)

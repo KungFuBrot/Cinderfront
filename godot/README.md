@@ -41,4 +41,5 @@ Install the export templates of Godot 4.8 .NET, then `godot --headless --path . 
 
 Android: `../tools/android.sh` builds the app, the comment at its top says what it needs. The app only offers arena, codex, intro film and settings (`Main.Mobile`). To try it on a PC, start `Tour.cs` with `mobile=1`, for example `-- tour mobile=1 w=1560 h=720 out=folder "do=wait:2;shot:home"`; `touch` and `slide` are the fingers.
 
-The intro film in `assets/film` is `../film/intro.webm` as Ogg Theora, the only format the engine plays by itself.
+The [intro film](../docs/development.md#intro-film) in `assets/film` uses Ogg Theora and Vorbis at 1280 × 720, 24 fps.
+The browser version comes from the same lossless edit.

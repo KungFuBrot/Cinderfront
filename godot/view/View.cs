@@ -365,7 +365,6 @@ public sealed partial class View : Node3D {
     AimCamera(dt);
     foreach (Batch b in batches.Values) b.n = 0;
     lamps.Clear();
-    shining = 0;
     foreach (var p in statics) if (Near(p.x, p.z, p.r)) {
       Batch b = Get(p.m);
       Put(b, Solve(b, p.x, p.y, p.z, p.a, p.s), new(.6, .5, .4));

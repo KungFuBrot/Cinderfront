@@ -323,7 +323,7 @@ export function skinned(parts, level, MAT, bake, o = {}) {
       return {
         k: k * (people ? (l === 'skin' ? .8 : l === 'hair' || l === 'beard' ? .6 : 1) : 1),
         relief: r && cell < diag * .02 ? RELIEF[r] : null,
-        amp: people ? { fold: .0075, lock: .0045, tuft: .012, wart: .012, down: .0035 }[r] * (diag / 1.5) : (o.relief?.[1] || 0),
+        amp: people ? { fold: .0075, lock: .0045, tuft: .012, wart: .012, down: .004 }[r] * (diag / 1.5) : (o.relief?.[1] || 0),
       };
     });
     const prims = Z.soft.map(q => {

@@ -42,37 +42,19 @@ public sealed partial class View {
     return q < fair ? new() { cloud = .05 + m * .2, wind = .1 + m * .25 } : q < dull ? new() { cloud = .5 + m * .3, wind = .3 + m * .2 }
       : q < windy ? new() { cloud = .3 + m * .3, wind = .85 + m * .15 } : new() { cloud = .9, rain = .55 + m * .45, wind = .35 + m * .5 };
   }
-  // Who switches on the light when it gets dark: joint, place on it, half the distance between two lamps, how far down it points, how far it
-  // reaches, and its colour
-  static readonly Rgb Warm = new(1, .8, .5), Cold = new(1, .62, .52), White = new(.72, .86, 1);
-  static readonly Dictionary<string, (string joint, double x, double y, double apart, double down, double reach, Rgb c)> Headlights = new() {
-    ["s_worker"] = ("head", .15, .12, 0, .42, 3.4, Warm), ["s_tank"] = ("hull", .74, .12, .3, .1, 7, Warm), ["s_walk"] = ("body", .5, .1, 0, .3, 6.5, Warm), ["s_beast"] = ("rack", .3, .2, 0, .32, 6, Warm),
-    ["s_ship"] = ("body", .9, -.3, 0, .75, 9, Warm), ["s_fort"] = ("hull", 2.6, .3, .6, .12, 9, Warm),
-    ["r_worker"] = ("body", .22, .2, 0, .4, 3.4, Cold), ["r_thresh"] = ("hull", .62, .42, .2, .22, 6, Cold), ["r_harb"] = ("hull", .95, .2, .3, .16, 6.5, Cold), ["r_tri"] = ("eye", .15, 0, 0, .34, 7, Cold),
-    ["r_tetra"] = ("hip", .5, -.1, 0, .42, 7, Cold), ["r_bomb"] = ("cam", .1, 0, 0, .8, 7, Cold), ["r_titan"] = ("torso", 1, .1, .5, .34, 10, Cold),
-    ["e_worker"] = ("head", .14, .17, 0, .42, 3.6, White), ["e_exo"] = ("torso", .34, .5, .22, .34, 6, White), ["e_tank"] = ("hull", 1.08, .07, .2, .14, 7, White), ["e_wing"] = ("body", .72, -.05, 0, .7, 7, White),
-    ["e_frig"] = ("body", 1.3, -.12, 0, .8, 8, White), ["e_dread"] = ("body", 2.2, -.45, .6, .9, 10, White),
+  // One machine of each side switches on a headlight when it gets dark: joint, place on it, how far down it points, and its colour
+  static readonly Dictionary<string, (string joint, double x, double y, double down, Rgb c)> Headlights = new() {
+    ["s_tank"] = ("hull", .74, .12, .1, new(1, .8, .5)), ["r_tri"] = ("eye", .15, 0, .34, new(1, .62, .52)), ["e_tank"] = ("hull", 1.08, .07, .14, new(.72, .86, 1)),
   };
-  int shining;
-  void Headlight(Entity e, State st, Batch b, Mat[] mats, double dt) {
-    if (dark < .3 || shining > 34 || e.stun > sim.tick || dt == 0 && beams.frozen || sim.Hidden(e) || !Headlights.TryGetValue(e.def.id, out var l)) return;
-    // not all of them at the same moment
-    double k = Moves.Ss(dark, .34 + st.seed * .2, .42 + st.seed * .2);
-    if (k <= 0) return;
-    if (k < 1) k *= R() < .4 ? .3 : 1;
-    shining++;
+  void Headlight(Entity e, Batch b, Mat[] mats) {
+    if (dark < .4 || e.stun > sim.tick || sim.Hidden(e) || !Headlights.TryGetValue(e.def.id, out var l)) return;
     Mat m = mats[b.M.rig.IndexOf(l.joint)];
     Vector3 p = m.At(l.x, l.y, 0), w = (m.At(l.x + 1, l.y, 0) - p) with { Y = 0 };
     w = (w.Normalized() with { Y = -(float)l.down }).Normalized();
-    double reach = l.reach * Min(1.3, e.scale), way = Min(reach, (p.Y - GroundY(p.X, p.Z)) / Max(.12, -w.Y));
-    double ex = p.X + w.X * way, ez = p.Z + w.Z * way, ey = GroundY(Clamp(ex, 1, sim.N - 1), Clamp(ez, 1, sim.N - 1)), wide = .35 + way * .2;
-    foreach (double s in l.apart > 0 ? new[] { -l.apart, l.apart } : [0.0]) {
-      Vector3 q = m.At(l.x, l.y, s);
-      pAdd.Add(q.X, q.Y, q.Z, 0, 0, 0, .05, .3 + wide * .22, .3, l.c, .8 * k, 0, 0, STAR, 0, 0);
-    }
-    Beam(p.X, p.Y, p.Z, ex, ey + .05, ez, wide, l.c, .02, .34 * k, CONE);
-    lamps.Add((p, w, way, wide, l.c * (.75 * k)));
-    Glow(ex, ez, .9 + way * .26, l.c, .24 * k, .001);
+    double way = Min(7, (p.Y - GroundY(p.X, p.Z)) / Max(.12, -w.Y)), ex = p.X + w.X * way, ez = p.Z + w.Z * way, wide = .35 + way * .2;
+    Beam(p.X, p.Y, p.Z, ex, GroundY(Clamp(ex, 1, sim.N - 1), Clamp(ez, 1, sim.N - 1)) + .05, ez, wide, l.c, .02, .34, CONE);
+    lamps.Add((p, w, way, wide, l.c * .75));
+    Glow(ex, ez, .9 + way * .26, l.c, .24, .001);
   }
   void MakeRain() {
     (wet, bolt) = (0, 0);

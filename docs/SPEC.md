@@ -34,7 +34,7 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - Ore is the only thing to dig for. A crystal is as large as what is left of it.
 - Survivors pay everything in ore and need supply from shelters. The others need no supply houses but energy: Robots from small fusion reactors, Mutants from leaves that store sunlight, Elites from wind and sun. Energy pays for the better half of their units, buildings and abilities.
 - Weather and the time of day (rain, wind, clouds, sun, night) are only to be seen and heard. No rule knows about them, and the night stays bright enough to play.
-- At night fire, shots and explosions light up more of what is around them, and workers, vehicles, large machines and ships switch on headlights (Godot). People on foot with a rifle and mutants stay dark.
+- At night fire, shots and explosions light up more of what is around them, and one machine of each side has a headlight (Godot): Thunder Roller, Tripod and Lancer. Mutants have none.
 - Abilities of units are researched once per player. Favours and abilities of buildings are not.
 - One super unit per player at a time, from works of its own with a visible construction.
 - Outposts on skirmish maps (radio mast, derrick) can be captured but not destroyed. No guns to capture.

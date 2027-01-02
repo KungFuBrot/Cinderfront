@@ -278,18 +278,8 @@ const wideHat = [
 // The wolf: as high as a horse, grey, and nobody has ever brushed it. One foreleg, a hind leg, half the face and the spine are steel. W scales
 // what was drawn at the size of a dog
 const W = 1.72, big = l => put(l, 0, 0, 0, W), w3 = (...v) => v.map(x => x * W), dice = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-// Fur: locks that grow out of a body drawn with loft, backwards and a little down. rows along the body, per around it, len: how long. Dark on the
-// back, light on the belly. skip: where there is none
-const pelt = (st, rows, per, len, { from = 0, to = 1, lift = .4, skip, p = [0, 0, 0] } = {}) => Array.from({ length: rows * per }, (_, k) => {
-  const r = Math.floor(k / per), q = (from + (to - from) * (r + dice(k) * .9) / rows) * (st.length - 1), n = Math.min(st.length - 2, Math.floor(q)), f = q - n,
-    [x, u, d, w] = [0, 1, 2, 3].map(i => st[n][i] + (st[n + 1][i] - st[n][i]) * f), a = (k % per + dice(k + 7) * .8) / per * 6.283, c = ca(a), z = sa(a) * w, y = c > 0 ? c * u : -c * d;
-  if (skip?.(x, y, z)) return [];
-  const l = len * (.65 + dice(k + 3) * .7), up = c * lift, out = sa(a) * lift, tone = c > .55 + dice(k + 5) * .3 ? 'wolfd' : c < -.35 + dice(k + 9) * .3 ? 'wolfb' : 'wolf',
-    b = [x + p[0] + .02, y * .94 + p[1], z * .94 + p[2]], e = [b[0] - l * .85, b[1] + (up - .22) * l, b[2] + (out + (dice(k + 11) - .5) * .3) * l];
-  return { ...leaf(tone, b, e, l * .095, .1, [0, c, sa(a)], .8), ...(k % 3 ? { fine: 1 } : {}) };
-}).flat();
-// A lock from a to b
-const lock = (m, a, b, w = .2, n = [0, 1, 0]) => leaf(m, a, b, Math.hypot(...a.map((v, i) => b[i] - v)) * w * .58, .1, n, .75);
+// Fur: the body is only a little rough, locks grow on the mane, the crest, the belly and the tail. A lock from a to b
+const lock = (m, a, b, w = .2, n = [0, 1, 0]) => leaf(m, a, b, Math.hypot(...a.map((v, i) => b[i] - v)) * w * .65, .1, n, .75);
 const TRUNK = [[-.46, .07, -.04, .05], [-.38, .14, -.12, .105], [-.2, .135, -.05, .088], [-.02, .165, -.13, .125], [.16, .215, -.235, .15], [.3, .2, -.215, .135], [.39, .12, -.08, .085]],
   MUZZLE = [[-.12, .08, -.09, .08], [-.03, .125, -.1, .11], [.05, .11, -.085, .1], [.11, .066, -.055, .07], [.2, .045, -.045, .05], [.29, .03, -.035, .044], [.35, .005, -.03, .026]];
 const wolfLegs = quad({
@@ -306,15 +296,6 @@ const steelLeg = (top, knee) => [
   wolfLegs.fld = [...wolfLegs.fld.slice(0, 2), ...b];
   wolfLegs.hr = [...wolfLegs.hr.slice(0, 2), ...c];
   wolfLegs.hrd = [...wolfLegs.hrd.slice(0, 2), ...d];
-  // feathers on the legs that are still alive
-  for (const [n, x, y, r] of [['fr', -.05, -.3, .1], ['hl', .12, -.3, .14]]) wolfLegs[n].push(...Array.from({ length: 48 }, (_, i) => {
-    const t = dice(i + 2) * .85, a = i * 2.4, R = r * (1.25 - t * .6), p = [x * t + ca(a) * R, y * t, sa(a) * R * .8];
-    return lock(['wolf', 'wolfd', 'wolf', 'wolfb'][i % 4], p, [p[0] - .09 - t * .03, p[1] - .13, p[2] * 1.25], .2, [ca(a), .2, sa(a)]);
-  }));
-  for (const [n, k] of [['frd', .05], ['hld', -.16]]) wolfLegs[n].push(...fine(Array.from({ length: 30 }, (_, i) => {
-    const t = .05 + i / 30 * .75, a = i * 2.4, p = [k * t + ca(a) * .06, -.45 * t, sa(a) * .055];
-    return lock(i % 3 ? 'wolf' : 'wolfb', p, [p[0] - .07, p[1] - .09, p[2] * 1.3], .2, [ca(a), .2, sa(a)]);
-  })));
 }
 // ears that have been in many fights
 const ear = s => [
@@ -327,7 +308,8 @@ const tamer = (id, look, hat) => def(id, {
     ...big([
       loft('wolf', 'x', TRUNK), { ...loft('wolf', 'x', [[-.1, .09, -.12, .1], [.06, .15, -.14, .12], [.2, .12, -.1, .1], [.3, .07, -.06, .07]], [.27, .06, 0], [0, 0, .8]), both: 'snout' },
       paint(.8, .1, E('wolfb', [.1, -.2, 0], [.34, .08, .11])), paint(.8, .08, E('wolfd', [-.05, .2, 0], [.5, .07, .09])),
-      pelt(TRUNK, 19, 25, .17, { skip: (x, y, z) => (y > .1 && x > -.24 && x < .12) || (z < -.08 && x > .06 && x < .24 && y < .05 && y > -.12) }),
+      // what hangs from the belly
+      ...Array.from({ length: 14 }, (_, i) => { const x = .3 - i * .05, z = (i % 3 - 1) * .07; return lock(i % 2 ? 'wolf' : 'wolfb', [x, -.1 - ss(x, -.25, .2) * .09, z], [x - .13, -.19 - ss(x, -.25, .2) * .11, z * 1.3], .2, [0, -1, z * 4]); }),
       // the crest along the spine stands up
       ...[.34, .3, .26, .21, .16, -.25, -.3, -.35, -.4].flatMap((x, i) => pair(s => lock(i % 2 ? 'wolfd' : 'wolf', [x, .19 - (i > 4 ? .05 + (i - 4) * .012 : 0), s * .025], [x - .13, .31 - (i > 4 ? .08 + (i - 4) * .012 : 0), s * .045], .2, [s, .5, 0]))),
       // steel along the spine, and a flank that is no longer there
@@ -342,8 +324,8 @@ const tamer = (id, look, hat) => def(id, {
   neck: [
     'body', w3(.33, .11, 0), ...[L('wolf', .2, .165, [.0, .0, 0], w3(.15, .15, 0))].map(s => ({ ...s, both: 'snout' })),
     // a mane like a lion, and darker towards the top
-    ...[0, 1, 2, 3].flatMap(k => Array.from({ length: 30 }, (_, i) => {
-      const a = (i + k * .5 + dice(i + k * 20) * .6) / 30 * 6.283, c = ca(a), q = sa(a), R = .17 + k * .012, x = .25 - k * .095, l = .25 + dice(i * 3 + k) * .13, y = x * .75;
+    ...[0, 1, 2].flatMap(k => Array.from({ length: 22 }, (_, i) => {
+      const a = (i + k * .5 + dice(i + k * 20) * .6) / 22 * 6.283, c = ca(a), q = sa(a), R = .17 + k * .012, x = .25 - k * .13, l = .25 + dice(i * 3 + k) * .13, y = x * .75;
       return { ...lock(c > .35 ? 'wolfd' : c < -.3 ? 'wolfb' : i % 3 ? 'wolf' : 'wolfb', [x, y + c * R, q * R], [x - l * .85, y - .05 + c * (R + l * .55), q * (R + l * .5)], .2, [.3, c, q]), ...(k % 2 && i % 2 ? { fine: 1 } : {}) };
     })),
     R('gun', .19, .032, .15, .14, 0, 0, 1.2, 0), ...ringOf(7, a => spike(.03, [.15 + ca(a) * .06, .14 + ca(a) * .18, sa(a) * .19], [.19 + ca(a) * .1, .14 + ca(a) * .33, sa(a) * .34])),
@@ -362,9 +344,8 @@ const tamer = (id, look, hat) => def(id, {
       ...pair(s => M('wolf', .03, .012, .016, [.02, .115, s * .06], [.14, .07, s * .04])), ...orb('wolf', .1, .06, .066, .019, 'glowE'), { ...S('coal', .008, .118, .06, .076), hard: 1 },
       // the other half of the face
       T('plate', [.2, .05], [.13, .03], .1, .04, .055, -.088, -.25, .12), ...optic(.026, .115, .058, -.072, 'glowR'), L('silver', .008, .008, [-.05, .0, -.1], [.17, -.02, -.062]), ...[.06, .1].map(x => cut(.01, L('wolf', .005, .005, [x, .09, .05], [x + .07, -.01, .085]))),
-      pelt(MUZZLE, 8, 20, .085, { to: .42, lift: .35, skip: (x, y, z) => z < -.05 && x > -.04 || z > .04 && y > .02 && x > .06 }),
       // whiskers of a wolf: the ruff on its cheeks
-      ...pair(s => Array.from({ length: 22 }, (_, i) => lock(['wolfb', 'wolf', 'wolfd'][i % 3], [-.02 - i % 3 * .025, .06 - i * .008, s * .1], [-.13 - i % 2 * .04, .05 - i * .013, s * (.19 + dice(i) * .04)], .22, [1, 0, s * .5]))), ...pair(ear),
+      ...pair(s => Array.from({ length: 8 }, (_, i) => lock(['wolfb', 'wolf', 'wolfd'][i % 3], [-.02 - i % 3 * .025, .06 - i * .022, s * .1], [-.13 - i % 2 * .04, .05 - i * .035, s * (.19 + dice(i) * .04)], .22, [1, 0, s * .5]))), ...pair(ear),
     ]),
   ],
   jaw: [
@@ -372,7 +353,7 @@ const tamer = (id, look, hat) => def(id, {
       ...[0, 1, 2, 3, 4, 5].map(i => lock('wolfb', [.02 + i * .012, -.03, (i % 3 - 1) * .03], [-.07 + i * .01, -.14, (i % 3 - 1) * .045], .22, [1, 0, 0]))]),
   ],
   tail: ['body', w3(-.43, .05, 0), ...chain('wolf', [[.05, -.01, 0, .06], [-.16, -.08, 0, .075], [-.38, -.2, 0, .08], [-.58, -.27, 0, .05], [-.68, -.26, 0, .012]]),
-    ...Array.from({ length: 110 }, (_, i) => { const t = i / 110, a = i * 2.4, x = .02 - t * .62, y = -.02 - Math.min(.25, t * .36), R = .06 + sin(t * 3.1) * .03, l = .2 + dice(i) * .1; return { ...lock(t > .75 ? 'wolfd' : ca(a) > .3 ? 'wolfd' : ca(a) < -.4 ? 'wolfb' : 'wolf', [x, y + ca(a) * R, sa(a) * R], [x - l * .85, y - .06 + ca(a) * (R + l * .35), sa(a) * (R + l * .35)], .2, [0, ca(a), sa(a)]), ...(i % 2 ? { fine: 1 } : {}) }; })],
+    ...Array.from({ length: 44 }, (_, i) => { const t = i / 44, a = i * 2.4, x = .02 - t * .62, y = -.02 - Math.min(.25, t * .36), R = .06 + sin(t * 3.1) * .03, l = .2 + dice(i) * .1; return { ...lock(t > .75 ? 'wolfd' : ca(a) > .3 ? 'wolfd' : ca(a) < -.4 ? 'wolfb' : 'wolf', [x, y + ca(a) * R, sa(a) * R], [x - l * .85, y - .06 + ca(a) * (R + l * .35), sa(a) * (R + l * .35)], .2, [0, ca(a), sa(a)]), ...(i % 2 ? { fine: 1 } : {}) }; })],
   ...wolfLegs,
   // who rides it: thighs over the saddle, boots in the stirrups
   hip: [

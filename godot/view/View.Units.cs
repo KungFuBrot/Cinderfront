@@ -170,7 +170,7 @@ public sealed partial class View {
       Ring(m.x, G, m.y, r, 0x701510);
     }
     Ambience(e, st, b, mats, x, g, z, sc, dt, jet, busy, V);
-    if (e.Unit && Lit(x, z)) Headlight(e, st, b, mats, dt);
+    if (e.Unit && Lit(x, z)) Headlight(e, b, mats);
     if (next) Raising(e, job!, b, x, g, z, u, dt);
     if (e.jump is Jump goal) Arriving(e, goal);
   }

@@ -187,7 +187,7 @@ public sealed partial class Sim {
   /// <summary>Uses an ability. Those without a target affect the whole selection, the others the closest unit that is ready.</summary>
   public bool UseAbility(IEnumerable<int> ids, string ab, double x = 0, double y = 0, bool queue = false) {
     Ability A = Data.Abilities[ab];
-    List<Entity> can = ids.Select(Get).Where(u => u != null && u.Can(ab)).ToList()!, ready = can.FindAll(u => u.Ready(ab) <= tick && Knows(u, ab));
+    List<Entity> can = ids.Select(Get).Where(u => u != null && u.Can(ab)).ToList()!, ready = can.FindAll(u => u.Ready(ab) <= tick && !(u.kit > tick) && Knows(u, ab)); // nobody does anything while it lies there in pieces
     if (ready.Count == 0) {
       if (can.Count > 0 && !Knows(can[0], ab)) Err(can[0].pl, $"{A.n} has to be researched first");
       return false;
@@ -232,7 +232,7 @@ public sealed partial class Sim {
     (u.r, u.busy, u.cd, u.charge, u.guns, u.tgt, u.wp, u.best) = (d.r * u.scale, tick + A.t * Rules.Tick, Math.Max(u.cd, 1), 0, null, 0, false, 0);
     (u.v, u.vx, u.vy, u.gx, u.gy) = (0, 0, 0, u.x, u.y);
     if (d.air) return;
-    After(.6, () => {
+    After(1, () => {
       if (u.dead) return;
       Say(new Ev { t = "slam", id = u.id, x = u.x, y = u.y, r = A.r });
       foreach (Entity e in Near(u.x, u.y, A.r, e => Hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {

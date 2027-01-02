@@ -72,7 +72,7 @@ public sealed partial class Portrait : SubViewport {
 
   /// <summary>What stands for the face of those who have none: the joint, or nothing for all of it.</summary>
   static readonly Dictionary<string, (string? joint, double yaw, double near)> faces = new() {
-    ["s_tank"] = ("tur", .5, .62), ["s_fort"] = ("tur", .5, .62), ["e_tank"] = (null, .5, .6), ["r_harb"] = (null, .5, .7), ["m_lotus"] = ("head", .28, .8), ["m_wasp"] = ("head", .35, .7), ["r_tri"] = ("head", .3, .85), ["r_weld"] = (null, .35, .55),
+    ["s_tank"] = ("tur", .5, .62), ["s_fort"] = ("tur", .5, .62), ["e_tank"] = (null, .5, .6), ["r_harb"] = (null, .5, .7), ["m_lotus"] = ("head", .28, .8), ["r_tri"] = ("head", .3, .85), ["r_weld"] = (null, .35, .55),
     ["s_catch"] = (null, .55, .6), ["s_walk"] = ("body", .3, .5), ["r_mite"] = (null, .35, .52), ["r_thresh"] = (null, .5, .6), ["r_bomb"] = (null, .45, .58), ["m_acid"] = ("body", .3, .7), ["m_spore"] = ("head", .35, 1.15),
     ["r_worker"] = (null, .35, .55), ["s_ship"] = (null, .5, .6), ["e_wing"] = (null, .5, .6), ["e_frig"] = (null, .5, .58), ["e_dread"] = (null, .55, .58), ["m_worker"] = ("head", .3, .85),
     ["m_brood"] = (null, .3, .6), ["m_drake"] = ("head", .5, .95),
@@ -105,6 +105,7 @@ public sealed partial class Portrait : SubViewport {
     if (held >= 0) rest = new(m[held].x, m[held].y, m[held].z);
     diag = (b - a).Length() * (float)(face ? near : 1);
     wide = MathF.Max(b.X - a.X, b.Z - a.Z);
+    if (M.rig.Has("armR") && M.rig.Has("legR")) wide = MathF.Min(wide, (b.Y - a.Y) * 1.1f); // a long blade needs no larger disc
   }
 
   /// <summary>One step of time, and a new picture. e: who it is on the field, if anybody; talking: 0 to 1.</summary>
@@ -122,10 +123,10 @@ public sealed partial class Portrait : SubViewport {
     Weapon? w = d?.w != null ? dug ? d.siege : o?.mode == "jet" ? Data.All[d.jet!].w![0] : d.w[0] : null;
     bool hit = o != null && w != null && (o.mode == "attack" || ((dug || o.mode == "jet") && u.sg == 1));
     at = hit ? at + dt : 9;
-    if (hit && at > Max(.8, w!.cd)) {
+    bool shot = hit && at > Max(.8, w!.cd);
+    if (shot) {
       at = 0;
       u.shots++;
-      Preview(o!.mode == "jet" ? Model.Get(d!.jet!) : M, d!, w, dug);
     }
     u.mv = Moves.Blend(u.mv, e?.move > 0 || o?.mode == "walk" ? 1 : 0, dt * 10);
     double distance = dt * (d?.sp ?? 0) * .85 * u.mv;
@@ -149,8 +150,12 @@ public sealed partial class Portrait : SubViewport {
     if (d?.w != null && d.w[0].fx == "flame") u.fire = Clamp(u.fire + (u.a < d.w[0].cd * 1.35 ? dt * 9 : -dt * 5), 0, 1);
 
     Moves.calm = quiet;
-    Mat[] m = View.Solve(batch, 0, 0, 0, 0, 1, u);
+    // an aircraft hovers above the disc, and its long nose moves back into the picture
+    double high = d?.jet != null ? Moves.Ss(u.sg, .2, .8) : 0;
+    u.afloat = high;
+    Mat[] m = View.Solve(batch, -.5 * high, .55 * high, 0, 0, 1, u);
     Moves.calm = false;
+    if (shot) Preview(o!.mode == "jet" ? Model.Get(d!.jet!) : M, d!, w!, dug, m);
     if (o?.mode == "walk" && d != null && u.mv > .4 && View.Movement(d, M, st, u.t, dt, 0, distance, out _) is string sample)
       Sound.Play(sample, gain: .46, pitch: 1.12 - Math.Clamp(d.r, .35, 1.8) * .26);
     // Keep the framing steady even as the voice changes level between syllables.
@@ -183,7 +188,7 @@ public sealed partial class Portrait : SubViewport {
     RenderTargetUpdateMode = UpdateMode.Once;
   }
   // Only the codex plays a sample. An in-game portrait must never echo the real weapon.
-  void Preview(Model model, Def d, Weapon w, bool dug) {
+  void Preview(Model model, Def d, Weapon w, bool dug, Mat[] m) {
     Sound.Play(w.fx, gain: .46);
     double[]? muzzle = dug ? model.siegeMuzzle : model.muzzle;
     if (muzzle == null || w.fx is "flame" or "saw" or "dust") return;
@@ -194,6 +199,12 @@ public sealed partial class Portrait : SubViewport {
     double scale = d.unit ? 1 / model.Size : 1;
     double x = muzzle[0] * scale, y = muzzle[1] * scale, z = muzzle[2] * scale;
     if (model.side > 0 && u.shots % 2 == 0) z *= -1;
+    // where the body is posed right now, whatever the table says
+    if ((dug && model.siege.Length > 0 ? model.siege : model.arms) is { Length: > 0 } l) {
+      Barrel b = l[(int)u.shots % l.Length];
+      Vector3 p = m[b.joint].At(b.tip.X, b.tip.Y, b.tip.Z);
+      (x, y, z) = (p.X, p.Y, p.Z);
+    }
     bool powder = w.fx is "mg" or "cannon" or "broadside" or "shell" or "scatter" or "slug";
     Rgb c = w.fx switch {
       "gatling" or "cryo" => new(.75, .88, 1),

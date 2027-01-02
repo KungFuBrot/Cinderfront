@@ -43,6 +43,7 @@ All versions play the same cut with spoken dialogue and English subtitles.
 - Outposts on skirmish maps (radio mast, derrick) can be captured but not destroyed. No guns to capture.
 - High ground reaches farther, and shots uphill do less damage.
 - A sieged tank hits at once, without a flying shell.
+- Units on the ground and units in the air never push each other, however big they are.
 - The Battle Cruiser cannot be recalled, and neither can the Frigate. The cruiser jumps: up to 30 cells, to any place its side has explored.
 - The Titan has a laser gatling on one arm and a chainsaw on the other, for everybody who comes too close. It has no flamethrower.
 - The Harbinger of the Robots is a launcher for long-range missiles: devastating against buildings, helpless against anything that moves or stands close.
@@ -52,9 +53,10 @@ All versions play the same cut with spoken dialogue and English subtitles.
 - Laser towers (Sentinel, Verdict Spire) that stand close together join their beams: whoever is ready first fires with the light of the others, as many as it takes.
 - A bunker of the Survivors holds four people on foot. They shoot out of it one cell farther, cannot be hurt inside, and climb out when it falls.
 - The Tamer rides a cyborg wolf. The wolf bites and smells hidden things, the shotgun and the net stay with the rider. There are no dogs. It is grey, shaggy and wild. Shooting has its own animation: the wolf digs in, both are thrown back, the rider pumps.
-- The Paladin is a close fighter with a blade of light and a tower shield. The shield takes half of every hit from the front, and only from there.
-- The Inquisitor of the Elites is a fighting machine twice the height of a soldier. It is delivered in six boxes and puts itself together within five seconds, helpless until then. It turns into an aircraft and back whenever the player wants, without research. On the ground it boxes, every fourth blow is a kick that throws the victim back, and it comes down with a blow. In the air it has machine guns and missiles. It is one unit in two shapes: health, orders and cooldowns stay.
-- The Lotus Fury of the Mutants is a warrior with six arms and blue skin, two swords, a mace and a discus that comes back. Her dance hurts everybody around her and halves what hits her. She took the place of the Web Cobra. The sting of the Dread Hornet eats armour.
+- The Paladin is a close fighter with a blade of light and a tower shield. He holds the blade level and out to his right, one edge ahead. The shield takes half of every hit from the front, and only from there.
+- The Inquisitor of the Elites is a fighting machine twice the height of a soldier. It is delivered in six boxes and puts itself together within five seconds, helpless until then. It turns into an aircraft and back whenever the player wants, without research. On the ground it boxes, every fourth blow is a hard kick straight ahead that throws the victim back, and it comes down with a blow. In the air it has machine guns and missiles. The change takes a little under two seconds, and every part has its own turn in it: doors, fists, calves, nose, wings, missiles, cockpit. It is one unit in two shapes: health, orders and cooldowns stay.
+- The Lotus Fury of the Mutants is what the woods made of a god with six arms: blue skin with bark and moss in it, a crown that is a hollow stump, and nothing of metal on her. She has a club of root wood, a cudgel, a whip of thorns that grows out of her hand, and a wheel of brambles that comes back. Her dance hurts everybody around her and halves what hits her. She took the place of the Web Cobra.
+- The Dread Hornet is out of the game for now. The Roost unlocks the Veil Moth.
 - The World Mammoth is an ordinary giant. Against the ground it has its two tusks and nothing else. The dragon is the super unit: its breath burns enemies, heals its own side, and the ground blooms after it. The birds around it dive at enemies, and the monkeys throw coconuts.
 - Two armies of the same value fight for about 40 seconds.
 - Developer mode (endless money, fast building) is off by default and never helps the computer.

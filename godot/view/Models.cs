@@ -25,7 +25,9 @@ public sealed class Model {
   /// <summary>Fires from both sides in turn: 1 from there, 2 from anywhere along the hull.</summary>
   public int side;
   /// <summary>Barrels of the main weapon, of a dug-in tank and of the side guns, see View.Aim.cs.</summary>
-  public Barrel[] arms = [], siege = [], guns = [];
+  public Barrel[] arms = [], siege = [];
+  /// <summary>One list for each side gun. A rack has a barrel for every missile.</summary>
+  public Barrel[][] guns = [];
   public double[][] smoke = [];
   public Sign[] signs = [];
   /// <summary>Where the flame of a burner comes out: joint and place.</summary>
@@ -164,11 +166,13 @@ public sealed class Model {
       });
       if (m.TryGetProperty("arms", out JsonElement ar) && ar.ValueKind == JsonValueKind.Object) {
         Vector3 Place(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
-        Barrel[] List(string n) => !ar.TryGetProperty(n, out JsonElement l) ? [] : Array.ConvertAll([.. l.EnumerateArray()], b => {
+        Barrel One(JsonElement b) {
           double Of(string k) => b.GetArrayLength() > 4 && b[4].TryGetProperty(k, out JsonElement v) ? v.GetDouble() : 0;
           return new Barrel(M.rig.IndexOf(b[0].GetString()!), Place(b[1]), Place(b[2]), M.rig.IndexOf(b[3].GetString()!), Of("yaw"), Of("pitch"), Of("lob") != 0, Of("slow") != 0);
-        });
-        (M.arms, M.siege, M.guns) = (List("w"), List("siege"), List("guns"));
+        }
+        JsonElement[] Items(string n) => ar.TryGetProperty(n, out JsonElement l) ? [.. l.EnumerateArray()] : [];
+        (M.arms, M.siege) = (Array.ConvertAll(Items("w"), One), Array.ConvertAll(Items("siege"), One));
+        M.guns = Array.ConvertAll(Items("guns"), b => b[0].ValueKind == JsonValueKind.Array ? Array.ConvertAll([.. b.EnumerateArray()], One) : [One(b)]);
       }
       M.rig.feet = Array.ConvertAll([.. m.GetProperty("feet").EnumerateArray()], e => (e[0].GetInt32(), e[1].GetSingle(), e[2].GetSingle(), e[3].GetSingle()));
       M.rig.light = m.GetProperty("light").GetSingle();
@@ -179,6 +183,8 @@ public sealed class Model {
       if (Anims.Of.TryGetValue(M.id, out var anim)) M.anim = anim;
       all[M.id] = M;
     }
+    // an aircraft that was a walker a moment ago has the feet of the walker
+    foreach (Model M in all.Values) if (M.id.EndsWith("_jet")) M.rig.feet = all[M.id[..^4]].rig.feet;
   }
 }
 

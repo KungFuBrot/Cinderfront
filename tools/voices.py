@@ -15,7 +15,7 @@ CAST = {
     's_worker': ('bm_fable', 1.12, 0), 's_gun': ('af_kore', 1.15, 0), 's_burn': ('am_fenrir', 1.05, -2.5), 's_catch': ('af_river', 1.05, 0), 's_beast': ('am_michael', 1.0, -3),
     's_walk': ('bf_emma', 1.1, 0), 's_tank': ('am_onyx', 1.12, -1), 's_ship': ('bm_george', 1.05, -1), 's_fort': ('bf_isabella', 1.0, -2),
     'm_worker': ('af_nicole', 1.25, 1), 'm_claw': ('af_nicole', 1.35, 3), 'm_acid': ('am_echo', 1.05, -2), 'm_burst': ('am_adam', 1.0, -3),
-    'm_wasp': ('af_nicole', 1.3, 5), 'm_spore': ('bf_isabella', .95, -1), 'm_col': ('am_onyx', .95, -5),
+    'm_spore': ('bf_isabella', .95, -1), 'm_col': ('am_onyx', .95, -5),
     # Robots: the last number is the note they hum on, in semitones from 130 Hz
     'r_mite': ('af_sky', 1.2, 7), 'r_worker': ('af_sarah', 1.1, 2), 'r_thresh': ('am_fenrir', .95, -9), 'r_auto': ('bm_george', 1.0, -5), 'r_weld': ('af_sky', 1.1, 4),
     'r_tri': ('bf_emma', .92, -2), 'r_tetra': ('bf_emma', .86, -10), 'r_bomb': ('bm_daniel', .92, -7), 'r_harb': ('am_onyx', .9, -13), 'r_titan': ('bm_george', .85, -16), 'r_silo': ('bm_george', .85, -12),

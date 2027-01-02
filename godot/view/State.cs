@@ -34,6 +34,8 @@ public sealed class State {
   /// <summary>When its saw last cut.</summary>
   public double sawn = -9;
   public double built = 1;
+  /// <summary>How far its change from walker to aircraft had come in the last frame.</summary>
+  public double changed;
   /// <summary>When it arrived from a jump.</summary>
   public double came = -9;
   /// <summary>Flame of a burner: length and slope, and where the nozzle was in the last frame.</summary>

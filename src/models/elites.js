@@ -676,10 +676,10 @@ const paladin = id => biped(id, {
   armL: [...exoArm(-1), T('shellw', [.27, .25], [.22, .21], .42, .17, -.38, -.12, 0, 0, -1.57), C('dark', .07, .07, .2, .42, -.38, -.12, 1.57, 0, 0, 14), C('gold', .1, .1, .05, .4, -.38, -.12, 0, 0, 1.57, 16)],
   armR: [...exoArm(1), T('shellw', [.27, .25], [.24, .22], .4, .15, -.38, .12, 0, 0, -1.57), T('shelln', [.08, .16], [.06, .12], .3, .2, -.225, .12), C('gold', .1, .1, .05, .35, -.38, .12, 0, 0, 1.57, 16), ...[-.05, 0, .05].map(z => S('dark', .055, .46, -.38, .12 + z, 1.2, 1.3, .7))],
   extra: {
-    // the blade: a spine of steel, and light where the edge would be
+    // the blade: a spine of steel, and light along both edges. Held out to the side, one edge looks ahead
     blade: [
-      'armR', [.47, -.38, .12], C('dark', .035, .035, .36, 0, -.02, 0, 0, 0, 0, 14), S('gold', .055, 0, -.22, 0), T('gold', [.1, .36], [.07, .22], .09, 0, .18, 0), ...pair(s => spike(.03, [0, .18, s * .15], [.05, .32, s * .25], 'gold')), S('glowB', .04, .05, .18, 0),
-      T('silver', [.05, .07], [.02, .03], 1.42, 0, .93, 0), ...pair(s => T('glowB', [.022, .075], [.012, .04], 1.44, 0, .95, s * .062, s * .018)), T('glowB', [.016, .15], [.006, .01], .2, 0, 1.76, 0), ...[.35, .6, .85, 1.1].map(y => B('navy', .06, .05, .03, 0, y, 0)),
+      'armR', [.47, -.38, .12], ...put([C('dark', .035, .035, .36, 0, -.02, 0, 0, 0, 0, 14), S('gold', .055, 0, -.22, 0), T('gold', [.1, .36], [.07, .22], .09, 0, .18, 0), ...pair(s => spike(.03, [0, .18, s * .15], [.05, .32, s * .25], 'gold')), S('glowB', .04, .05, .18, 0),
+      T('silver', [.05, .07], [.02, .03], 1.42, 0, .93, 0), ...pair(s => T('glowB', [.022, .075], [.012, .04], 1.44, 0, .95, s * .062, s * .018)), T('glowB', [.016, .15], [.006, .01], .2, 0, 1.76, 0), ...[.35, .6, .85, 1.1].map(y => B('navy', .06, .05, .03, 0, y, 0))], 0, 0, 0, 1, 0, 1.5708, 0),
     ],
     // a tower shield in three leaves, as high as the soldier inside
     shield: [
@@ -690,19 +690,20 @@ const paladin = id => biped(id, {
     ],
   },
   anim: (P, u) => {
-    // on guard: shield in front, blade over the shoulder. One stroke comes down from the right, the next one sweeps across
-    const m = u.mv, e = Math.max(u.engaged || 0, u.a < 1.5 ? 1 : 0), d = u.a < .9 ? ss(u.a, 0, .16) * (1 - ss(u.a, .42, .85)) : 0, over = u.shots % 2, c = e * (1 - d), g = 1 - e;
-    P.torso.rz = -.08 * m - .02 - d * .16;
-    P.torso.ry = P.torso.ry * .4 * g - c * .32 + d * (.5 - over * .2);
-    P.head.ry = (1 - m) * g * twitch(u.t, 3, 1.9) * .4 + c * .3 - d * .4;
+    // on guard: shield in front, the blade level and far out to the right. One stroke sweeps across from there, the next one comes down from above
+    const m = u.mv, e = Math.max(u.engaged || 0, u.a < 1.5 ? 1 : 0), d = u.a < .9 ? ss(u.a, 0, .16) * (1 - ss(u.a, .42, .85)) : 0, flat = u.shots % 2, high = 1 - flat, c = e * (1 - d), g = 1 - e;
+    P.torso.rz = -.08 * m - .02 - d * (.08 + high * .1);
+    P.torso.ry = P.torso.ry * .4 * g - c * .32 + d * (.3 + flat * .35);
+    P.head.ry = (1 - m) * g * twitch(u.t, 3, 1.9) * .4 + c * .3 - d * (.25 + flat * .3);
     P.armL.rz = .06 - P.armL.rz * .12 + e * .1 + m * .06;
     P.armL.ry = -.12 - e * .22 + d * .5;
     P.shield.rz = -.06 - e * .05;
     P.shield.ry = .1 + e * .12;
-    P.armR.rz = g * (-.3 + P.armR.rz * .25) + c * (.55 + over * .5) + d * (-.2 - over * .25);
-    P.armR.ry = -c * (.5 - over * .3) + d * (.75 - over * .5);
-    P.blade.rz = -.35 * g - m * g * .5 + c * (.45 + over * .2) - d * 1.5;
-    P.blade.rx = c * (.5 - over * .4) - d * (1 - over) * 1.1;
+    P.armR.rz = g * (-.22 + P.armR.rz * .2) + c * (.15 + high * .8) + d * (flat * .3 - high * .2);
+    P.armR.ry = -g * .25 - c * (.5 - high * .25) + d * (.25 + flat * .55);
+    P.blade.rx = g * (1.34 - m * .12) + c * (1.45 - high * .85) + d * flat * 1.55;
+    P.blade.ry = -g * .1 - c * flat * .45 + d * flat * 1.5;
+    P.blade.rz = c * high * .4 - d * high * 1.5;
   },
   opt: { h: 2.05, muzzle: [1.3, 1.2, .1] },
 });

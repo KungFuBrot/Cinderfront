@@ -4,7 +4,6 @@ import './models/mutants.js';
 import './models/horror.js';
 import './models/garden.js';
 import './models/lotus.js';
-import './models/wasp.js';
 import './models/dragon.js';
 import './models/survivors.js';
 import './models/elites.js';
@@ -66,5 +65,5 @@ for (const [id, l] of Object.entries(ARMS)) {
   if (l.w.length) M.muzzle = posed(M, l.w.at(-1), 'w');
   if (l.w.length > 1 && !M.side) M.side = 1;
   if (l.siege) M.siegeMuzzle = posed(M, l.siege[0], 'siege');
-  if (l.guns) M.gunMuzzles = l.guns.map((g, i) => posed(M, g, i));
+  if (l.guns) M.gunMuzzles = l.guns.map((g, i) => posed(M, Array.isArray(g[0]) ? g[0] : g, i));
 }

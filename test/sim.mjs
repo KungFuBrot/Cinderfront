@@ -812,8 +812,8 @@ for (const f in FACTIONS) {
   assert(slow < .5 && r.u.spun > .9, 'the barrels turn faster and faster');
   r = field('e_exo', [['r_tetra', 22.4, 30], ['r_auto', 22.4, 31.4]], 4);
   assert(r.lost[0] > 100 && r.lost[1] > 0, 'the blade sweeps');
-  r = field('m_wasp', [['r_titan', 23, 30]], 5);
-  assert(r.l[0].rust > 1, 'the sting carries poison');
+  r = field('m_acid', [['r_titan', 23, 30]], 5);
+  assert(r.l[0].rust > 1, 'acid eats armour');
   r = field('m_lotus', [['e_wing', 25, 30]], 4);
   assert(r.lost[0] > 0, 'the discus reaches whoever flies');
   r = field('r_titan', [['s_tank', 23.4, 30]], 3);
@@ -870,6 +870,7 @@ for (const f in FACTIONS) {
   run(s, 2.1);
   const u = s.units(0)[0], foe = at('s_tank', 33, 30);
   assert(u.def.id === 'e_inq' && u.kit > s.tick, 'it has landed in pieces');
+  assert(!s.ability([u.id], 'morph'), 'pieces cannot fly');
   s.order([u.id], { t: 'attack', id: foe.id });
   run(s, 3);
   assert(foe.hp === foe.hpMax && u.x === u.px, 'and can do nothing before it stands');
@@ -886,7 +887,7 @@ for (const f in FACTIONS) {
   assert(wing.hp < wing.hpMax || wing.dead, 'up there it hits what flies');
   const near = at('s_gun', u.x + 1, u.y);
   assert(s.ability([u.id], 'morph') && u.def.id === 'e_inq');
-  run(s, .8);
+  run(s, 1.2);
   assert(near.hp < near.hpMax, 'and comes down like a hammer');
   s.ability([u.id], 'morph');
   s.players[0].know.recall = true;
@@ -895,6 +896,15 @@ for (const f in FACTIONS) {
   s.ability([u.id], 'recall');
   run(s, 3);
   assert(s.orbit[0]?.def === 'e_inq', 'goes home as what it was built as');
+}
+{ // nobody on the ground pushes somebody in the air, and the other way round
+  const s = flat([{ faction: 's' }, { faction: 'm' }]);
+  for (const p of s.players) p.still = true;
+  for (const [air, x] of [['s_ship', 20], ['m_drake', 40]]) for (const ground of ['s_fort', 'm_col']) {
+    const y = ground === 's_fort' ? 20 : 40, a = s.spawn(air, 0, x, y), g = s.spawn(ground, 0, x + .5, y + .3), at = [a.x, a.y, g.x, g.y];
+    run(s, 2);
+    assert.deepEqual([a.x, a.y, g.x, g.y], at, `${air} and ${ground} leave each other alone`);
+  }
 }
 { // the bunker: people go in, shoot farther, cannot be hurt, and climb out again
   const s = flat([{ faction: 's', res: [500, 0] }, { faction: 'r' }]), b = s.build('s_bunk', 0, 20.5, 30.5), l = [0, 1, 2, 3, 4].map(i => s.spawn('s_gun', 0, 24, 27 + i)),

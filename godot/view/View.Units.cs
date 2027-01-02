@@ -26,7 +26,7 @@ public sealed partial class View {
   // Moves the model of one unit, building or resource to where it is now, and adds what belongs to it
   void DrawEntity(Entity e, double dt) {
     double x = e.px + (e.x - e.px) * alpha, z = e.py + (e.y - e.py) * alpha, T = time;
-    if (!states.TryGetValue(e.id, out State? st)) states[e.id] = st = new State { w = R() * 6, yaw = e.ang, seed = R(), x = x, z = z, born = T, sg = e.def?.@base != null ? 1 : 0 };
+    if (!states.TryGetValue(e.id, out State? st)) states[e.id] = st = new State { w = R() * 6, yaw = e.ang, seed = R(), x = x, z = z, born = T, sg = e.def?.@base != null ? 1 : 0, changed = e.def?.@base != null ? 1 : 0 };
     double g = GroundY(x, z);
     if (e.kind == Kind.Node) {
       if (e.t == "post") { DrawPost(e, st, x, g, z, dt); return; }
@@ -39,9 +39,9 @@ public sealed partial class View {
     char f = e.def.F;
     bool house = e.def.house != null, still = !unit || house; // a house, wherever it is
     double ty = air ? Max(Rules.Level, g) + 3 : g;
-    if (st.sky && !air && !house && st.y is double high) (st.hy, st.hv) = (Max(0, high - g), -1.5); // it has folded its wings and falls
+    if (st.sky && !air && !house && st.y is double high) (st.hy, st.hv) = (Max(0, high - g), 5); // it pulls up, unfolds at the top, and comes down after a second, see `morph` in the rules
     st.sky = air;
-    st.y = house ? Hover(e, st, x, g, z, ty, dt) : st.y is double was && air ? was + (ty - was) * Min(1, dt * 3) : ty;
+    st.y = house ? Hover(e, st, x, g, z, ty, dt) : st.y is double was && air ? was + (ty - was) * Min(1, dt * 3.6 * (e.def.@base != null ? Moves.Ss(st.sg, .1, .32) : 1)) : ty; // it ducks before it leaps
     double y = st.y.Value, d = Min(1, Hyp(x - st.x, z - st.z));
     st.x = x;
     st.z = z;
@@ -131,11 +131,12 @@ public sealed partial class View {
     u.tier = e.def.hq || e.def.house == "e_hq" ? Max(1, e.tier) + (job is { tier: > 0 } ? Min(.99, job.t / job.T) : 0) : 1;
     u.made = e.def.cradle && job != null ? Min(1, job.t / job.T) : 0;
     u.saw = Clamp((1 - (T - st.sawn)) * 2.5, 0, 1);
-    if (e.whirl > sim.tick && dt > 0 && Lit(x, z)) { // steel and petals all around her
+    if (e.whirl > sim.tick && dt > 0 && Lit(x, z)) { // wood, thorns and petals all around her
       double a = T * 13, r = 1.7;
-      for (int i = 0; i < 3; i++) pAdd.Add(x + Cos(a + i * 2.1) * r * .5, y + 1 + i * .3, z + Sin(a + i * 2.1) * r * .5, 0, 0, 0, .12, 2, 2.6, 1, .72, .5, .5, 0, 0, SLASH, 0, a + i * 2.1);
+      for (int i = 0; i < 3; i++) pAdd.Add(x + Cos(a + i * 2.1) * r * .5, y + 1 + i * .3, z + Sin(a + i * 2.1) * r * .5, 0, 0, 0, .12, 2, 2.6, .62, .9, .4, .45, 0, 0, SLASH, 0, a + i * 2.1);
       if (R() < dt * 30) Petals(x + (R() - .5) * 2, y + 1, z + (R() - .5) * 2, 1, 2.6, .2);
     }
+    u.afloat = e.def.@base != null || e.def.jet != null ? Moves.Ss(st.sg, .14, .36) : 0;
     u.kit = e.kit > sim.tick ? Min(1, (e.kit - sim.tick - alpha) / (e.def.kit * Rules.Tick)) : 0;
     Batch b = Get(e.def.id);
     Rgb C = Fx.Of(f);
@@ -304,7 +305,7 @@ public sealed partial class View {
         st.bank += (target - st.bank) * (1 - Exp(-dt * 6));
       }
       bool other = e.def.@base != null;
-      st.sg = Max(0, Min(1, st.sg + (e.sieged || other ? dt : -dt) / (other || e.def.jet != null ? 1 : 1.4)));
+      st.sg = Max(0, Min(1, st.sg + (e.sieged || other ? dt : -dt) / (other || e.def.jet != null ? Changing : 1.4)));
       if (W?.turret > 0) {
         double ta = (double.IsNaN(e.yaw) ? e.ang : e.yaw) - st.yaw - st.tw;
         st.tw = st.tw + Atan2(Sin(ta), Cos(ta)) * Min(1, dt * 14);
@@ -363,7 +364,6 @@ public sealed partial class View {
       if (start) st.roll = 0;
       st.roll -= distance;
       if (st.roll > 0) return null;
-      if (def.id == "m_wasp") { st.roll = 1.9; return "buzz"; }
       bool jet = def.air || def.id == "e_tank";
       st.roll = jet ? Max(2.4, def.sp * 1.3) : .93;
       return jet ? "thrust" : def.F == 'm' ? "paw" : "tracks";
@@ -394,6 +394,13 @@ public sealed partial class View {
   }
   // The Inquisitor: what locks into place throws sparks, and the drives in its calves carry it up and brake it on the way down
   static readonly (double at, string joint)[] locks = [(.33, "hip"), (.45, "legR"), (.52, "legL"), (.65, "torso"), (.75, "armR"), (.81, "armL"), (.86, "head")];
+  /// <summary>Seconds from one shape to the other, a little less than `morph` in the rules.</summary>
+  const double Changing = 1.6;
+  // The same on the way from walker to aircraft: when which joint snaps into place, see anim in src/models/inquisitor.js
+  static readonly (double at, string[] joints)[] snaps = [
+    (.3, ["plL", "plR"]), (.34, ["padL", "padR"]), (.46, ["hndL", "hndR"]), (.52, ["ftL", "ftR"]), (.62, ["wingL", "wingR"]), (.66, ["shinL", "shinR"]), (.69, ["nose"]), (.77, ["wtL", "wtR"]),
+    (.82, ["tip", "mgL", "mgR"]), (.9, ["rkL", "rkR"]), (.94, ["can"]),
+  ];
   void Transform(Entity e, State st, Batch b, Mat[] mats, double g, Pose u, double dt) {
     if (dt == 0 || !Lit(e.x, e.y)) return;
     Rig R0 = b.M.rig;
@@ -415,7 +422,40 @@ public sealed partial class View {
     }
     st.built = built;
     bool air = e.def.air, turning = st.sg > 0 && st.sg < 1;
-    double push = air ? turning ? 1.5 : .45 + st.mv * .75 : turning || st.hy > .4 ? 1.1 : 0;
+    if (st.changed != st.sg) {
+      double from = Min(st.changed, st.sg), to = Max(st.changed, st.sg);
+      bool Passed(double at) => from < at && to >= at;
+      foreach (var (at, joints) in snaps) if (Passed(at)) {
+        foreach (string joint in joints) {
+          Vector3 p = At(joint);
+          Weld(p.X, p.Y, p.Z);
+          Spark(p.X, p.Y, p.Z, 6, new Rgb(1, .75, .4), 3.4, .07);
+          Flash(p.X, p.Y, p.Z, .55, BLUE, .09);
+          pSmoke.Add(p.X, p.Y, p.Z, (R() - .5) * 1.4, .5, (R() - .5) * 1.4, .5, .08, .5, .75, .8, .86, .3, 0, 1.6); // compressed air
+        }
+        onWork?.Invoke(joints[0] is "nose" or "wingL" or "plL" ? "siege" : "clang", e.x, e.y);
+      }
+      if (air && Passed(.14)) { // off the ground
+        Shock(e.x, g + .3, e.y, 3.2, .5, .6);
+        Dust(e.x, g, e.y, 1.6);
+        Wave(e.x, g, e.y, 2.6, BLUE, .4, .8);
+        Glow(e.x, e.y, 5, BLUE, .9, .3);
+      }
+      if (air && Passed(.995)) foreach (string leg in legs) { // and away: both drives light up at once
+        Vector3 p = At(leg, -.24, -.5, 0), d = (At(leg, -.24, -1.5, 0) - p).Normalized();
+        Flash(p.X, p.Y, p.Z, 2, BLUE, .14);
+        pAdd.Add(p.X, p.Y, p.Z, d.X, d.Y, d.Z, .3, .4, 2.6, .5, .78, 1, .9, 0, 0, RING);
+        for (int i = 0; i < 9; i++) pAdd.Add(p.X, p.Y, p.Z, d.X * (4 + R() * 7) + R() - .5, d.Y * 5 + R() - .5, d.Z * (4 + R() * 7) + R() - .5, .4, .14, .03, .5, .8, 1, 1, 0, .8, STREAK);
+      }
+      // current runs over the open joints
+      if (turning && R() < dt * 22) {
+        string[] l = snaps[(int)(R() * snaps.Length)].joints;
+        Vector3 p = At(l[0]), q = At("torso");
+        Bolt(p.X, p.Y, p.Z, q.X, q.Y + .5, q.Z, new Rgb(.45, .75, 1), .1, 1, .09);
+      }
+      st.changed = st.sg;
+    }
+    double push = air ? turning ? st.sg < .1 ? .3 : 1.9 : .45 + st.mv * .75 : turning && st.hy > 0 ? 1.5 : 0;
     if (push <= 0) return;
     foreach (string leg in legs) {
       Vector3 a = At(leg, -.24, -.44, 0), d = (At(leg, -.24, -1.44, 0) - a).Normalized(), c = a + d * (float)(push * (.9 + R() * .35));

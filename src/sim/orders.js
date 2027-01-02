@@ -192,7 +192,7 @@ export const orders = {
   ability(ids, ab, x, y, queue) {
     const A = ABILITIES[ab],
       can = ids.map(i => this.get(i)).filter(u => u && u.def.ab?.includes(ab)),
-      ready = can.filter(u => (u.ab[ab] || 0) <= this.tick && this.knows(u, ab));
+      ready = can.filter(u => (u.ab[ab] || 0) <= this.tick && !(u.kit > this.tick) && this.knows(u, ab)); // nobody does anything while it lies there in pieces
     if (!ready.length) {
       if (can[0] && !this.knows(can[0], ab)) this.err(can[0].pl, `${A.n} has to be researched first`);
       return false;
@@ -237,7 +237,7 @@ export const orders = {
       def: d, r: d.r * u.scale, busy: T + A.t * TICK, cd: Math.max(u.cd, 1), charge: 0, guns: undefined, tgt: 0, wp: null, best: 0, v: 0, vx: 0, vy: 0, gx: u.x, gy: u.y,
     });
     if (d.air) return;
-    this.later(.6, () => {
+    this.later(1, () => {
       if (u.dead) return;
       this.ev('slam', { id: u.id, x: u.x, y: u.y, r: A.r });
       for (const e of this.near(u.x, u.y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {

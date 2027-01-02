@@ -18,6 +18,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
   readonly Queue<string> todo = new();
   Shell shell = null!;
   readonly AudioEffectCapture ear = new() { BufferLength = 8 };
+  string? again;
   double wait = .5, slowest, sum, gpu, cpu, code;
   int frames;
   List<(string id, int slot, double side, double up, double reach)>? gauge;
@@ -51,12 +52,16 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         if (shot) { wait = 1.5 * dt; return; }
       }
     }
-    string step = todo.Dequeue();
+    string step = again ?? todo.Dequeue();
+    again = null;
     string[] p = step.Split(':', 2), a = p.Length > 1 ? p[1].Split(',') : [];
     wait = .12;
     Sim? sim = shell.ses?.sim;
     switch (p[0]) {
       case "wait": wait = D(a[0]); break;
+      case "until": // until:e_inq_jet,1 waits for the next shot of this weapon, 0 is the main one. The picture after it shows the flash
+        if (!sim!.list.Any(q => q.def?.id == a[0] && shell.view.StateOf(q.id) is State w && w.arms.Count > (int)D(a[1]) && w.arms[(int)D(a[1])].last >= shell.view.time - .02)) { again = step; wait = 0; }
+        break;
       case "shot": GetViewport().GetTexture().GetImage().SavePng($"{o["out"]}/{a[0]}.png"); break;
       case "fps":
         GD.Print($"{(frames - 4) / sum:0.0} fps, slowest {slowest * 1000:0} ms, {a.FirstOrDefault()}, scale {shell.view.gfx.Scale:0.00}, code {code / (frames - 4):0.0} ms (view {shell.view.took:0.0}, hud {shell.view.hudTook:0.0}), draw {cpu / (frames - 4):0.0} ms, gpu {gpu / (frames - 4):0.0} ms");
@@ -157,6 +162,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
           double Worst(Func<(string id, int slot, double side, double up, double reach), double> v) => l.Select(q => Math.Abs(v(q))).Order().ElementAt((int)(l.Count() * .95));
           GD.Print($"fps - {(Worst(q => q.side) > 3 || Worst(q => q.up) > 4 ? "OFF" : "ok ")} {l.Key.id} {l.Key.slot}: {l.Count()} pictures, to the side {Worst(q => q.side):0.0}, up {Worst(q => q.up):0.0} degrees");
         }
+        if (a.Contains("list")) foreach (var q in gauge!) GD.Print($"fps - {q.id} {q.slot}: to the side {q.side:0.0}, up {q.up:0.0} degrees, {q.reach:0.0} away"); // every single shot
         gauge = null;
         break;
       case "soles": // how far the lowest point of everybody who walks is from the ground, over a few steps

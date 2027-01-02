@@ -804,14 +804,8 @@ export class Sim {
       posted = a => a.post >= T - 1,
       heavy = a => (a.sieged || a.brace > T || a.q[0]?.t === 'hold' ? 50 : posted(a) ? 3 : 1) * a.r * a.r * (a.move ? 1 : 1.5);
     for (const u of this.list) if (u.kind === 'u' && !u.dead && !ghost(u)) for (const e of this.near(u.x, u.y, u.r + .15, e =>
-        e.kind === 'u' && e.id > u.id && !ghost(e))) {
-      if (!!e.def.air === !!u.def.air) P.push([u, e, heavy(u), heavy(e)]);
-      // giants do not hang inside each other either: whoever flies makes room, unless it only passes over
-      else if (u.r > .9 && e.r > .9 && u.r + e.r > 2.6) {
-        const over = (u.def.air ? u : e).q[0]?.t;
-        if (over !== 'cast' && over !== 'move') P.push(u.def.air ? [u, e, 0, 1] : [u, e, 1, 0]);
-      }
-    }
+        // the ground and the air never push each other
+        e.kind === 'u' && e.id > u.id && !ghost(e) && !!e.def.air === !!u.def.air)) P.push([u, e, heavy(u), heavy(e)]);
     for (let it = 0; it < 3; it++) for (const [u, e, wu, we] of P) {
       let dx = e.x - u.x, dy = e.y - u.y, d = hyp(dx, dy);
       const o = u.r + e.r - d;

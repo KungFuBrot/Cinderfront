@@ -509,7 +509,7 @@
   "req": [
    "m_aci"
   ],
-  "d": "Unlocks hornets and moths.",
+  "d": "Unlocks moths.",
   "id": "m_nest",
   "f": "m",
   "kind": "b",

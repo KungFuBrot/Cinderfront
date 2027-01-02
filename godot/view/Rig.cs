@@ -26,6 +26,8 @@ public sealed class Pose {
   public double down, carry;
   /// <summary>How much of its delivery an Inquisitor still has to put together, 1 to 0.</summary>
   public double kit;
+  /// <summary>0 to 1: its saw is at work.</summary>
+  public double saw;
   /// <summary>A beam that burns: 0 to 1, and where its spot lies seen from the body, to the side and upwards.</summary>
   public double beam, beamY, beamZ;
   /// <summary>0 to 1: has found somebody in reach and takes its stance.</summary>

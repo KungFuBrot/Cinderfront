@@ -12,7 +12,7 @@
   "m_acid": {"s": ["It burns inside.", "We wait. We swell."], "o": ["Hop."], "a": ["Melt them.", "Swallow this."]},
   "m_burst": {"s": ["I feel so full.", "I had a name."], "o": ["Careful."], "a": ["Hold me.", "Embrace them."]},
   "m_brute": {"s": ["Shift is not over.", "Four hands now."], "o": ["Down the shaft."], "a": ["Dig them out.", "Swing."], "r": ["Foreman, reporting."]},
-  "m_cobra": {"s": ["Silk. And venom.", "We can wait."], "o": ["On eight feet."], "a": ["Hold still.", "Into the web."]},
+  "m_lotus": {"s": ["Six hands. None idle.", "The flower opens."], "o": ["I walk on petals."], "a": ["Hold still.", "Dance with me."]},
   "m_spore": {"s": ["Breathe in.", "I hear every root."], "o": ["Follow the cloud."], "a": ["Let them breathe."], "r": ["The wood walks."]},
   "m_wasp": {"s": ["It itches.", "So many eyes."], "o": ["Buzz. Buzz."], "a": ["Sting it. Sting it."]},
   "m_veil": {"s": ["So bright. So warm."], "o": ["Quiet wings."], "a": ["Dust their eyes."]},

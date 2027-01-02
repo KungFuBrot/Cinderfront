@@ -35,13 +35,14 @@
   "id": "snare"
  },
  {
-  "n": "Cast Web",
-  "type": "point",
-  "rg": 7,
-  "r": 2.2,
+  "n": "Lotus Dance",
+  "type": "self",
   "cd": 18,
-  "d": "Throws a web: all enemies in the area are slowed to a crawl for 5 s, aircraft included.",
-  "id": "web"
+  "t": 3,
+  "r": 2,
+  "dps": 44,
+  "d": "Whirls for 3 s with all six arms, twice as fast: 44 damage a second to everybody on the ground around her, and she takes only half of what is thrown at her.",
+  "id": "dance"
  },
  {
   "n": "Siege Mode",

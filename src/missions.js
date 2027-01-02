@@ -458,7 +458,7 @@ export const MISSIONS = {
       put(g, 1, 'm_tur', 62, 66);
       put(g, 1, 'm_sup', 70, 62);
       squad(g, 1, [['m_acid', 4], ['m_claw', 4]], 56, 32, { guard: 1 });
-      squad(g, 1, [['m_claw', 12], ['m_acid', 4], ['m_cobra', 1]], 48, 62, { guard: 1 });
+      squad(g, 1, [['m_claw', 12], ['m_acid', 4], ['m_lotus', 1]], 48, 62, { guard: 1 });
       squad(g, 1, [['m_claw', 8]], 12, 40, { guard: 1 });
       g.objective('rel', 'Recover the memory banks (0/3)');
       g.say(

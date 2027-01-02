@@ -60,7 +60,7 @@ export const ALOFT = { up: 2.4, down: 2.4, sp: 1.8 };
 // so many radians per second; glide: drifts on in the old direction. Whoever is not listed starts, stops and turns at once.
 export const MASS = {
   s_tank: { acc: 1, stop: .5, turn: 2.6, turret: 4 }, s_catch: { acc: .35, stop: .25, turn: 6 }, s_beast: { acc: .5, stop: .3, turn: 5 }, s_fort: { acc: 2.2, stop: .9, turn: 1.2 },
-  s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_cobra: { acc: .5, stop: .3, turn: 4.4 }, m_col: { acc: 1.2, stop: .7, turn: 2 },
+  s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_lotus: { acc: .3, stop: .2, turn: 8 }, m_col: { acc: 1.2, stop: .7, turn: 2 },
   m_drake: { acc: 1.2, stop: 1, turn: 1.7, glide: 1 },
   m_vat: { acc: .8, stop: .4, turn: 2.6 }, m_deep: { acc: .6, stop: .3, turn: 4 }, r_thresh: { acc: .5, stop: .25, turn: 3.6 },
   r_harb: { acc: 1.4, stop: .6, turn: 1.3 }, r_tetra: { acc: .7, stop: .3, turn: 3 }, e_exo: { acc: .4, stop: .25, turn: 5 }, e_inq: { acc: .4, stop: .25, turn: 6 }, e_inq_jet: { acc: .9, stop: .9, turn: 3.2, glide: 1 }, r_bomb: { acc: .7, stop: .6, turn: 3.4, glide: 1 },
@@ -255,12 +255,12 @@ export const UNITS = {
     tags: ['armored', 'bio'], from: 'm_hq', req: 'm_den', w: [{ dmg: 20, rg: .5, cd: 1.05, vs: 'g', spl: .9, push: 1.6, fx: 'smash' }],
     ab: ['hurl'], d: 'A miner with four arms and his old pickaxe. Every blow throws the victim back.',
   },
-  m_cobra: {
-    n: 'Web Cobra', body: 'Large', gene: 'Venom and silk', hp: 735, ar: 4, sp: 2.7, r: .95, si: 9, cost: [210, 105], sup: 5.5, t: 40,
+  m_lotus: {
+    n: 'Lotus Fury', body: 'Large', gene: 'Six arms', hp: 690, ar: 3, sp: 3.1, r: .75, si: 10, cost: [210, 105], sup: 5.5, t: 40,
     tags: ['armored', 'bio'], from: 'm_hq', req: ['m_den', 'm_bone'],
-    w: [{ dmg: 17, rg: .8, cd: 1, vs: 'g', spl: .9, slow: 1.2, fx: 'claw' }], ab: ['web'],
-    d: 'Half snake, half spider: it walks on eight legs and strikes with fangs. Small guns hardly scratch its scales, and whoever it bites '
-      + 'drags threads along. Throws a web over whole groups.',
+    w: [{ dmg: 11, rg: .8, cd: .5, vs: 'g', spl: .9, fx: 'claw' }], guns: [{ dmg: 20, rg: 6.5, cd: 3, vs: 'ga', spl: .7, fx: 'disc', v: 14 }], ab: ['dance'],
+    d: 'A warrior with six arms. Two swords and a mace for whoever stands in front of her, and a discus that comes back, also for whoever flies. '
+      + 'In her dance nobody gets near her.',
   },
   m_spore: {
     n: 'Spore Stag', body: 'Large', gene: 'Spores', hp: 410, sp: 2.6, r: .75, si: 10, cost: [140, 175], sup: 4, t: 42, tags: ['bio'],
@@ -377,12 +377,12 @@ export const UNITS = {
     tags: ['armored', 'mech', 'massive'],
     from: 'r_forge', boom: 1, w: [{ dmg: 8.5, rg: 9, cd: .22, vs: 'ga', spin: .4, fx: 'pulse' }],
     guns: [
-      { dmg: 9, rg: 5, cd: .3, vs: 'g', spl: 1.4, bonus: { light: 4 }, fire: { dps: 9, t: 4 }, arc: 1.3, fx: 'flame', at: [1.76, 2.49, -1.56] },
+      { dmg: 26, rg: 1.7, cd: .4, vs: 'g', spl: 1.2, bonus: { armored: 10 }, arc: 1.7, fx: 'saw', at: [2.3, 2.3, -1.56] },
       ...[-.98, .98].map((z, i) => ({ dmg: 9, n: 4, rg: 10, cd: 2.4 + i * .3, vs: 'ga', spl: 1.1, arc: 1.3, fx: 'rocket', v: 16, at: [.36, 4.05, z] })),
       ...[-.58, .58].map((z, i) => ({ dmg: 8, rg: 7, cd: .85 + i * .1, vs: 'ga', fire: { dps: 3, t: 2 }, arc: 1.2, fx: 'laser', at: [1.32, 2.67, z] })),
     ],
     ab: ['barrage', 'allguns'],
-    d: 'Super unit, only one at a time. A battle machine as tall as a house: a flamethrower on one arm, a laser gatling on the other, '
+    d: 'Super unit, only one at a time. A battle machine as tall as a house: a chainsaw for everybody who comes too close on one arm, a laser gatling on the other, '
       + 'lasers in the chest and missile racks on the shoulders. The only body the mind has ever wanted for itself.',
   },
   // ---- Elites ----
@@ -534,7 +534,7 @@ export const BUILDINGS = {
   m_nest: { n: 'Roost', hp: 800, ar: 1, size: 3, cost: [110, 75], t: 42, si: 9, req: 'm_aci', d: 'Unlocks hornets and moths.' },
   m_bone: {
     n: 'Bone Arbour', hp: 900, ar: 1, size: 3, cost: [140, 100], t: 48, si: 8, req: 'm_den',
-    d: 'Unlocks the Web Cobra and the giants, and wakes what they can do.',
+    d: 'Unlocks the Lotus Fury and the giants, and wakes what they can do.',
   },
   m_womb: {
     n: 'Black Pool', hp: 1000, size: 5, cost: [175, 125], t: 40, si: 9, cradle: 1, creep: 4, req: 'm_aci',
@@ -668,7 +668,7 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
 // What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
 const STEP = {
   2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_wasp m_veil m_spore m_den m_nest r_weld r_tri r_tetra r_heavy r_spire e_rail e_aegis e_exo e_tank e_wing e_fac e_port',
-  3: 's_beast s_ship s_fort s_air s_yard m_cobra m_col m_drake m_vat m_deep m_bone m_womb m_tree r_harb r_bomb r_titan r_dock r_forge r_silo e_inq e_frig e_dread e_dock',
+  3: 's_beast s_ship s_fort s_air s_yard m_lotus m_col m_drake m_vat m_deep m_bone m_womb m_tree r_harb r_bomb r_titan r_dock r_forge r_silo e_inq e_frig e_dread e_dock',
 };
 export const DEF = { ...UNITS, ...BUILDINGS };
 for (const d of Object.values(DEF)) d.tier = 1;
@@ -699,7 +699,7 @@ export const drivable = d => d.kind === 'u' && d.tags.includes('mech') && !d.tag
 export const LAB = {
   cost: [null, [50, 25], [75, 75], [100, 100]], t: [0, 25, 35, 45], more: { recall: [100, 75] },
   at: {
-    s: 's_tech', r: 'r_tech', e: 'e_tech', leap: 'm_pit', pool: 'm_aci', detonate: 'm_aci', web: 'm_bone', spores: 'm_aci', brood: 'm_aci', hurl: 'm_den',
+    s: 's_tech', r: 'r_tech', e: 'e_tech', leap: 'm_pit', pool: 'm_aci', detonate: 'm_aci', dance: 'm_bone', spores: 'm_aci', brood: 'm_aci', hurl: 'm_den',
     stampede: 'm_bone', dragonfire: 'm_tree', dominate: 'm_womb', scream: 'm_womb',
   },
 };
@@ -725,8 +725,9 @@ export const ABILITIES = {
   snare: {
     n: 'Chain Snare', type: 'point', rg: 8, r: 1.9, cd: 15, d: 'Slows all enemies in the area to a crawl for 5 s, aircraft included.',
   },
-  web: {
-    n: 'Cast Web', type: 'point', rg: 7, r: 2.2, cd: 18, d: 'Throws a web: all enemies in the area are slowed to a crawl for 5 s, aircraft included.',
+  dance: {
+    n: 'Lotus Dance', type: 'self', cd: 18, t: 3, r: 2, dps: 44,
+    d: 'Whirls for 3 s with all six arms, twice as fast: 44 damage a second to everybody on the ground around her, and she takes only half of what is thrown at her.',
   },
   siege: {
     n: 'Siege Mode', type: 'self', cd: 2.5,

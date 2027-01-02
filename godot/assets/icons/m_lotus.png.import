@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://u1f3l1gvccnb"
-path="res://.godot/imported/m_cobra.png-8d84234ab35b38b76fbef7d49a3c0f89.ctex"
+uid="uid://dkik1nio74mgj"
+path="res://.godot/imported/m_lotus.png-7f13a5006152a8fdfb7371a639ec95b5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/m_cobra.png"
-dest_files=["res://.godot/imported/m_cobra.png-8d84234ab35b38b76fbef7d49a3c0f89.ctex"]
+source_file="res://assets/icons/m_lotus.png"
+dest_files=["res://.godot/imported/m_lotus.png-7f13a5006152a8fdfb7371a639ec95b5.ctex"]
 
 [params]
 

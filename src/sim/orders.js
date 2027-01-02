@@ -269,7 +269,7 @@ export const orders = {
       this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'vent' });
       this.damage(e, A.dmg, u.id, u.pl);
     }
-    else if (ab === 'snare' || ab === 'web') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
+    else if (ab === 'snare') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
     else if (ab === 'leap') {
       const d = hyp(x - u.x, y - u.y) || 1;
       let k = Math.min(1, A.rg / d);
@@ -291,7 +291,8 @@ export const orders = {
       u.cd = Math.max(u.cd, 1.5);
       u.gx = u.x;
       u.gy = u.y;
-    } else if (ab === 'morph') this.morph(u, A);
+    } else if (ab === 'dance') u.dash = u.whirl = T + A.t * TICK;
+    else if (ab === 'morph') this.morph(u, A);
     else if (ab === 'brood') for (let i = 0; i < 4; i++) {
       const b = this.spawn('m_brood', u.pl, u.x + Math.cos(i * 1.57) * 1.2, u.y + Math.sin(i * 1.57) * 1.2, { ang: u.ang });
       b.q = u.q.filter(o => o.t === 'amove').map(o => ({ ...o }));

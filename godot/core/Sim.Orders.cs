@@ -274,7 +274,7 @@ public sealed partial class Sim {
           Damage(e, A.dmg, u.id, u.pl);
         }
         break;
-      case "snare" or "web": foreach (Entity e in Near(x, y, A.r, e => e.kind == Kind.Unit && Hostile(u.pl, e.pl))) e.snare = T + 100; break;
+      case "snare": foreach (Entity e in Near(x, y, A.r, e => e.kind == Kind.Unit && Hostile(u.pl, e.pl))) e.snare = T + 100; break;
       case "leap": {
         double d = M.Hyp(x - u.x, y - u.y);
         if (d == 0) d = 1;
@@ -298,6 +298,7 @@ public sealed partial class Sim {
         u.gx = u.x;
         u.gy = u.y;
         break;
+      case "dance": u.dash = u.whirl = T + A.t * Rules.Tick; break;
       case "morph": Morph(u, A); break;
       case "brood":
         for (int i = 0; i < 4; i++) {

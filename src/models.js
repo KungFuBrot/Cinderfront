@@ -3,7 +3,7 @@ import './models/robots.js';
 import './models/mutants.js';
 import './models/horror.js';
 import './models/garden.js';
-import './models/serpent.js';
+import './models/lotus.js';
 import './models/wasp.js';
 import './models/dragon.js';
 import './models/survivors.js';

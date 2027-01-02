@@ -72,6 +72,7 @@ public sealed partial class View {
     var to = Who(e.to);
     Model? M = u != null ? Model.Get(u.def.id) : null;
     State? st = StateOf(e.id);
+    if (st != null && e.fx == "saw") st.sawn = time;
     double a = Atan2(e.ty - e.y, e.tx - e.x);
     double k = Or(u?.scale, 1);
     double[] mz = e.mz != null ? Array.ConvertAll(e.mz, n => n * (M?.grow ?? 1)) : (u?.sieged == true ? M?.siegeMuzzle : null) ?? M?.muzzle ?? [.4, (M?.h ?? 1) * .6, 0];
@@ -104,6 +105,7 @@ public sealed partial class View {
         }
         pSmoke.Add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
         break;
+      case "disc": Petals(x, y, z, 4, 2, .2); break;
       case "thorn" or "bees" or "dust" or "resin" or "sting" or "bird": Hurled(e.fx, x, y, z, a); break;
       case "mg" or "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo" or "sniper": Volley(e.fx, x, y, z, X, Y, Z, a); break;
       // see flamer()
@@ -751,18 +753,9 @@ public sealed partial class View {
         double a = i / 26.0 * 6.28;
         pSmoke.Add(e.x, g + .6, e.y, Cos(a) * 5, .5, Sin(a) * 5, .9 + R() * .4, .4, 1.8, .75, .7, .66, .5, 0, 2);
       }
-    } else if (e.ab == "web") { // thrown from the hind part, and it opens like a hand
-      double y0 = GroundY(e.x0, e.y0) + 1.5, r = e.r;
-      Rgb w = new Rgb(.86, .88, .9);
-      for (int i = 0; i < 4; i++) Beam(e.x0, y0, e.y0, e.x + (R() - .5) * r, g + .4, e.y + (R() - .5) * r, .018, w, .3, 1.1, ROPE);
-      const int spokes = 11;
-      for (int i = 0; i < spokes; i++) {
-        double a = i * Tau / spokes, b = a + Tau / spokes, l = r * (.9 + R() * .25);
-        Beam(e.x, g + .22, e.y, e.x + Cos(a) * l, g + .07, e.y + Sin(a) * l, .018, w, 4.6, .9, ROPE);
-        foreach (double q in new[] { .28, .5, .72, .93 }) // the threads between the spokes hang through a little
-          Beam(e.x + Cos(a) * r * q, g + .2 - q * .1, e.y + Sin(a) * r * q, e.x + Cos(b) * r * q, g + .2 - q * .1, e.y + Sin(b) * r * q, .012, w, 4.6, .8, ROPE);
-      }
-      Dust(e.x, g, e.y, .8);
+    } else if (e.ab == "dance") {
+      Petals(e.x, g + 1, e.y, 26, 4, 1);
+      Wave(e.x, g, e.y, e.r * 1.3, new Rgb(1, .55, .75), .5, .9);
     } else if (e.ab == "snare") {
       for (int i = 0; i < 8; i++) {
         double a = i / 8.0 * 6.28;

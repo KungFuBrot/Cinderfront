@@ -312,7 +312,7 @@ const flat = (players, seed) => new Sim(
   );
   s.count();
   assert(s.train(F.id, 's_fort') && !s.train(F.id, 's_fort'), 'only one at a time');
-  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_cobra', 1, 45, 36 + i));
+  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_lotus', 1, 45, 36 + i));
   l.forEach(u => s.order([u.id], { t: 'hold' }));
   s.order([b.id], { t: 'hold' });
   run(s, 4);
@@ -814,8 +814,18 @@ for (const f in FACTIONS) {
   assert(r.lost[0] > 100 && r.lost[1] > 0, 'the blade sweeps');
   r = field('m_wasp', [['r_titan', 23, 30]], 5);
   assert(r.l[0].rust > 1, 'the sting carries poison');
-  r = field('m_cobra', [['s_gun', 21.6, 30]], 2);
-  assert(r.l[0].dead || r.l[0].slow > r.s.tick, 'its threads slow whoever it bites');
+  r = field('m_lotus', [['e_wing', 25, 30]], 4);
+  assert(r.lost[0] > 0, 'the discus reaches whoever flies');
+  r = field('r_titan', [['s_tank', 23.4, 30]], 3);
+  assert(r.l[0].dead || r.lost[0] > 200, 'the chainsaw');
+}
+{ // the dance of the Lotus Fury: hurts everybody around her, and she takes only half
+  const s = flat([{ faction: 'm', know: 1, res: [0, 300] }, { faction: 's' }]), D = s.spawn('m_lotus', 0, 30, 30), l = [0, 1, 2, 3].map(i => s.spawn('s_gun', 1, 30 + Math.cos(i * 1.57) * 1.7, 30 + Math.sin(i * 1.57) * 1.7));
+  const bite = () => { const was = D.hp; s.damage(D, 40, 0, 1); return was - D.hp; }, plain = bite();
+  assert(s.ability([D.id], 'dance'));
+  assert(Math.abs(bite() - plain / 2) < 1, 'half');
+  run(s, 2);
+  assert(l.every(u => u.dead || u.hp < u.hpMax), 'all around her');
 }
 { // the shield of the Paladin covers the front and nothing else
   const s = flat([{ faction: 'e' }, { faction: 's' }]), P = s.spawn('e_exo', 0, 30, 30), w = UNITS.s_walk.w[0], hit = (x, y) => {

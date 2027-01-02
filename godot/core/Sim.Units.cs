@@ -77,6 +77,13 @@ public sealed partial class Sim {
       }
       return;
     }
+    if (u.whirl > T && T % 5 == 0) {
+      Ability A = Data.Abilities["dance"];
+      foreach (Entity e in Near(u.x, u.y, A.r, e => Hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {
+        Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = 11, fx = "claw" });
+        Damage(e, A.dps / 4, u.id, u.pl);
+      }
+    }
     if (u.trample > T && T % 5 == 0) foreach (Entity e in Near(u.x, u.y, u.r + .4, e => Hostile(u.pl, e.pl) && !e.def.air)) if (!e.def.inert) {
       Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = 14, fx = "smash" });
       Damage(e, 15, u.id, u.pl);

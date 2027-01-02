@@ -10,7 +10,7 @@ namespace Cinderfront;
 public sealed class Codex {
   static readonly Dictionary<string, string> guns = new() {
     ["cannon"] = "Side gun", ["mg"] = "Machine gun", ["glob"] = "Squeezed toad", ["flame"] = "Flamethrower", ["beam"] = "Stolen heat ray", ["harpoon"] = "Harpoon", ["rocket"] = "Rocket rack", ["torpedo"] = "Great rocket", ["thorn"] = "Thorns", ["laser"] = "Laser",
-    ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret", ["slug"] = "Autocannon", ["bite"] = "The wolf", ["coconut"] = "Coconuts", ["bird"] = "Bird",
+    ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret", ["slug"] = "Autocannon", ["bite"] = "The wolf", ["coconut"] = "Coconuts", ["bird"] = "Bird", ["disc"] = "Discus", ["saw"] = "Chainsaw",
   }, kinds = new() { ["light"] = "Light", ["armored"] = "Armoured", ["bio"] = "Organic", ["mech"] = "Machine", ["massive"] = "Massive", ["building"] = "Building" };
   readonly Shell game;
   readonly char f;

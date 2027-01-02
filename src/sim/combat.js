@@ -390,7 +390,7 @@ export const combat = {
     d *= this.players[e.pl].dmgTaken;
     e.hurtAt = this.tick;
     e.hurtBy = src;
-    if (e.brace > this.tick) d *= .5;
+    if (e.brace > this.tick || e.whirl > this.tick) d *= .5;
     if (e.ward > this.tick) d *= ORBIT.ward;
     if (e.shield > this.tick) d *= .4;
     this.log?.(src, pl, d, e);

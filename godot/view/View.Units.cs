@@ -130,6 +130,12 @@ public sealed partial class View {
     }
     u.tier = e.def.hq || e.def.house == "e_hq" ? Max(1, e.tier) + (job is { tier: > 0 } ? Min(.99, job.t / job.T) : 0) : 1;
     u.made = e.def.cradle && job != null ? Min(1, job.t / job.T) : 0;
+    u.saw = Clamp((1 - (T - st.sawn)) * 2.5, 0, 1);
+    if (e.whirl > sim.tick && dt > 0 && Lit(x, z)) { // steel and petals all around her
+      double a = T * 13, r = 1.7;
+      for (int i = 0; i < 3; i++) pAdd.Add(x + Cos(a + i * 2.1) * r * .5, y + 1 + i * .3, z + Sin(a + i * 2.1) * r * .5, 0, 0, 0, .12, 2, 2.6, 1, .72, .5, .5, 0, 0, SLASH, 0, a + i * 2.1);
+      if (R() < dt * 30) Petals(x + (R() - .5) * 2, y + 1, z + (R() - .5) * 2, 1, 2.6, .2);
+    }
     u.kit = e.kit > sim.tick ? Min(1, (e.kit - sim.tick - alpha) / (e.def.kit * Rules.Tick)) : 0;
     Batch b = Get(e.def.id);
     Rgb C = Fx.Of(f);

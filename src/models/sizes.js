@@ -4,7 +4,7 @@
 export const SIZE = {
   s_worker: [1], s_gun: [.98], s_catch: [1, 1], s_burn: [1], s_walk: [.97], s_beast: [1.1, 1.08],
   s_tank: [1.12], s_ship: [1.08], s_fort: [1.06, 1],
-  m_worker: [1.15, 1.4], m_claw: [1.15, 1.4], m_acid: [1.2, 1.35], m_burst: [1.15, 1.35], m_brute: [1.12, 1], m_cobra: [1.02, 1],
+  m_worker: [1.15, 1.4], m_claw: [1.15, 1.4], m_acid: [1.2, 1.35], m_burst: [1.15, 1.35], m_brute: [1.12, 1], m_lotus: [1.04, 1],
   m_spore: [1.05, 1.05], m_wasp: [1.12, 1], m_veil: [1.12, 1.25], m_col: [1.26, 1.05], m_drake: [1.6, 1], m_vat: [1.0, 1.1], m_brood: [1.15, 1.3],
   m_deep: [.56, 1],
   r_worker: [1.05, 1.2], r_mite: [1.05, 1.25], r_auto: [1.05], r_weld: [1.05], r_thresh: [1.08, 1.1], r_tri: [1.12], r_bomb: [1.12, 1.1],

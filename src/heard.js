@@ -3,10 +3,10 @@ import { DEF } from './data.js';
 
 // Sounds of impacts and abilities; everything else plays the sound named like its weapon
 const HIT = {
-  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', coconut: 'clang', bird: 'pierce', thorn: 'pierce', sting: 'pierce', missile: 'impact', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
+  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', coconut: 'clang', disc: 'pierce', bird: 'pierce', thorn: 'pierce', sting: 'pierce', missile: 'impact', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
 };
 const CAST = {
-  pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', web: 'web', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
+  pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', dance: 'claw', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
   detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance', dawn: 'charge', unite: 'charge',
   ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', sap: 'cast_m', wither: 'collapse', tunnel: 'collapse',
   thunder: 'cannon',

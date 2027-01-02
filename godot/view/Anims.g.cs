@@ -61,7 +61,7 @@ public static class Anims {
     ["k_aether2"] = bush0,
     ["fx_bloom"] = bush0,
     ["fx_vine"] = fx_vine,
-    ["m_cobra"] = m_cobra,
+    ["m_lotus"] = m_lotus,
     ["m_wasp"] = m_wasp,
     ["m_drake"] = m_drake,
     ["m_nut"] = m_nut,
@@ -342,10 +342,17 @@ public static class Anims {
     P["torso"].rz = (-0.03 - (0.04 * m)) + (g * 0.008);
     P["torso"].rx = (Math.Sin(w) * -0.03) * m;
     P["head"].ry = ((1.0 - m) * Twitch(u.t, 4.0, 2.1)) * 0.4;
-    P["armL"].rz = 0.03 + ((Math.Sin(w) * 0.05) * m);
+    var near = u.saw;
+    var cut = Math.Sin(u.t * 6.5) * near;
+    P["armL"].rz = ((0.03 + ((Math.Sin(w) * 0.05) * m)) + (near * 0.1)) + (cut * 0.2);
+    P["armL"].rx = near * 0.12;
+    P["torso"].ry += (near * -0.16) + (cut * 0.1);
     P["armR"].rz = 0.03 - ((Math.Sin(w) * 0.05) * m);
     P["foreR"].x = -g * 0.03;
-    P["foreL"].rz = Twitch(u.t, 1.0, 2.3) * 0.05;
+    P["foreL"].rz = (((Twitch(u.t, 1.0, 2.3) * 0.05) * (1.0 - near)) - (near * 0.62)) + (cut * 0.55);
+    P["foreL"].ry = (near * -0.45) - (cut * 0.25);
+    P["tooU"].x = (u.t * (0.5 + (near * 9.0))) % 0.145;
+    P["tooD"].x = -P["tooU"].x;
     P["foreR"].rz = Twitch(u.t, 2.0, 2.6) * 0.05;
     P["gat"].rx = u.t * ((u.a < 1.0 ? 24.0 : 1.5));
     P["pods"].rz = Twitch(u.t, 6.0, 3.1) * 0.04;
@@ -732,54 +739,53 @@ public static class Anims {
       P[n].rz = (-0.12 - (i * 0.13)) + (Math.Sin((u.t * 0.8) - (i * 0.7)) * 0.12);
     }
   }
-  static void m_cobra(Rig P, Pose u) {
-    var w = u.w * 3.3;
+  static void m_lotus_own(Rig P, Pose u) {
     var m = u.mv;
-    var n = (u.shots) % 3.0;
-    var f = Swing(u.a, 0.45);
-    var still = 1.0 - m;
-    var e = Math.Max(u.engaged, (u.a < 1.5 ? 1.0 : 0.0));
-    var pre = ((u.a > 0.55 && u.a < 1.3) ? Math.Sin(((u.a - 0.55) / 0.75) * 3.1416) : 0.0);
-    for (double i = 0.0; i < 4.0; i++) {
-      for (double s = -1.0; s < 2.0; s += 2.0) {
-        var q = w + ((i + ((s > 0.0 ? 1.0 : 0.0))) * 3.1416);
-        var a = P.Find($"l{i}{(s > 0.0 ? "r" : "l")}");
-        var b = P.Find($"l{i}{(s > 0.0 ? "r" : "l")}d");
-        var t = Max0(Nz((u.t * 0.8) + (i * 1.7), (s * 2.0) + i) - 0.55) * still;
-        a.ry = ((Reach(q, 0.5) * 0.32) * m) * s;
-        a.rx = -(((Raise(q, 0.5) * 0.5) * m) + (t * 0.7)) * s;
-        b.rx = (((Raise(q, 0.5) * 0.3) * m) * s) + ((t * 0.3) * s);
-      }
-    }
-    var up = (n == 2.0 ? f : 0.0);
-    var bite = f * ((n == 2.0 ? 0.7 : 1.0));
-    var side = (n == 1.0 ? 0.3 : (n == 0.0 ? -0.3 : 0.0));
-    P["l0l"].rx += up * 0.8;
-    P["l0r"].rx -= up * 0.8;
-    P["l0l"].ry -= up * 0.5;
-    P["l0r"].ry += up * 0.5;
-    P["body"].rz = up * 0.16;
-    P["body"].y = ((Math.Sin(u.w * 6.6) * 0.02) * m) + (Math.Sin(u.t * 1.3) * 0.012);
-    P["n1"].rz = ((-0.06 - (m * 0.28)) - (bite * 0.5)) + (pre * 0.16);
-    P["n2"].rz = (((0.1 + (Math.Sin(u.t * 1.1) * 0.05)) - (m * 0.3)) - (bite * 0.62)) + (pre * 0.34);
-    P["n3"].rz = (((0.08 + (Math.Sin((u.t * 1.1) - 0.8) * 0.06)) - (m * 0.12)) - (bite * 0.35)) + (pre * 0.12);
-    P["n1"].ry = ((Math.Sin(u.t * 0.9) * 0.12) * still) + (pre * side);
-    P["n2"].ry = ((Math.Sin((u.t * 0.9) - 0.7) * 0.16) * still) + ((Math.Sin(w * 0.5) * 0.1) * m);
-    P["n3"].ry = (((Math.Sin((u.t * 0.9) - 1.4) * 0.16) * still) - ((Math.Sin((w * 0.5) - 0.6) * 0.14) * m)) - (bite * side);
-    P["n3"].s = (1.0 + (e * 0.07)) + (Math.Sin(u.t * 2.1) * 0.012);
-    P["head"].rz = ((-0.12 + (m * 0.58)) + (bite * 1.15)) - (pre * 0.5);
-    P["head"].ry = (-Math.Sin((u.t * 0.9) - 1.4) * 0.3) * still;
-    P["jaw"].rz = ((-0.06 - (e * 0.16)) - (bite * 0.75)) - (pre * 0.2);
-    var lick = (Max0(Math.Sin(u.t * 1.7)) * Max0(Math.Sin(u.t * 23.0))) * (1.0 - f);
-    P["tongue"].x = -0.26 + ((lick > 0.1 ? 0.3 : 0.0));
-    P["tongue"].rz = Math.Sin(u.t * 31.0) * 0.12;
-    P["tail"].ry = (Math.Sin(u.t * 0.7) * 0.08) + ((Math.Sin(w * 0.6) * 0.12) * m);
-    P["t2"].ry = (Math.Sin((u.t * 0.7) - 0.7) * 0.22) + ((Math.Sin((w * 0.6) - 0.8) * 0.26) * m);
-    P["t3"].ry = (Math.Sin((u.t * 0.7) - 1.5) * 0.34) + ((Math.Sin((w * 0.6) - 1.7) * 0.36) * m);
-    P["t4"].ry = (Math.Sin((u.t * 0.7) - 2.3) * 0.42) + ((Math.Sin((w * 0.6) - 2.6) * 0.42) * m);
-    P["t5"].ry = (Math.Sin((u.t * 0.7) - 3.1) * 0.5) + ((Math.Sin((w * 0.6) - 3.4) * 0.46) * m);
-    P["t5"].rz = (Max0(Math.Sin(u.t * 0.6)) * 0.2) + (e * (0.35 + (Math.Sin(u.t * 34.0) * 0.06)));
-    Alive(P, u, breath: 1.6, k: 1.2);
+    var e = Math.Max(u.engaged, (u.a < 1.0 ? 1.0 : 0.0));
+    var w = (u.dash ? 1.0 : 0.0);
+    var o = 1.0 - w;
+    var now = u.shots % 3.0;
+    var d = (u.a < 0.44 ? Ss(u.a, 0.0, 0.1) * (1.0 - Ss(u.a, 0.18, 0.42)) : 0.0);
+    var a = (now == 0.0 ? d : 0.0);
+    var b = (now == 1.0 ? d : 0.0);
+    var c = (now == 2.0 ? d : 0.0);
+    var s1 = Nz(u.t * 0.8, 1.0) * 0.12;
+    var s2 = Nz(u.t * 0.8, 4.0) * 0.12;
+    var thrown = (u.G != null ? Ss(u.G[0], 0.0, 0.12) * (1.0 - Ss(u.G[0], 0.3, 0.7)) : 0.0);
+    P["hip"].ry += (w * u.t) * 13.0;
+    P["hip"].y += w * 0.06;
+    P["torso"].rz = ((P["torso"].rz * o) - ((e * 0.06) * o)) - (((a + b) + c) * 0.1);
+    P["torso"].ry = (((P["torso"].ry * 0.5) * o) + (((b - a) * 0.5) * o)) + (c * 0.4);
+    P["head"].ry += ((a - b) * 0.35) * o;
+    P["legL"].rz += (((e * (1.0 - m)) * 0.22) * o) + (w * 0.35);
+    P["shinL"].rz -= (((e * (1.0 - m)) * 0.3) * o) + (w * 0.7);
+    P["legR"].rz -= ((e * (1.0 - m)) * 0.2) * o;
+    P["shinR"].rz -= ((e * (1.0 - m)) * 0.16) * o;
+    P["armR"].rz = (((((P["armR"].rz * 0.35) + (e * 0.75)) - (a * 1.5)) + (b * 0.3)) * o) + (w * 0.25);
+    P["armL"].rz = (((((P["armL"].rz * 0.35) + (e * 0.75)) - (b * 1.5)) + (a * 0.3)) * o) + (w * 0.25);
+    P["armR"].ry = (((-e * 0.25) + (a * 0.7)) * o) - (w * 1.1);
+    P["armL"].ry = (((e * 0.25) - (b * 0.7)) * o) + (w * 1.1);
+    P["armR"].rx = (-w * 0.9) - (e * 0.1);
+    P["armL"].rx = (w * 0.9) + (e * 0.1);
+    P["upR"].rx = (s1 * o) + (w * 0.8);
+    P["upL"].rx = (-s2 * o) - (w * 0.8);
+    P["upR"].rz = ((s2 * 0.5) - (thrown * 1.1)) - (m * 0.15);
+    P["upL"].rz = (s1 * 0.5) - (m * 0.15);
+    P["lowR"].rz = (((s1 + (e * 0.7)) - (c * 1.5)) * o) - (m * 0.2);
+    P["lowR"].ry = (-w * 0.9) + (c * 0.5);
+    P["lowL"].rz = ((s2 + (e * 0.2)) * o) - (m * 0.2);
+    P["lowL"].ry = w * 0.9;
+    P["disc"].ry = u.t * 9.0;
+    P["disc"].y = thrown * 0.2;
+    P["disc"].s = 1.0 - (thrown * 0.999);
+  }
+  static void m_lotus(Rig P, Pose u) {
+    var br = Math.Sin(u.t * 2.1) * 0.02;
+    Sprint(P, (u.w * 3.5330634278002697) / 1.5, u.mv, 1.5, 0.95);
+    P["torso"].rz += br;
+    P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
+    m_lotus_own(P, u);
+    P["hip"].y += (br * 0.5) + ((Stand(P) * 1.5) * (1.0 - u.mv));
   }
   static void m_wasp(Rig P, Pose u) {
     var p = u.t * 47.0;

@@ -44,6 +44,7 @@ All versions play the same cut with spoken dialogue and English subtitles.
 - High ground reaches farther, and shots uphill do less damage.
 - A sieged tank hits at once, without a flying shell.
 - The Battle Cruiser cannot be recalled, and neither can the Frigate. The cruiser jumps: up to 30 cells, to any place its side has explored.
+- The Titan has a laser gatling on one arm and a chainsaw on the other, for everybody who comes too close. It has no flamethrower.
 - The Harbinger of the Robots is a launcher for long-range missiles: devastating against buildings, helpless against anything that moves or stands close.
 - The Spectre kneels to shoot, and runs with the rifle in both hands.
 - Lancers can join their beams on one target: one takes aim, up to five nearby add their light, and nobody moves meanwhile.
@@ -53,7 +54,7 @@ All versions play the same cut with spoken dialogue and English subtitles.
 - The Tamer rides a cyborg wolf. The wolf bites and smells hidden things, the shotgun and the net stay with the rider. There are no dogs. It is grey, shaggy and wild. Shooting has its own animation: the wolf digs in, both are thrown back, the rider pumps.
 - The Paladin is a close fighter with a blade of light and a tower shield. The shield takes half of every hit from the front, and only from there.
 - The Inquisitor of the Elites is a fighting machine twice the height of a soldier. It is delivered in six boxes and puts itself together within five seconds, helpless until then. It turns into an aircraft and back whenever the player wants, without research. On the ground it boxes, every fourth blow is a kick that throws the victim back, and it comes down with a blow. In the air it has machine guns and missiles. It is one unit in two shapes: health, orders and cooldowns stay.
-- The Web Cobra of the Mutants throws webs that slow an area to a crawl, aircraft included. The sting of the Dread Hornet eats armour.
+- The Lotus Fury of the Mutants is a warrior with six arms and blue skin, two swords, a mace and a discus that comes back. Her dance hurts everybody around her and halves what hits her. She took the place of the Web Cobra. The sting of the Dread Hornet eats armour.
 - The World Mammoth is an ordinary giant. Against the ground it has its two tusks and nothing else. The dragon is the super unit: its breath burns enemies, heals its own side, and the ground blooms after it. The birds around it dive at enemies, and the monkeys throw coconuts.
 - Two armies of the same value fight for about 40 seconds.
 - Developer mode (endless money, fast building) is off by default and never helps the computer.

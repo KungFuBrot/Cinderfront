@@ -88,6 +88,7 @@ export const units = {
       G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null,
       tier: base.hq ? (e.tier || 1) + (e.q[0]?.tier ? Math.min(.99, e.q[0].t / e.q[0].T) : 0) : 1,
       out: house && base.hq ? 1 - (st.up || 0) : 1, fly: house ? st.up || 0 : 0, made: e.def.cradle && e.q[0] ? Math.min(1, e.q[0].t / e.q[0].T) : 0,
+      saw: Math.max(0, Math.min(1, (1 - (T - (st.sawn ?? -9))) * 2.5)),
       kit: e.kit > s.tick ? Math.min(1, (e.kit - s.tick - alpha) / (e.def.kit * 20)) : 0,
     });
     // a beam that wanders: the emitter follows it

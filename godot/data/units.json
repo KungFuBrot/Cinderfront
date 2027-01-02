@@ -859,14 +859,14 @@
   "tier": 2
  },
  {
-  "n": "Web Cobra",
+  "n": "Lotus Fury",
   "body": "Large",
-  "gene": "Venom and silk",
-  "hp": 735,
-  "ar": 4,
-  "sp": 2.7,
-  "r": 0.95,
-  "si": 9,
+  "gene": "Six arms",
+  "hp": 690,
+  "ar": 3,
+  "sp": 3.1,
+  "r": 0.75,
+  "si": 10,
   "cost": [
    210,
    105
@@ -884,26 +884,36 @@
   ],
   "w": [
    {
-    "dmg": 17,
+    "dmg": 11,
     "rg": 0.8,
-    "cd": 1,
+    "cd": 0.5,
     "vs": "g",
     "spl": 0.9,
-    "slow": 1.2,
     "fx": "claw"
    }
   ],
-  "ab": [
-   "web"
+  "guns": [
+   {
+    "dmg": 20,
+    "rg": 6.5,
+    "cd": 3,
+    "vs": "ga",
+    "spl": 0.7,
+    "fx": "disc",
+    "v": 14
+   }
   ],
-  "d": "Half snake, half spider: it walks on eight legs and strikes with fangs. Small guns hardly scratch its scales, and whoever it bites drags threads along. Throws a web over whole groups.",
-  "id": "m_cobra",
+  "ab": [
+   "dance"
+  ],
+  "d": "A warrior with six arms. Two swords and a mace for whoever stands in front of her, and a discus that comes back, also for whoever flies. In her dance nobody gets near her.",
+  "id": "m_lotus",
   "f": "m",
   "kind": "u",
   "mass": {
-   "acc": 0.5,
-   "stop": 0.3,
-   "turn": 4.4
+   "acc": 0.3,
+   "stop": 0.2,
+   "turn": 8
   },
   "tier": 3
  },
@@ -1781,23 +1791,19 @@
   ],
   "guns": [
    {
-    "dmg": 9,
-    "rg": 5,
-    "cd": 0.3,
+    "dmg": 26,
+    "rg": 1.7,
+    "cd": 0.4,
     "vs": "g",
-    "spl": 1.4,
+    "spl": 1.2,
     "bonus": {
-     "light": 4
+     "armored": 10
     },
-    "fire": {
-     "dps": 9,
-     "t": 4
-    },
-    "arc": 1.3,
-    "fx": "flame",
+    "arc": 1.7,
+    "fx": "saw",
     "at": [
-     1.76,
-     2.49,
+     2.3,
+     2.3,
      -1.56
     ]
    },
@@ -1872,7 +1878,7 @@
    "barrage",
    "allguns"
   ],
-  "d": "Super unit, only one at a time. A battle machine as tall as a house: a flamethrower on one arm, a laser gatling on the other, lasers in the chest and missile racks on the shoulders. The only body the mind has ever wanted for itself.",
+  "d": "Super unit, only one at a time. A battle machine as tall as a house: a chainsaw for everybody who comes too close on one arm, a laser gatling on the other, lasers in the chest and missile racks on the shoulders. The only body the mind has ever wanted for itself.",
   "id": "r_titan",
   "f": "r",
   "kind": "u",

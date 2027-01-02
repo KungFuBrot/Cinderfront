@@ -400,6 +400,7 @@ public partial class Ai {
           if (u.def.air ? low > 0 && low >= sky : sky > low) Now();
           break;
         }
+        case "dance": if (Foes(u, 3, Ground).Count > 1) Now(); break;
         case "vent": if (Foes(u, 2.6, Ground).Count > 1) Now(); break;
         case "stampede": if (Foes(u, 7, Ground).Count > 1) Now(); break;
         case "detonate": if (Foes(u, 1.9, e => e.kind == Kind.Unit && !e.def.air).Count > 3) Now(); break;

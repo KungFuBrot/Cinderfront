@@ -19,7 +19,7 @@ sealed class R1 : Story {
     Put(g, 1, "m_tur", 62, 66);
     Put(g, 1, "m_sup", 70, 62);
     Squad(g, 1, "m_acid:4 m_claw:4", 56, 32, true);
-    Squad(g, 1, "m_claw:12 m_acid:4 m_cobra:1", 48, 62, true);
+    Squad(g, 1, "m_claw:12 m_acid:4 m_lotus:1", 48, 62, true);
     Squad(g, 1, "m_claw:8", 12, 40, true);
     g.Aim("rel", "Recover the memory banks (0/3)");
     Search(g, "tickets", "Read out the old ticket machines",
@@ -161,7 +161,7 @@ sealed class R4 : Story {
     fence = s.FreeSpot(v.x - 14, v.y + 14);
     s.Base(2, m, 9);
     foreach (var (id, x, y) in new[] { ("m_sup", -7, -4), ("m_pit", 5, -7), ("m_tur", -8, 3), ("m_tur", -2, -9) }) Put(g, 2, id, m.x + x, m.y + y);
-    string[] guards = ["m_claw:8 m_acid:2", "m_claw:9 m_acid:3 m_brute:1", "m_claw:10 m_acid:4 m_cobra:1"];
+    string[] guards = ["m_claw:8 m_acid:2", "m_claw:9 m_acid:3 m_brute:1", "m_claw:10 m_acid:4 m_lotus:1"];
     for (int i = 0; i < s.posts.Count; i++) Squad(g, 2, guards[i % 3], s.posts[i].x + 3, s.posts[i].y - 2, true);
     g.ais.Add(new Ai(s, 2, new AiLevel { first = 420, wave = 11, grow = 4, workers = 16, bases = 2, income = .55, raid = 1e9 }));
     g.Aim("link", "Connect the three old stations: take the outposts (0/3)");

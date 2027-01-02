@@ -9,7 +9,7 @@ export const factions = {
     if (d.life || d.house || d.w?.[0].suicide) return;
     const mech = has(d, 'mech'), use = this.players.some(p => !p.wild && (p.f === 'm' || p.f === (mech ? 's' : 'r')));
     if (!use) return;
-    if (mech) { this.wreck(d, e.x, e.y, e.ang, this.tick + WRECK.last * TICK); return; }
+    if (mech) { this.wreck(DEF[d.base] || d, e.x, e.y, e.ang, this.tick + WRECK.last * TICK); return; }
     const v = Math.max(8, (d.cost[0] + d.cost[1]) / (d.pair || 1) * GROWTH.part), k = this.byId.get(e.hurtBy);
     if (k?.def.eat && this.gap(k, e) < 1.5) { this.energy(k, v * GRID.meat, e.x, e.y); return; }
     this.remains.push({ id: this.nextId++, x: e.x, y: e.y, v, max: v, end: this.tick + GROWTH.last * TICK, born: this.tick });

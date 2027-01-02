@@ -118,19 +118,20 @@ public sealed partial class Portrait : SubViewport {
     bool quiet = o == null || o.mode is "idle" or "tier2" or "tier3";
     u.t += dt * (o == null && face ? .35 + .4 * talk : quiet && d?.unit == true ? .6 : 1);
     bool idle = e == null || (s!.tick - e.shotAt) * Rules.Dt > 4, busy = o != null ? o.mode == "work" : e != null && (e.Building ? e.jobs.Count > 0 : s!.tick - e.work < 4), dug = e?.sieged ?? o?.mode == "siege";
-    Weapon? w = d?.w != null ? dug ? d.siege : d.w[0] : null;
-    bool hit = o != null && w != null && (o.mode == "attack" || (dug && u.sg == 1));
+    bool flies = d?.@base != null || o?.mode == "jet";
+    Weapon? w = d?.w != null ? dug ? d.siege : o?.mode == "jet" ? Data.All[d.jet!].w![0] : d.w[0] : null;
+    bool hit = o != null && w != null && (o.mode == "attack" || ((dug || o.mode == "jet") && u.sg == 1));
     at = hit ? at + dt : 9;
     if (hit && at > Max(.8, w!.cd)) {
       at = 0;
       u.shots++;
-      Preview(M, d!, w, dug);
+      Preview(o!.mode == "jet" ? Model.Get(d!.jet!) : M, d!, w, dug);
     }
     u.mv = Moves.Blend(u.mv, e?.move > 0 || o?.mode == "walk" ? 1 : 0, dt * 10);
     double distance = dt * (d?.sp ?? 0) * .85 * u.mv;
     u.w += distance;
     u.wk = Moves.Blend(u.wk, busy ? 1 : 0, dt * 9);
-    u.sg = Clamp(u.sg + (dug ? dt : -dt) / 1.4, 0, 1);
+    u.sg = Clamp(u.sg + (dug || flies ? dt : -dt) / 1.4, 0, 1);
     talk = Moves.Blend(talk, talking, dt * (talking > talk ? 36 : 17));
     tier += ((o != null ? o.mode == "tier2" ? 2 : o.mode == "tier3" ? 3 : 1 : Max(1, e?.tier ?? 1)) - tier) * Min(1, dt * 3);
     u.a = hit ? at : e == null || idle ? 9 : (s!.tick + alpha - e.shotAt) * Rules.Dt;

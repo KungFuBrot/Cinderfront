@@ -2088,6 +2088,58 @@
   "tier": 2
  },
  {
+  "n": "Inquisitor",
+  "hp": 640,
+  "ar": 2,
+  "sp": 3.3,
+  "r": 0.95,
+  "si": 11,
+  "cost": [
+   270,
+   210
+  ],
+  "sup": 7,
+  "t": 52,
+  "tags": [
+   "armored",
+   "mech"
+  ],
+  "from": "e_fac",
+  "kit": 5,
+  "w": [
+   {
+    "dmg": 21,
+    "rg": 0.8,
+    "cd": 0.55,
+    "vs": "g",
+    "bonus": {
+     "armored": 5
+    },
+    "combo": {
+     "n": 4,
+     "mul": 2.4,
+     "push": 1.8
+    },
+    "fx": "fist"
+   }
+  ],
+  "ab": [
+   "morph",
+   "recall"
+  ],
+  "jet": "e_inq_jet",
+  "d": "A fighting machine that comes down in six pieces and puts itself together. On the ground it boxes, and every fourth blow is a kick that throws the victim back. In the air it is a fighter with machine guns and missiles.",
+  "id": "e_inq",
+  "f": "e",
+  "kind": "u",
+  "mass": {
+   "acc": 0.4,
+   "stop": 0.25,
+   "turn": 6
+  },
+  "tier": 3
+ },
+ {
   "n": "Lancer",
   "hp": 630,
   "ar": 2,
@@ -2389,5 +2441,62 @@
    "glide": 1
   },
   "tier": 3
+ },
+ {
+  "n": "Inquisitor",
+  "hp": 640,
+  "ar": 1,
+  "sp": 5,
+  "r": 0.95,
+  "si": 11,
+  "cost": [
+   270,
+   210
+  ],
+  "sup": 7,
+  "t": 52,
+  "tags": [
+   "armored",
+   "mech"
+  ],
+  "kit": 0,
+  "w": [
+   {
+    "dmg": 10,
+    "rg": 5.5,
+    "cd": 0.4,
+    "vs": "ga",
+    "fx": "mg"
+   }
+  ],
+  "ab": [
+   "morph",
+   "recall"
+  ],
+  "d": "The Inquisitor as an aircraft. Two machine guns, and four missiles that look for a target of their own.",
+  "id": "e_inq_jet",
+  "f": "e",
+  "kind": "u",
+  "mass": {
+   "acc": 0.9,
+   "stop": 0.9,
+   "turn": 3.2,
+   "glide": 1
+  },
+  "tier": 3,
+  "air": 1,
+  "guns": [
+   {
+    "dmg": 15,
+    "n": 4,
+    "rg": 7.5,
+    "cd": 5.5,
+    "vs": "ga",
+    "spl": 0.9,
+    "fx": "rocket",
+    "v": 13
+   }
+  ],
+  "base": "e_inq"
  }
 ]

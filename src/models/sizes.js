@@ -9,6 +9,6 @@ export const SIZE = {
   m_deep: [.56, 1],
   r_worker: [1.05, 1.2], r_mite: [1.05, 1.25], r_auto: [1.05], r_weld: [1.05], r_thresh: [1.08, 1.1], r_tri: [1.12], r_bomb: [1.12, 1.1],
   r_harb: [1.1, 1], r_titan: [1.38, 1], r_tetra: [1.25, 1],
-  e_worker: [1, 1.1], e_guard: [.98], e_rail: [.98], e_aegis: [.98], e_exo: [1.07, 1],
+  e_worker: [1, 1.1], e_guard: [.98], e_rail: [.98], e_aegis: [.98], e_exo: [1.07, 1], e_inq: [1.1, 1],
   e_tank: [1.12], e_wing: [1.2], e_frig: [1.18], e_dread: [1.3, 1.35],
 };

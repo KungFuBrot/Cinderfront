@@ -138,6 +138,8 @@ public sealed partial class Sim {
       kind = Kind.Unit, def = def, pl = pl, x = x, y = y, ang = ang, r = def.r * scale, scale = scale, hpMax = def.hp, hp = def.hp, gx = x, gy = y,
       born = tick, die = def.life > 0 ? tick + def.life * Rules.Tick : 0, z = Height(x, y),
     });
+    // whoever comes in pieces needs a moment. Not at the start of a match, when everybody already stands there
+    if (def.kit > 0 && tick > 0) u.kit = u.busy = tick + def.kit * Rules.Tick;
     Say(new Ev { t = "spawn", id = u.id, x = x, y = y, pl = pl, def = def.id });
     return u;
   }

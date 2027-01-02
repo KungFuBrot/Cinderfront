@@ -423,7 +423,7 @@ public static class Voice {
     if (!packs.TryGetValue(id[0], out Pack? P)) { Load(id[0]); return false; } // a captured machine or a tamed mutant: next time it will answer
     if (P.tape == null || mode == "off" || Sound.speech == 0 || on != "" || Now < until + (must ? .5 : pauses[mode].gap))
       return false;
-    if (!P.lines.TryGetValue(id, out var kinds) || !kinds.TryGetValue(kind, out double[][]? l)) return false;
+    if (!P.lines.TryGetValue(id.Replace("_jet", ""), out var kinds) || !kinds.TryGetValue(kind, out double[][]? l)) return false;
     int i = Tone.dice.Next(l.Length);
     if (l.Length > 1 && last.TryGetValue(id + kind, out int was) && was == i) i = (i + 1) % l.Length;
     last[id + kind] = i;
@@ -469,7 +469,7 @@ public static class Heard {
     ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["web"] = "web", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
     ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["unite"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
     ["allguns"] = "siege", ["scream"] = "storm", ["dominate"] = "sweep", ["sap"] = "cast_m", ["wither"] = "collapse", ["tunnel"] = "collapse", ["thunder"] = "cannon", ["frenzy"] = "cast_m",
-    ["grasp"] = "collapse", ["cargo"] = "rocket", ["blackout"] = "storm", ["bulwark"] = "shield", ["jump"] = "leapout", ["dragonfire"] = "roar",
+    ["grasp"] = "collapse", ["cargo"] = "rocket", ["blackout"] = "storm", ["bulwark"] = "shield", ["jump"] = "leapout", ["morph"] = "siege", ["dragonfire"] = "roar",
   };
   static readonly Dictionary<int, int> burning = []; // flamethrowers hiss once per burst, not once per flame
   public static void Reset() => burning.Clear();
@@ -496,6 +496,7 @@ public static class Heard {
           if (burning.Count > 200) burning.Clear();
         }
         Here(e.fx!);
+        if (e.fx == "fist" && e.size > 1) Play("slam", e.x, e.y, .5); // the kick
         break;
       case "hit": if (hit.TryGetValue(e.fx!, out string? h)) Here(h); break;
       case "hurt":
@@ -512,6 +513,7 @@ public static class Heard {
       case "place" when d!.F is 'r' or 'e': Here(d.F == 'r' ? "fall" : "haul"); break;
       case "impact": Here("slam"); break;
       case "touch": Here("setdown"); break;
+      case "slam": Here("slam", "smash"); break;
       case "aloft" or "sink": Here("liftoff"); break;
       case "raise": Here("siege"); break;
       case "tier": Play(s.players[e.pl].f switch { 's' => "hammer", 'm' => "grow", 'r' => "weld", _ => "unfold" }, e.x, e.y, .7); break; // the news itself is spoken
@@ -553,7 +555,10 @@ public static class Heard {
           : d.F == 'r' || d.id == "s_catch" ? "shatter" : "die");
         if (d.id == "m_burst") Here("burst");
         break;
-      case "cast": Here(cast.GetValueOrDefault(e.ab!, "cast_" + (e.pl >= 0 ? s.players[e.pl].f : 's'))); break;
+      case "cast":
+        if (e.ab == "morph") Play("liftoff", e.x, e.y, .8);
+        Here(cast.GetValueOrDefault(e.ab!, "cast_" + (e.pl >= 0 ? s.players[e.pl].f : 's')));
+        break;
     }
   }
 }

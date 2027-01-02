@@ -852,6 +852,40 @@ for (const f in FACTIONS) {
   assert(Math.max(...sizes('s_tank')) === 3, 'spires join whatever each of them was aiming at');
   assert(Math.max(...sizes('s_worker')) === 1, 'one is enough for somebody weak');
 }
+{ // the Inquisitor: comes in pieces, boxes, turns into an aircraft and back, and stays the same one
+  const s = flat([{ faction: 'e', res: [0, 300] }, { faction: 's' }]), at = (id, x, y) => s.spawn(id, 1, x, y);
+  s.players[1].still = true;
+  run(s, .1);
+  s.drop('e_inq', 0, 30, 30);
+  run(s, 2.1);
+  const u = s.units(0)[0], foe = at('s_tank', 33, 30);
+  assert(u.def.id === 'e_inq' && u.kit > s.tick, 'it has landed in pieces');
+  s.order([u.id], { t: 'attack', id: foe.id });
+  run(s, 3);
+  assert(foe.hp === foe.hpMax && u.x === u.px, 'and can do nothing before it stands');
+  const blows = [];
+  for (let i = 0; i < 120; i++) { s.step(); for (const e of s.events) if (e.t === 'shot' && e.id === u.id) blows.push(e.size); s.events.length = 0; }
+  assert(foe.hp < foe.hpMax && blows.length > 4 && blows.every((n, i) => n === (i % 4 === 3 ? 2 : 1)), 'every fourth blow is a kick');
+  u.hp = 400;
+  assert(s.ability([u.id], 'morph'), 'nobody has to research it');
+  assert(u.def.id === 'e_inq_jet' && u.def.air && u.hp === 400 && s.units(0)[0] === u, 'the same one, in the air');
+  foe.hp = 0;
+  s.kill(foe, 0);
+  const wing = at('e_wing', 34, 30);
+  run(s, 6);
+  assert(wing.hp < wing.hpMax || wing.dead, 'up there it hits what flies');
+  const near = at('s_gun', u.x + 1, u.y);
+  assert(s.ability([u.id], 'morph') && u.def.id === 'e_inq');
+  run(s, .8);
+  assert(near.hp < near.hpMax, 'and comes down like a hammer');
+  s.ability([u.id], 'morph');
+  s.players[0].know.recall = true;
+  run(s, 6);
+  s.ability([u.id], 'morph');
+  s.ability([u.id], 'recall');
+  run(s, 3);
+  assert(s.orbit[0]?.def === 'e_inq', 'goes home as what it was built as');
+}
 { // the bunker: people go in, shoot farther, cannot be hurt, and climb out again
   const s = flat([{ faction: 's', res: [500, 0] }, { faction: 'r' }]), b = s.build('s_bunk', 0, 20.5, 30.5), l = [0, 1, 2, 3, 4].map(i => s.spawn('s_gun', 0, 24, 27 + i)),
     wolf = s.spawn('s_catch', 0, 24, 33);

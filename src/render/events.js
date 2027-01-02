@@ -140,6 +140,14 @@ export const ON = {
         this.pSmoke.add(x, y, z, Math.cos(a), .4, Math.sin(a), .6, .3, .8, .6, .58, .55, .5);
         this.pAdd.add(x, y, z, 0, 0, 0, .18, .2, 1, .9, .8, .6, .5, 0, 0, RING);
         break;
+      case 'fist': { // one, two, an uppercut; the fourth is a kick
+        const w = e.size > 1 ? 2.6 : 1.3;
+        this.pAdd.add(X, Y, Z, 0, 0, 0, .14, w * .5, w * 1.5, .55, .8, 1, .9, 0, 0, RING);
+        if (e.size > 1) this.pAdd.add(X, Y - .2, Z, 0, 0, 0, .26, 2.4, 3.6, .45, .75, 1, .8, 0, 0, SLASH, 0, -a + 1.4);
+        this.flash(X, Y, Z, w * .8, BLUE, .08);
+        this.spark(X, Y, Z, e.size > 1 ? 16 : 7, [.75, .9, 1], 4, .09);
+        break;
+      }
       case 'blade':
         this.pAdd.add(X, Y, Z, 0, 0, 0, .2, 2.4, 3, .35, .75, 1, .9, 0, 0, SLASH, 0, -a + (R() - .5));
         this.glow(X, Z, 2, BLUE, .5, .2);
@@ -463,6 +471,12 @@ export const ON = {
     this.petals(e.x, g + .6, e.y, 8, 2.6);
     this.bubble(e.x, g, e.y, 1.5, c.m, .4, 1.1, .4, 1);
     this.wave(e.x, g, e.y, 1.9, [.5, 1, .2], .45, .8);
+  },
+  slam(e) { // down on both feet
+    if (!this.lit(e.x, e.y)) return;
+    const g = this.groundY(e.x, e.y);
+    this.dust(e.x, g, e.y, 2.2);
+    this.wave(e.x, g, e.y, e.r * 1.6, BLUE, .4, .9);
   },
   land(e) {
     if (!this.lit(e.x, e.y)) return;

@@ -145,7 +145,7 @@ public sealed partial class Sim {
     return true;
   }
   /// <summary>Whoever has not learned an ability cannot use it.</summary>
-  public bool Knows(Entity e, string ab) => e.kind == Kind.Building || e.def.F != players[e.pl].f || players[e.pl].know.Contains(ab);
+  public bool Knows(Entity e, string ab) => e.kind == Kind.Building || e.def.F != players[e.pl].f || Data.Abilities[ab].free || players[e.pl].know.Contains(ab);
   public bool Study(int bid, string ab) {
     Entity? b = Get(bid);
     if (b == null) return false;
@@ -225,6 +225,23 @@ public sealed partial class Sim {
     u.tgt = 0;
     u.jump = null;
   }
+  // Somebody becomes something else and stays who it is: same number, same wounds, same orders. On the way down it comes as a blow
+  void Morph(Entity u, Ability A) {
+    Def d = Data.All[(u.def.jet ?? u.def.@base)!];
+    u.def = d;
+    (u.r, u.busy, u.cd, u.charge, u.guns, u.tgt, u.wp, u.best) = (d.r * u.scale, tick + A.t * Rules.Tick, Math.Max(u.cd, 1), 0, null, 0, false, 0);
+    (u.v, u.vx, u.vy, u.gx, u.gy) = (0, 0, 0, u.x, u.y);
+    if (d.air) return;
+    After(.6, () => {
+      if (u.dead) return;
+      Say(new Ev { t = "slam", id = u.id, x = u.x, y = u.y, r = A.r });
+      foreach (Entity e in Near(u.x, u.y, A.r, e => Hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {
+        Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = A.dmg, fx = "smash" });
+        Knock(e, u.x, u.y, 1.4);
+        Damage(e, A.dmg, u.id, u.pl);
+      }
+    });
+  }
   public void Cast(Entity u, string ab, double x, double y) {
     Ability A = Data.Abilities[ab];
     int T = tick;
@@ -281,6 +298,7 @@ public sealed partial class Sim {
         u.gx = u.x;
         u.gy = u.y;
         break;
+      case "morph": Morph(u, A); break;
       case "brood":
         for (int i = 0; i < 4; i++) {
           Entity b = Spawn("m_brood", u.pl, u.x + M.Cos(i * 1.57) * 1.2, u.y + M.Sin(i * 1.57) * 1.2, u.ang);

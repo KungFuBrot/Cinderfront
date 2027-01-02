@@ -33,6 +33,7 @@ export const units = {
     const x = e.px === undefined ? e.x : e.px + (e.x - e.px) * alpha, z = e.py === undefined ? e.y : e.py + (e.y - e.py) * alpha;
     let st = this.st.get(e.id);
     if (!st) this.st.set(e.id, (st = { w: R() * 6, mv: 0, sg: 0, yaw: e.ang || 0, y: null, seed: R(), wk: 0, x, z, smoke: 0, born: T, }));
+    if (e.def?.base && st.y === null) st.sg = 1;
     const g = this.groundY(x, z);
     if (e.t === 'post') { this.drawPost(e, st, x, g, z, dt, near, ring); return; }
     if (e.kind === 'n') {
@@ -42,6 +43,8 @@ export const units = {
       return;
     }
     const air = e.def.air, house = e.def.house, base = house ? DEF[house] : e.def, ty = air ? Math.max(LV, g) + 3 + (e.alt || 0) : g;
+    if (st.sky && !air && !house) { st.hy = Math.max(0, st.y - g); st.hv = -1.5; } // it has folded its wings and falls
+    st.sky = air;
     st.y = st.y === null ? ty : house ? this.hover(e, st, g, ty, dt) : air ? st.y + (ty - st.y) * Math.min(1, dt * 3) : ty;
     const dx = x - st.x, dz = z - st.z, d = Math.min(1, Math.hypot(dx, dz));
     st.x = x;
@@ -85,6 +88,7 @@ export const units = {
       G: e.guns ? e.def.guns.map((w, i) => Math.max(0, w.cd - e.guns[i])) : null,
       tier: base.hq ? (e.tier || 1) + (e.q[0]?.tier ? Math.min(.99, e.q[0].t / e.q[0].T) : 0) : 1,
       out: house && base.hq ? 1 - (st.up || 0) : 1, fly: house ? st.up || 0 : 0, made: e.def.cradle && e.q[0] ? Math.min(1, e.q[0].t / e.q[0].T) : 0,
+      kit: e.kit > s.tick ? Math.min(1, (e.kit - s.tick - alpha) / (e.def.kit * 20)) : 0,
     });
     // a beam that wanders: the emitter follows it
     if (e.def.w?.[0].sweep) {
@@ -219,7 +223,7 @@ export const units = {
       st.pv = (st.pv || 0) + ((go - (st.pi || 0)) * 60 - (st.pv || 0) * 6) * kd;
       st.pi = (st.pi || 0) + st.pv * kd;
       st.bank = (st.bank || 0) + ((air ? -da * .8 : 0) - (st.bank || 0)) * Math.min(1, dt * 5);
-      st.sg = Math.max(0, Math.min(1, st.sg + (e.sieged ? dt : -dt) / 1.4));
+      st.sg = Math.max(0, Math.min(1, st.sg + (e.sieged || e.def.base ? dt : -dt) / (e.def.base || e.def.jet ? 1 : 1.4)));
       if (W?.turret) {
         const ta = (e.yaw ?? e.ang) - st.yaw - (st.tw || 0);
         st.tw = (st.tw || 0) + Math.atan2(Math.sin(ta), Math.cos(ta)) * Math.min(1, dt * 14);

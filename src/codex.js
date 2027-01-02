@@ -102,6 +102,7 @@ const LORE = {
   e_rail: 'She was in the room when you decided to look for her. The suit bends light, the mask hides the only face among them '
     + 'that was never copied, and one word from her brings the sky down.',
   e_aegis: 'The first series could lift a car. This one can hold a dome over his friends for as long as he has any.',
+  e_inq: 'Nobody up there ever asked for a judge, but the catalogue had one. It arrives like furniture, without a manual, and has never needed one. What it wants to know it asks with its fists.',
   e_exo: 'The old order is gone, the oath is still in the manual. The shield was the door of a hangar once, and the blade is a welding torch nobody dared to build twice.',
   e_tank: 'Leaves no tracks, so that afterwards nobody can say it was there.',
   e_wing: 'Used to escort yachts. The pilots still say "madam" when they return fire.',
@@ -214,7 +215,7 @@ export class Codex {
           `<span class="cost">${cost(d.cost, d.f)}${u && d.sup ? `<i class="sup">${d.sup * (d.pair || 1)}</i>` : ''}<i class="clock">${d.t} s</i></span>`
         ),
       row('Health', d.hp), row('Armour', d.ar), row('Speed', d.sp), row('Sight', d.si), gun(w, d.siege ? 'Twin guns' : 'Weapon'),
-      gun(d.siege, 'Siege gun'), ...guns.map(([g, same]) => gun(g, `${same.length} × ${GUN[g.fx]}`)),
+      gun(d.siege, 'Siege gun'), ...(d.jet ? [gun(DEF[d.jet].w[0], 'In the air'), gun(DEF[d.jet].guns[0], 'Missiles')] : []), ...guns.map(([g, same]) => gun(g, `${same.length} × ${GUN[g.fx]}`)),
       d.heal && row('Repairs', `${d.heal.rate} health per second · range ${d.heal.rg}`), d.life && row('Lifetime', d.life + ' s'),
       d.gene && row('Mutation', d.gene), d.with && row('Comes with', names([DEF[d.with[0]]]) + ' ×' + d.with[1]),
       u && d.from && row('Comes from', names([DEF[d.from]])), d.req && row('Requires', names(needs(d).map(i => DEF[i]))),
@@ -247,6 +248,7 @@ export class Codex {
     if (d.ab?.includes('dawn')) l.push(['work', 'Charge']);
     if (d.eat) l.push(['work', 'Devour']);
     if (d.siege) l.push(['siege', 'Siege mode']);
+    if (d.jet) l.push(['jet', 'Aircraft']);
     if (d.hq) l.push(['tier2', 'Tier II'], ['tier3', 'Tier III']);
     else if (!u && (trains(d.id).length || d.up)) l.push(['work', 'At work']);
     this.root.querySelector('#cxModes').innerHTML = l.map(

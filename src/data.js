@@ -7,8 +7,10 @@
 //             3, for 6 s), drink share of the damage that heals the shooter, spin gain in pace while it keeps firing, pool {r, dps, t}
 //             puddle that stays, bomb the small ones it sheds, sweep cells per second of a beam that never goes out, arc how far a side gun turns (radians), trail seconds the
 //             ground burns behind it, bloom {heal, lawn radius, last seconds} a spray that heals its own side and lets the ground bloom,
+//             combo {n, mul, push} every n-th blow does mul times the damage and throws the victim push cells back,
 //             join {link, crew, gain} towers of the same kind within link cells that are free add their own shot to this one, and every one more adds
 //             gain for all of them}
+// kit = seconds it needs to put itself together after it has landed in pieces, jet = what it is in the air (see `morph`), base = and what it was
 // block = share of a hit from the front that the shield takes, foot = can go into a bunker, hold = how many a bunker has room for
 // cost = [ore, energy] (Survivors pay everything in ore, see bill), sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
 // main building has to be, cradle = makes its creature or machine in front of everybody, nose = cells
@@ -17,7 +19,7 @@
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 // Saved games only run with the rules they were played with. One more whenever a number, a rule or a map changes; test/replay.mjs notices it.
 // The same number stands in godot/core/Rules.cs
-export const RULES = 6;
+export const RULES = 7;
 
 // Rules that belong to one faction only
 // Survivors: share of the price gained by stripping / paid for restoring, health of a restored machine, seconds a wreck lasts, health share
@@ -61,7 +63,7 @@ export const MASS = {
   s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_cobra: { acc: .5, stop: .3, turn: 4.4 }, m_col: { acc: 1.2, stop: .7, turn: 2 },
   m_drake: { acc: 1.2, stop: 1, turn: 1.7, glide: 1 },
   m_vat: { acc: .8, stop: .4, turn: 2.6 }, m_deep: { acc: .6, stop: .3, turn: 4 }, r_thresh: { acc: .5, stop: .25, turn: 3.6 },
-  r_harb: { acc: 1.4, stop: .6, turn: 1.3 }, r_tetra: { acc: .7, stop: .3, turn: 3 }, e_exo: { acc: .4, stop: .25, turn: 5 }, r_bomb: { acc: .7, stop: .6, turn: 3.4, glide: 1 },
+  r_harb: { acc: 1.4, stop: .6, turn: 1.3 }, r_tetra: { acc: .7, stop: .3, turn: 3 }, e_exo: { acc: .4, stop: .25, turn: 5 }, e_inq: { acc: .4, stop: .25, turn: 6 }, e_inq_jet: { acc: .9, stop: .9, turn: 3.2, glide: 1 }, r_bomb: { acc: .7, stop: .6, turn: 3.4, glide: 1 },
   r_titan: { acc: 1, stop: .5, turn: 1.9 }, e_tank: { acc: .8, stop: .8, turn: 3, turret: 4.5, glide: 1 },
   e_frig: { acc: 1.4, stop: 1.1, turn: 1.8, glide: 1 }, e_dread: { acc: 2.4, stop: 1.8, turn: .9, glide: 1 },
 };
@@ -143,7 +145,7 @@ export const FACTIONS = {
     traits: [
       'Cruisers deliver every building in one piece', 'Genetically optimised soldiers land in drop pods wherever you can see',
       'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space', 'Energy from sun and wind', 'Laser towers that stand together join their beams',
-      'Spectres: cloaked agents who mark targets for the fleet', 'Super unit: the Battle Cruiser, flagship of the fleet, built in mid-air',
+      'Spectres: cloaked agents who mark targets for the fleet', 'Inquisitors: fighting machines that turn into aircraft and back', 'Super unit: the Battle Cruiser, flagship of the fleet, built in mid-air',
     ],
     worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', second: 'energy',
   },
@@ -409,6 +411,17 @@ export const UNITS = {
     d: 'An exosuit, twice as tall as the soldier inside, with a blade of light and a tower shield. The shield takes half of every hit that '
       + 'comes from the front, the blade goes through armour, and jets carry it into the enemy line. It cannot reach anything that flies.',
   },
+  e_inq: {
+    n: 'Inquisitor', hp: 640, ar: 2, sp: 3.3, r: .95, si: 11, cost: [270, 210], sup: 7, t: 52, tags: ['armored', 'mech'], from: 'e_fac', kit: 5,
+    w: [{ dmg: 21, rg: .8, cd: .55, vs: 'g', bonus: { armored: 5 }, combo: { n: 4, mul: 2.4, push: 1.8 }, fx: 'fist' }], ab: ['morph', 'recall'],
+    // in the air: a fighter with machine guns and missiles
+    jet: {
+      ar: 1, sp: 5, air: 1, w: [{ dmg: 10, rg: 5.5, cd: .4, vs: 'ga', fx: 'mg' }], guns: [{ dmg: 15, n: 4, rg: 7.5, cd: 5.5, vs: 'ga', spl: .9, fx: 'rocket', v: 13 }],
+      d: 'The Inquisitor as an aircraft. Two machine guns, and four missiles that look for a target of their own.',
+    },
+    d: 'A fighting machine that comes down in six pieces and puts itself together. On the ground it boxes, and every fourth blow is a kick that '
+      + 'throws the victim back. In the air it is a fighter with machine guns and missiles.',
+  },
   e_tank: {
     n: 'Lancer', hp: 630, ar: 2, sp: 3.2, r: 1, si: 10, cost: [245, 140], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
     w: [{ dmg: 32, rg: 7, cd: 1.7, vs: 'g', spl: 1.5, bonus: { armored: 6, light: 14 }, fx: 'plasma', v: 20 }], ab: ['unite', 'recall'],
@@ -597,7 +610,7 @@ export const BUILDINGS = {
     d: 'Upgrades, the line to the fleet, and the training of every special ability. Has to stand before the Flagship can reach tier III.',
   },
   e_fac: {
-    n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', aloft: 1, d: 'Paladins and Lancers, straight from the hold.',
+    n: 'Grav Hangar', hp: 1100, ar: 1, size: 3, cost: [150, 100], t: 42, si: 9, req: 'e_bar', aloft: 1, d: 'Paladins, Lancers and Inquisitors, straight from the hold.',
   },
   e_port: {
     n: 'Orbital Dock', hp: 1150, ar: 1, size: 4, cost: [175, 150], t: 48, si: 10, req: 'e_bar', aloft: 1, d: 'Guides star ships down from orbit.',
@@ -655,7 +668,7 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
 // What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
 const STEP = {
   2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_wasp m_veil m_spore m_den m_nest r_weld r_tri r_tetra r_heavy r_spire e_rail e_aegis e_exo e_tank e_wing e_fac e_port',
-  3: 's_beast s_ship s_fort s_air s_yard m_cobra m_col m_drake m_vat m_deep m_bone m_womb m_tree r_harb r_bomb r_titan r_dock r_forge r_silo e_frig e_dread e_dock',
+  3: 's_beast s_ship s_fort s_air s_yard m_cobra m_col m_drake m_vat m_deep m_bone m_womb m_tree r_harb r_bomb r_titan r_dock r_forge r_silo e_inq e_frig e_dread e_dock',
 };
 export const DEF = { ...UNITS, ...BUILDINGS };
 for (const d of Object.values(DEF)) d.tier = 1;
@@ -665,6 +678,12 @@ for (const b of Object.values(BUILDINGS)) if (b.aloft) DEF[b.id + '_aloft'] = {
   id: b.id + '_aloft', kind: 'u', f: b.f, house: b.id, n: b.n, d: 'In the air. It can only move, and land where there is room for it.', hp: b.hp, ar: b.ar,
   sp: ALOFT.sp, r: b.size * .42, si: b.si, cost: b.cost, sup: 0, t: b.t, tier: b.tier, tags: ['armored', 'mech', 'massive'], air: 1,
 };
+// The same for whoever turns into something else
+for (const u of Object.values(UNITS)) if (typeof u.jet === 'object') {
+  const id = u.id + '_jet';
+  DEF[id] = { ...u, kit: 0, from: undefined, ...u.jet, jet: undefined, base: u.id, id, mass: MASS[id] };
+  u.jet = id;
+}
 
 export const needs = d => (d.req ? [].concat(d.req) : []);
 // Units a building can train and what a worker can build.
@@ -684,18 +703,6 @@ export const LAB = {
     stampede: 'm_bone', dragonfire: 'm_tree', dominate: 'm_womb', scream: 'm_womb',
   },
 };
-export const STUDY = {}; // faction -> ability -> lesson
-for (const f in FACTIONS) {
-  STUDY[f] = {};
-  for (const u of Object.values(UNITS)) if (u.f === f) for (const ab of u.ab || []) {
-    const l = (STUDY[f][ab] ||= { ab, tier: 9, at: LAB.at[f] || LAB.at[ab], who: [] });
-    l.who.push(u);
-    l.tier = Math.min(l.tier, u.tier);
-    l.cost = LAB.more[ab] || LAB.cost[l.tier];
-    l.t = LAB.t[l.tier];
-  }
-}
-export const lessons = bid => Object.values(STUDY[bid[0]] || {}).filter(l => l.at === bid).sort((a, b) => a.tier - b.tier);
 
 export const UPGRADES = {
   atk: { n: { s: 'Better Powder', m: 'Sharper Teeth', r: 'Target Tables', e: 'Plasma Coils' }, d: '+10% damage per level', max: 3 },
@@ -725,6 +732,11 @@ export const ABILITIES = {
     n: 'Siege Mode', type: 'self', cd: 2.5,
     d: 'Braces the tank and runs out the great gun: range 12 and splash damage, but it cannot move or hit anything right next to it.',
     off: { n: 'Tank Mode', d: 'Pulls in the supports. The tank can drive again.' },
+  },
+  morph: {
+    n: 'Transform', type: 'self', cd: 5, t: 1.1, free: 1, dmg: 26, r: 1.8,
+    d: 'Turns into an aircraft with machine guns and missiles within a second.',
+    off: { n: 'Land', d: 'Comes down as a fighting machine: 26 damage to ground enemies next to it, and they are thrown back.' },
   },
   bombs: { n: 'Carpet Bombing', type: 'point', rg: 5, r: 2.6, cd: 28, dps: 85, d: '135 damage to all ground targets in the area.' },
   barrage: {
@@ -852,4 +864,16 @@ export const ABILITIES = {
     d: 'A shield from orbit covers a place you can see: everything of yours that stands there now takes 60% less damage for 8 s.',
   },
 };
+export const STUDY = {}; // faction -> ability -> lesson
+for (const f in FACTIONS) {
+  STUDY[f] = {};
+  for (const u of Object.values(UNITS)) if (u.f === f) for (const ab of u.ab || []) if (!ABILITIES[ab].free) {
+    const l = (STUDY[f][ab] ||= { ab, tier: 9, at: LAB.at[f] || LAB.at[ab], who: [] });
+    l.who.push(u);
+    l.tier = Math.min(l.tier, u.tier);
+    l.cost = LAB.more[ab] || LAB.cost[l.tier];
+    l.t = LAB.t[l.tier];
+  }
+}
+export const lessons = bid => Object.values(STUDY[bid[0]] || {}).filter(l => l.at === bid).sort((a, b) => a.tier - b.tier);
 for (const [id, a] of Object.entries(ABILITIES)) a.id = id;

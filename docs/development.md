@@ -65,6 +65,7 @@ The numbers are in `WRECK`, `GROWTH`, `GRID` and `BUNKER` at the top of `src/dat
 
 ## Tiers, favours and super units
 
+- `jet` of a unit in `src/data.js` is what it turns into (`morph`). It becomes an entry of its own in `DEF` (`e_inq_jet`, field `base`), which is in no list of units. `kit`: seconds it needs to put itself together after landing. Both shapes share one model, `src/models/inquisitor.js`.
 - `TIER` in `src/data.js` holds price, time and the house that each step of a main building needs, `STEP` lists what opens on tier II and III. `may(pl, def)` is the question to ask before something is built, `lacks` names what is missing. A player keeps the tier of his best main building; `tier` in the players of a mission sets the tier to begin with.
 - Favours are abilities with `f` and `tier`, one for tier II and one for tier III. They belong to the player (`players[i].ready`), not to a building, and are called with `special(pl, id, x, y)`. Each one is a method in `src/sim/tiers.js`, its look is in `favour` and `drawFavour` in `src/render/works.js`. The computer opponent decides in `src/ai.favours.js`.
 - Guests (`guest`) are troops that need no supply and leave after a while. `later` runs something after some seconds, `patches` overgrown spots without a building.

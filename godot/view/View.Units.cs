@@ -26,7 +26,7 @@ public sealed partial class View {
   // Moves the model of one unit, building or resource to where it is now, and adds what belongs to it
   void DrawEntity(Entity e, double dt) {
     double x = e.px + (e.x - e.px) * alpha, z = e.py + (e.y - e.py) * alpha, T = time;
-    if (!states.TryGetValue(e.id, out State? st)) states[e.id] = st = new State { w = R() * 6, yaw = e.ang, seed = R(), x = x, z = z, born = T };
+    if (!states.TryGetValue(e.id, out State? st)) states[e.id] = st = new State { w = R() * 6, yaw = e.ang, seed = R(), x = x, z = z, born = T, sg = e.def?.@base != null ? 1 : 0 };
     double g = GroundY(x, z);
     if (e.kind == Kind.Node) {
       if (e.t == "post") { DrawPost(e, st, x, g, z, dt); return; }
@@ -39,6 +39,8 @@ public sealed partial class View {
     char f = e.def.F;
     bool house = e.def.house != null, still = !unit || house; // a house, wherever it is
     double ty = air ? Max(Rules.Level, g) + 3 : g;
+    if (st.sky && !air && !house && st.y is double high) (st.hy, st.hv) = (Max(0, high - g), -1.5); // it has folded its wings and falls
+    st.sky = air;
     st.y = house ? Hover(e, st, x, g, z, ty, dt) : st.y is double was && air ? was + (ty - was) * Min(1, dt * 3) : ty;
     double y = st.y.Value, d = Min(1, Hyp(x - st.x, z - st.z));
     st.x = x;
@@ -128,6 +130,7 @@ public sealed partial class View {
     }
     u.tier = e.def.hq || e.def.house == "e_hq" ? Max(1, e.tier) + (job is { tier: > 0 } ? Min(.99, job.t / job.T) : 0) : 1;
     u.made = e.def.cradle && job != null ? Min(1, job.t / job.T) : 0;
+    u.kit = e.kit > sim.tick ? Min(1, (e.kit - sim.tick - alpha) / (e.def.kit * Rules.Tick)) : 0;
     Batch b = Get(e.def.id);
     Rgb C = Fx.Of(f);
     bool org = f == 'm';
@@ -156,7 +159,8 @@ public sealed partial class View {
     if (f == 'r' && unit && V > .7) foreach (Entity c in cores)
       if (c.pl == e.pl) mind = Max(mind, 1 - Abs(((T * 13 - Hyp(c.x - x, c.y - z)) % 70 + 70) % 70 - 3) / 3);
     double hurt = Max(flash, mind * .1);
-    if (unit && f == 'e' && Inside(e, x, z)) return;
+    if (unit && f == 'e' && e.def.kit == 0 && Inside(e, x, z)) return;
+    if (e.def.kit > 0 || e.def.@base != null) Transform(e, st, b, mats, g, u, dt);
     Put(b, mats, TeamCol(e.pl), 999, hurt + (e.stim > sim.tick ? .12 : 0) + (e.lift != 0 ? .5 * Max(0, 1 - (e.lift - sim.tick) / 44) : 0),
       e.veil > sim.tick && sim.Hidden(e) ? 4 : shop && e.prog >= 1 ? .45 * (1 - st.wk) : 0, (f == 'r' ? 0 : st.seed) + (b.M.flesh || still ? 0 : st.w * e.scale / (sc * b.M.Size)));
     if (e.def.cradle && e.prog >= 1 && job != null) Assemble(e, job, x, g, z, dt);
@@ -293,7 +297,8 @@ public sealed partial class View {
         double target = Clamp(-da * .85, -limit, limit) * st.mv;
         st.bank += (target - st.bank) * (1 - Exp(-dt * 6));
       }
-      st.sg = Max(0, Min(1, st.sg + (e.sieged ? dt : -dt) / 1.4));
+      bool other = e.def.@base != null;
+      st.sg = Max(0, Min(1, st.sg + (e.sieged || other ? dt : -dt) / (other || e.def.jet != null ? 1 : 1.4)));
       if (W?.turret > 0) {
         double ta = (double.IsNaN(e.yaw) ? e.ang : e.yaw) - st.yaw - st.tw;
         st.tw = st.tw + Atan2(Sin(ta), Cos(ta)) * Min(1, dt * 14);
@@ -377,10 +382,45 @@ public sealed partial class View {
     st.stepAt = now + .115;
     return def.id switch {
       "s_catch" or "s_beast" => "paw",
-      "s_walk" or "e_exo" => "strut",
+      "s_walk" or "e_exo" or "e_inq" => "strut",
       _ => def.F switch { 'm' => "paw", 'r' => "strut", 'e' => "suit", _ => "boot" },
     };
   }
+  // The Inquisitor: what locks into place throws sparks, and the drives in its calves carry it up and brake it on the way down
+  static readonly (double at, string joint)[] locks = [(.33, "hip"), (.45, "legR"), (.52, "legL"), (.65, "torso"), (.75, "armR"), (.81, "armL"), (.86, "head")];
+  void Transform(Entity e, State st, Batch b, Mat[] mats, double g, Pose u, double dt) {
+    if (dt == 0 || !Lit(e.x, e.y)) return;
+    Rig R0 = b.M.rig;
+    Vector3 At(string joint, double x = 0, double y = 0, double z = 0) => mats[R0.IndexOf(joint)].At(x, y, z);
+    double built = 1 - u.kit;
+    if (built < 1) {
+      foreach (var (at, joint) in locks) {
+        Vector3 p = At(joint);
+        if (st.built < at && built >= at) {
+          for (int i = 0; i < 3; i++) Weld(p.X, p.Y, p.Z);
+          Spark(p.X, p.Y, p.Z, 12, new Rgb(1, .75, .4), 4, .08);
+          Flash(p.X, p.Y, p.Z, .8, BLUE, .12);
+          onWork?.Invoke(joint is "torso" or "hip" ? "siege" : "clang", p.X, p.Z);
+        } else if (built > at - .13 && built < at && joint != "head") { // carried by small jets
+          Beam(p.X, p.Y - .1, p.Z, p.X, Max(g, p.Y - .9 - R() * .3), p.Z, .08, new(.45, .75, 1), .03, 1.4, RAY);
+          if (R() < .3) Glow(p.X, p.Z, 1.8, BLUE, .3, .04);
+        }
+      }
+    }
+    st.built = built;
+    bool air = e.def.air, turning = st.sg > 0 && st.sg < 1;
+    double push = air ? turning ? 1.5 : .45 + st.mv * .75 : turning || st.hy > .4 ? 1.1 : 0;
+    if (push <= 0) return;
+    foreach (string leg in legs) {
+      Vector3 a = At(leg, -.24, -.44, 0), d = (At(leg, -.24, -1.44, 0) - a).Normalized(), c = a + d * (float)(push * (.9 + R() * .35));
+      Beam(a.X, a.Y, a.Z, c.X, c.Y, c.Z, .13, new(.4, .72, 1), .03, 1.5, RAY);
+      pAdd.Add(a.X, a.Y, a.Z, 0, 0, 0, .04, .34 * push + .1, .2, .6, .85, 1, .8);
+      if (push < 1 || R() > dt * 26) continue;
+      pSmoke.Add(c.X, Max(g + .1, c.Y), c.Z, d.X * 2 + (R() - .5) * 1.6, .3, d.Z * 2 + (R() - .5) * 1.6, .8 + R() * .4, .25, 1.1, .5, .5, .52, .32, 0, 1.4);
+    }
+    if (!air || turning) Glow(e.x, e.y, 2.4, new(.4, .7, 1), .4, .04);
+  }
+  static readonly string[] legs = ["shinL", "shinR"];
   // A welding spot: a blue-white point that throws sparks
   void Weld(double x, double y, double z, Rgb? c = null) {
     Rgb c0 = c ?? new Rgb(.7, .85, 1);

@@ -59,6 +59,11 @@ export const ARMS = {
   e_rail: { w: [['gun', [.46, -.145, 0], [1.5, -.14, 0], 'torso', { yaw: 1.2, pitch: .6 }]] },
   e_aegis: { w: [rifle([.42, -.165, 0], [.89, -.155, 0], .12, -.13, -.08)] },
   e_tank: { w: [['gun', [.2, 0, 0], [1.2, 0, 0], 'tur', { yaw: .6, pitch: .4 }]] },
+  // two machine guns beside the cockpit, and four missiles under each wing
+  e_inq_jet: {
+    w: both(s => ['torso', [-.3, .95, s * .33], [-.3, 1.36, s * .33], 'hip', { yaw: 1.2, pitch: .8 }]),
+    guns: [['torso', [-.35, .6, .82], [-.35, .9, .82], '', { lob: 1 }]],
+  },
   e_wing: { w: both(s => ['body', [.2, -.04, s * .82], [.74, -.04, s * .82], 'body', { yaw: .5, pitch: .7 }]) },
   e_frig: { w: both(s => ['body', [.5, .24, s * .16], [.87, .24, s * .16], 'body', { yaw: 1.2, pitch: .6 }]) },
   e_dread: { w: [turret(1)], guns: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(turret) },

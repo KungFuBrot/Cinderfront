@@ -49,7 +49,7 @@ public sealed partial class Sim {
     if (u.lift > 0 && T >= u.lift) {
       double back = Math.Max(Orbit.Stay, (1 - u.hp / u.hpMax) / Orbit.Heal);
       orbit.Add(new InOrbit {
-        def = d.id, pl = u.pl, x = u.x, y = u.y, back = T + back * Rules.Tick,
+        def = d.@base ?? d.id, pl = u.pl, x = u.x, y = u.y, back = T + back * Rules.Tick,
         state = new Healed { scale = u.scale, r = u.r, hpMax = u.hpMax, might = u.might },
       });
       Say(new Ev { t = "beam", x = u.x, y = u.y, pl = u.pl, def = d.id });

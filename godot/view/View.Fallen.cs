@@ -12,7 +12,7 @@ public sealed partial class View {
   // Seconds that a giant staggers before it goes down
   static readonly Dictionary<string, double> agony = new() {
     ["s_tank"] = .55, ["s_ship"] = 1.5, ["m_col"] = 1.3, ["m_drake"] = 2.2, ["m_vat"] = .75, ["m_brute"] = .4, ["m_cobra"] = .4, ["s_beast"] = .5, ["r_thresh"] = .35, ["r_tri"] = .4, ["r_bomb"] = .9,
-    ["r_harb"] = .8, ["e_tank"] = .4, ["e_frig"] = 1.1, ["e_dread"] = 2.4, ["s_fort"] = 1.7, ["r_titan"] = 2.4, ["m_deep"] = .5, ["r_tetra"] = .8, ["e_exo"] = .4,
+    ["r_harb"] = .8, ["e_tank"] = .4, ["e_frig"] = 1.1, ["e_dread"] = 2.4, ["s_fort"] = 1.7, ["r_titan"] = 2.4, ["m_deep"] = .5, ["r_tetra"] = .8, ["e_exo"] = .4, ["e_inq"] = .6, ["e_inq_jet"] = .9,
   };
   static Vector3 V(Vector3 a, double k) => a * (float)k;
 
@@ -317,35 +317,47 @@ public sealed partial class View {
     foreach (Drop d in sim.drops) {
       if (!Near(d.x, d.y, 9)) continue;
       Def D = Data.All[d.def];
-      double g = GroundY(d.x, d.y), k = Max(0, (d.at - sim.tick - alpha) / 40),
-        // a pod falls, brakes on its jets, and touches the ground at a walking pace
-        fall = k * k * (.25 + .75 * k), y = D.air ? Max(Rules.Level, g) + 3 + k * k * 22 : g + fall * 34, x = d.x - (D.air ? 0 : fall * 5);
-      Batch b = Get(D.air ? d.def : "e_pod");
-      Ring(d.x, g, d.y, D.r + .5 + k * 1.2, 0x7ccfff);
-      Put(b, Solve(b, x, y, d.y, d.ang, D.air ? b.M.Size : PodSize(D.r), new Pose { t = time }, 0, D.air ? 0 : fall * .5), TeamCol(d.pl), 999, k > .62 && !D.air ? (k - .62) * .5 : 0);
-      if (D.air) {
-        Beam(d.x, y - .3, d.y, d.x, g + .1, d.y, D.r * .5, new(.3, .66, 1), .03, .4, FLOW);
-        pAdd.Add(d.x, y - .6, d.y, 0, -4, 0, .3, D.r * 1.5, .3, .35, .7, 1, .35);
-        continue;
+      if (D.kit == 0) { DrawDrop(d, D, d.x, d.y, D.r, 0); continue; }
+      for (int i = 0; i < Pieces; i++) { // one box for every piece, and not all at the same moment
+        double a = d.ang + i * Tau / Pieces;
+        DrawDrop(d, D, d.x + Cos(a) * Ring6, d.y + Sin(a) * Ring6, Small, (i * 5 % 6) * .035);
       }
-      if (k > .62) { // still glowing from the way down
-        double h = (k - .62) * 2.6;
-        pAdd.Add(x, y - .2, d.y, 0, 0, 0, .1, 1.3, .8, 1, .62, .28, h);
-        Beam(x, y, d.y, x - .55 * h, y + 3.4 * h, d.y, .14, new(1, .5, .2), .03, 1.3 * h, TRACE);
-        continue;
-      }
-      // four small jets, and dust that drifts away
-      double j = Min(1, (.66 - k) * 5) * (.55 + .45 * Min(1, k * 6)), l = (1 + R() * .3) * j * (.8 + k * 2), w = .3 * PodSize(D.r), near = 1 - Min(1, (y - g) / 3);
-      foreach (int a in Both) foreach (int c in Both) Beam(x + a * w, y + .25, d.y + c * w, x + a * w * 1.3, Max(g, y + .15 - l), d.y + c * w * 1.3, .09, new(.45, .75, 1), .03, 1.5, RAY);
-      if (near > 0) {
-        Glow(x, d.y, 2.6, new(.4, .7, 1), .5 * near, .04);
-        for (int i = 0; i < 2; i++) if (R() < .5 * near) {
-          double a = R() * 6.28, v = 1.6 + R() * 1.4;
-          pSmoke.Add(x + Cos(a) * .4, g + .1, d.y + Sin(a) * .4, Cos(a) * v, .25, Sin(a) * v, 1 + R() * .5, .25, 1.1, .45, .41, .37, .32, 0, 1.4);
-        }
-      }
-      if (R() < .4) pSmoke.Add(x, y + .9, d.y, (R() - .5) * .4, .5, (R() - .5) * .4, 1.2, .16, .8, .62, .64, .68, .22);
     }
+  }
+  // What comes in pieces stands in a ring, see src/models/inquisitor.js
+  const int Pieces = 6;
+  /// <summary>Radius of somebody who would fit into such a small box.</summary>
+  const double Small = -.55;
+  const double Ring6 = 2.2;
+  void DrawDrop(Drop d, Def D, double X, double Z, double size, double late) {
+    double g = GroundY(X, Z), k = Max(0, (d.at - sim.tick - alpha) / 40 + late * Min(1, (d.at - sim.tick) / 10)),
+      // a pod falls, brakes on its jets, and touches the ground at a walking pace
+      fall = k * k * (.25 + .75 * k), y = D.air ? Max(Rules.Level, g) + 3 + k * k * 22 : g + fall * 34, x = X - (D.air ? 0 : fall * 5);
+    Batch b = Get(D.air ? d.def : "e_pod");
+    Ring(X, g, Z, Max(.5, size + .5) + k * 1.2, 0x7ccfff);
+    Put(b, Solve(b, x, y, Z, d.ang, D.air ? b.M.Size : PodSize(size), new Pose { t = time }, 0, D.air ? 0 : fall * .5), TeamCol(d.pl), 999, k > .62 && !D.air ? (k - .62) * .5 : 0);
+    if (D.air) {
+      Beam(X, y - .3, Z, X, g + .1, Z, size * .5, new(.3, .66, 1), .03, .4, FLOW);
+      pAdd.Add(X, y - .6, Z, 0, -4, 0, .3, size * 1.5, .3, .35, .7, 1, .35);
+      return;
+    }
+    if (k > .62) { // still glowing from the way down
+      double h = (k - .62) * 2.6;
+      pAdd.Add(x, y - .2, Z, 0, 0, 0, .1, 1.3, .8, 1, .62, .28, h);
+      Beam(x, y, Z, x - .55 * h, y + 3.4 * h, Z, .14, new(1, .5, .2), .03, 1.3 * h, TRACE);
+      return;
+    }
+    // four small jets, and dust that drifts away
+    double j = Min(1, (.66 - k) * 5) * (.55 + .45 * Min(1, k * 6)), l = (1 + R() * .3) * j * (.8 + k * 2), w = .3 * PodSize(size), near = 1 - Min(1, (y - g) / 3);
+    foreach (int a in Both) foreach (int c in Both) Beam(x + a * w, y + .25, Z + c * w, x + a * w * 1.3, Max(g, y + .15 - l), Z + c * w * 1.3, .09, new(.45, .75, 1), .03, 1.5, RAY);
+    if (near > 0) {
+      Glow(x, Z, 2.6, new(.4, .7, 1), .5 * near, .04);
+      for (int i = 0; i < 2; i++) if (R() < .5 * near) {
+        double a = R() * 6.28, v = 1.6 + R() * 1.4;
+        pSmoke.Add(x + Cos(a) * .4, g + .1, Z + Sin(a) * .4, Cos(a) * v, .25, Sin(a) * v, 1 + R() * .5, .25, 1.1, .45, .41, .37, .32, 0, 1.4);
+      }
+    }
+    if (R() < .4) pSmoke.Add(x, y + .9, Z, (R() - .5) * .4, .5, (R() - .5) * .4, 1.2, .16, .8, .62, .64, .68, .22);
   }
   static double PodSize(double r) => .92 + r * .42;
   /// <summary>A pod that stands on the ground, t: seconds since it came down. id: who came in it.</summary>

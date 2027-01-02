@@ -59,7 +59,7 @@ public partial class Ai {
     ['s'] = Weights("s_gun:8 s_burn:3 s_catch:1 s_walk:1.5 s_beast:1.5 s_tank:6 s_ship:2.5 s_fort:.4"),
     ['m'] = Weights("m_claw:5 m_acid:9 m_burst:1 m_brute:3 m_cobra:2 m_spore:2 m_wasp:1.5 m_veil:.6 m_vat:1.8 m_deep:.8 m_col:1.2 m_drake:.4"),
     ['r'] = Weights("r_mite:12 r_auto:10 r_tri:2.5 r_tetra:3 r_weld:1 r_harb:.6 r_bomb:3 r_titan:.4"),
-    ['e'] = Weights("e_guard:7 e_rail:1.6 e_aegis:1 e_exo:2.5 e_tank:4 e_wing:1.2 e_frig:2.4 e_dread:.4"),
+    ['e'] = Weights("e_guard:7 e_rail:1.6 e_aegis:1 e_exo:2.5 e_inq:1.5 e_tank:4 e_wing:1.2 e_frig:2.4 e_dread:.4"),
   };
   static readonly Dictionary<string, Dictionary<string, double>> Versus = new() {
     ["sm"] = Weights("s_gun:6 s_burn:4 s_walk:.5 s_tank:7 s_ship:3"), ["sr"] = Weights("s_walk:1.2 s_beast:.8 s_catch:.5 s_tank:5"),

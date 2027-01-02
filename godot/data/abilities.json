@@ -59,11 +59,11 @@
   "n": "Transform",
   "type": "self",
   "cd": 5,
-  "t": 1.1,
+  "t": 1.7,
   "free": 1,
   "dmg": 26,
   "r": 1.8,
-  "d": "Turns into an aircraft with machine guns and missiles within a second.",
+  "d": "Turns into an aircraft with machine guns and missiles in less than two seconds.",
   "off": {
    "n": "Land",
    "d": "Comes down as a fighting machine: 26 damage to ground enemies next to it, and they are thrown back."

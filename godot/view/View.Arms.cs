@@ -15,8 +15,8 @@ namespace Cinderfront;
 public sealed partial class View {
   static readonly Rgb VOLT = new(.35, .6, 1), WHITE = new(.8, .9, 1), ICE = new(.72, .9, 1), HOT = new(1, .2, .05), SAP = new(1, .5, .1), BARK = new(.36, .24, .12);
 
-  // From the muzzle x, y, z to X, Y, Z in the direction a
-  void Volley(string fx, double x, double y, double z, double X, double Y, double Z, double a) {
+  // From the muzzle x, y, z to X, Y, Z in the direction a. muzzle: where it is a moment later, for bursts out of something that moves on
+  void Volley(string fx, double x, double y, double z, double X, double Y, double Z, double a, Func<Vector3>? muzzle = null) {
     double C = Cos(a), N = Sin(a), l = Or(Hyp(X - x, Z - z), 1);
     void Case(double s, double v = 1) => // the empty case
       pSmoke.Add(x - C * .4, y, z - N * .4, -N * (1 + R()) * v, 1.7 + R(), C * (1 + R()) * v, .7, s, s, .8, .55, .2, 1, 12, .3, CHUNK);
@@ -26,6 +26,7 @@ public sealed partial class View {
         for (int k = 0; k < 4; k++) {
           int i = k;
           After(i * .082, () => {
+            if (muzzle != null) { Vector3 m = muzzle(); (x, y, z) = (m.X, m.Y, m.Z); }
             double ex = X + (R() - .5) * .5, ey = Y + (R() - .5) * .4, ez = Z + (R() - .5) * .5;
             Flash(x, y, z, .34 + R() * .22, new Rgb(1, .55, .16), .045);
             pAdd.Add(x + C * .14, y, z + N * .14, 0, 0, 0, .045, .6, .35, 1, .6, .2, .8, 0, 0, STAR);
@@ -138,12 +139,14 @@ public sealed partial class View {
         if (R() < .12) Petals(x, y, z, 1, .8, .1);
         return true;
       }
-      case "disc": { // a ring of gold that turns as it flies
+      case "disc": { // a wheel of brambles that turns as it flies and loses its leaves
         for (int i = 0; i < 8; i++) {
-          double q = T * 21 + i * .785, c = q + .785;
-          Beam(x + Cos(q) * .3, y, z + Sin(q) * .3, x + Cos(c) * .3, y, z + Sin(c) * .3, .05, new Rgb(1, .78, .35), .03, 1.5, ROPE);
+          double q = T * 21 + i * .785, c = q + .785, b = q + .3;
+          Beam(x + Cos(q) * .28, y, z + Sin(q) * .28, x + Cos(c) * .28, y, z + Sin(c) * .28, .06, new Rgb(.3, .42, .14), .03, 1.2, ROPE);
+          Beam(x + Cos(q) * .28, y, z + Sin(q) * .28, x + Cos(b) * .46, y, z + Sin(b) * .46, .035, new Rgb(.86, .78, .55), .03, 1.2, ROPE);
         }
-        Beam(x - X * .9, y - dy * .9, z - Z * .9, x, y, z, .14, new Rgb(1, .6, .3), .05, .7, TRACE);
+        Beam(x - X * .9, y - dy * .9, z - Z * .9, x, y, z, .14, new Rgb(.6, .9, .3), .05, .5, TRACE);
+        if (R() < .2) Petals(x, y, z, 1, .7, .15);
         return true;
       }
       case "coconut": case "bird": {

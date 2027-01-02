@@ -1,6 +1,7 @@
 // Where every weapon really ends. For each barrel: the joint it hangs on, its rear end and its muzzle (seen from that joint), and the joint that
 // turns when the barrel is brought onto the target. From this table come the muzzles below (models.js), and the Godot version lays every barrel
 // onto its target with it (View.Aim.cs). Several barrels in a list fire in turn. turn '': the barrel is fixed or has no direction, like a mouth.
+// An entry of guns can be a list of barrels: a rack, every missile of a salvo starts from its own place.
 // yaw, pitch: how far it may be turned, in radians; lob: it throws, so it does not have to point at anybody
 // The tour steps arms:s and gauge (godot/Tour.cs) measure how far barrel and line of fire are apart
 const T = .7, held = ([a, b, c], x = 0, y = .06, z = .04) => [a * Math.cos(T) + c * Math.sin(T) + x, b + y, -a * Math.sin(T) + c * Math.cos(T) + z], // see wield in kit.js
@@ -32,7 +33,6 @@ export const ARMS = {
 
   m_acid: { w: [['body', [.2, .04, 0], [.5, .04, 0], 'body', { yaw: 1.2, pitch: 1.3 }]] },
   m_spore: { w: [['head', [-.1, .45, 0], [.15, .45, 0], '', { lob: 1 }]] },
-  m_wasp: { w: [['tail', [-.7, -.03, 0], [-1.08, -.03, 0], 'tail', { yaw: 1.3, pitch: 1.7 }]] },
   m_veil: { w: [['body', [-.3, -.05, 0], [-.48, -.1, 0], '', { lob: 1 }]] },
   m_vat: { w: [['sac', [0, 0, 0], [0, .15, 0], '', { lob: 1 }]] },
   m_deep: { w: [['head', [.3, .4, 0], [.8, .3, 0], 'head', { yaw: 1.1, pitch: .8 }]] },
@@ -62,8 +62,8 @@ export const ARMS = {
   m_lotus: { w: [], guns: [['upR', [0, 0, 0], [.09, .64, .4], '', { lob: 1 }]] },
   // two machine guns beside the cockpit, and four missiles under each wing
   e_inq_jet: {
-    w: both(s => ['torso', [-.3, .95, s * .33], [-.3, 1.36, s * .33], 'hip', { yaw: 1.2, pitch: .8 }]),
-    guns: [['torso', [-.35, .6, .82], [-.35, .9, .82], '', { lob: 1 }]],
+    w: both(s => [s < 0 ? 'mgL' : 'mgR', [0, .1, 0], [0, .54, 0], 'hip', { yaw: 1.2, pitch: .8 }]),
+    guns: [[['rkL', -.16], ['rkR', .16], ['rkL', -.05], ['rkR', .05]].map(([j, z]) => [j, [.03, -.2, z], [.03, .22, z], '', { lob: 1 }])],
   },
   e_wing: { w: both(s => ['body', [.2, -.04, s * .82], [.74, -.04, s * .82], 'body', { yaw: .5, pitch: .7 }]) },
   e_frig: { w: both(s => ['body', [.5, .24, s * .16], [.87, .24, s * .16], 'body', { yaw: 1.2, pitch: .6 }]) },

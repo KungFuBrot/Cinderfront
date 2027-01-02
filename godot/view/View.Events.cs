@@ -64,6 +64,15 @@ public sealed partial class View {
     marks.Add(new Blip { x = x, y = y, c = color });
     Wave(x, GroundY(x, y), y, 1.2, color, .38, .68);
   }
+  // A rocket lights up and leaves its place at p in the direction d
+  void Ignite(Vector3 p, Vector3 d) {
+    double x = p.X, y = p.Y, z = p.Z, C = d.X, N = d.Z;
+    Flash(x, y, z, 1, new Rgb(1, .6, .25), .09);
+    Glow(x, z, 3.4, new Rgb(1, .42, .14), .5, .25);
+    Fire(x - C * .4, y - .1, z - N * .4, .22, 2, new Rgb(1, .5, .14));
+    for (int i = 0; i < 8; i++)
+      pSmoke.Add(x, y, z, -C * (1 + R() * 3.4) + R() - .5, .3 + R() * .6, -N * (1 + R() * 3.4) + R() - .5, .8 + R() * .6, .2, 1.2, .42, .4, .38, .45, 0, 2);
+  }
   // gun: the barrel it leaves, if we can see it
   void OnShot(Ev e, Aiming? gun = null) {
     Sim s = sim;
@@ -89,6 +98,8 @@ public sealed partial class View {
       (x, y, z) = (gun.tip.X, gun.tip.Y, gun.tip.Z);
       a = Hyp(gun.dir.X, gun.dir.Z) > .2 ? Atan2(gun.dir.Z, gun.dir.X) : Atan2(e.ty - z, e.tx - x);
     }
+    int nth = gun?.now ?? 0;
+    Func<Vector3>? muzzle = gun is { tips.Length: > 0 } ? () => gun.tips[nth] : null;
     Func<double> j = () => (R() - .5) * tr;
     double X = e.tx + j();
     double Z = e.ty + j();
@@ -107,7 +118,7 @@ public sealed partial class View {
         break;
       case "disc": Petals(x, y, z, 4, 2, .2); break;
       case "thorn" or "bees" or "dust" or "resin" or "sting" or "bird": Hurled(e.fx, x, y, z, a); break;
-      case "mg" or "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo" or "sniper": Volley(e.fx, x, y, z, X, Y, Z, a); break;
+      case "mg" or "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo" or "sniper": Volley(e.fx, x, y, z, X, Y, Z, a, muzzle); break;
       // see flamer()
       case "flame":
         if (e.mz != null) {
@@ -180,8 +191,12 @@ public sealed partial class View {
         pAdd.Add(X, Y, Z, 0, 0, 0, .14, w * .5, w * 1.5, .55, .8, 1, .9, 0, 0, RING);
         pAdd.Add(X, Y, Z, 0, 0, 0, .09, w, w * .4, .8, .92, 1, 1, 0, 0, STAR);
         if (boot) {
-          pAdd.Add(X, Y - .2, Z, 0, 0, 0, .26, 2.4, 3.6, .45, .75, 1, .8, 0, 0, SLASH, 0, -a + 1.4);
-          Shock(X, Y, Z, 2.4, .3, .5);
+          // straight ahead: everything flies on behind the victim
+          Shock(X, Y, Z, 2.8, .35, .7);
+          for (int i = 0; i < 14; i++) {
+            double q = a + (R() - .5) * .7, v = 6 + R() * 8;
+            pAdd.Add(X, Y + (R() - .5) * .5, Z, Cos(q) * v, (R() - .3) * 2, Sin(q) * v, .28, .15, .03, .65, .85, 1, 1, 2, 1.2, STREAK);
+          }
           Dust(e.x, GroundY(e.x, e.y), e.y, .9);
           ShakeAt(X, Z, .14);
         }
@@ -338,18 +353,7 @@ public sealed partial class View {
         ShakeAt(x, z, .3);
         break;
       }
-      case "rocket": {
-        double C = Cos(a);
-        double N = Sin(a);
-        Flash(x, y, z, 1, new Rgb(1, .6, .25), .09);
-        Glow(x, z, 3.4, new Rgb(1, .42, .14), .5, .25);
-        Fire(x - C * .4, y - .1, z - N * .4, .22, 2, new Rgb(1, .5, .14));
-        for (int i = 0; i < 8; i++) {
-          pSmoke.Add(x, y, z, -C * (1 + R() * 3.4) + R() - .5, .3 + R() * .6, -N * (1 + R() * 3.4) + R() - .5, .8 + R() * .6, .2, 1.2, .42, .4, .38,
-            .45, 0, 2);
-        }
-        break;
-      }
+      case "rocket": Ignite(new((float)x, (float)y, (float)z), new((float)Cos(a), 0, (float)Sin(a))); break;
       case "glob":
       case "acid":
         Goo(x, y, z, e.mz != null ? 11 : 3, e.mz != null ? 3 : 1.6, null, e.mz != null ? .15 : .09, Cos(a) * (e.mz != null ? 3.4 : 1.6),

@@ -311,14 +311,9 @@ public sealed partial class Sim {
     bool Posted(Entity a) => a.post >= T - 1;
     double Heavy(Entity a) => (a.sieged || a.brace > T || a.q.Count > 0 && a.q[0].t == Do.Hold ? 50 : Posted(a) ? 3 : 1) * a.r * a.r * (a.move > 0 ? 1 : 1.5);
     foreach (Entity u in list) if (u.kind == Kind.Unit && !u.dead && !Ghost(u))
-      foreach (Entity e in Near(u.x, u.y, u.r + .15, e => e.kind == Kind.Unit && e.id > u.id && !Ghost(e))) {
-        if (e.def.air == u.def.air) pairs.Add((u, e, Heavy(u), Heavy(e)));
-        // giants do not hang inside each other either: whoever flies makes room, unless it only passes over
-        else if (u.r > .9 && e.r > .9 && u.r + e.r > 2.6) {
-          Entity over = u.def.air ? u : e;
-          if (over.q.Count == 0 || over.q[0].t is not (Do.Cast or Do.Move)) pairs.Add(u.def.air ? (u, e, 0, 1) : (u, e, 1, 0));
-        }
-      }
+      // the ground and the air never push each other
+      foreach (Entity e in Near(u.x, u.y, u.r + .15, e => e.kind == Kind.Unit && e.id > u.id && !Ghost(e) && e.def.air == u.def.air))
+        pairs.Add((u, e, Heavy(u), Heavy(e)));
     for (int it = 0; it < 3; it++) foreach (var (u, e, wu, we) in pairs) {
       double dx = e.x - u.x, dy = e.y - u.y, d = M.Hyp(dx, dy), o = u.r + e.r - d;
       if (o <= .01) continue;

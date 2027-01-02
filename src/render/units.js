@@ -43,7 +43,7 @@ export const units = {
       return;
     }
     const air = e.def.air, house = e.def.house, base = house ? DEF[house] : e.def, ty = air ? Math.max(LV, g) + 3 + (e.alt || 0) : g;
-    if (st.sky && !air && !house) { st.hy = Math.max(0, st.y - g); st.hv = -1.5; } // it has folded its wings and falls
+    if (st.sky && !air && !house) { st.hy = Math.max(0, st.y - g); st.hv = 5; } // it pulls up, unfolds, and comes down after a second
     st.sky = air;
     st.y = st.y === null ? ty : house ? this.hover(e, st, g, ty, dt) : air ? st.y + (ty - st.y) * Math.min(1, dt * 3) : ty;
     const dx = x - st.x, dz = z - st.z, d = Math.min(1, Math.hypot(dx, dz));
@@ -224,7 +224,7 @@ export const units = {
       st.pv = (st.pv || 0) + ((go - (st.pi || 0)) * 60 - (st.pv || 0) * 6) * kd;
       st.pi = (st.pi || 0) + st.pv * kd;
       st.bank = (st.bank || 0) + ((air ? -da * .8 : 0) - (st.bank || 0)) * Math.min(1, dt * 5);
-      st.sg = Math.max(0, Math.min(1, st.sg + (e.sieged || e.def.base ? dt : -dt) / (e.def.base || e.def.jet ? 1 : 1.4)));
+      st.sg = Math.max(0, Math.min(1, st.sg + (e.sieged || e.def.base ? dt : -dt) / (e.def.base || e.def.jet ? 1.6 : 1.4)));
       if (W?.turret) {
         const ta = (e.yaw ?? e.ang) - st.yaw - (st.tw || 0);
         st.tw = (st.tw || 0) + Math.atan2(Math.sin(ta), Math.cos(ta)) * Math.min(1, dt * 14);

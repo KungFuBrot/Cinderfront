@@ -19,7 +19,7 @@
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 // Saved games only run with the rules they were played with. One more whenever a number, a rule or a map changes; test/replay.mjs notices it.
 // The same number stands in godot/core/Rules.cs
-export const RULES = 7;
+export const RULES = 8;
 
 // Rules that belong to one faction only
 // Survivors: share of the price gained by stripping / paid for restoring, health of a restored machine, seconds a wreck lasts, health share
@@ -259,18 +259,13 @@ export const UNITS = {
     n: 'Lotus Fury', body: 'Large', gene: 'Six arms', hp: 690, ar: 3, sp: 3.1, r: .75, si: 10, cost: [210, 105], sup: 5.5, t: 40,
     tags: ['armored', 'bio'], from: 'm_hq', req: ['m_den', 'm_bone'],
     w: [{ dmg: 11, rg: .8, cd: .5, vs: 'g', spl: .9, fx: 'claw' }], guns: [{ dmg: 20, rg: 6.5, cd: 3, vs: 'ga', spl: .7, fx: 'disc', v: 14 }], ab: ['dance'],
-    d: 'A warrior with six arms. Two swords and a mace for whoever stands in front of her, and a discus that comes back, also for whoever flies. '
-      + 'In her dance nobody gets near her.',
+    d: 'What the woods made of a god with six arms. Clubs of root wood and a whip of thorns for whoever stands in front of her, and a wheel of brambles '
+      + 'that comes back, also for whoever flies. In her dance nobody gets near her.',
   },
   m_spore: {
     n: 'Spore Stag', body: 'Large', gene: 'Spores', hp: 410, sp: 2.6, r: .75, si: 10, cost: [140, 175], sup: 4, t: 42, tags: ['bio'],
     from: 'm_hq', req: ['m_den', 'm_aci'], w: [{ dmg: 9, rg: 5, cd: 1.4, vs: 'ga', fx: 'bees', v: 14 }], ab: ['spores', 'brood'],
     d: 'Mushrooms and a nest of hornets in its antlers. Sends out the hornets, spreads spore clouds, and drops leeches.',
-  },
-  m_wasp: {
-    n: 'Dread Hornet', body: 'Flying', gene: 'Sting', hp: 280, sp: 4.7, r: .72, si: 10, cost: [140, 105], sup: 3, t: 32, tags: ['light', 'bio'],
-    from: 'm_hq', req: 'm_nest', air: 1, w: [{ dmg: 13, rg: 3.6, cd: .9, vs: 'ga', rust: 1, fx: 'sting', v: 20 }],
-    d: 'As long as a man, and made for raids. It bends its tail forward and shoots the sting; the poison eats a point of armour, up to three.',
   },
   m_veil: {
     n: 'Veil Moth', body: 'Flying', gene: 'Dust', hp: 295, sp: 3.4, r: .75, si: 11, cost: [140, 140], sup: 3, t: 35,
@@ -531,7 +526,7 @@ export const BUILDINGS = {
     n: 'Sleeper\'s Den', hp: 750, ar: 1, size: 3, cost: [90, 30], t: 32, si: 8, req: 'm_pit', up: 1,
     d: 'Unlocks the Hewer and other large creatures. Upgrades, and the Ground Slam.',
   },
-  m_nest: { n: 'Roost', hp: 800, ar: 1, size: 3, cost: [110, 75], t: 42, si: 9, req: 'm_aci', d: 'Unlocks hornets and moths.' },
+  m_nest: { n: 'Roost', hp: 800, ar: 1, size: 3, cost: [110, 75], t: 42, si: 9, req: 'm_aci', d: 'Unlocks moths.' },
   m_bone: {
     n: 'Bone Arbour', hp: 900, ar: 1, size: 3, cost: [140, 100], t: 48, si: 8, req: 'm_den',
     d: 'Unlocks the Lotus Fury and the giants, and wakes what they can do.',
@@ -667,7 +662,7 @@ for (const [id, d] of Object.entries(BUILDINGS)) {
 }
 // What opens when the main building reaches tier II and III. Everything that is not listed is there from the start
 const STEP = {
-  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_wasp m_veil m_spore m_den m_nest r_weld r_tri r_tetra r_heavy r_spire e_rail e_aegis e_exo e_tank e_wing e_fac e_port',
+  2: 's_catch s_walk s_tank s_fac s_spit s_jar m_brute m_veil m_spore m_den m_nest r_weld r_tri r_tetra r_heavy r_spire e_rail e_aegis e_exo e_tank e_wing e_fac e_port',
   3: 's_beast s_ship s_fort s_air s_yard m_lotus m_col m_drake m_vat m_deep m_bone m_womb m_tree r_harb r_bomb r_titan r_dock r_forge r_silo e_inq e_frig e_dread e_dock',
 };
 export const DEF = { ...UNITS, ...BUILDINGS };
@@ -735,8 +730,8 @@ export const ABILITIES = {
     off: { n: 'Tank Mode', d: 'Pulls in the supports. The tank can drive again.' },
   },
   morph: {
-    n: 'Transform', type: 'self', cd: 5, t: 1.1, free: 1, dmg: 26, r: 1.8,
-    d: 'Turns into an aircraft with machine guns and missiles within a second.',
+    n: 'Transform', type: 'self', cd: 5, t: 1.7, free: 1, dmg: 26, r: 1.8,
+    d: 'Turns into an aircraft with machine guns and missiles in less than two seconds.',
     off: { n: 'Land', d: 'Comes down as a fighting machine: 26 damage to ground enemies next to it, and they are thrown back.' },
   },
   bombs: { n: 'Carpet Bombing', type: 'point', rg: 5, r: 2.6, cd: 28, dps: 85, d: '135 damage to all ground targets in the area.' },

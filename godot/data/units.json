@@ -906,7 +906,7 @@
   "ab": [
    "dance"
   ],
-  "d": "A warrior with six arms. Two swords and a mace for whoever stands in front of her, and a discus that comes back, also for whoever flies. In her dance nobody gets near her.",
+  "d": "What the woods made of a god with six arms. Clubs of root wood and a whip of thorns for whoever stands in front of her, and a wheel of brambles that comes back, also for whoever flies. In her dance nobody gets near her.",
   "id": "m_lotus",
   "f": "m",
   "kind": "u",
@@ -955,47 +955,6 @@
   ],
   "d": "Mushrooms and a nest of hornets in its antlers. Sends out the hornets, spreads spore clouds, and drops leeches.",
   "id": "m_spore",
-  "f": "m",
-  "kind": "u",
-  "ar": 0,
-  "tier": 2
- },
- {
-  "n": "Dread Hornet",
-  "body": "Flying",
-  "gene": "Sting",
-  "hp": 280,
-  "sp": 4.7,
-  "r": 0.72,
-  "si": 10,
-  "cost": [
-   140,
-   105
-  ],
-  "sup": 3,
-  "t": 32,
-  "tags": [
-   "light",
-   "bio"
-  ],
-  "from": "m_hq",
-  "req": [
-   "m_nest"
-  ],
-  "air": 1,
-  "w": [
-   {
-    "dmg": 13,
-    "rg": 3.6,
-    "cd": 0.9,
-    "vs": "ga",
-    "rust": 1,
-    "fx": "sting",
-    "v": 20
-   }
-  ],
-  "d": "As long as a man, and made for raids. It bends its tail forward and shoots the sting; the poison eats a point of armour, up to three.",
-  "id": "m_wasp",
   "f": "m",
   "kind": "u",
   "ar": 0,

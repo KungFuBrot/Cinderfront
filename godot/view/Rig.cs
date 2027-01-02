@@ -26,6 +26,8 @@ public sealed class Pose {
   public double down, carry;
   /// <summary>How much of its delivery an Inquisitor still has to put together, 1 to 0.</summary>
   public double kit;
+  /// <summary>0 to 1: off the ground, its feet no longer look for it.</summary>
+  public double afloat;
   /// <summary>0 to 1: its saw is at work.</summary>
   public double saw;
   /// <summary>A beam that burns: 0 to 1, and where its spot lies seen from the body, to the side and upwards.</summary>
@@ -152,6 +154,7 @@ public sealed class Rig {
       }
       low /= a * a + c * c + d * d;
       if (low > 0) low *= 1 - light;
+      low *= 1 - (float)u.afloat;
       for (int i = 0; i < mats.Length; i++) { mats[i].x -= a * low; mats[i].y -= c * low; mats[i].z -= d * low; }
     }
     return mats;

@@ -8,7 +8,7 @@ import { voice } from './voice.js';
 const GUN = {
   cannon: 'Side gun', mg: 'Machine gun', glob: 'Squeezed toad', flame: 'Flamethrower', beam: 'Stolen heat ray', harpoon: 'Harpoon',
   rocket: 'Rocket rack', torpedo: 'Great rocket', thorn: 'Thorns', laser: 'Laser', lash: 'Tentacle', mind: 'Whisper', plasma: 'Plasma turret', ebeam: 'Beam turret',
-  slug: 'Autocannon', bite: 'The wolf', disc: 'Discus', saw: 'Chainsaw', coconut: 'Coconuts', bird: 'Bird',
+  slug: 'Autocannon', bite: 'The wolf', disc: 'Wheel of brambles', saw: 'Chainsaw', coconut: 'Coconuts', bird: 'Bird',
 };
 // What a weapon does besides its damage
 const traits = w => [
@@ -54,7 +54,6 @@ const LORE = {
     + 'since. He used to fell trees as well. One of them has forgiven him.',
   m_lotus: 'Somebody kept flowers on the grave of a goddess nobody remembered, and the rain that fell on it was green. What stood up had six arms, and every one of them had already chosen something. She does not hate anybody. She dances, and then it is quiet.',
   m_spore: 'Where it has walked, there are mushrooms a week later. Where it has stood, there is nobody left to pick them.',
-  m_wasp: 'Their nest hangs in the bell tower. They have learned that a sting does not have to stay where it grew, and another one is ready within a second.',
   m_veil: 'The dust on its wings swallows light. Under it a gunner sees his own hands and nothing else. The answer to every siege tank.',
   m_col: 'It lay down next to a locomotive in the first winter, and a forest grew over it. In spring it got up and took the '
     + 'forest along. Birds still nest in it. They have got used to the noise.',

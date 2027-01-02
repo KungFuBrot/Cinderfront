@@ -62,7 +62,6 @@ public static class Anims {
     ["fx_bloom"] = bush0,
     ["fx_vine"] = fx_vine,
     ["m_lotus"] = m_lotus,
-    ["m_wasp"] = m_wasp,
     ["m_drake"] = m_drake,
     ["m_nut"] = m_nut,
     ["m_bird"] = m_bird,
@@ -775,6 +774,14 @@ public static class Anims {
     P["lowR"].ry = (-w * 0.9) + (c * 0.5);
     P["lowL"].rz = ((s2 + (e * 0.2)) * o) - (m * 0.2);
     P["lowL"].ry = w * 0.9;
+    var crack = ((now == 1.0 && u.a < 0.5) ? (Ss(u.a, 0.0, 0.05) * (1.0 - Ss(u.a, 0.3, 0.5))) * o : 0.0);
+    var loose = (1.0 - crack) * o;
+    for (double i = 0.0; i < 8.0; i++) {
+      var p = P.Find("wh" + i);
+      var bend = (i < 3.0 ? -0.62 + (i * 0.1) : (i < 5.0 ? 0.04 : 0.42));
+      p.rz = (((((bend * (1.0 - (m * 0.25))) + (Math.Sin((u.t * 1.6) - (i * 0.8)) * 0.07)) - ((i < 1.0 ? e * 0.3 : 0.0))) * loose) + ((Math.Sin((5.0 - (u.a * 34.0)) + (i * 0.85)) * 0.34) * crack)) + ((Math.Sin((u.t * 11.0) - i) * 0.06) * w);
+      p.ry = (((Nz(u.t * 0.7, i) * 0.12) * loose) + ((Math.Sin((2.0 - (u.a * 26.0)) + (i * 0.7)) * 0.16) * crack)) - (0.13 * w);
+    }
     P["disc"].ry = u.t * 9.0;
     P["disc"].y = thrown * 0.2;
     P["disc"].s = 1.0 - (thrown * 0.999);
@@ -786,35 +793,6 @@ public static class Anims {
     P["head"].ry += ((1.0 - u.mv) * Math.Sin(u.t * 0.7)) * 0.3;
     m_lotus_own(P, u);
     P["hip"].y += (br * 0.5) + ((Stand(P) * 1.5) * (1.0 - u.mv));
-  }
-  static void m_wasp(Rig P, Pose u) {
-    var p = u.t * 47.0;
-    var f = Math.Sin(p) * 0.5;
-    var g = Math.Sin(p - 0.8) * 0.46;
-    var e = Math.Max(u.engaged, Max0(1.0 - (Max0(u.a - 1.4) * 2.0)));
-    var k = Kick(u.a, 0.32);
-    P["vL"].rx = 0.12 + f;
-    P["vR"].rx = -0.12 - f;
-    P["bL"].rx = 0.05 + g;
-    P["bR"].rx = -0.05 - g;
-    P["vL"].ry = -0.2;
-    P["vR"].ry = 0.2;
-    P["bL"].ry = -0.5;
-    P["bR"].ry = 0.5;
-    P["body"].y = (Math.Sin(u.t * 3.1) * 0.05) + (Nz(u.t * 1.7, 2.0) * 0.05);
-    P["body"].z = Nz(u.t * 1.4, 7.0) * 0.06;
-    P["body"].rz = ((-0.2 * u.mv) + (e * 0.3)) - (k * 0.12);
-    var j = Twitch(u.t, 3.0, 0.42);
-    var h = Twitch(u.t, 7.0, 1.3);
-    P["body"].x = Twitch(u.t, 5.0, 0.5) * 0.05;
-    P["body"].rx = j * 0.14;
-    P["body"].ry = (Twitch(u.t, 9.0, 0.8) * 0.16) * (1.0 - e);
-    P["head"].rz = ((-e * 0.3) + (Math.Sin(u.t * 2.2) * 0.05)) + (j * 0.1);
-    P["head"].rx = (h * 0.35) * (1.0 - (e * 0.6));
-    P["tail"].rz = ((0.12 + ((Math.Sin(u.t * 2.6) * 0.06) * (1.0 - e))) + (e * 2.45)) + ((u.mv * 0.15) * (1.0 - e));
-    P["tail"].x = k * 0.1;
-    P["tail"].s = (1.0 + (k * 0.05)) + ((Max0(Math.Sin(u.t * 5.3)) * Max0(Math.Sin(u.t * 1.1))) * 0.07);
-    Alive(P, u, breath: 4.5);
   }
   static void m_drake(Rig P, Pose u) {
     var p = u.t * (2.2 + (u.mv * 0.6));
@@ -1199,20 +1177,22 @@ public static class Anims {
     var m = u.mv;
     var e = Math.Max(u.engaged, (u.a < 1.5 ? 1.0 : 0.0));
     var d = (u.a < 0.9 ? Ss(u.a, 0.0, 0.16) * (1.0 - Ss(u.a, 0.42, 0.85)) : 0.0);
-    var over = u.shots % 2.0;
+    var flat = u.shots % 2.0;
+    var high = 1.0 - flat;
     var c = e * (1.0 - d);
     var g = 1.0 - e;
-    P["torso"].rz = ((-0.08 * m) - 0.02) - (d * 0.16);
-    P["torso"].ry = (((P["torso"].ry * 0.4) * g) - (c * 0.32)) + (d * (0.5 - (over * 0.2)));
-    P["head"].ry = (((((1.0 - m) * g) * Twitch(u.t, 3.0, 1.9)) * 0.4) + (c * 0.3)) - (d * 0.4);
+    P["torso"].rz = ((-0.08 * m) - 0.02) - (d * (0.08 + (high * 0.1)));
+    P["torso"].ry = (((P["torso"].ry * 0.4) * g) - (c * 0.32)) + (d * (0.3 + (flat * 0.35)));
+    P["head"].ry = (((((1.0 - m) * g) * Twitch(u.t, 3.0, 1.9)) * 0.4) + (c * 0.3)) - (d * (0.25 + (flat * 0.3)));
     P["armL"].rz = ((0.06 - (P["armL"].rz * 0.12)) + (e * 0.1)) + (m * 0.06);
     P["armL"].ry = (-0.12 - (e * 0.22)) + (d * 0.5);
     P["shield"].rz = -0.06 - (e * 0.05);
     P["shield"].ry = 0.1 + (e * 0.12);
-    P["armR"].rz = ((g * (-0.3 + (P["armR"].rz * 0.25))) + (c * (0.55 + (over * 0.5)))) + (d * (-0.2 - (over * 0.25)));
-    P["armR"].ry = (-c * (0.5 - (over * 0.3))) + (d * (0.75 - (over * 0.5)));
-    P["blade"].rz = (((-0.35 * g) - ((m * g) * 0.5)) + (c * (0.45 + (over * 0.2)))) - (d * 1.5);
-    P["blade"].rx = (c * (0.5 - (over * 0.4))) - ((d * (1.0 - over)) * 1.1);
+    P["armR"].rz = ((g * (-0.22 + (P["armR"].rz * 0.2))) + (c * (0.15 + (high * 0.8)))) + (d * ((flat * 0.3) - (high * 0.2)));
+    P["armR"].ry = ((-g * 0.25) - (c * (0.5 - (high * 0.25)))) + (d * (0.25 + (flat * 0.55)));
+    P["blade"].rx = ((g * (1.34 - (m * 0.12))) + (c * (1.45 - (high * 0.85)))) + ((d * flat) * 1.55);
+    P["blade"].ry = ((-g * 0.1) - ((c * flat) * 0.45)) + ((d * flat) * 1.5);
+    P["blade"].rz = ((c * high) * 0.4) - ((d * high) * 1.5);
   }
   static void e_exo(Rig P, Pose u) {
     var w = (u.w * (4.2)) / 1.75;
@@ -1246,53 +1226,105 @@ public static class Anims {
   }
   static void e_inq_own(Rig P, Pose u) {
     var g = u.sg;
-    var a = Ss(g, 0.0, 0.4);
-    var b = Ss(g, 0.15, 0.8);
-    var c = Ss(g, 0.3, 0.9);
-    var n = Ss(g, 0.6, 1.0);
-    var m = u.mv * (1.0 - a);
-    var on = 1.0 - a;
-    var crouch = Ss(g, 0.0, 0.1) * (1.0 - Ss(g, 0.12, 0.4));
+    var on = 1.0 - Ss(g, 0.02, 0.16);
+    var a = Ss(g, 0.36, 0.54);
+    var b = Ss(g, 0.5, 0.78);
+    var m = u.mv * on;
+    var crouch = Ss(g, 0.0, 0.1) * (1.0 - Ss(g, 0.13, 0.28));
+    var doors = Ss(g, 0.16, 0.3) * (1.0 - Ss(g, 0.74, 0.86));
+    var flare = Ss(g, 0.2, 0.34) * (1.0 - Ss(g, 0.58, 0.72));
+    var spread = Ss(g, 0.24, 0.4) * (1.0 - Ss(g, 0.5, 0.66));
+    var slim = Ss(g, 0.5, 0.66);
+    var fists = Ss(g, 0.34, 0.48);
+    var screw = Ss(g, 0.42, 0.66);
+    var split = Ss(g, 0.36, 0.47) * (1.0 - Ss(g, 0.52, 0.64));
+    var c = Ss(g, 0.36, 0.62);
+    var tips = Ss(g, 0.6, 0.78);
+    var racks = Ss(g, 0.78, 0.9);
+    var fins = Ss(g, 0.58, 0.76);
+    var lift = Ss(g, 0.34, 0.52);
+    var over = Ss(g, 0.48, 0.68);
+    var extend = Ss(g, 0.66, 0.82);
+    var lid = Ss(g, 0.8, 0.93);
+    var roll = Ss(g, 0.74, 1.0);
     var e = Math.Max(u.engaged, (u.a < 1.2 ? 1.0 : 0.0)) * on;
     var z = ((u.a < 0.5 && g < 0.05) ? 1.0 : 0.0);
     var hit = (z * Ss(u.a, 0.0, 0.1)) * (1.0 - Ss(u.a, 0.2, 0.46));
     var now = u.shots % 4.0;
+    var last = ((now == 0.0 && u.shots > 0.0) ? 1.0 : 0.0);
     var jab = (now == 1.0 ? hit : 0.0);
     var cross = (now == 2.0 ? hit : 0.0);
     var upper = (now == 3.0 ? hit : 0.0);
-    var spin = ((now == 0.0 && u.shots > 0.0) ? z * Ss(u.a, 0.0, 0.3) : 0.0);
-    var boot = ((now == 0.0 && u.shots > 0.0) ? (z * Ss(u.a, 0.1, 0.22)) * (1.0 - Ss(u.a, 0.32, 0.49)) : 0.0);
+    var boot = ((last * z) * Ss(u.a, 0.0, 0.07)) * (1.0 - Ss(u.a, 0.22, 0.4));
+    var knee = ((last * z) * (1.0 - Ss(u.a, 0.3, 0.5))) + ((now == 3.0 ? (e * Ss(u.a, 0.34, 0.52)) * (1.0 - Ss(u.a, 0.75, 1.0)) : 0.0));
     var bob = (Math.Sin(u.t * 5.2) * e) * (1.0 - u.mv);
-    P["legL"].rz = ((P["legL"].rz * on) + ((e * (1.0 - m)) * (0.34 - (boot * 0.2)))) + (crouch * 0.9);
-    P["shinL"].rz = ((P["shinL"].rz * on) - ((e * (1.0 - m)) * (0.42 - (boot * 0.2)))) - (crouch * 1.5);
-    P["legR"].rz = (((P["legR"].rz * on) - (((e * (1.0 - m)) * (1.0 - boot)) * 0.22)) + (boot * 1.5)) + (crouch * 0.4);
-    P["shinR"].rz = ((P["shinR"].rz * on) - (((e * (1.0 - m)) * (1.0 - boot)) * 0.3)) - (crouch * 1.2);
-    P["legR"].rx = -boot * 0.25;
-    P["ftL"].rz = ((-a * 1.5) + ((e * (1.0 - m)) * 0.08)) + (crouch * 0.6);
-    P["ftR"].rz = ((-a * 1.5) + (((e * (1.0 - m)) * (1.0 - boot)) * 0.5)) + (crouch * 0.8);
-    P["hip"].ry = (P["hip"].ry * on) - (spin * 6.2832);
-    P["hip"].rx = (P["hip"].rx * on) + ((Math.Sin(u.t * 1.3) * 0.05) * b);
+    var guard = e * (1.0 - m);
+    var fire = Kick(u.a, 0.09) * b;
+    P["legL"].rz = (((P["legL"].rz * on) + (guard * (0.34 - (knee * 0.42)))) + (crouch * 0.9)) + (split * 0.5);
+    P["shinL"].rz = (((P["shinL"].rz * on) - (guard * (0.42 - (knee * 0.22)))) - (crouch * 1.5)) - (split * 0.9);
+    P["legR"].rz = (((((P["legR"].rz * on) - ((guard * (1.0 - knee)) * 0.22)) + (knee * 1.72)) - (boot * 0.3)) + (crouch * 0.4)) - (split * 0.35);
+    P["shinR"].rz = (((((P["shinR"].rz * on) - ((guard * (1.0 - knee)) * 0.3)) - (knee * 1.95)) + (boot * 1.9)) - (crouch * 1.2)) - (split * 0.5);
+    P["ftL"].rz = ((-a * 1.5) + (guard * (0.08 + (knee * 0.04)))) + (crouch * 0.6);
+    P["ftR"].rz = ((((-a * 1.5) + ((guard * (1.0 - knee)) * 0.5)) + (knee * 0.15)) + (boot * 0.05)) + (crouch * 0.8);
+    P["shinL"].y = P["shinR"].y = screw * 0.15;
+    P["shinL"].ry = screw * 6.2832;
+    P["shinR"].ry = -screw * 6.2832;
+    P["legL"].z = (-split * 0.1) + (slim * 0.05);
+    P["legR"].z = (split * 0.1) - (slim * 0.05);
+    P["finL"].rz = P["finR"].rz = -fins * 1.2;
+    P["finL"].rx = fins * 0.22;
+    P["finR"].rx = -fins * 0.22;
+    P["hip"].ry = (P["hip"].ry * on) + (boot * 0.3);
+    P["hip"].rx = ((P["hip"].rx * on) + ((Math.Sin(u.t * 1.3) * 0.05) * roll)) + (roll * 6.2832);
     P["hip"].z *= on;
-    P["hip"].rz = (-1.48 * b) + (((u.mv * -0.06) + (Kick(u.a, 0.1) * 0.02)) * b);
+    P["hip"].x = (boot * 0.22) - (knee * 0.05);
+    P["hip"].rz = ((-1.48 * b) + (((u.mv * -0.06) + (fire * 0.012)) * b)) + (((knee * 0.06) + (boot * 0.12)) * (1.0 - b));
     P["hip"].y = ((-b * 0.55) + ((Math.Sin(u.t * 1.9) * 0.06) * b)) + (bob * 0.02);
-    P["torso"].rz = (((P["torso"].rz * on) - (e * 0.12)) + (boot * 0.5)) + (upper * 0.16);
-    P["torso"].ry = ((((P["torso"].ry * on) + ((e * (1.0 - boot)) * -0.25)) - (jab * 0.35)) + (cross * 0.95)) - (upper * 0.5);
+    P["torso"].rz = ((((P["torso"].rz * on) - (e * 0.12)) + (knee * 0.1)) + (boot * 0.24)) + (upper * 0.16);
+    P["torso"].ry = (((((P["torso"].ry * on) + (e * -0.25)) - (jab * 0.35)) + (cross * 0.95)) - (upper * 0.5)) - (boot * 0.15);
     P["torso"].rx = P["torso"].rx * on;
+    P["torso"].y = split * 0.12;
     P["head"].ry = ((P["head"].ry * on) + (e * 0.2)) + (((((1.0 - u.mv) * (1.0 - e)) * on) * Twitch(u.t, 3.0, 2.1)) * 0.3);
-    P["head"].y = -Ss(g, 0.25, 0.7) * 0.62;
-    P["armL"].rz = ((((((P["armL"].rz * (1.0 - e)) + (e * 0.75)) * on) + (jab * 0.85)) + (upper * 1.45)) - (cross * 0.2)) + (crouch * -0.5);
-    P["armR"].rz = (((((P["armR"].rz * (1.0 - e)) + (e * 0.55)) * on) + (cross * 1.05)) - (jab * 0.1)) + (crouch * -0.5);
-    P["armL"].rx = ((0.1 - (e * 0.12)) * on) - (0.02 * a);
-    P["armR"].rx = (-(0.1 - (e * 0.12)) * on) + (0.02 * a);
-    P["foreL"].rz = (((((0.28 + (m * 0.7)) + (e * 1.35)) + (bob * 0.05)) * on) - (jab * 1.55)) - (upper * 0.6);
-    P["foreR"].rz = ((((0.28 + (m * 0.7)) + (e * 1.6)) - (bob * 0.05)) * on) - (cross * 1.8);
-    P["wingL"].rx = ((-1.2 * (1.0 - c)) - (m * 0.1)) + (Nz(u.t * 0.8, 1.0) * 0.03);
-    P["wingR"].rx = ((1.2 * (1.0 - c)) + (m * 0.1)) + (Nz(u.t * 0.8, 2.0) * 0.03);
-    P["wingL"].ry = (-0.3 * (1.0 - c)) - ((spin * (1.0 - spin)) * 1.6);
-    P["wingR"].ry = (0.3 * (1.0 - c)) + ((spin * (1.0 - spin)) * 1.6);
-    P["wingL"].rz = P["wingR"].rz = (m * -0.18) + (crouch * 0.2);
-    P["nose"].x = n * 0.56;
-    P["nose"].y = (-0.2 * (1.0 - n)) + (n * 0.68);
+    P["head"].rz = (P["head"].rz * on) - (boot * 0.2);
+    P["head"].y = -Ss(g, 0.28, 0.44) * 0.62;
+    P["plL"].ry = doors * 1.9;
+    P["plR"].ry = -doors * 1.9;
+    P["fan"].rx = (u.t * 6.0) + (Ss(g, 0.1, 0.9) * 25.0);
+    P["armL"].rz = ((((((((P["armL"].rz * (1.0 - e)) + (e * 0.75)) * on) + (jab * 0.85)) + (upper * 1.45)) - (cross * 0.2)) + (boot * 0.15)) + (crouch * -0.5)) + (spread * 0.5);
+    P["armR"].rz = (((((((P["armR"].rz * (1.0 - e)) + (e * 0.55)) * on) + (cross * 1.05)) - (jab * 0.1)) - (boot * 0.9)) + (crouch * -0.5)) + (spread * 0.5);
+    P["armL"].rx = ((0.1 - (e * 0.12)) * on) + (spread * 1.1);
+    P["armR"].rx = (-(0.1 - (e * 0.12)) * on) - (spread * 1.1);
+    P["armL"].z = (-spread * 0.16) + (slim * 0.12);
+    P["armR"].z = (spread * 0.16) - (slim * 0.12);
+    P["foreL"].rz = ((((((0.28 + (m * 0.7)) + (e * 1.35)) + (bob * 0.05)) * on) - (jab * 1.55)) - (upper * 0.6)) + (spread * 0.7);
+    P["foreR"].rz = ((((((0.28 + (m * 0.7)) + (e * 1.6)) - (bob * 0.05)) * on) - (cross * 1.8)) - (boot * 0.5)) + (spread * 0.7);
+    P["foreL"].ry = screw * 3.1416;
+    P["foreR"].ry = -screw * 3.1416;
+    P["hndL"].y = P["hndR"].y = fists * 0.25;
+    P["hndL"].ry = fists * 3.1416;
+    P["hndR"].ry = -fists * 3.1416;
+    P["padL"].rx = (flare * 1.15) - (slim * 0.2);
+    P["padR"].rx = (-flare * 1.15) + (slim * 0.2);
+    P["padL"].y = P["padR"].y = flare * 0.08;
+    P["wingL"].rx = (((-1.2 * (1.0 - c)) - (m * 0.1)) + (Nz(u.t * 0.8, 1.0) * 0.03)) - (Math.Sin(c * 3.1416) * 0.25);
+    P["wingR"].rx = (((1.2 * (1.0 - c)) + (m * 0.1)) + (Nz(u.t * 0.8, 2.0) * 0.03)) + (Math.Sin(c * 3.1416) * 0.25);
+    P["wingL"].ry = -0.3 * (1.0 - c);
+    P["wingR"].ry = 0.3 * (1.0 - c);
+    P["wingL"].rz = P["wingR"].rz = ((m * -0.18) + (crouch * 0.2)) + (knee * 0.08);
+    P["wtL"].ry = (1.0 - tips) * 3.05;
+    P["wtR"].ry = (tips - 1.0) * 3.05;
+    P["wtL"].x = P["wtR"].x = (tips - 1.0) * 0.05;
+    P["rkL"].x = P["rkR"].x = (racks - 1.0) * 0.12;
+    P["mgL"].y = (-0.3 + (extend * 0.32)) - ((((u.shots % 2.0) != 0 ? fire : 0.0)) * 0.09);
+    P["mgR"].y = (-0.3 + (extend * 0.32)) - ((((u.shots % 2.0) != 0 ? 0.0 : fire)) * 0.09);
+    P["nose"].x = (over * 0.56) - (Math.Sin(lift * 3.1416) * 0.1);
+    P["nose"].y = (-0.2 + (lift * 1.02)) + (over * 0.06);
+    P["nose"].rz = (lift - over) * 0.55;
+    P["tip"].y = (extend - 1.0) * 0.5;
+    P["can"].y = (lid - 1.0) * 0.3;
+    P["can"].x = (1.0 - lid) * 0.09;
+    P["cnL"].rx = (extend - 1.0) * 1.5;
+    P["cnR"].rx = (1.0 - extend) * 1.5;
     if ((u.kit) != 0) {
       var k = 1.0 - u.kit;
       var h = Ss(k, 0.22, 0.33);

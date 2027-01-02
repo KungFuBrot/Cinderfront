@@ -32,7 +32,7 @@ export const ON = {
     const u = s.byId.get(e.id), to = s.byId.get(e.to), M = u && MODELS[u.def.id], st = u && this.st.get(e.id),
       a = Math.atan2(e.ty - e.y, e.tx - e.x), k = u?.scale || 1;
     if (st && e.fx === 'saw') st.sawn = this.time;
-    const own = e.mz ? M?.gunMuzzles?.[u.def.guns?.findIndex(g => g.at === e.mz)] : null,
+    const own = M?.gunMuzzles?.[u.def.guns?.findIndex(g => g.at === e.mz && (e.mz || g.fx === e.fx))], // a side gun without a muzzle of its own is known by its kind
       mz = own || (e.mz && e.mz.map(n => n * (M.grow || 1))) || (u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0]),
       side = M?.side ? (R() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side === 2 ? R() * 2 - .8 : 1),
       oz = mz[2] * side * k;
@@ -144,7 +144,10 @@ export const ON = {
       case 'fist': { // one, two, an uppercut; the fourth is a kick
         const w = e.size > 1 ? 2.6 : 1.3;
         this.pAdd.add(X, Y, Z, 0, 0, 0, .14, w * .5, w * 1.5, .55, .8, 1, .9, 0, 0, RING);
-        if (e.size > 1) this.pAdd.add(X, Y - .2, Z, 0, 0, 0, .26, 2.4, 3.6, .45, .75, 1, .8, 0, 0, SLASH, 0, -a + 1.4);
+        if (e.size > 1) for (let i = 0; i < 14; i++) { // a kick straight ahead
+          const q = a + (R() - .5) * .7, v = 6 + R() * 8;
+          this.pAdd.add(X, Y + (R() - .5) * .5, Z, Math.cos(q) * v, (R() - .3) * 2, Math.sin(q) * v, .28, .15, .03, .65, .85, 1, 1, 2, 1.2, STREAK);
+        }
         this.flash(X, Y, Z, w * .8, BLUE, .08);
         this.spark(X, Y, Z, e.size > 1 ? 16 : 7, [.75, .9, 1], 4, .09);
         break;

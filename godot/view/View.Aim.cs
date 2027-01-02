@@ -20,7 +20,8 @@ public sealed class Aiming {
   public Vector3 tip, dir;
   /// <summary>The muzzles of all its barrels.</summary>
   public Vector3[] tips = [];
-  public int fired;
+  /// <summary>Shots so far, and which barrel has its turn.</summary>
+  public int fired, now;
   public double last = -9;
   public bool drawn;
   /// <summary>Shots that wait until the barrel points at the victim, a few hundredths of a second.</summary>
@@ -38,13 +39,16 @@ public sealed partial class View {
     return st.arms[i];
   }
   static int SlotOf(Def d, Weapon w) => d.guns != null && Array.IndexOf(d.guns, w) is >= 0 and int i ? i + 1 : 0;
-  static int SlotOf(Def d, double[]? at) => at != null && d.guns != null && Array.FindIndex(d.guns, g => ReferenceEquals(g.at, at)) is >= 0 and int i ? i + 1 : 0;
-  static Barrel[] Barrels(Model m, int slot, bool dug) => slot > 0 ? slot <= m.guns.Length ? [m.guns[slot - 1]] : [] : dug && m.siege.Length > 0 ? m.siege : m.arms;
+  // A shot only tells its muzzle and its kind. A side gun without a muzzle of its own is known by its kind
+  static int SlotOf(Def d, Ev e) => d.guns != null && Array.FindIndex(d.guns, g => ReferenceEquals(g.at, e.mz) && (e.mz != null || g.fx == e.fx)) is >= 0 and int i ? i + 1 : 0;
+  static Barrel[] Barrels(Model m, int slot, bool dug) => slot > 0 ? slot <= m.guns.Length ? m.guns[slot - 1] : [] : dug && m.siege.Length > 0 ? m.siege : m.arms;
   /// <summary>The middle of somebody, as he is drawn.</summary>
   Vector3 Heart(Entity e) {
     var p = PosOf(e);
     return new((float)p.x, (float)(p.y + Model.Get(e.def.id).h * e.scale * (e.Building ? .35 : .45)), (float)p.z);
   }
+  // Barrels take turns. The rack of a side gun sends off everything at once, and always begins with the same one
+  static bool Rack(int slot, Barrel[] l) => slot > 0 && l.Length > 1;
   // How steeply something that flies in an arc leaves the barrel
   static double Climb(string fx, double way) => Arc(fx) * PI / Max(2, way);
   static double Arc(string fx) => fx switch { "shell" => 3.2, "glob" or "resin" => 4.2, "acid" => 1.1, "thorn" => .4, "coconut" => 1.7, "bird" => 1.3, "bees" or "dust" => .8, "bomblet" => 1.3, _ => 0 };
@@ -120,7 +124,8 @@ public sealed partial class View {
       if (i == 0 && e.lend != 0 && StateOf(e.lend) is State lead && lead.arms.Count > 0 && lead.arms[0].drawn) (a.id, a.at, a.until) = (0, lead.arms[0].tip, time + .25); // its light goes to the one that fires
       if (a.id != 0 && Who(a.id) is Entity q && !q.dead) a.at = Heart(q);
       bool on = a.until > time, rush = a.due.Count > 0;
-      Barrel b = l[a.fired % l.Length];
+      a.now = Rack(i, l) ? 0 : a.fired % l.Length;
+      Barrel b = l[a.now];
       if (!rush) a.k = Moves.Blend(a.k, on ? 1 : 0, dt * (b.slow ? 3.2 : on ? 11 : 3)); else a.k = Min(1, a.k + dt * (b.slow ? 5 : 14));
       bool fire = false;
       if (rush && (a.k > .985 || time - a.due[0].t > (b.slow ? .3 : .12) || dt == 0)) { a.k = 1; fire = true; }
@@ -139,7 +144,7 @@ public sealed partial class View {
   bool Loaded(Ev e) {
     if (Who(e.id) is not Entity u || StateOf(e.id) is not State st || time - st.drawn > .2 || u.Building && u.prog < 1) return false;
     Model M = Model.Get(u.def.id);
-    int i = SlotOf(u.def, e.mz);
+    int i = SlotOf(u.def, e);
     if (Barrels(M, i, u.sieged).Length == 0) return false;
     Aiming a = Slot(st, i);
     a.id = e.to;
@@ -186,9 +191,11 @@ public sealed partial class View {
       int i = SlotOf(u.def, p.w);
       if (i < st.arms.Count && st.arms[i].drawn && Barrels(M, i, u.sieged) is { Length: > 0 } l0 && st.arms[i].tips.Length == l0.Length) {
         Aiming a = st.arms[i];
-        Barrel b = l0[Abs(p.side) < .01 ? Max(0, a.fired - 1) % l0.Length : p.side < 0 ? 0 : l0.Length - 1]; // a salvo leaves from both sides
-        s.p = a.tips[Array.IndexOf(l0, b)];
+        // a salvo leaves from both sides, and out of a rack every missile from its own place
+        int k = Rack(i, l0) ? (int)Round(p.side + (p.w.n - 1) / 2.0) % l0.Length : Abs(p.side) < .01 ? Max(0, a.fired - 1) % l0.Length : p.side < 0 ? 0 : l0.Length - 1;
+        s.p = a.tips[k];
         s.d = a.dir;
+        if (k > 0 && Rack(i, l0)) Ignite(s.p, s.d); // the first one has its flash from the shot itself
       }
     }
     return sources[p.id] = s;

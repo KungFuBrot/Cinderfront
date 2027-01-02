@@ -13,5 +13,8 @@ export UseSharedCompilation=false MSBUILDDISABLENODEREUSE=1
 "$1" --headless --path . --export-release Windows "$out/Cinderfront.exe"
 cp ../docs/licenses.txt "$out/LICENSES.txt"
 test -f "$out/Cinderfront.exe" && test -f "$out/Cinderfront.pck"
-powershell -NoProfile -Command "Compress-Archive -Force -CompressionLevel Optimal -Path '$out' -DestinationPath 'build/Cinderfront-$2-windows.zip'"
+if command -v powershell > /dev/null
+then powershell -NoProfile -Command "Compress-Archive -Force -CompressionLevel Optimal -Path '$out' -DestinationPath 'build/Cinderfront-$2-windows.zip'"
+else (cd build && rm -f "Cinderfront-$2-windows.zip" && zip -qr9 "Cinderfront-$2-windows.zip" Cinderfront)
+fi
 ls -la build/*.zip

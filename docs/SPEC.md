@@ -37,7 +37,11 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 - High ground reaches farther, and shots uphill do less damage.
 - A sieged tank hits at once, without a flying shell.
 - The Battle Cruiser cannot be recalled, and neither can the Frigate. The cruiser jumps: up to 30 cells, to any place its side has explored.
-- The World Mammoth is an ordinary giant. The dragon is the super unit: its breath burns enemies, heals its own side, and the ground blooms after it.
+- The Harbinger of the Robots is a launcher for long-range missiles: devastating against buildings, helpless against anything that moves or stands close.
+- The Spectre kneels to shoot, and runs with the rifle in both hands.
+- Lancers can join their beams on one target: one takes aim, up to five nearby add their light, and nobody moves meanwhile.
+- The Web Cobra of the Mutants throws webs that slow an area to a crawl, aircraft included. The sting of the Dread Hornet eats armour.
+- The World Mammoth is an ordinary giant. Against the ground it has its two tusks and nothing else. The dragon is the super unit: its breath burns enemies, heals its own side, and the ground blooms after it.
 - Two armies of the same value fight for about 40 seconds.
 - Developer mode (endless money, fast building) is off by default and never helps the computer.
 
@@ -52,11 +56,13 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 **Looks**
 - Sharpness goes before frames per second.
 - People look like people, not like shapes put together. Women and men are split evenly over the unit types, and one type always looks the same.
-- Survivors: tinkered, but no steampunk robots. Skulls and bones only now and then.
-- Mutants: organic and frightening, never robotic, no centipedes. Their buildings stand between life and death. Green slime only for the Bile Toad and the toads the Survivors use.
+- Survivors: tinkered, but no steampunk robots. Skulls and bones only now and then, none on Old Bertha.
+- Mutants: organic and frightening, never robotic, no centipedes, no human faces on the spider. Their ground has few flowers. Their buildings stand between life and death. Green slime only for the Bile Toad and the toads the Survivors use.
+- The dragon is bulky, with few bones and no tree on it. Birds circle it, and monkeys ride on its back.
 - Robots: plain, functional, dark grey, never black, nothing for the looks.
 - Elites: soldiers in space suits, visors are never transparent.
 - Nothing floats without an engine, and no weapon sticks in a limb or a hull.
+- Barrel, flash and projectile always point the same way, at the target.
 - Plans of buildings and cloaked units are see-through, without stripes. Selection rings are thin lines.
 - In Godot, whoever stands in a searchlight is lit by it, and rockets, flame and smoke follow one curve out of the barrel.
 - A main building changes for the whole time of its upgrade. The end of it is no explosion: a headline and a spoken line tell the player.
@@ -67,6 +73,7 @@ The browser version is frozen apart from fixes, because Godot cannot export C# t
 
 **Sound**
 - Unit voices are rare. Every faction has its own sound body.
+- The Spectre sounds like a real sniper rifle, the Handler like a real pump shotgun.
 - Lasers are thin and each has its own sound. Only super units and the fleet have broad ones.
 - Nothing may flutter between 14 and 70 times a second unless it is a gun.
 - In Godot, each landscape has its own wind. Steps, tracks, wings, engines and deliveries are easiest to hear up close.

@@ -171,13 +171,19 @@ export const combat = {
       if (w.fx === 'shell') this.ev('hit', { fx: w.fx, x: e.x, y: e.y, air: !!e.def.air, spl: w.spl });
     }
   },
+  // Some guns cannot be pointed backwards. arc: how far to each side, in radians
+  ahead(u, w, e) {
+    if (!w.arc) return true;
+    const a = Math.atan2(e.y - u.y, e.x - u.x) - u.ang;
+    return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < w.arc;
+  },
   // The other guns of a super unit look for targets of their own
   battery(u) {
     const T = this.tick, G = u.def.guns, c = (u.guns ||= G.map((_, i) => i * .2)), P = this.players[u.pl];
     G.forEach((w, i) => {
       if (c[i] > 0) { c[i] -= DT * (u.rage > T ? 3 : 1) * P.en.volt; return; }
       if ((T + i * 2) % 5) return;
-      const far = HIGH.rg + w.rg + u.r, within = e => this.gap(u, e) <= w.rg + (this.above(u, e) ? HIGH.rg : 0);
+      const far = HIGH.rg + w.rg + u.r, within = e => this.gap(u, e) <= w.rg + (this.above(u, e) ? HIGH.rg : 0) && this.ahead(u, w, e);
       let L = this.near(u.x, u.y, far, e =>
         e.kind !== 'n' && !e.def.inert && !e.def.trap && this.hostile(u.pl, e.pl) && w.vs.includes(e.def.air ? 'a' : 'g')
           && this.sees(u.pl, e) && within(e) && !(e.kind === 'b' && !e.def.w && !e.uid));

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5flkwv42ne40"
-path="res://.godot/imported/m_shell.png-8ae3c16ed82449bdacf1f3d9756c9f5a.ctex"
+uid="uid://u1f3l1gvccnb"
+path="res://.godot/imported/m_cobra.png-8d84234ab35b38b76fbef7d49a3c0f89.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/m_shell.png"
-dest_files=["res://.godot/imported/m_shell.png-8ae3c16ed82449bdacf1f3d9756c9f5a.ctex"]
+source_file="res://assets/icons/m_cobra.png"
+dest_files=["res://.godot/imported/m_cobra.png-8d84234ab35b38b76fbef7d49a3c0f89.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

@@ -8,8 +8,8 @@ using static Cinderfront.Tone;
 namespace Cinderfront;
 
 /// <summary>
-/// The newer weapons: machine gun, blunderbuss, lightning, rotary cannon, laser gatling, autocannon, cold, the beam that never goes out, and
-/// what the Mutants throw: thorns, hornets, a scream, dust and boiling sap.
+/// The newer weapons: machine gun, shotgun, sniper rifle, lightning, rotary cannon, laser gatling, autocannon, cold, the beam that never goes out, and
+/// what the Mutants throw: thorns, hornets, stings, dust and boiling sap.
 /// </summary>
 public sealed partial class View {
   static readonly Rgb VOLT = new(.35, .6, 1), WHITE = new(.8, .9, 1), ICE = new(.72, .9, 1), HOT = new(1, .2, .05), SAP = new(1, .5, .1), BARK = new(.36, .24, .12);
@@ -48,6 +48,27 @@ public sealed partial class View {
         for (int i = 0; i < 7; i++)
           pSmoke.Add(x, y, z, C * (1 + R() * 3) + R() - .5, .4, N * (1 + R() * 3) + R() - .5, .9 + R() * .5, .2, 1, .38, .35, .32, .45, 0, 1.8);
         break;
+      case "sniper": { // one crack: fire to both sides out of the muzzle brake, a thread of light, and a trail of air that closes slowly
+        Flash(x, y, z, 1.9, new Rgb(1, .82, .5), .06);
+        pAdd.Add(x + C * .2, y, z + N * .2, 0, 0, 0, .06, 1.7, 1.1, 1, .8, .5, 1, 0, 0, STAR);
+        Glow(x, z, 4, new Rgb(1, .7, .35), .6, .12);
+        foreach (int q in Both) for (int i = 0; i < 5; i++) {
+          double v = 2.5 + R() * 4;
+          pSmoke.Add(x, y, z, -N * v * q - C * v * .35, .2 + R() * .5, C * v * q - N * v * .35, .5 + R() * .4, .14, .8, .62, .6, .58, .42, 0, 3);
+        }
+        Beam(x, y, z, X, Y, Z, .03, new Rgb(1, .9, .7), .08, 3.2, TRACE);
+        Beam(x, y, z, X, Y, Z, .05, new Rgb(.35, .5, .7), .55, .35, FLOW);
+        for (int i = 1; i < l * 2; i++) {
+          double q = i / (l * 2);
+          pSmoke.Add(x + (X - x) * q, y + (Y - y) * q, z + (Z - z) * q, (R() - .5) * .12, .05, (R() - .5) * .12, .7 + q * .3, .04, .16, .72, .76, .8, .2);
+        }
+        Spark(X, Y, Z, 14, new Rgb(1, .8, .5), 5, .1);
+        Flash(X, Y, Z, .9, new Rgb(1, .8, .5), .06);
+        Chunks(X, Y - .2, Z, 3, 4);
+        Dust(x, GroundY(x, z), z, .5); // the ground below the muzzle jumps
+        Case(.09, 1.3);
+        break;
+      }
       case "gatling":
         Flash(x, y, z, .55 + R() * .25, new Rgb(.75, .88, 1), .045);
         Beam(x, y, z, X, Y, Z, .028, new Rgb(.62, .82, 1), .06, 2.3, TRACE);
@@ -92,7 +113,10 @@ public sealed partial class View {
     double C = Cos(a), N = Sin(a);
     switch (fx) {
       case "thorn": Petals(x, y, z, 3, 1.8, .15); break;
-      case "howl": for (int i = 0; i < 2; i++) pAdd.Add(x, y, z, C * (2 + i * 2), 0, N * (2 + i * 2), .24, .25, 1.1 + i * .4, .7, .82, 1, .5, 0, 0, RING); break;
+      case "sting":
+        Goo(x, y, z, 3, 1.6, new Rgb(.5, .9, .14), .06, C * 2, N * 2);
+        pAdd.Add(x, y, z, 0, 0, 0, .08, .4, .2, .6, 1, .2, .7, 0, 0, STAR);
+        break;
       case "dust": for (int i = 0; i < 6; i++) pSmoke.Add(x, y, z, C * R() * 2 + R() - .5, .3, N * R() * 2 + R() - .5, .9, .2, .9, .66, .55, .36, .4, 0, 1.2); break;
       case "resin":
         Goo(x, y, z, 5, 2.2, SAP, .13, C * 2, N * 2);
@@ -101,7 +125,6 @@ public sealed partial class View {
     }
   }
   // On its way: X, Z the direction, dy how it rises. Returns false if it is none of them
-  readonly Dictionary<int, double> howls = [];
   bool Thrown(string fx, Shot p, double x, double y, double z, double X, double Z, double dy) {
     Particles A = pAdd, D = pSmoke;
     double T = time;
@@ -119,12 +142,6 @@ public sealed partial class View {
           bool gold = i % 2 != 0;
           D.Add(x + Cos(q) * r - X * (i % 4) * .14, y + Sin(q * 1.3) * r * .8, z + Sin(q) * r - Z * (i % 4) * .14, 0, 0, 0, .045, .075, .075, gold ? .75 : .1, gold ? .48 : .07, .03, 1, 0, 0, CHUNK);
         }
-        return true;
-      case "howl":
-        if (howls.GetValueOrDefault(p.id) > T) return true;
-        if (howls.Count > 200) howls.Clear();
-        howls[p.id] = T + .035;
-        A.Add(x, y, z, X * 2, 0, Z * 2, .2, .3, 1, .7, .82, 1, .42, 0, 0, RING);
         return true;
       case "dust":
         D.Add(x, y, z, (R() - .5) * .8, .15, (R() - .5) * .8, .9, .3, .95, .68, .57, .38, .42);
@@ -145,6 +162,10 @@ public sealed partial class View {
   bool Landed(Ev e, double g) {
     double x = e.x, z = e.y;
     switch (e.fx) {
+      case "sting":
+        Goo(x, g, z, 5, 2, new Rgb(.5, .9, .14), .08);
+        Spark(x, g, z, 3, new Rgb(.7, 1, .4), 2, .06);
+        return true;
       case "thorn":
         Chunks(x, g, z, 6, 3, new Rgb(.36, .25, .13), .1);
         Spark(x, g, z, 4, new Rgb(1, .85, .5), 2.6, .08);
@@ -158,11 +179,6 @@ public sealed partial class View {
             pSmoke.Add(x + Cos(q) * .5, g + R() * .7 - .2, z + Sin(q) * .5, -Sin(q) * v, (R() - .5) * 2, Cos(q) * v, .3, .08, .07, gold ? .75 : .1, gold ? .48 : .07, .03, 1, 0, 2, CHUNK);
           });
         }
-        return true;
-      case "howl":
-        pAdd.Add(x, g, z, 0, 0, 0, .25, .4, 2.2, .7, .82, 1, .7, 0, 0, RING);
-        Wave(x, g - .5, z, 1.7, new Rgb(.6, .72, 1), .3, .7);
-        Spark(x, g, z, 3, WHITE, 2, .07);
         return true;
       case "dust":
         for (int i = 0; i < 11; i++) {

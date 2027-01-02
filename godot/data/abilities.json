@@ -35,6 +35,15 @@
   "id": "snare"
  },
  {
+  "n": "Cast Web",
+  "type": "point",
+  "rg": 7,
+  "r": 2.2,
+  "cd": 18,
+  "d": "Throws a web: all enemies in the area are slowed to a crawl for 5 s, aircraft included.",
+  "id": "web"
+ },
+ {
   "n": "Siege Mode",
   "type": "self",
   "cd": 2.5,
@@ -254,6 +263,21 @@
   "id": "dawn"
  },
  {
+  "n": "Joined Beam",
+  "type": "point",
+  "rg": 9,
+  "r": 1.6,
+  "cd": 22,
+  "en": 20,
+  "t": 1.6,
+  "dmg": 70,
+  "link": 6,
+  "crew": 5,
+  "gain": 0.15,
+  "d": "One Lancer takes aim at the strongest enemy on the ground, and up to five others within 6 cells send it their light for 1.6 s. Then one beam fires: 70 damage alone, 161 with two, 273 with three, 406 with four, 735 with six. Nobody moves meanwhile. Costs 20 aether.",
+  "id": "unite"
+ },
+ {
   "n": "Ion Pulse",
   "type": "point",
   "rg": 7.5,
@@ -338,14 +362,6 @@
   "dmg": 70,
   "d": "Burns a line of 8 cells into the ground: 70 damage to everything on it. Costs 15 energy.",
   "id": "sear"
- },
- {
-  "n": "Field Assembly",
-  "type": "self",
-  "cd": 26,
-  "en": 40,
-  "d": "Puts 3 Automatons on the field within 4 s, if there is supply for them. Costs 40 energy.",
-  "id": "assemble"
  },
  {
   "f": "s",

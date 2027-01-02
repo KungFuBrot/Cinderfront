@@ -112,6 +112,62 @@ export const ready = (P, u, { back = .1, lift = .12, low = .38, rest = 1.3 } = {
   P.torso.rz += f * .05 - (1 - q) * .05;
 };
 
+// A rifle as long as its owner: a joint of its own, and both hands find it wherever it is. Shoulder, elbow and wrist of the resting arms are
+// in MARK, all seen from the chest. Three ways to hold it: kneeling behind it, across the chest on the run, and lowered
+const MARK = {
+  L: { s: [0, .3835, -.2419], e: [.11, -.17, .03], w: [.2, .05, .14], out: [-.1, -1, -.25] },
+  R: { s: [0, .3835, .2419], e: [-.05, -.2, .05], w: [.12, .055, -.09], out: [-.5, -.8, .6] },
+};
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  unit3 = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); },
+  // the turn that brings a to A and the plane of a and n to that of A and N, as angles of a joint
+  turned = (a, n, A, N) => {
+    const f = [unit3(a), unit3(n)], F = [unit3(A), unit3(N)];
+    f.push(cross3(f[0], f[1]));
+    F.push(cross3(F[0], F[1]));
+    return [0, 1, 2].map(i => [0, 1, 2].map(j => F[0][i] * f[0][j] + F[1][i] * f[1][j] + F[2][i] * f[2][j]));
+  },
+  bend = (p, m) => { p.rx = Math.asin(Math.max(-1, Math.min(1, -m[1][2]))); p.ry = Math.atan2(m[0][2], m[2][2]); p.rz = Math.atan2(m[1][0], m[1][1]); };
+const grip = (up, fore, { s, e, w, out }, h) => {
+  const a = Math.hypot(...e), b = Math.hypot(...w), t = h.map((v, i) => v - s[i]), L = Math.min(Math.hypot(...t), (a + b) * .995), u = unit3(t),
+    d = (a * a - b * b + L * L) / (2 * L), q = Math.sqrt(Math.max(0, a * a - d * d)), k = out[0] * u[0] + out[1] * u[1] + out[2] * u[2],
+    o = unit3(out.map((v, i) => v - u[i] * k)), E = u.map((v, i) => v * d + o[i] * q), F = u.map((v, i) => v * L - E[i]), n = cross3(e, w), N = cross3(E, F),
+    U = turned(e, n, E, N), W = turned(w, n, F, N);
+  bend(up, U);
+  bend(fore, [0, 1, 2].map(i => [0, 1, 2].map(j => U[0][i] * W[0][j] + U[1][i] * W[1][j] + U[2][i] * W[2][j])));
+};
+export const marksman = (P, u) => {
+  const run = Math.min(1, u.mv * 1.4), aim = Math.max(u.engaged || 0, u.a < 2.6 ? 1 : 0) * (1 - run), low = (1 - aim) * (1 - run), f = kick(u.a, .32), turn = .85, G = P.gun;
+  // kneeling: one knee on the ground, the other one carries the elbow
+  P.legL.rz += (1.58 - P.legL.rz) * aim;
+  P.shinL.rz += (-1.56 - P.shinL.rz) * aim;
+  P.legR.rz += (-.14 - P.legR.rz) * aim;
+  P.shinR.rz += (-1.92 - P.shinR.rz) * aim;
+  P.legL.ry = .12 * aim;
+  P.legR.ry = -.5 * aim;
+  P.hip.x = -f * .05 * aim;
+  P.hip.z *= 1 - aim;
+  P.hip.rx *= 1 - aim;
+  P.torso.rx *= 1 - aim;
+  P.torso.ry = P.torso.ry * (.25 * run) - turn * (1 - run);
+  P.torso.rz = P.torso.rz * (1 - aim) + aim * (-.13 + f * .09);
+  P.head.ry = P.head.ry * (1 - aim) * (.4 + .6 * run) + turn * (1 - run);
+  P.head.rx = .16 * aim;
+  P.head.rz = P.head.rz * (1 - aim) + aim * (.02 - f * .05);
+  // where the rifle is: at the shoulder, across the chest, or with the muzzle down
+  G.x = aim * (.1 - f * .11) + run * .15 + low * .1;
+  G.y = aim * .115 + run * -.285 + low * -.015 + run * sin(u.w * 3.6) * .012;
+  G.z = aim * (-.03 + f * .08) + run * -.1 + low * -.02;
+  G.ry = aim * turn + run * 1.12 + low * turn;
+  G.rz = aim * (.13 + f * .05) + run * .72 + low * -.5;
+  G.rx = run * -.25;
+  const cy = ca(G.ry), sy = sa(G.ry), cz = ca(G.rz), sz = sa(G.rz), cx = ca(G.rx), sx = sa(G.rx),
+    at = (x, y) => [(cy * cz + sy * sx * sz) * x + (sy * sx * cz - cy * sz) * y + G.x, cx * sz * x + cx * cz * y + .4435 + G.y, (cy * sx * sz - sy * cz) * x + (sy * sz + cy * sx * cz) * y + .2619 + G.z];
+  P.armL.x = P.armL.y = P.armL.z = P.armR.x = P.armR.y = P.armR.z = 0;
+  grip(P.armR, P.foreR, MARK.R, at(.03, -.2));
+  grip(P.armL, P.foreL, MARK.L, at(.33 - run * .03, -.195));
+};
+
 // Something heavy in both arms: they stop swinging, and the back leans against the weight
 export const hug = (P, u) => {
   const k = u.carry || 0;

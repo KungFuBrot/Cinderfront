@@ -26,6 +26,8 @@ public sealed class Pose {
   public double down, carry;
   /// <summary>A beam that burns: 0 to 1, and where its spot lies seen from the body, to the side and upwards.</summary>
   public double beam, beamY, beamZ;
+  /// <summary>0 to 1: has found somebody in reach and takes its stance.</summary>
+  public double engaged;
   /// <summary>Seconds since the last shot of each side gun.</summary>
   public double[]? G;
 }

@@ -125,6 +125,62 @@ public static class Moves {
     }
     T.rz += f * .05 - (1 - q) * .05;
   }
+  // ---- a rifle as long as its owner, see marksman in src/models/kit.js ----
+  readonly record struct Arm(Godot.Vector3 s, Godot.Vector3 e, Godot.Vector3 w, Godot.Vector3 o);
+  static readonly Arm MarkL = new(new(0, .3835f, -.2419f), new(.11f, -.17f, .03f), new(.2f, .05f, .14f), new(-.1f, -1, -.25f)),
+    MarkR = new(new(0, .3835f, .2419f), new(-.05f, -.2f, .05f), new(.12f, .055f, -.09f), new(-.5f, -.8f, .6f));
+  /// <summary>The turn that brings a to A, and the plane of a and n to that of A and N.</summary>
+  static Godot.Basis Turned(Godot.Vector3 a, Godot.Vector3 n, Godot.Vector3 A, Godot.Vector3 N) {
+    (a, n, A, N) = (a.Normalized(), n.Normalized(), A.Normalized(), N.Normalized());
+    return new Godot.Basis(A, N, A.Cross(N)) * new Godot.Basis(a, n, a.Cross(n)).Transposed();
+  }
+  static void Bend(Joint p, in Godot.Basis m) {
+    p.rx = Math.Asin(Math.Clamp(-m[2][1], -1, 1));
+    p.ry = Math.Atan2(m[2][0], m[2][2]);
+    p.rz = Math.Atan2(m[0][1], m[1][1]);
+  }
+  /// <summary>Shoulder and elbow so that the hand is at h, seen from the chest.</summary>
+  static void Grip(Joint up, Joint fore, in Arm q, Godot.Vector3 h) {
+    float a = q.e.Length(), b = q.w.Length();
+    Godot.Vector3 t = h - q.s, u = t.Normalized();
+    float L = Math.Min(t.Length(), (a + b) * .995f), d = (a * a - b * b + L * L) / (2 * L), r = MathF.Sqrt(Math.Max(0, a * a - d * d));
+    Godot.Vector3 o = (q.o - u * q.o.Dot(u)).Normalized(), E = u * d + o * r, F = u * L - E, n = q.e.Cross(q.w), N = E.Cross(F);
+    Godot.Basis U = Turned(q.e, n, E, N);
+    Bend(up, U);
+    Bend(fore, U.Transposed() * Turned(q.w, n, F, N));
+  }
+  /// <summary>Kneeling behind the rifle, across the chest on the run, or lowered. Both hands stay on it.</summary>
+  public static void Marksman(Rig P, Pose u) {
+    double run = Math.Min(1, u.mv * 1.4), aim = Math.Max(Ss(u.engaged, 0, 1), u.a < 2.6 && u.engaged > .9 ? 1 : 0) * (1 - run), low = (1 - aim) * (1 - run), f = Kick(u.a, .32);
+    const double turn = .85;
+    Joint G = P["gun"], lL = P["legL"], lR = P["legR"], sL = P["shinL"], sR = P["shinR"], H = P["hip"], T = P["torso"], N = P["head"];
+    lL.rz += (1.58 - lL.rz) * aim;
+    sL.rz += (-1.56 - sL.rz) * aim;
+    lR.rz += (-.14 - lR.rz) * aim;
+    sR.rz += (-1.92 - sR.rz) * aim;
+    lL.ry = .12 * aim;
+    lR.ry = -.5 * aim;
+    H.x = -f * .05 * aim;
+    H.z *= 1 - aim;
+    H.rx *= 1 - aim;
+    T.rx *= 1 - aim;
+    T.ry = T.ry * (.25 * run) - turn * (1 - run);
+    T.rz = T.rz * (1 - aim) + aim * (-.13 + f * .09);
+    N.ry = N.ry * (1 - aim) * (.4 + .6 * run) + turn * (1 - run);
+    N.rx = .16 * aim;
+    N.rz = N.rz * (1 - aim) + aim * (.02 - f * .05);
+    G.x = aim * (.1 - f * .11) + run * .15 + low * .1;
+    G.y = aim * .115 + run * -.285 + low * -.015 + run * Sin(u.w * 3.6) * .012;
+    G.z = aim * (-.03 + f * .08) + run * -.1 + low * -.02;
+    G.ry = aim * turn + run * 1.12 + low * turn;
+    G.rz = aim * (.13 + f * .05) + run * .72 + low * -.5;
+    G.rx = run * -.25;
+    Mat g = Mat.Of(G.x, .4435 + G.y, .2619 + G.z, G.rx, G.ry, G.rz, 1);
+    Joint L = P["armL"], R = P["armR"];
+    L.x = L.y = L.z = R.x = R.y = R.z = 0;
+    Grip(R, P["foreR"], MarkR, g.At(.03, -.2, 0));
+    Grip(L, P["foreL"], MarkL, g.At(.33 - run * .03, -.195, 0));
+  }
   /// <summary>Eyes lead a turn. Shoulders lean in, then come back under the head as the feet catch up.</summary>
   public static void Balance(Pose u, Joint torso, Joint head) {
     double turn = Math.Clamp(u.sway, -1, 1), lean = Math.Clamp(u.pitch, -1, 1);

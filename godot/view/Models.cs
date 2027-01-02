@@ -24,6 +24,8 @@ public sealed class Model {
   public double[]? muzzle, siegeMuzzle;
   /// <summary>Fires from both sides in turn: 1 from there, 2 from anywhere along the hull.</summary>
   public int side;
+  /// <summary>Barrels of the main weapon, of a dug-in tank and of the side guns, see View.Aim.cs.</summary>
+  public Barrel[] arms = [], siege = [], guns = [];
   public double[][] smoke = [];
   public Sign[] signs = [];
   /// <summary>Where the flame of a burner comes out: joint and place.</summary>
@@ -160,6 +162,14 @@ public sealed class Model {
         return new Sign(e[0].GetString()!, e[1].GetString()!, At(2), At(3), At(4), At(5), At(6), At(7), At(8),
           e.GetArrayLength() > 5 && e[5].ValueKind == JsonValueKind.String ? e[5].GetString() : null, color, At(e.GetArrayLength() - 1));
       });
+      if (m.TryGetProperty("arms", out JsonElement ar) && ar.ValueKind == JsonValueKind.Object) {
+        Vector3 Place(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
+        Barrel[] List(string n) => !ar.TryGetProperty(n, out JsonElement l) ? [] : Array.ConvertAll([.. l.EnumerateArray()], b => {
+          double Of(string k) => b.GetArrayLength() > 4 && b[4].TryGetProperty(k, out JsonElement v) ? v.GetDouble() : 0;
+          return new Barrel(M.rig.IndexOf(b[0].GetString()!), Place(b[1]), Place(b[2]), M.rig.IndexOf(b[3].GetString()!), Of("yaw"), Of("pitch"), Of("lob") != 0, Of("slow") != 0);
+        });
+        (M.arms, M.siege, M.guns) = (List("w"), List("siege"), List("guns"));
+      }
       M.rig.feet = Array.ConvertAll([.. m.GetProperty("feet").EnumerateArray()], e => (e[0].GetInt32(), e[1].GetSingle(), e[2].GetSingle(), e[3].GetSingle()));
       M.rig.light = m.GetProperty("light").GetSingle();
       if (marks.RootElement.TryGetProperty(M.id, out JsonElement mk)) {

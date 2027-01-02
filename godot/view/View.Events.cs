@@ -13,12 +13,12 @@ public sealed partial class View {
   static readonly Dictionary<string, double> Kick = new() {
     ["mg"] = .6, ["thorn"] = 1, ["resin"] = 2.6, ["broadside"] = .25, ["cannon"] = 2.4, ["shell"] = 3, ["harpoon"] = 2.6, ["acid"] = 1, ["glob"] = 2.6, ["laser"] = .35, ["rocket"] = 1.6, ["torpedo"] = 3, ["plasma"] = 1.2,
     ["rail"] = 2.6, ["ebeam"] = .3, ["nova"] = 1.6, ["beam"] = .2, ["claw"] = -1.6, ["melee"] = -1, ["smash"] = -2.8, ["lash"] = -1.2,
-    ["scatter"] = 2.2, ["gatling"] = .35, ["slug"] = .8, ["pulse"] = .15, ["arc"] = .5, ["cryo"] = .2,
+    ["scatter"] = 2.6, ["sniper"] = 2.4, ["sting"] = .7, ["missile"] = 2.2, ["gatling"] = .35, ["slug"] = .8, ["pulse"] = .15, ["arc"] = .5, ["cryo"] = .2,
   };
   /// <summary>Something has happened in the simulation.</summary>
   public void Event(Ev e) {
     switch (e.t) {
-      case "shot": OnShot(e); break;
+      case "shot": if (!Loaded(e)) OnShot(e); break;
       case "hit": OnHit(e); break;
       case "arc": OnArc(e); break;
       case "charge": OnCharge(e); break;
@@ -43,6 +43,7 @@ public sealed partial class View {
       case "sunfall": OnSunfall(e); break;
       case "rod": OnRod(e); break;
       case "dawn": OnDawn(e); break;
+      case "unite": OnUnite(e); break;
       case "trained": OnTrained(e); break;
       case "built": OnBuilt(e); break;
       case "die": Die(e); break;
@@ -57,7 +58,8 @@ public sealed partial class View {
     marks.Add(new Blip { x = x, y = y, c = color });
     Wave(x, GroundY(x, y), y, 1.2, color, .38, .68);
   }
-  void OnShot(Ev e) {
+  // gun: the barrel it leaves, if we can see it
+  void OnShot(Ev e, Aiming? gun = null) {
     Sim s = sim;
     if (!Lit(e.x, e.y) && !Lit(e.tx, e.ty)) return;
     var u = Who(e.id);
@@ -76,6 +78,10 @@ public sealed partial class View {
     double tr = Or(to?.r, .4);
     State? ts2 = StateOf(e.to);
     double Y = (ts2?.y ?? GroundY(e.tx, e.ty)) + (to != null ? Model.Get(to.def.id).h * .45 : .5);
+    if (gun != null) {
+      (x, y, z) = (gun.tip.X, gun.tip.Y, gun.tip.Z);
+      a = Hyp(gun.dir.X, gun.dir.Z) > .2 ? Atan2(gun.dir.Z, gun.dir.X) : Atan2(e.ty - z, e.tx - x);
+    }
     Func<double> j = () => (R() - .5) * tr;
     double X = e.tx + j();
     double Z = e.ty + j();
@@ -92,8 +98,8 @@ public sealed partial class View {
         }
         pSmoke.Add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
         break;
-      case "thorn" or "bees" or "howl" or "dust" or "resin": Hurled(e.fx, x, y, z, a); break;
-      case "mg" or "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo": Volley(e.fx, x, y, z, X, Y, Z, a); break;
+      case "thorn" or "bees" or "dust" or "resin" or "sting": Hurled(e.fx, x, y, z, a); break;
+      case "mg" or "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo" or "sniper": Volley(e.fx, x, y, z, X, Y, Z, a); break;
       // see flamer()
       case "flame":
         if (e.mz != null) {
@@ -258,6 +264,19 @@ public sealed partial class View {
         if (!e.tair) Burnt(e.tx, e.ty, 1.7);
         break;
       }
+      case "missile": { // everything behind the ramp is fire and dust for a moment
+        double C = Cos(a), N = Sin(a), g = GroundY(e.x, e.y), bx = e.x - C * 1.1, bz = e.y - N * 1.1;
+        Flash(bx, g + 1.2, bz, 4, new Rgb(1, .62, .26), .2);
+        Glow(bx, bz, 8, new Rgb(1, .42, .14), .9, .9, 2);
+        Fire(bx, g + .5, bz, .8, 8, new Rgb(1, .5, .14));
+        for (int i = 0; i < 34; i++) {
+          double q = a + PI + (R() - .5) * 2.4, v = 2 + R() * 6;
+          pSmoke.Add(bx, g + .3 + R() * .5, bz, Cos(q) * v, .3 + R() * 1.1, Sin(q) * v, 1.6 + R() * 1.3, .5, 2.9, .5, .46, .42, .55, 0, 1.7);
+        }
+        Shock(bx, g + .5, bz, 4.5, .4, .5);
+        ShakeAt(e.x, e.y, .4);
+        break;
+      }
       case "torpedo": { // the great rocket heaves itself off its rail
         double C = Cos(a), N = Sin(a);
         Flash(x - C * 1.6, y, z - N * 1.6, 2.6, new Rgb(1, .6, .25), .16);
@@ -346,7 +365,13 @@ public sealed partial class View {
       Boom(e.x, g + .3, e.y, 1.6, new Rgb(1, .55, .2));
       Shock(e.x, g + .4, e.y, 5.5, .5, .6);
     }
-    if (e.fx is "shell" or "torpedo") {
+    if (e.fx == "missile") {
+      Boom(e.x, g + .3, e.y, 2.2, new Rgb(1, .5, .18));
+      Shock(e.x, g + .4, e.y, 8, .6, .9);
+      Fling(e.x, g, e.y, 9, 7, new Rgb(1, .5, .15));
+      for (int i = 0; i < 6; i++) Burnt(e.x + Cos(i * 1.05) * 1.3, e.y + Sin(i * 1.05) * 1.3, 1.2);
+    }
+    if (e.fx is "shell" or "torpedo" or "missile") {
       // earth and fire go up, the pressure wave runs out, and a black crater stays
       double G = g - .5;
       Glow(e.x, e.y, 9, new Rgb(1, .4, .1), .35, .5, 2);
@@ -664,6 +689,18 @@ public sealed partial class View {
         double a = i / 26.0 * 6.28;
         pSmoke.Add(e.x, g + .6, e.y, Cos(a) * 5, .5, Sin(a) * 5, .9 + R() * .4, .4, 1.8, .75, .7, .66, .5, 0, 2);
       }
+    } else if (e.ab == "web") { // thrown from the hind part, and it opens like a hand
+      double y0 = GroundY(e.x0, e.y0) + 1.5, r = e.r;
+      Rgb w = new Rgb(.86, .88, .9);
+      for (int i = 0; i < 4; i++) Beam(e.x0, y0, e.y0, e.x + (R() - .5) * r, g + .4, e.y + (R() - .5) * r, .018, w, .3, 1.1, ROPE);
+      const int spokes = 11;
+      for (int i = 0; i < spokes; i++) {
+        double a = i * Tau / spokes, b = a + Tau / spokes, l = r * (.9 + R() * .25);
+        Beam(e.x, g + .22, e.y, e.x + Cos(a) * l, g + .07, e.y + Sin(a) * l, .018, w, 4.6, .9, ROPE);
+        foreach (double q in new[] { .28, .5, .72, .93 }) // the threads between the spokes hang through a little
+          Beam(e.x + Cos(a) * r * q, g + .2 - q * .1, e.y + Sin(a) * r * q, e.x + Cos(b) * r * q, g + .2 - q * .1, e.y + Sin(b) * r * q, .012, w, 4.6, .8, ROPE);
+      }
+      Dust(e.x, g, e.y, .8);
     } else if (e.ab == "snare") {
       for (int i = 0; i < 8; i++) {
         double a = i / 8.0 * 6.28;
@@ -814,8 +851,8 @@ public sealed partial class View {
   void OnDawn(Ev e) {
     if (!Lit(e.x, e.y) && !Lit(e.x0, e.y0)) return;
     State? st = states.GetValueOrDefault(e.id);
-    double k = Who(e.id)?.scale ?? 1, g = GroundY(e.x, e.y), yaw = st?.yaw ?? Atan2(e.y - e.y0, e.x - e.x0), x = e.x0 + Cos(yaw) * 4.4 * k, z = e.y0 + Sin(yaw) * 4.4 * k;
-    double y = (st?.y ?? GroundY(e.x0, e.y0) + 4) + 1.35 * k, Y = e.tair ? g + 4.2 : g + .5;
+    double k = Who(e.id)?.scale ?? 1, g = GroundY(e.x, e.y), yaw = st?.yaw ?? Atan2(e.y - e.y0, e.x - e.x0), x = e.x0 + Cos(yaw) * 4.08 * k, z = e.y0 + Sin(yaw) * 4.08 * k;
+    double y = (st?.y ?? GroundY(e.x0, e.y0) + 4) + 1.24 * k, Y = e.tair ? g + 4.2 : g + .5;
     Beam(x, y, z, e.x, Y, e.y, .42, new Rgb(.45, .75, 1), .75, 3);
     Beam(x, y, z, e.x, Y, e.y, .95, new Rgb(.12, .42, 1), .95, 1, FLOW);
     for (int i = 0; i < 4; i++) After(i * .1, () => Bolt(x, y, z, e.x, Y, e.y, new Rgb(.35, .7, 1), .3, 1.6, .28));
@@ -835,6 +872,28 @@ public sealed partial class View {
     Dust(e.x, g, e.y, 4);
     Burnt(e.x, e.y, 2.4);
     Chunks(e.x, g + .3, e.y, 18, 8, new Rgb(.1, .085, .075), .22);
+  }
+  // Several Lancers, one beam: the more of them, the broader and the whiter
+  void OnUnite(Ev e) {
+    if (!Lit(e.x, e.y) && !Lit(e.x0, e.y0)) return;
+    State? st = StateOf(e.id);
+    Vector3 p = st?.arms.Count > 0 && st.arms[0].drawn ? st.arms[0].tip : new((float)e.x0, (float)GroundY(e.x0, e.y0) + 1, (float)e.y0);
+    double n = e.size, k = Min(1, (n - 1) / 5), g = GroundY(e.x, e.y), Y = g + .7, a = Atan2(e.y - p.Z, e.x - p.X);
+    Beam(p.X, p.Y, p.Z, e.x, Y, e.y, .06 + n * .035, new Rgb(.5 + k * .4, .8 + k * .15, 1), .45 + k * .3, 3);
+    Beam(p.X, p.Y, p.Z, e.x, Y, e.y, .16 + n * .09, new Rgb(.12, .42, 1), .6 + k * .35, 1, FLOW);
+    for (int i = 0; i < n; i++) After(i * .05, () => Bolt(p.X, p.Y, p.Z, e.x, Y, e.y, new Rgb(.35, .7, 1), .25, 1 + k, .2));
+    Flash(p.X, p.Y, p.Z, 1.6 + n * .5, BLUE, .2);
+    Shove(st, -Cos(a), -Sin(a), 1.5 + k * 2);
+    Boom(e.x, g + .3, e.y, .9 + n * .28, Fx.e, new Rgb(.14, .15, .18));
+    Bubble(e.x, g, e.y, 1.3 + n * .25, BLUE, .6, 1.6);
+    Wave(e.x, g, e.y, 2 + n * .5, new Rgb(.5, .78, 1), .5, 1);
+    if (n > 2) Shock(e.x, Y, e.y, n * 1.1, .5, .3 + k * .6);
+    Crackle(e.x, Y, e.y, .8 + n * .2, 2 + (int)n, BLUE, .4);
+    Spark(e.x, Y, e.y, 8 + n * 5, new Rgb(.6, .85, 1), 4 + n * .7, .11);
+    Glow(e.x, e.y, 4 + n, BLUE, .8, .6, 2);
+    Burnt(e.x, e.y, 1 + n * .2);
+    Chunks(e.x, g + .2, e.y, 4 + n * 2, 5, new Rgb(.1, .085, .075), .18);
+    ShakeAt(e.x, e.y, .12 + n * .09);
   }
   void OnRod(Ev e) {
     if (!Lit(e.x, e.y)) return;

@@ -3,7 +3,7 @@ namespace Cinderfront.Core;
 /// <summary>Numbers of the rules. What belongs to a single unit, building or ability stands in data/*.json.</summary>
 public static class Rules {
   /// <summary>Saved games only run with the rules they were played with. See RULES in src/data.js.</summary>
-  public const int Version = 4;
+  public const int Version = 5;
   /// <summary>Ticks per second.</summary>
   public const int Tick = 20;
   public const double Dt = 1.0 / Tick;
@@ -60,7 +60,7 @@ public static class Spread { public const double Ahead = 2.5, Free = .5, Each = 
 public static class High {
   public const double Step = 1.2, Rg = 1.5, Up = .75;
   /// <summary>These come down from above and do not care.</summary>
-  public static bool Lob(string fx) => fx is "shell" or "glob" or "resin";
+  public static bool Lob(string fx) => fx is "shell" or "glob" or "resin" or "missile";
 }
 
 /// <summary>Outposts: how close soldiers have to stand, seconds to take one, seconds to throw out whoever holds it.</summary>

@@ -305,6 +305,13 @@ export const field = {
         A.add(...tail(.85), 0, 0, 0, .06, 1.1, .8, 1, .62, .25, 1);
         for (let i = 0; i < 2; i++) D.add(...tail(1.3 + i * .5), (R() - .5) * .6, .3, (R() - .5) * .6, 1.6 + R(), .24, 1.4, .4, .38, .37, .5);
         this.glow(ax, az, 3.4, [1, .45, .15], .35, .08);
+      } else if (fx === 'missile') { // slowly off the ramp, over the top, and down on the place where somebody was
+        const at = q => { const w = q ** 1.25; return [p.x0 + X * tot * w, y0 + 1.6 + (y1 - y0 - 1.6) * w + Math.sin(w * Math.PI) * tot * .42, p.y0 + Z * tot * w]; },
+          [ax, ay, az] = at(k), [bx, by, bz] = at(Math.min(1.02, k + .02)), h = Math.hypot(bx - ax, by - ay, bz - az) || 1, ux = (bx - ax) / h, uy = (by - ay) / h, uz = (bz - az) / h,
+          M = this.model('r_missile'), tail = q => [ax - ux * q, ay - uy * q, az - uz * q];
+        this.put(M, this.solve(M, ax, ay, az, Math.atan2(uz, ux), MODELS.r_harb.sc, { ...calm, t: this.time, pitch: Math.atan2(uy, Math.hypot(ux, uz)) }), this.teamCol(p.pl));
+        this.beam(...tail(.95), ...tail(2.6 + R() * .7), .2, [1, .5, .15], .04, 1.8, RAY);
+        for (let i = 0; i < 2; i++) D.add(...tail(1.4 + i * .5), (R() - .5) * .5, .2, (R() - .5) * .5, 2 + R(), .26, 1.3, .42, .4, .39, .5);
       } else if (fx === 'bomblet') {
         D.add(x, y, z, 0, 0, 0, .045, .13, .13, .16, .15, .14, 1, 0, 0, CHUNK);
         if (R() < .5) A.add(x, y, z, (R() - .5), .3, (R() - .5), .3, .12, .03, 1, .5, .15, .9);

@@ -3,11 +3,11 @@ import { DEF } from './data.js';
 
 // Sounds of impacts and abilities; everything else plays the sound named like its weapon
 const HIT = {
-  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', thorn: 'pierce', howl: 'thud', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
+  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', thorn: 'pierce', sting: 'pierce', missile: 'impact', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
 };
 const CAST = {
-  pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
-  detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance', dawn: 'charge',
+  pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', web: 'web', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
+  detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance', dawn: 'charge', unite: 'charge',
   ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', sap: 'cast_m', wither: 'collapse', tunnel: 'collapse',
   thunder: 'cannon',
   frenzy: 'cast_m', grasp: 'collapse', cargo: 'rocket', blackout: 'storm', bulwark: 'shield', jump: 'leapout', dragonfire: 'roar',
@@ -68,6 +68,7 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
     play('boom', ...at(e.x, e.y));
     play('collapse', ...at(e.x, e.y));
   } else if (e.t === 'dawn') for (const n of ['verdict', 'lance', 'boom']) play(n, ...at(e.x, e.y));
+  else if (e.t === 'unite') for (const n of e.size > 2 ? ['lance', 'verdict'] : ['verdict']) play(n, ...at(e.x0, e.y0));
   else if (e.t === 'post') {
     play(e.own < 0 ? 'clang' : 'siege', ...at(e.x, e.y));
     if (e.own === me) play('objective');

@@ -21,15 +21,15 @@ public static class Sound {
   }
   static readonly Dictionary<string, Crowd> near = [];
   static readonly Dictionary<string, double> heavy = new() {
-    ["shell"] = .75, ["impact"] = .8, ["boom"] = .7, ["crash"] = .7, ["boiler"] = .8, ["collapse"] = .7, ["bombs"] = .5, ["thud"] = .45, ["ray"] = .3, ["verdict"] = .6, ["slam"] = .8, ["lance"] = .6, ["rail"] = .45, ["roar"] = .6, ["leapin"] = .7, ["leapout"] = .5,
+    ["shell"] = .75, ["impact"] = .8, ["boom"] = .7, ["crash"] = .7, ["boiler"] = .8, ["collapse"] = .7, ["bombs"] = .5, ["thud"] = .45, ["ray"] = .3, ["verdict"] = .6, ["slam"] = .8, ["lance"] = .6, ["rail"] = .45, ["sniper"] = .5, ["scatter"] = .3, ["missile"] = .7, ["roar"] = .6, ["leapin"] = .7, ["leapout"] = .5,
   };
   // milliseconds between two equal sounds
   static readonly Dictionary<string, double> gap = new() {
     ["saw"] = 110, ["laser"] = 45, ["rocket"] = 60, ["glob"] = 90, ["eat"] = 160, ["mg"] = 140, ["bees"] = 120, ["broadside"] = 60, ["claw"] = 55, ["melee"] = 60, ["blade"] = 60, ["clang"] = 80, ["gore"] = 80,
     ["glass"] = 80, ["shield"] = 70, ["flame"] = 160, ["steam"] = 200, ["shell"] = 70, ["impact"] = 70, ["boom"] = 120, ["alarm"] = 6000, ["err"] = 200,
     ["ebeam"] = 45, ["torch"] = 220, ["fall"] = 200, ["haul"] = 300, ["setdown"] = 150, ["podland"] = 90, ["hammer"] = 120, ["weld"] = 200, ["unfold"] = 250, ["grow"] = 250,
-    ["boot"] = 125, ["paw"] = 125, ["strut"] = 140, ["suit"] = 125, ["tracks"] = 270, ["thrust"] = 500, ["wing"] = 260,
-    ["ore"] = 320, ["aether"] = 320, ["breath"] = 250,
+    ["boot"] = 125, ["paw"] = 125, ["strut"] = 140, ["suit"] = 125, ["tracks"] = 270, ["thrust"] = 500, ["buzz"] = 240, ["wing"] = 260,
+    ["ore"] = 320, ["aether"] = 320, ["breath"] = 250, ["sniper"] = 70, ["scatter"] = 60, ["sting"] = 70, ["missile"] = 200,
   };
   static readonly HashSet<string> plain = ["click", "order", "err", "built", "alarm", "radio", "objective", "sel_s", "sel_m", "sel_r", "sel_e"];
   static readonly List<AudioStreamPlayer2D> players = [];
@@ -254,14 +254,14 @@ public static class Music {
     if (near <= 0) return;
     double weight = e.t switch {
       "ray" => e.first ? .13 : .04,
-      "sunfall" or "rod" or "dawn" => .5,
+      "sunfall" or "rod" or "dawn" or "unite" => .5,
       _ => WeaponWeight(e.fx),
     };
     Heat(weight * Math.Sqrt(near));
   }
   static double WeaponWeight(string? fx) => fx switch {
       "flame" or "gatling" or "pulse" or "broadside" => .016,
-      "shell" or "rail" or "smash" or "torpedo" or "verdict" => .16,
+      "shell" or "rail" or "sniper" or "missile" or "smash" or "torpedo" or "verdict" => .16,
       "rocket" or "cannon" or "beam" => .09,
       _ => .052,
   };
@@ -444,10 +444,10 @@ public static class Voice {
 public static class Heard {
   // Sounds of impacts and abilities; everything else plays the sound named like its weapon
   static readonly Dictionary<string, string> hit = new() {
-    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["glob"] = "splash", ["resin"] = "sizzle", ["thorn"] = "pierce", ["howl"] = "thud", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap", ["bomblet"] = "pop",
+    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["glob"] = "splash", ["resin"] = "sizzle", ["thorn"] = "pierce", ["sting"] = "pierce", ["missile"] = "impact", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap", ["bomblet"] = "pop",
   }, cast = new() {
-    ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
-    ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
+    ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["web"] = "web", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
+    ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["unite"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
     ["allguns"] = "siege", ["scream"] = "storm", ["dominate"] = "sweep", ["sap"] = "cast_m", ["wither"] = "collapse", ["tunnel"] = "collapse", ["thunder"] = "cannon", ["frenzy"] = "cast_m",
     ["grasp"] = "collapse", ["cargo"] = "rocket", ["blackout"] = "storm", ["bulwark"] = "shield", ["jump"] = "leapout", ["dragonfire"] = "roar",
   };
@@ -511,6 +511,7 @@ public static class Heard {
         Play("leapin", e.x, e.y);
         break;
       case "rod": Here("lance", "boom", "collapse"); break;
+      case "unite": foreach (string n in e.size > 2 ? new[] { "lance", "verdict" } : ["verdict"]) Play(n, e.x0, e.y0); break;
       case "dawn": Here("verdict", "lance", "boom"); break;
       case "post":
         Here(e.own < 0 ? "clang" : "siege");

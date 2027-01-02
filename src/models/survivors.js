@@ -549,7 +549,7 @@ const strider = (id, look, coat) => def(
   { h: 2.1, muzzle: [.78, 1.78, .49], ...PERSON, body: 'machine' }
 );
 strider('s_walk', { f: 1, hair: 'redhair', cut: 'braid', jaw: .86, nose: .82, brow: .6, lips: 1.15, b: .95 }, 'olive');
-// Thunder Roller: hull and tracks of a Thresher, turret plates of a Moloch, a gun out of the mine
+// Thunder Roller: hull and tracks of a Thresher, turret plates of a Tetrapod, a gun out of the mine
 // What it carries in front: a plough against mines, wrecks and arguments
 const PLOUGH = {
   hull: [
@@ -743,7 +743,9 @@ def(
       ...[-.8, -.48, -.16, .16, .48, .8].map((z, i) => spike(
         .075, [2.35, .3, z], [2.95, -.12 + (i % 2) * .1, z * 1.1], i % 2 ? 'bone' : 'blade'
       )),
-      ...place(skull('glowO'), 2.28, .62, 0, 1.75, 0, 0, -.15),
+      // a door off a bank, riveted on where the shells come in
+      C('steel', .3, .32, .08, 2.33, .5, 0, 0, 0, 1.37, 24), R('gun', .3, .035, 2.36, .5, 0, 0, 1.57, -.2), R('hazard', .17, .018, 2.385, .505, 0, 0, 1.57, -.2), S('gun', .07, 2.39, .505, 0, .6, 1, 1),
+      ...ringOf(8, a => S('iron', .026, 2.385 - ca(a) * .048, .505 + ca(a) * .24, sa(a) * .24)), ...ringOf(3, a => L('iron', .022, .018, [2.4, .505, 0], [2.4 - ca(a) * .03, .505 + ca(a) * .15, sa(a) * .15])),
       ...pair(s => [C('gun', .13, .15, .1, 2.2, .68, s * .72, 0, 0, 1.57), S('glowO', .1, 2.26, .68, s * .72, .5, 1, 1)]),
       C('rust', .28, .28, 1.3, -2.2, .42, 0, 1.57), ...[-.4, 0, .4].map(z => R('rope', .29, .025, -2.2, .42, z)),
       ...pair(s => [C('char', .09, .11, .9, -2.05, 1.05, s * .85), C('char', .12, .09, .12, -2.05, 1.52, s * .85)]),

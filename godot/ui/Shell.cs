@@ -122,7 +122,7 @@ public sealed partial class Shell : Node {
   sealed class Battle : Mission {
     static readonly (string id, int n)[][] armies = [
       [("s_gun", 9), ("s_tank", 2), ("s_burn", 3), ("s_walk", 2), ("s_catch", 1), ("s_hound", 3)], [("m_claw", 18), ("m_acid", 6), ("m_brute", 3), ("m_vat", 1), ("m_deep", 1)],
-      [("r_auto", 9), ("r_tri", 4), ("r_thresh", 2), ("r_moloch", 1)],
+      [("r_auto", 9), ("r_tri", 4), ("r_thresh", 2), ("r_harb", 1)],
     ];
     static readonly (double x, double y)[] camps = [(39, 60), (62, 60), (51, 41)];
     public override bool Free => true;
@@ -247,7 +247,7 @@ public sealed partial class Shell : Node {
           view.Event(e);
           hud?.Event(e);
           if (FieldLevel > 0) Heard.Event(e, ses.sim, view, FieldLevel, hud?.pl ?? -1);
-          if (!demo && e.t is "shot" or "ray" or "sunfall" or "rod" or "dawn") Music.Battle(e, view);
+          if (!demo && e.t is "shot" or "ray" or "sunfall" or "rod" or "dawn" or "unite") Music.Battle(e, view);
         }
         ses.sim.events.Clear();
       }

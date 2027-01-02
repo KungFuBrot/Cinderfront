@@ -43,8 +43,8 @@ const SWARMED = [
 // of unit
 const MIX = {
   s: { s_gun: 8, s_burn: 3, s_catch: 1, s_walk: 1.5, s_beast: 1.5, s_tank: 6, s_ship: 2.5, s_fort: .4 },
-  m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_shell: 2, m_spore: 2, m_moth: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: 1.2, m_drake: .4 },
-  r: { r_mite: 12, r_auto: 10, r_tri: 2.5, r_tetra: 3, r_weld: 1, r_moloch: 1.4, r_bomb: 3, r_titan: .4 },
+  m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_cobra: 2, m_spore: 2, m_wasp: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: 1.2, m_drake: .4 },
+  r: { r_mite: 12, r_auto: 10, r_tri: 2.5, r_tetra: 3, r_weld: 1, r_harb: .6, r_bomb: 3, r_titan: .4 },
   e: { e_guard: 7, e_rail: 1.6, e_aegis: 1, e_exo: 2.5, e_tank: 4, e_wing: 1.2, e_frig: 2.4, e_dread: .4 },
 };
 const VERSUS = {
@@ -53,11 +53,11 @@ const VERSUS = {
     e: { s_gun: 5, s_burn: 8, s_catch: 2.5, s_walk: .5, s_beast: 1.5, s_tank: 3 },
   },
   m: {
-    s: { m_claw: 6, m_acid: 4, m_spore: 4, m_brute: .5, m_moth: 3, m_veil: 1 },
-    r: { m_claw: 2, m_acid: 10, m_spore: 2, m_brute: .7, m_shell: 2, m_vat: 2, m_burst: 0, m_moth: .3, m_veil: .3 },
-    e: { m_claw: 2.5, m_spore: 2.5, m_burst: .5, m_moth: .4, m_veil: .2 },
+    s: { m_claw: 6, m_acid: 4, m_spore: 4, m_brute: .5, m_wasp: 3, m_veil: 1 },
+    r: { m_claw: 2, m_acid: 10, m_spore: 2, m_brute: .7, m_cobra: 2, m_vat: 2, m_burst: 0, m_wasp: .3, m_veil: .3 },
+    e: { m_claw: 2.5, m_spore: 2.5, m_burst: .5, m_wasp: .4, m_veil: .2 },
   },
-  r: { s: { r_mite: 5, r_auto: 7, r_tri: 2, r_tetra: 4.5, r_moloch: 1.6, r_bomb: 4 }, m: { r_mite: 8, r_tri: 3, r_moloch: 2, r_tetra: 1.6 }, e: { r_mite: 10, r_tetra: 3.5 } },
+  r: { s: { r_mite: 5, r_auto: 7, r_tri: 2, r_tetra: 4.5, r_harb: .7, r_bomb: 4 }, m: { r_mite: 8, r_tri: 3, r_harb: .5, r_tetra: 1.6 }, e: { r_mite: 10, r_tetra: 3.5 } },
   e: { m: { e_tank: 6, e_aegis: 1.5, e_rail: .8 }, r: { e_tank: 5, e_frig: 3, e_rail: .8, e_wing: .8 }, s: { e_wing: .7, e_rail: 1.8 } },
 };
 const fights = u => !u.def.worker && !u.def.house && u.def.id !== 'r_thresh';
@@ -841,11 +841,13 @@ export class AI {
       } else if (ab === 'dawn') {
         const e = s.players[pl].res[1] > 60 && foes(u, 13, e => !e.def.inert && e.hp > 300 && (e.kind === 'u' || e.def.w)).sort((a, b) => b.hp - a.hp)[0];
         if (e) { use(e.x, e.y); }
+      } else if (ab === 'unite') { // worth it from three on
+        if (s.near(u.x, u.y, 6, q => q.pl === pl && q.def === u.def && !q.mark && !q.lend && (q.ab[ab] || 0) <= T).length < 3) continue;
+        const e = foes(u, 9, e => !e.def.air && !e.def.inert && e.hp > 250 && (e.kind === 'u' || e.def.w)).sort((a, b) => b.hp - a.hp)[0];
+        if (e) { use(e.x, e.y); }
       } else if (ab === 'ion') {
         const c = foes(u, 9, e => e.kind === 'b' && e.def.w || has(e.def, 'mech') && e.def.sup > 1);
         if (c.length > 1) { use(c[0].x, c[0].y); }
-      } else if (ab === 'assemble') {
-        if (s.players[pl].res[1] > 70 && foes(u, 12).length > 1) s.ability(id, ab);
       } else if (ab === 'stim') {
         if (u.hp > 35 && T - u.shotAt < 15) s.ability(id, ab);
       } else if (ab === 'siege') {

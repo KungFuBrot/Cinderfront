@@ -6,7 +6,7 @@ import soundfile as sf
 
 import band
 import forge
-from bench import HERE, R, SR, burst, glass, mix, take, thump
+from bench import HERE, R, SR, T, burst, glass, mix, take, thump
 from forge import clean, hollow, iron, sound, steel
 from music import THEME
 
@@ -69,6 +69,17 @@ def ore(i):
 @sound(.075, 3)
 def aether(i):
     return mix(.6, take('steam', i, p=.9, v=.4, sec=.45, d=.1), (.04, glass(587, .11)), (.14, glass(880, .09)))
+
+
+@sound(.055, 4)
+def buzz(i):
+    """Two pairs of torn wings that do not keep time with each other."""
+    f, t = R(150, 176), T(.52)
+    y = 0
+    for k, q in ((1, 1), (.8, 1.07)):
+        p = 2 * np.pi * np.cumsum(q * f * (1 + .05 * np.sin(2 * np.pi * 3.1 * t + i))) / SR
+        y = y + k * sum(v * np.sin(n * p) for n, v in ((1, .6), (2, 1), (3, .7), (4, .55), (5, .35), (7, .25)))
+    return hollow(y / 4 * np.sin(np.pi * t / .52) ** .7)
 
 
 def write(name, y):

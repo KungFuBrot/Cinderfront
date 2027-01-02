@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { fine, L, S, ca, R, sh, T, B, D, X, put, pair, C, M, E, loft, chain, ringOf, sa, place, at } from '../shapes.js';
 import { thigh, shin, hips, jacket, collar, sleeve } from '../people.js';
-import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, twitch, reach, raise, hug, ss } from './kit.js';
+import { sin, abs, kick, biped, swing, PERSON, def, pod, trim, engine, ports, optic, spike, wield, ready, marksman, twitch, reach, raise, hug, ss } from './kit.js';
 
 // Many-legged crawlers: n leg pairs, each upper + lower segment
 const legParts = (n, o) => {
@@ -233,6 +233,9 @@ vanguard('e_guard', 0);
 // its owner
 const seam = l => l.slice(1).map((b, i) => L('glowB', .0045, .0045, l[i], b));
 const fibre = (l, r = .012) => l.slice(1).map((b, i) => M('weave', r, r * .9, r * .8, l[i], b)); // strands of the suit, laid over the muscles
+// Arms in two pieces, because the hands follow the rifle
+const upper = (s, e, f) => sleeve('weave2', s, e, [e[0] + .01, e[1], e[2]], { b: f ? .78 : .95, cuff: 0, bare: 1 }).slice(0, 2),
+  lower = (s, w, f) => sleeve('weave2', s, [0, 0, 0], w, { b: f ? .78 : .95, cuff: 0, hand: 'glove' }).slice(2);
 const spectre = (id, f) => biped(id, {
   k: f ? 1.18 : 1.22, wide: .088, aw: f ? .205 : .222, ay: .325, hy: .455,
   leg: [
@@ -304,33 +307,34 @@ const spectre = (id, f) => biped(id, {
     ),
   ],
   armL: [
-    ...sleeve('weave2', -1, [.11, -.17, .03], [.31, -.12, .17], { b: f ? .78 : .95, cuff: 0, hand: 'glove' }),
+    ...upper(-1, [.11, -.17, .03], f),
     D('shelln', .092, 1.35, .01, 0, -.008, -.012, -.42, 0, 0, 1.12, 1, 1), R('silver', .091, .005, 0, .01, -.008, 1.57 - .42), D('team', .096, .55, .006, 0, -.008, -.012, -.42, 0, 0, 1.12, 1, 1),
-    L('shelln', .046, .036, [.16, -.155, .065], [.28, -.125, .148]), ...fibre([[.03, -.02, -.03], [.11, -.13, .0]], .02),
-    ...fibre([[.12, -.155, .03], [.23, -.12, .11]], .017), ...seam([[-.0, -.01, -.06], [.105, -.165, -.02], [.29, -.1, .13]]),
+    ...fibre([[.03, -.02, -.03], [.11, -.13, .0]], .02), ...seam([[-.0, -.01, -.06], [.105, -.165, -.02]]),
   ],
   armR: [
-    ...sleeve('weave2', 1, [-.05, -.2, .05], [.07, -.145, -.04], { b: f ? .78 : .95, cuff: 0, hand: 'glove' }),
+    ...upper(1, [-.05, -.2, .05], f),
     D('shelln', .092, 1.35, .01, 0, -.008, .012, .42, 0, 0, 1.12, 1, 1), R('silver', .091, .005, 0, .01, .008, 1.57 + .42), D('team', .096, .55, .006, 0, -.008, .012, .42, 0, 0, 1.12, 1, 1),
-    L('shelln', .046, .036, [-.02, -.187, .03], [.055, -.15, -.028]), ...fibre([[.0, -.03, .045], [-.05, -.17, .07]], .02),
-    ...fibre([[-.04, -.19, .06], [.04, -.15, .0]], .017), ...seam([[.0, -.01, .062], [-.055, -.2, .09], [.05, -.13, .0]]),
-    ...wield(
-      [
-        loft('dark', 'x', [[-.02, -.13, -.18, .015, 2.6], [.03, -.122, -.19, .024, 3], [.44, -.125, -.182, .024, 3], [.5, -.135, -.165, .017, 2.6]]),
-        loft('shelln', 'x', [[.08, -.1, -.13, .015, 2.6], [.13, -.082, -.13, .024, 2.8], [.4, -.088, -.13, .023, 2.8], [.47, -.11, -.13, .014]]),
-        loft('shelln', 'x', [[-.12, -.14, -.22, .014, 2.6], [-.08, -.13, -.222, .02, 2.6], [.04, -.14, -.195, .019, 2.6]]), L('dark', .021, .017, [.46, -.145, 0], [1.42, -.14, 0]),
-        ...pair(s => B('silver', .62, .014, .008, .82, -.142, s * .024)),
-        ...[.62, .82, 1.02, 1.22].map(x => R('glowB', .024, .005, x, -.143, 0, 0, 1.57)),
-        C('dark', .03, .026, .1, 1.45, -.14, 0, 0, 0, 1.57),
-        X('shelln', [.22, -.235, 0], [.016, .038, .009], .01, [0, 0, .12]), C('dark', .026, .03, .24, .3, -.04, 0, 0, 0, 1.57),
-        S('glowB', .023, .43, -.04, 0, .4, 1, 1),
-        // bipod, folded against the barrel
-        ...pair(s => [L('silver', .01, .006, [.74, -.165, s * .012], [1.02, -.18, s * .03])]),
-      ],
-      0, .06, .02
-    ),
+    ...fibre([[.0, -.03, .045], [-.05, -.17, .07]], .02), ...seam([[.0, -.01, .062], [-.055, -.2, .09]]),
   ],
-  hold: 1, anim: (P, u) => aimPose(P, u, .16, .16), opt: { h: 1.65, muzzle: [1.38, 1.35, .23], ...PERSON },
+  hold: 1,
+  extra: {
+    foreL: ['armL', [.11, -.17, .03], ...lower(-1, [.2, .05, .14], f), L('shelln', .046, .036, [.05, .015, .035], [.17, .045, .118]), ...fibre([[.01, .015, .0], [.12, .05, .08]], .017), ...seam([[-.005, .005, -.05], [.18, .07, .1]])],
+    foreR: ['armR', [-.05, -.2, .05], ...lower(1, [.12, .055, -.09], f), L('shelln', .046, .036, [.03, .013, -.02], [.105, .05, -.078]), ...fibre([[.01, .01, .01], [.09, .05, -.05]], .017), ...seam([[-.005, .0, .04], [.1, .07, -.05]])],
+    gun: [
+      'torso', [0, .4435, .2619],
+      loft('dark', 'x', [[-.02, -.13, -.18, .015, 2.6], [.03, -.122, -.19, .024, 3], [.44, -.125, -.182, .024, 3], [.5, -.135, -.165, .017, 2.6]]),
+      loft('shelln', 'x', [[.08, -.1, -.13, .015, 2.6], [.13, -.082, -.13, .024, 2.8], [.4, -.088, -.13, .023, 2.8], [.47, -.11, -.13, .014]]),
+      loft('shelln', 'x', [[-.12, -.14, -.22, .014, 2.6], [-.08, -.13, -.222, .02, 2.6], [.04, -.14, -.195, .019, 2.6]]), L('dark', .021, .017, [.46, -.145, 0], [1.42, -.14, 0]),
+      ...pair(s => B('silver', .62, .014, .008, .82, -.142, s * .024)),
+      ...[.62, .82, 1.02, 1.22].map(x => R('glowB', .024, .005, x, -.143, 0, 0, 1.57)),
+      C('dark', .03, .026, .1, 1.45, -.14, 0, 0, 0, 1.57),
+      X('shelln', [.22, -.235, 0], [.016, .038, .009], .01, [0, 0, .12]), C('dark', .026, .03, .24, .3, -.04, 0, 0, 0, 1.57),
+      S('glowB', .023, .43, -.04, 0, .4, 1, 1),
+      // bipod, folded against the barrel
+      ...pair(s => [L('silver', .01, .006, [.74, -.165, s * .012], [1.02, -.18, s * .03])]),
+    ],
+  },
+  anim: (P, u) => { marksman(P, u); }, opt: { h: 1.65, muzzle: [1.38, 1.35, .23], ...PERSON },
 });
 spectre('e_rail', 1);
 // Carries the dome on the back, and could carry the others too. The head sits low between plates as thick as a door

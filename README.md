@@ -11,7 +11,7 @@ A dark real-time strategy game for Windows and the browser. The woods eat the ci
 
 Main buildings can be raised to three tiers. Every tier opens better units, and the second and third each bring a favour: an ability you can call in again and again, from a tunnel crew to a blackout.
 
-Each faction can build one super unit at a time, in works of its own where you can watch it being put together: a tank with everybody's guns and two squeezed toads on it, a dragon that is half forest and half bones, a giant mech, or a battle cruiser.
+Each faction can build one super unit at a time, in works of its own where you can watch it being put together: a tank with everybody's guns and two squeezed toads on it, a dragon that is half alive and half ash, a giant mech, or a battle cruiser.
 
 Story missions for every faction, one against one with a friend (Windows version, same network or internet), skirmish against the AI on maps with outposts to fight over (a radio mast, a derrick), an arena where two AIs fight, with armies you pick or with bases and as much money as you like, saved games to watch again, a proving ground where you can try out and measure every unit and building, a codex of everything you can build, and an intro film that tells how it all came about.
 

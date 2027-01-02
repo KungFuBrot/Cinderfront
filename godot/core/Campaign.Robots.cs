@@ -19,7 +19,7 @@ sealed class R1 : Story {
     Put(g, 1, "m_tur", 62, 66);
     Put(g, 1, "m_sup", 70, 62);
     Squad(g, 1, "m_acid:4 m_claw:4", 56, 32, true);
-    Squad(g, 1, "m_claw:12 m_acid:4 m_shell:1", 48, 62, true);
+    Squad(g, 1, "m_claw:12 m_acid:4 m_cobra:1", 48, 62, true);
     Squad(g, 1, "m_claw:8", 12, 40, true);
     g.Aim("rel", "Recover the memory banks (0/3)");
     Search(g, "tickets", "Read out the old ticket machines",
@@ -40,7 +40,7 @@ sealed class R1 : Story {
       s.Kill(p.b!, 0, true);
       s.Say(new Ev { t = "cast", ab = "assemble", x = p.x, y = p.y, pl = 0 });
       foreach (Entity u in s.Units(0)) u.hp = Math.Min(u.hpMax, u.hp + u.hpMax * .35);
-      if (n < 3) Squad(g, 0, n == 1 ? "r_auto:4 r_tri:2" : "r_auto:5 r_weld:1 r_moloch:1", p.x + 2, p.y + 1);
+      if (n < 3) Squad(g, 0, n == 1 ? "r_auto:4 r_tri:2" : "r_auto:5 r_weld:1 r_tetra:1", p.x + 2, p.y + 1);
       g.Say(lines[n - 1].who, lines[n - 1].text);
       if (n == 1) Search(g, "people", "", (30, 50, () => {
         g.Say(Seven, "Four humans in a cellar. Damaged. They hold their hands up. What is the protocol for hands?");
@@ -161,7 +161,7 @@ sealed class R4 : Story {
     fence = s.FreeSpot(v.x - 14, v.y + 14);
     s.Base(2, m, 9);
     foreach (var (id, x, y) in new[] { ("m_sup", -7, -4), ("m_pit", 5, -7), ("m_tur", -8, 3), ("m_tur", -2, -9) }) Put(g, 2, id, m.x + x, m.y + y);
-    string[] guards = ["m_claw:8 m_acid:2", "m_claw:9 m_acid:3 m_brute:1", "m_claw:10 m_acid:4 m_shell:1"];
+    string[] guards = ["m_claw:8 m_acid:2", "m_claw:9 m_acid:3 m_brute:1", "m_claw:10 m_acid:4 m_cobra:1"];
     for (int i = 0; i < s.posts.Count; i++) Squad(g, 2, guards[i % 3], s.posts[i].x + 3, s.posts[i].y - 2, true);
     g.ais.Add(new Ai(s, 2, new AiLevel { first = 420, wave = 11, grow = 4, workers = 16, bases = 2, income = .55, raid = 1e9 }));
     g.Aim("link", "Connect the three old stations: take the outposts (0/3)");

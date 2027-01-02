@@ -175,6 +175,12 @@ public sealed partial class Sim {
       a0 = u.def.air, big = u.r, wait = i * 3, side = i - (w.n - 1) / 2.0,
     });
   }
+  // Some guns cannot be pointed backwards
+  static bool Ahead(Entity u, Weapon w, Entity e) {
+    if (w.arc == 0) return true;
+    double a = M.Atan2(e.y - u.y, e.x - u.x) - u.ang;
+    return Math.Abs(M.Atan2(M.Sin(a), M.Cos(a))) < w.arc;
+  }
   // The other guns of a super unit look for targets of their own
   void Battery(Entity u) {
     int T = tick;
@@ -186,7 +192,7 @@ public sealed partial class Sim {
       if (u.guns[i] > 0) { u.guns[i] -= Rules.Dt * (u.rage > T ? 3 : 1) * P.en.volt; continue; }
       if ((T + i * 2) % 5 != 0) continue;
       double far = High.Rg + w.rg + u.r;
-      bool Within(Entity e) => Gap(u, e) <= w.rg + (Above(u, e) ? High.Rg : 0);
+      bool Within(Entity e) => Gap(u, e) <= w.rg + (Above(u, e) ? High.Rg : 0) && Ahead(u, w, e);
       List<Entity> L = Near(u.x, u.y, far, e => e.kind != Kind.Node && !e.def.inert && e.def.trap == null && Hostile(u.pl, e.pl)
         && (e.def.air ? w.air : w.ground) && Sees(u.pl, e) && Within(e) && !(e.kind == Kind.Building && e.def.w == null && e.uid == null));
       List<Entity> fresh = L.FindAll(e => e.doom < e.hp);

@@ -458,7 +458,7 @@ export const MISSIONS = {
       put(g, 1, 'm_tur', 62, 66);
       put(g, 1, 'm_sup', 70, 62);
       squad(g, 1, [['m_acid', 4], ['m_claw', 4]], 56, 32, { guard: 1 });
-      squad(g, 1, [['m_claw', 12], ['m_acid', 4], ['m_shell', 1]], 48, 62, { guard: 1 });
+      squad(g, 1, [['m_claw', 12], ['m_acid', 4], ['m_cobra', 1]], 48, 62, { guard: 1 });
       squad(g, 1, [['m_claw', 8]], 12, 40, { guard: 1 });
       g.objective('rel', 'Recover the memory banks (0/3)');
       g.say(
@@ -474,7 +474,7 @@ export const MISSIONS = {
         s.kill(p.b, 0, true);
         s.ev('cast', { ab: 'assemble', x: p.x, y: p.y, pl: 0 });
         for (const u of s.units(0)) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * .35);
-        const add = [[['r_auto', 4], ['r_tri', 2]], [['r_auto', 5], ['r_weld', 1], ['r_moloch', 1]]][n - 1];
+        const add = [[['r_auto', 4], ['r_tri', 2]], [['r_auto', 5], ['r_weld', 1], ['r_tetra', 1]]][n - 1];
         if (add) squad(g, 0, add, p.x + 2, p.y + 1);
         g.say(
           ...(n === 2 ? CUST : SEVEN),

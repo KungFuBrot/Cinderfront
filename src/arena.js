@@ -35,7 +35,7 @@ export function draft(f, value, rand = Math.random) {
 // Leads an army that has nothing to go home to: find them, stay together, use every trick, no retreat
 export class General extends AI {
   // there is no fleet to go to and no factory to run
-  skip = ['recall', 'assemble'];
+  skip = ['recall'];
 
   update() {
     const T = this.s.tick + this.off;

@@ -41,12 +41,17 @@ def rivet(i): return land(iron(mix(.42, barrel(i, 1.25) * .8, take('rivet', i, v
 def broadside(i): return land(iron(mix(.8, barrel(i, .95, .45), take('broadside', i + 2, p=.85, v=.3))), .12, .3)
 @sound(.25, 4)
 def cannon(i): return land(iron(mix(1.6, take('cannon', i, p=.95), burst(.5, .14, .012, 60, 11000, -2, 1.1), thump(1.6, 170, 52, .09, .03, h=.5), (.17, plate(230, .1, .16)))), .19, .42, .8)
-@sound(.2, 4)
+def pump(i, v=1.):
+    """The slide of a shotgun: back, the empty case hits the edge, and forward again."""
+    rack = lambda s, a, b: eq(noise(s, 900, 7500) * np.interp(T(s), [0, s * .15, s * .8, s], [0, a, b, 0])[:int(s * SR)], 700, 6500)
+    return mix(.5, rack(.075, .25, .5) * .5, (.07, take('rivet', i, p=.82, sec=.12, d=.03, v=.55, lo=500)), (.072, modal([(R(1150, 1250), 1, .016), (R(2500, 2700), .7, .011), (R(4100, 4400), .4, .007)], v=.5)),
+               (.185, rack(.07, .5, .25) * .5), (.25, take('rivet', i + 1, p=.95, sec=.14, d=.035, v=.7, lo=420)), (.251, modal([(R(820, 900), 1, .02), (R(1900, 2050), .7, .014), (R(3300, 3500), .4, .008)], v=.6))) * v
+@sound(.27, 4)
 def scatter(i):
-    """A barrel full of nails, and the slide of the gun."""
-    x = mix(1.3, click(1.8, .001, 2200), burst(.4, .1, .014, 80, 14000, -.6, 1.9), take('pop', i, p=1.1, sec=.4, d=.1, v=.6), thump(1.8, 210, 55, .06, .02, h=.5))
-    x = mix(1.3, drive(x, 2.8), bits(9, .03, .3, .12, ['rivet'], (1.3, 2.2), sec=.05, d=.012, lo=1500))
-    return mix(1.3, land(iron(x), .14, .33, .6), (.5, take('rivet', i, p=.8, sec=.1, d=.03, v=.14, lo=600)), (.6, take('rivet', i + 1, p=.95, sec=.1, d=.025, v=.18, lo=600)))
+    """A twelve-gauge: one broad, heavy bang that the chest hears too, the echo from the hills, and then the slide."""
+    q = R(.95, 1.05)
+    bang = mix(1.7, click(2.4, .0007, 1500), burst(.5, .15, .016, 55, 13000, -2.2, 2.2), thump(2.2, 190 * q, 47, .1, .022, h=.55), take('cannon', i, p=1.25 * q, sec=.7, d=.14, v=.75), take('broadside', i, p=.72 * q, sec=.4, d=.09, v=.5))
+    return mix(1.75, land(fade(iron(drive(bang, 3)), .0004, .5), .2, .5, .95, dull=1300, v=.3), (R(.47, .5), pump(i, .085)))
 @sound(.48, 3)
 def shell(i): return land(mix(3.4, take('shell', i, v=1), burst(1, .3, .02, 40, 9000, -3, .7), thump(1.5, 120, 40, .2, .06, h=.4)), .38, .75, 1.3, dull=1100, v=.28)
 @sound(.17, 4)
@@ -88,6 +93,17 @@ def thorn(i):
     x = mix(.5, creak(.05, (300, 420)) * .5, (.045, click(1, .002, 700)), (.045, modal([(R(300, 360), 1, .03), (R(720, 800), .7, .018), (R(1500, 1700), .4, .01)], noise(.004), .9)),
             (.045, take('melee', i, p=1.2, sec=.2, d=.05, v=.5)), (.06, paint(.3, band(fall_(2600, 700, .1), .45, lambda t: np.minimum(1, t / .015) * np.exp(-t / .07)))))
     return hollow(x)
+@sound(.085, 4)
+def sting(i):
+    """A hornet next to your ear, and something leaves it with a snap."""
+    q = R(.94, 1.06)
+    buzz = sweep(.34, lambda t: q * (236 - 40 * t / .34), [1, .9, .75, .6, .5, .42, .34, .28, .2], lambda t: np.minimum(1, t / .02) * np.exp(-t / .12), det=.013)
+    return hollow(mix(.5, fade(eq(buzz / 6, 170, 5200), .002, .4), (.03, click(1.1, .0012, 1100)), (.03, modal([(R(520, 600), 1, .02), (R(1250, 1400), .6, .012)], v=.5)), (.035, paint(.25, band(fall_(4600, 1500, .06), .4, lambda t: np.minimum(1, t / .004) * np.exp(-t / .045)))), (.05, drops(2, .0, .06, .2))))
+@sound(.14, 2)
+def web(i):
+    """Something wet is thrown, unfolds with a rustle and sticks."""
+    x = mix(1.1, take('gore', i, p=1.1, sec=.3, d=.08, v=.5), paint(.5, band(ramp((0, 700), (.12, 3200), (.5, 900)), .5, lambda t: np.interp(t, [0, .1, .5], [0, 1, 0]))), (.2, many(40, 0, .3, lambda l: click(l, .0009, 3200), .28)), (.3, thump(1, 150, 62, .05, h=.3)), (.3, take('gore', i + 1, p=.8, sec=.35, d=.1, v=.6)))
+    return land(hollow(x), .14, .3, v=.25)
 @sound(.075, 4)
 def bees(i):
     """Three dozen of them, every one with its own pitch. The nest comes awake, and they pass."""
@@ -99,14 +115,6 @@ def bees(i):
         L = L + sweep(1.1, lambda t: f0 * (1.13 - .22 / (1 + np.exp(-(t - b) / .07))) * (1 + .03 * np.sin(38 * t + a)), [1, .9, .75, .6, .5, .42, .34, .28, .2])[:n] * v
     x = eq(L / 9, 170, 5200, dip=(900, 1.8, .7)) * go(T(1.1))
     return hollow(x + paint(1.1, band(3400, .5, lambda t: go(t) * .5)))
-@sound(.1, 5)
-def howl(i):
-    """A throat, not a whistle: the growl of an alligator far too high, with a scream on top."""
-    s, q = .55, R(.92, 1.1)
-    e = ramp((0, 0), (.02, 1), (.2, .7), (s, 0))
-    scream = sweep(s, lambda t: q * (2900 * np.exp(-t / .22) + 700) * (1 + .02 * np.sin(2 * np.pi * 96 * t)), (1, .5, .35, .2), e, det=.004, bend=(.5, .8))
-    x = mix(s, scream * .75, take('cast_m', 0, p=2.4 * q, at=.75, sec=.35, v=1.1), paint(s, band(fall_(3800, 1500, .2), .5, lambda t: e(t) * .8)))
-    return land(hollow(drive(x, 1.8)), .12, .27, v=.25)
 @sound(.06, 4)
 def dust(i):
     """Two slow beats of large wings, and what falls out of them."""
@@ -198,6 +206,18 @@ def ray(i):
     """A railgun: lightning, the cable of a whole bridge, and the air falls back into the hole."""
     x = mix(2.2, take('ray', i, p=1 - .06 * (i // 2)), wire(struck(i, 1.3), 2.1 * R(.93, 1.07), 4, .5, 11000, .3, 1.3) * .75, click(1.6, .0012, 2000), thump(1.9, 180, 40, .15, h=.5), burst(.5, .14, .01, 50, 12000, -1.5, 1))
     return land(drive(x, 2.), .24, .52, .9, v=.26)
+@sound(.3, 4)
+def sniper(i):
+    """The rifle of the Spectre: the slug is faster than its own bang. A crack like a whip, the blow behind it, and then it rolls from hill to hill until
+    the bolt throws out the case."""
+    q = R(.96, 1.04)
+    crack = mix(.3, click(3, .00035, 2500), (.0009, click(-2.2, .0005, 1100)), burst(.16, .035, .006, 250, 16000, .8, 1.9))
+    blow = mix(1.3, burst(.8, .2, .013, 45, 9000, -3, 1.9), thump(2, 165 * q, 41, .13, .024, h=.5), take('shell', i, p=1.45 * q, sec=1, d=.2, v=.85), take('broadside', i, p=.85, sec=.3, d=.06, v=.5))
+    x = fade(drive(mix(2.6, crack, (.011, blow)), 3.2), .0003, .5)
+    far = lambda s, k: eq(x, 90, k) * s
+    hills = mix(3.1, x, (.19, far(.2, 2600)), (.37, far(.15, 1700)), (.62, far(.11, 1100)), (1.0, far(.07, 750)))
+    bolt_ = mix(.45, modal([(1750, 1, .012), (3600, .6, .008)], v=.5), (.06, noise(.06, 1500, 7000) * .12), (.13, take('rivet', i, p=1.15, sec=.1, d=.025, v=.5, lo=700)), (.27, take('rivet', i + 2, p=1.3, sec=.1, d=.02, v=.6, lo=800)))
+    return mix(3.4, land(hills, .22, .7, 1.7, dull=1500, v=.34), (1.05, bolt_ * .1))
 @sound(.34, 4)
 def rail(i):
     """The rifle of the Spectre: coils snap shut, a slug leaves faster than sound, and its crack rolls over the country."""
@@ -227,6 +247,13 @@ def slug(i):
     """The autocannon: heavy, short, with a breech that slams."""
     x = drive(mix(.9, barrel(i, .8, .55), take('cannon', i, p=1.25, sec=.35, d=.07, v=.6)), 2)
     return land(steel(mix(.9, x, (.1, plate(R(300, 380), .05, .22)), (.105, take('clang', i, p=.8, sec=.12, d=.03, v=.2)))), .15, .34, v=.25)
+@sound(.3, 2)
+def missile(i):
+    """The clamps let go, the motor lights with a blow, and a long roar climbs off the ramp and away."""
+    away = ramp((0, 0), (.16, 0), (.2, 1), (.7, .95), (1.5, .45), (3, 0))
+    roar = paint(3, lambda t, f: away(t) * (band(lambda t: 380 + 1500 * np.exp(-((t - .3) / .35) ** 2), 1.1)(t, f) + .8 * (f / 2000) ** -.9 * (f > 45))) * slow(3, 38, .3) * 1.5
+    x = mix(3.2, (.0, take('clang', i, p=.6, v=.6)), (.05, take('rivet', i, p=.6, sec=.15, d=.05, v=.6)), (.17, thump(1.8, 140, 38, .26, .06, h=.5)), (.17, take('boiler', 0, p=1.3, sec=1.2, d=.3, v=.7)), roar, (.25, take('flame', i, p=.55, sec=2.2, d=.8, v=.7, a=.02)))
+    return land(steel(x), .32, .75, 1.1, dull=1100, v=.26)
 @sound(.09, 4)
 def zap(i): return steel(mix(.5, take('zap', i), arcs(.22, 160, .7, .7, 1800, lambda t: np.exp(-t / .06)) * .7, thump(.6, 190, 70, .03)))
 @sound(.14, 4)

@@ -190,19 +190,6 @@ graft('m_burst', {
   P.bees2.y = sin(u.t * 2.3 + 1) * .07;
   P.bees2.rz = sin(u.t * .7) * .3;
 });
-// Bat: half animal, half orchid
-grow('m_moth', {
-  body: [
-    ringOf(11, (a, i) => leaf(i % 2 ? 'bloom' : 'petal', [.22, .05 + sa(a) * .09, ca(a) * .09], [.1 - (i % 2) * .05, .06 + sa(a) * .29, ca(a) * .29], .062, .16, [1, 0, 0])), grass(-.05, .16, 0, 7, .13),
-    flower('team', [-.12, .15, 0], [-.4, 1, 0], .13, 7), fern(-.27, .0, 0, 5, .26, 'fern', 2.2, 4.1),
-  ],
-});
-graft('m_moth', Object.fromEntries([-1, 1].map(s => [s < 0 ? 'hL' : 'hR', [
-  'body', [-.1, .05, s * .1], leaf('sprig', [0, 0, 0], [-.34, .06, s * .46], .15, .12), leaf('sprig2', [0, 0, 0], [-.12, .1, s * .5], .1, .12), ...[.3, .5, .7].map(k => L('vine', .007, .003, [-.34 * k, .05, s * .46 * k], [-.34 * k - .09, .05, s * (.46 * k - .02)])),
-]])), (P, u) => {
-  P.hL.rx = sin(u.t * 12 - 1.9) * .6;
-  P.hR.rx = -P.hL.rx;
-});
 // Moth: where its dust falls something grows
 grow('m_veil', {
   body: [ringOf(9, (a, i) => leaf(i % 2 ? 'petal' : 'bloom', [.27, .06 + sa(a) * .1, ca(a) * .1], [.16, .06 + sa(a) * .27, ca(a) * .27], .055, .15, [1, 0, 0])), shroom(-.2, .07, .06, .05, 'mushb'), shroom(-.32, .05, -.04, .045, 'mush'), grass(-.12, .1, 0, 6, .12)],
@@ -229,23 +216,6 @@ graft('m_brute', { bird: ['head', [-.03, .47, -.01], place(bird('chitin', 'bloom
   P.bird.ry = Math.round(sin(u.t * .9) * 1.6) * .8;
   P.bird.rz = -max0(sin(u.t * 6.3)) * max0(sin(u.t * .8) - .3) * .9;
   P.bird.y = max0(sin(u.t * 9)) * u.mv * .06;
-});
-// Rhinoceros: a hill that has got up
-grow('m_shell', {
-  body: [
-    ...[[.0, .4, .16, .12], [-.34, .4, -.12, .14], [.26, .44, -.18, .1]].map(([x, y, z, r]) => S('mossrock', r, x, y, z, 1.2, .8, 1)), grass(-.12, .4, .02, 9, .24), grass(.12, .42, .24, 8, .2), grass(-.46, .4, .14, 8, .22), grass(.36, .46, .05, 7, .16),
-    fern(-.2, .4, .28, 7, .28), fern(-.58, .36, 0, 6, .28), flower('team', [-.04, .47, -.2], [.1, 1, -.4], .2, 8), flower('petal', [.2, .47, .1], [.2, 1, .3], .13, 6), flower('bloom', [-.36, .43, .3], [-.2, 1, .7], .13, 6),
-    shelf(-.36, -.06, .5, .12, 1), shelf(.14, .0, -.49, .12, -1, 'mushb'), shroom(-.56, .4, -.16, .09, 'mushb'), shroom(-.48, .4, -.26, .06, 'mushb'),
-  ],
-  head: [vine([[.36, .02, .1], [.44, .1, -.06], [.45, .2, .08], [.51, .3, -.02], [.57, .4, .03], [.67, .5, 0]], .014, .1, 'sprig', 'team'), vine([[.17, .12, .07], [.22, .24, -.04], [.27, .38, .01]], .012, .08, 'sprig', 'bloom'), grass(-.04, .22, 0, 7, .14)],
-});
-graft('m_shell', { ox1: ['body', [.1, .56, .02], place(bird('fur', 'honey'), 0, 0, 0, 1.3)], ox2: ['body', [-.3, .56, .1], place(bird('fur', 'honey'), 0, 0, 0, 1.2)] }, (P, u) => {
-  P.ox1.ry = Math.round(sin(u.t * .7) * 2) * .7;
-  P.ox1.rz = -max0(sin(u.t * 7)) * max0(sin(u.t * .9)) * .8;
-  P.ox2.ry = 2 + Math.round(sin(u.t * .55 + 1) * 2) * .8;
-  P.ox2.rz = -max0(sin(u.t * 6 + 1)) * max0(sin(u.t * 1.1 + 2)) * .8;
-  P.ox1.y = max0(sin(u.t * 10)) * u.mv * .07;
-  P.ox2.y = max0(sin(u.t * 9 + 1)) * u.mv * .07;
 });
 // Stag: spring walks with it. The lights in its crown are fruit, and they whisper
 const blossoms = s => [

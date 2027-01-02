@@ -155,21 +155,6 @@ grow('m_burst', {
     ]),
   ],
 });
-// Bat: a skull with ears
-grow('m_moth', {
-  body: [
-    raw([.05, -.06, 0], [.2, .12, .2]), ...cage([.18, .11, .04, -.03, -.1], .06, -.07, -.18, .175, .013),
-    ...gut([[-.05, -.15, .02, .026], [-.12, -.3, .05, .024], [-.05, -.45, .0, .02], [-.13, -.62, .03, .008]]),
-    ...gut([[-.16, -.1, -.04, .018], [-.22, -.28, -.03, .015], [-.2, -.42, -.05, .005]]),
-  ],
-  head: [
-    paint(1, .03, E('bone2', [.08, .03, 0], [.13, .1, .08])), raw([.13, -.07, 0], [.08, .03, .06]),
-    ...pair(s => [
-      ...eye(.017, .1, .036, s * .066), tooth([.165, -.055, s * .026], [.185, -.2, s * .03], .014),
-      ...[.06, .1, .135].map(x => tooth([x, -.06, s * .045], [x + .01, -.115, s * .047], .008)),
-    ]),
-  ],
-});
 // Moth: a death's head on its back, a face in every wing
 grow('m_veil', {
   body: [
@@ -212,24 +197,6 @@ grow('m_brute', {
   ],
   armL: [raw([.05, -.2, -.07], [.07, .13, .07]), L('bone', .04, .005, [.0, -.36, -.12], [-.22, -.4, -.2])],
   armR: [L('bone', .04, .005, [.0, -.36, .12], [-.22, -.4, .2])],
-});
-// Rhinoceros: no skin left on the skull, and the ribs have closed around the outside
-grow('m_shell', {
-  body: [
-    raw([-.1, -.02, 0], [.34, .33, .52]), ...cage([.12, -.03, -.18, -.33], .37, .02, -.34, .52, .042),
-    ...[.34, .2, .06, -.08, -.22, -.36, -.5].map((x, i) => L(
-      'bone', .055, .006, [x, .42 - Math.abs(i - 2) * .02, 0], [x - .15, .82 - Math.abs(i - 2) * .06, (i % 2 - .5) * .1]
-    )),
-    ...gut([[-.3, -.42, .1, .05], [-.24, -.56, .14, .045], [-.36, -.6, .06, .035], [-.4, -.72, .1, .012]]),
-  ],
-  head: [
-    paint(1, .05, E('bone2', [.14, .02, 0], [.36, .2, .22])), raw([-.1, -.02, 0], [.09, .24, .24]),
-    ...pair(s => [
-      cut(.03, E('rhino', [.16, .02, s * .17], [.075, .055, .05])), ...eye(.028, .165, .02, s * .152),
-      paint(1, .03, E('coal', [.44, -.08, s * .07], [.05, .04, .04])),
-      ...[.14, .2, .26, .32, .38].map(x => tooth([x, -.15, s * (.165 - x * .14)], [x + .01, -.27, s * (.18 - x * .14)], .017)),
-    ]),
-  ],
 });
 // Stag: walks like one, looks like what hunts them
 grow('m_spore', {
@@ -328,8 +295,8 @@ grow('m_brood', {
 
 // They do not move the way animals do: now and then a fit runs through the whole body, and the head turns too far
 for (const [i, id] of [
-    'm_worker', 'm_claw', 'm_acid', 'm_burst', 'm_moth', 'm_veil', 'm_brute', 'm_shell', 'm_spore', 'm_col', 'm_vat', 'm_deep', 'm_brood',
-  ].entries()) {
+    'm_worker', 'm_claw', 'm_acid', 'm_burst', '', 'm_veil', 'm_brute', '', 'm_spore', 'm_col', 'm_vat', 'm_deep', 'm_brood',
+  ].entries()) if (id) {
   const M = MODELS[id], old = M.anim, big = id === 'm_col' || id === 'm_deep' || id === 'm_vat' ? .35 : 1;
   M.anim = Object.assign((P, u) => {
     old(P, u);

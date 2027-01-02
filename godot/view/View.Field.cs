@@ -37,46 +37,31 @@ public sealed partial class View {
   void Glow(double x, double z, double r, Rgb c, double i, double d, double y = 1) {
     if (glows.Count < 130 && !beams.frozen) glows.Add(new Pool { x = x, z = z, r = r, c = c, i = i, d = d, y = y, t = 0 });
   }
-  readonly Dictionary<int, double[]?> rails = [];
   readonly Pose rocketU = new();
-  // Where a great rocket lay before it was fired, if the one who fired it is still there
-  double[]? RailOf(Shot p) {
-    if (StateOf(p.src) is not State st || p.w.at is not { } a) return null;
-    double c = Cos(st.yaw), n = Sin(st.yaw), x = a[0] - 1.1, z = a[2];
-    return [p.x0 + x * c - z * n, (st.y ?? GroundY(p.x0, p.y0)) + a[1], p.y0 + x * n + z * c];
-  }
-  // Where a shot left its barrel: forwards, height, sideways, seen in the direction X, Z in which it flies
-  (double f, double h, double s) BarrelOf(Shot p, double X, double Z) {
-    double floor = GroundY(p.x0, p.y0);
-    if (Who(p.src) is not Entity u || StateOf(p.src) is not State st) return (0, floor + (p.a0 ? 3.4 : .7 + p.big * .8), 0);
-    Model M = Model.Get(u.def.id);
-    double[] m = p.w.at ?? M.muzzle ?? [.4, M.h * .6, 0];
-    double k = u.scale * (p.w.at != null ? M.grow : 1), side = p.w.at == null && M.side > 0 && p.side < 0 ? -1 : 1, c = Cos(st.yaw), n = Sin(st.yaw);
-    if (u.Building || M.side == 0) (c, n) = (X, Z); // it has turned towards its target
-    double x = (m[0] * c - m[2] * side * n) * k, z = (m[0] * n + m[2] * side * c) * k;
-    return (x * X + z * Z, (st.y ?? floor) + m[1] * k, -x * Z + z * X);
-  }
   /// <summary>A rocket on its way: where it began, and the last place its smoke reached.</summary>
-  sealed class Flight { public double f, h, s, x, y, z, seen; public bool lit; }
+  sealed class Flight { public double x, y, z, seen; public bool lit; }
   readonly Dictionary<int, Flight> flights = [];
   // A rocket flies along one smooth curve: out of the barrel, up a little and apart from the others, and nose first into the target. Body, flame
   // and smoke all follow this curve: the flame points straight back, and the smoke stays where the rocket has been
-  void Rocket(Shot p, double x, double y1, double z, double X, double Z, double tot, double k) {
+  void Rocket(Shot p, Source from, double y1, double k) {
     if (!flights.TryGetValue(p.id, out Flight? o)) {
       if (flights.Count > 200) foreach (int id in new List<int>(flights.Keys)) if (time - flights[id].seen > 1) flights.Remove(id);
-      var (f, h, s) = BarrelOf(p, X, Z);
-      flights[p.id] = o = new Flight { f = Min(f, tot * .5), h = h, s = s };
+      flights[p.id] = o = new Flight();
     }
     o.seen = time;
-    double up = p.a0 || y1 - o.h > 2 ? .12 : .6, down = p.a0 ? .1 : .5, apart = p.side * .3, room = tot - o.f, hover = (y1 - o.h) / Max(1, tot);
-    (double, double, double) At(double q) { // q: share of the way. A curve through both ends with a given slope at each of them
-      double a = q * q * q - 2 * q * q + q, b = q * q * q - q * q, c = q * q * (3 - 2 * q), side = o.s * (1 - c) + a * apart * room, along = o.f + (tot - o.f) * q - tot * k;
-      return (x + X * along - Z * side, o.h + (y1 - o.h) * c + a * (up + Max(0, hover)) * room + b * -down * room, z + Z * along + X * side);
+    Vector3 a = from.p, b = new((float)p.tx, (float)y1, (float)p.ty), w = b - a;
+    double tot = Or(Hyp(w.X, w.Z), 1), X = w.X / tot, Z = w.Z / tot, apart = p.side * .3 * tot;
+    // it leaves along the barrel, and the rest of the curve leads to the target
+    Vector3 go = from.d * (float)(tot * .9) + new Vector3((float)(-Z * apart), (float)(p.a0 || y1 - a.Y > 2 ? .1 * tot : .35 * tot), (float)(X * apart)),
+      come = w * .8f + new Vector3(0, (float)(-(p.a0 ? .1 : .45) * tot), 0);
+    Vector3 At(double q) { // through both ends, with a given slope at each of them
+      float g = (float)(q * q * q - 2 * q * q + q), h = (float)(q * q * q - q * q), c = (float)(q * q * (3 - 2 * q));
+      return a + w * c + go * g + come * h;
     }
-    var (rx, ry, rz) = At(k);
-    var (ax, ay, az) = At(k + .01);
-    double ux = ax - rx, uy = ay - ry, uz = az - rz, l = Or(Hyp(ux, uy, uz), 1);
-    (ux, uy, uz) = (ux / l, uy / l, uz / l);
+    Vector3 r = At(k), n1 = At(Min(1, k + .01)) - At(Max(0, k - .01));
+    if (n1.LengthSquared() < 1e-9) n1 = w;
+    n1 = n1.Normalized();
+    double rx = r.X, ry = r.Y, rz = r.Z, ux = n1.X, uy = n1.Y, uz = n1.Z;
     double tail = 1 + R() * .5;
     Beam(rx - ux * .22, ry - uy * .22, rz - uz * .22, rx + ux * .22, ry + uy * .22, rz + uz * .22, .055, new Rgb(.5, .46, .42), .04, 1.1, ROPE);
     Beam(rx - ux * .22, ry - uy * .22, rz - uz * .22, rx - ux * tail, ry - uy * tail, rz - uz * tail, .1, new Rgb(1, .5, .15), .04, 1.5, RAY);
@@ -93,26 +78,44 @@ public sealed partial class View {
     if (R() < .3)
       pAdd.Add(rx - ux * .4, ry - uy * .4, rz - uz * .4, -ux * 4 + (R() - .5) * 1.5, -uy * 4 + (R() - .5) * 1.5, -uz * 4 + (R() - .5) * 1.5, .25, .05, .02, 1, .6, .25, 1, 6, .8, STREAK);
   }
+  // The missile of the Harbinger: slowly off the ramp, over the top, and down on the place where somebody was
+  void Missile(Shot p, Source from, double q) {
+    Vector3 a = from.p - from.d * 1.3f, b = new((float)p.tx, (float)GroundY(p.tx, p.ty) + .3f, (float)p.ty);
+    double far = Hyp(b.X - a.X, b.Z - a.Z), k = Pow(q, 1.25);
+    Vector3 c = a + from.d * (float)(far * .62), d = b + new Vector3(0, (float)(far * .62), 0) - new Vector3(from.d.X, 0, from.d.Z) * (float)(far * .1);
+    Vector3 At(double t) { float f = (float)t, g = 1 - f; return a * (g * g * g) + c * (3 * g * g * f) + d * (3 * g * f * f) + b * (f * f * f); }
+    Vector3 x = At(k), u = (At(Min(1, k + .01)) - At(Max(0, k - .01))).Normalized();
+    Batch M = Get("r_missile");
+    rocketU.t = time;
+    rocketU.pitch = Atan2(u.Y, Hyp(u.X, u.Z));
+    Put(M, Solve(M, x.X, x.Y, x.Z, Atan2(u.Z, u.X), Model.Get("r_harb").Size, rocketU), TeamCol(p.pl));
+    Vector3 t0 = x - u * .95f, t1 = x - u * (float)(2.6 + R() * .7);
+    Beam(t0.X, t0.Y, t0.Z, t1.X, t1.Y, t1.Z, .2, new Rgb(1, .5, .15), .04, 1.8, RAY);
+    pAdd.Add(t0.X, t0.Y, t0.Z, 0, 0, 0, .06, 1.2, .9, 1, .62, .25, 1);
+    if (!flights.TryGetValue(p.id, out Flight? o)) flights[p.id] = o = new Flight();
+    o.seen = time;
+    Vector3 s = x - u * 1.4f;
+    double gone = o.lit ? Hyp(s.X - o.x, s.Y - o.y, s.Z - o.z) : 0;
+    int n = Min(14, (int)(gone / .28));
+    for (int i = 1; i <= n; i++) {
+      double w = i / (double)n;
+      pSmoke.Add(o.x + (s.X - o.x) * w, o.y + (s.Y - o.y) * w, o.z + (s.Z - o.z) * w, (R() - .5) * .4, .15, (R() - .5) * .4, 2 + R() * 1.2, .26, 1.3, .42, .4, .39, .5);
+    }
+    if (n > 0 || !o.lit) (o.x, o.y, o.z, o.lit) = (s.X, s.Y, s.Z, true);
+    Glow(x.X, x.Z, 3.4, new Rgb(1, .45, .15), .3 * Max(0, 1 - (x.Y - GroundY(x.X, x.Z)) / 6), .08);
+    // the shadow of what is coming lies on the ground
+    Ring(b.X, b.Y - .3, b.Z, p.w.spl * (1.5 - .5 * k), 0xff3a20);
+  }
   void DrawProj(double alpha) {
     foreach (var p in sim.proj) {
       if (p.done || !Lit(p.x, p.y)) continue;
-      double dx = p.tx - p.x;
-      double dy = p.ty - p.y;
-      double L = Or(Hyp(dx, dy), 1);
-      double s = Min(L, p.w.v * Rules.Dt * alpha);
-      double x = p.x + dx / L * s;
-      double z = p.y + dy / L * s;
-      double tot = Or(Hyp(p.tx - p.x0, p.ty - p.y0), 1);
-      double k = Max(0, Min(1, 1 - (L - s) / tot));
-      string fx = p.w.fx;
-      double y0 = GroundY(p.x0, p.y0) + (p.a0 ? 3.4 : .7 + p.big * .8);
-      double y1 = GroundY(p.tx, p.ty) + (p.air ? 3.4 : .6);
-      double arc = fx == "shell" ? 3.2 : fx is "glob" or "resin" ? 4.2 : fx == "acid" ? 1.1 : fx == "thorn" ? .4 : fx is "bees" or "dust" ? .8 : fx == "bomblet" ? 1.3 : 0;
-      double y = y0 + (y1 - y0) * k + Sin(k * PI) * arc;
-      double X = dx / L;
-      double Z = dy / L;
-      double dyy = (y1 - y0) / tot;
       if (p.wait > 0) continue;
+      // how far it has come is a matter of the rules; its way runs from the muzzle that fired it to the target
+      double L = Hyp(p.tx - p.x, p.ty - p.y), s = Min(L, p.w.v * Rules.Dt * alpha), k = Max(0, Min(1, 1 - (L - s) / Or(Hyp(p.tx - p.x0, p.ty - p.y0), 1)));
+      string fx = p.w.fx;
+      Source from = From(p);
+      double y1 = GroundY(p.tx, p.ty) + (p.air ? 3.4 : .6), dx = p.tx - from.p.X, dz = p.ty - from.p.Z, tot = Or(Hyp(dx, dz), 1), arc = Arc(fx);
+      double x = from.p.X + dx * k, z = from.p.Z + dz * k, y = from.p.Y + (y1 - from.p.Y) * k + Sin(k * PI) * arc, X = dx / tot, Z = dz / tot, dyy = (y1 - from.p.Y + Cos(k * PI) * PI * arc) / tot;
       Particles A = pAdd;
       Particles D = pSmoke;
       if (fx == "harpoon") {
@@ -149,13 +152,10 @@ public sealed partial class View {
         }
         if (b > 1 && R() < .1) Bolt(x - X * .9, y, z - Z * .9, x + X * .2, y + (R() - .5) * .6, z + Z * .2, new Rgb(.45, .75, 1), .08, 1, .08);
       } else if (fx == "torpedo") { // the same rocket that lay on the rail: it slides off, climbs, and comes down nose first
-        if (!rails.TryGetValue(p.id, out double[]? rail)) {
-          if (rails.Count > 60) rails.Clear();
-          rails[p.id] = rail = RailOf(p);
-        }
+        Vector3 rail = from.p - from.d * 1.03f;
         (double x, double y, double z) At(double q) {
-          double w = tot * q, X1 = p.x0 + X * w, Z1 = p.y0 + Z * w, Y1 = y0 + (y1 - y0) * q + Sin(q * PI) * 1.7, m = Ease(Min(1, w / 5));
-          return rail == null ? (X1, Y1, Z1) : ((rail[0] + X * w) * (1 - m) + X1 * m, (rail[1] + w * .16) * (1 - m) + Y1 * m, (rail[2] + Z * w) * (1 - m) + Z1 * m);
+          double w = tot * q, m = Ease(Min(1, w / 5)), X1 = from.p.X + X * w, Z1 = from.p.Z + Z * w, Y1 = rail.Y + (y1 - rail.Y) * q + Sin(q * PI) * 1.7;
+          return ((rail.X + from.d.X * w) * (1 - m) + X1 * m, (rail.Y + from.d.Y * w) * (1 - m) + Y1 * m, (rail.Z + from.d.Z * w) * (1 - m) + Z1 * m);
         }
         var a = At(k);
         var b = At(Min(1.02, k + .02));
@@ -171,11 +171,16 @@ public sealed partial class View {
           D.Add(a.x - ux * q, a.y - uy * q, a.z - uz * q, (R() - .5) * .6, .3, (R() - .5) * .6, 1.6 + R(), .24, 1.4, .4, .38, .37, .5);
         }
         Glow(a.x, a.z, 3.4, new Rgb(1, .45, .15), .35, .08);
+      } else if (fx == "missile") Missile(p, from, k);
+      else if (fx == "sting") { // as long as a hand, and nobody sees it coming
+        Beam(x - X * .34, y - dyy * .34, z - Z * .34, x + X * .1, y + dyy * .1, z + Z * .1, .035, new Rgb(.12, .09, .07), .04, 1.1, ROPE);
+        Beam(x - X * 1.0, y - dyy, z - Z * 1.0, x, y, z, .03, new Rgb(.6, 1, .2), .05, 1.1, TRACE);
+        if (R() < .4) D.Add(x, y, z, 0, -.2, 0, .4, .05, .03, .45, .85, .12, 1, 5, .3, GOO);
       } else if (fx == "bomblet") {
         D.Add(x, y, z, 0, 0, 0, .045, .13, .13, .16, .15, .14, 1, 0, 0, CHUNK);
         if (R() < .5) A.Add(x, y, z, R() - .5, .3, R() - .5, .3, .12, .03, 1, .5, .15, .9);
       } else if (fx == "rocket") {
-        Rocket(p, x, y1, z, X, Z, tot, k);
+        Rocket(p, from, y1, k);
       } else {
         Beam(x - X * .7, y - dyy * .7, z - Z * .7, x, y, z, .07, new Rgb(1, .3, .12), .04, 1.8, TRACE);
         A.Add(x, y, z, 0, 0, 0, .05, .5, .4, 1, .4, .2, 1);

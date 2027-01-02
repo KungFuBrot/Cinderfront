@@ -31,6 +31,8 @@ public sealed class Weapon {
   /// </summary>
   public double cone, line, slow, rust, drink, spin, sweep, trail;
   public int chain;
+  /// <summary>Side guns that cannot be pointed backwards: how far to each side, in radians.</summary>
+  public double arc;
   /// <summary>Sets the victim on fire; a puddle that stays; the small bombs it sheds.</summary>
   public Blaze? fire;
   /// <summary>A spray that heals its own side and lets the ground bloom.</summary>
@@ -114,6 +116,9 @@ public sealed class Ability {
   public double t, wait, first, wreck, ash, heal, gain;
   public bool each, set;
   public int shells;
+  /// <summary>Joined Beam: how close the others have to be, how many of them, and how much each one more adds for all (gain).</summary>
+  public double link;
+  public int crew;
   public Off? off;
   /// <summary>Dragonfire: what the ground does while it burns, and the overgrowth after it (radius, seconds).</summary>
   public Blaze? fire;

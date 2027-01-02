@@ -198,7 +198,7 @@ const SCENES = {
       const s = stage('rot', 'ms', { sky: SICK, seed: 41, flora: 1.5 });
       for (let i = 0; i < s.creep.length; i++) if (Math.hypot(i % s.N - 42, i / s.N - 40) < 24) s.creep[i] = 1;
       this.a = group(s, 0, [['m_burst', 3], ['m_claw', 6], ['m_acid', 2]], 40, 34, 7, PI / 2);
-      this.b = group(s, 0, [['m_spore', 2], ['m_brute', 3], ['m_shell', 2]], 56, 34, 6, PI / 2);
+      this.b = group(s, 0, [['m_spore', 2], ['m_brute', 3], ['m_cobra', 2]], 56, 34, 6, PI / 2);
       this.c = group(s, 0, [['m_deep', 1]], 26, 30, 5, PI / 2);
       this.d = group(s, 0, [['m_claw', 8], ['m_acid', 3], ['m_vat', 1]], 26, 24, 9, PI / 2);
       return s;
@@ -224,7 +224,7 @@ const SCENES = {
       for (const [id, x, y] of [['r_pow', 34, 20], ['r_pow', 50, 20]]) s.build(id, 0, x, y);
       this.a = group(s, 0, [['r_auto', 45]], 42, 38, 13, PI / 2);
       this.b = group(s, 0, [['r_tri', 4], ['r_mite', 14]], 60, 40, 11, PI / 2);
-      this.c = group(s, 0, [['r_titan', 1], ['r_moloch', 2]], 24, 36, 9, PI / 2);
+      this.c = group(s, 0, [['r_titan', 1], ['r_harb', 2]], 24, 36, 9, PI / 2);
       return s;
     },
     each(s, t) {
@@ -274,8 +274,8 @@ const SCENES = {
       const s = stage('ash', 'smre', { sky: DUSK, seed: 72, flora: .5, wrecks: 6 });
       const a = this.all = [
         group(s, 0, [['s_gun', 9], ['s_burn', 3], ['s_beast', 1], ['s_tank', 3], ['s_fort', 1]], 32, 42, 11, 0),
-        group(s, 1, [['m_claw', 12], ['m_brute', 3], ['m_acid', 4], ['m_shell', 2], ['m_vat', 1]], 53, 42, 12, PI),
-        group(s, 2, [['r_auto', 12], ['r_tri', 4], ['r_moloch', 1]], 42, 27, 12, PI / 2),
+        group(s, 1, [['m_claw', 12], ['m_brute', 3], ['m_acid', 4], ['m_cobra', 2], ['m_vat', 1]], 53, 42, 12, PI),
+        group(s, 2, [['r_auto', 12], ['r_tri', 4], ['r_harb', 1]], 42, 27, 12, PI / 2),
         group(s, 3, [['e_guard', 8], ['e_tank', 3], ['e_aegis', 2], ['e_frig', 2]], 42, 57, 12, -PI / 2),
       ];
       a.forEach(l => { for (const u of l) s.order([u.id], { t: 'amove', x: 42 + R() * 4 - 2, y: 42 + R() * 4 - 2 }); });

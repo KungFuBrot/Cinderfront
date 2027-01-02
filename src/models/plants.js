@@ -79,13 +79,13 @@ grow(
   }),
   ringOf(9, (a, i) => leaf('leaf', a, .3 + (i % 3) * .09, .06, .26 + (i % 2) * .16))
 );
-// taken over by the Mutants: ferns, fresh grass, and flowers on top
+// taken over by the Mutants: ferns, fresh grass, and a single flower
 grow(
   'bush1',
   ringOf(6, (a, i) => fern(i % 2 ? 'sprig' : 'fern', a + h(i) * .5, .46 + (i % 3) * .1, .34 + h(i + 3) * .2, 5)),
   tuft('sprig2', 'sprig', 11, .42, .2, .024, .12),
   crown('sprig', [0, .2, 0], [.26, .2, .26], 16, 2, .1),
-  ringOf(5, (a, i) => {
+  ringOf(1, (a, i) => {
     const r = .1 + h(i + 4) * .2, x = ca(a) * r, z = sa(a) * r, y = .38 + h(i + 7) * .3, m = ['petal', 'blossom', 'bloom'][i % 3];
     return [
       blade('sprig', a, y, r * .6, .012, x * .3, z * .3), ringOf(5, b => strip(m, [[x, y, z, .012], [x + ca(b) * .05, y + .025, z + sa(b) * .05, .03], [x + ca(b) * .095, y + .01, z + sa(b) * .095, .004]], [-sa(b), ca(b)])),

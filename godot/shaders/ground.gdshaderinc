@@ -73,13 +73,13 @@ void fragment() {
 	if (fw.g > .01) {
 		vec4 G = textureGrad(tile_g, q * 1.35, dx * 1.35, dy * 1.35);
 		grown = smoothstep(.42, .56, fw.g + (G.a - A.a) * .45 + (n2 - .5) * .3) * (1. - st);
-		// a meadow: deep green, lighter moss in patches, and small flowers in it
+		// a meadow: deep green, lighter moss in patches, and here and there a small flower
 		vec3 cc = mix(vec3(.012, .03, .006), mix(vec3(.09, .25, .045), vec3(.16, .31, .06), smoothstep(.4, .7, n1)), G.b) * (.8 + .4 * n2);
 		cc = mix(cc, vec3(.1, .2, .035) * (.5 + .9 * G.a), smoothstep(.62, .72, n0 * .6 + n2 * .4) * .7);
 #ifndef LEAN
 		vec2 fq = world_pos.xz * 2.6, fi = floor(fq);
 		vec3 fh = fract(sin(vec3(dot(fi, vec2(12.9, 78.2)), dot(fi, vec2(39.3, 11.1)), dot(fi, vec2(73.1, 52.7)))) * 4375.5);
-		float fd = length(fract(fq) - .25 - fh.xy * .5), fk = step(.78, fh.z) * smoothstep(.42, .5, n1 + fh.x * .2);
+		float fd = length(fract(fq) - .25 - fh.xy * .5), fk = step(.955, fh.z) * smoothstep(.42, .5, n1 + fh.x * .2);
 		vec3 fc = fh.x < .4 ? vec3(.8, .74, .6) : fh.x < .7 ? vec3(.78, .32, .5) : vec3(.5, .36, .8);
 		cc = mix(cc, mix(fc, vec3(.9, .6, .1), smoothstep(.045, .02, fd)), fk * smoothstep(.13, .1, fd));
 #endif

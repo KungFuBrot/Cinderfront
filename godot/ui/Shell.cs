@@ -69,6 +69,7 @@ public sealed partial class Shell : Node {
     view.onCrash = (x, y, flesh) => Local(flesh ? "thud" : "crash", x, y, 1, 1);
     view.onWork = (what, x, y) => Local(what, x, y, .8, 1);
     view.onMove = Local;
+    view.onLightning = Sound.Thunder;
     void Local(string what, double x, double y, double gain, double pitch) {
       var (v, p) = Heard.At(view, x, y);
       Sound.Play(what, v, p, gain * FieldLevel, pitch);
@@ -121,7 +122,7 @@ public sealed partial class Shell : Node {
   // A battle between three computers runs behind the menu
   sealed class Battle : Mission {
     static readonly (string id, int n)[][] armies = [
-      [("s_gun", 9), ("s_tank", 2), ("s_burn", 3), ("s_walk", 2), ("s_catch", 1), ("s_hound", 3)], [("m_claw", 18), ("m_acid", 6), ("m_brute", 3), ("m_vat", 1), ("m_deep", 1)],
+      [("s_gun", 9), ("s_tank", 2), ("s_burn", 3), ("s_walk", 2), ("s_catch", 3)], [("m_claw", 18), ("m_acid", 6), ("m_brute", 3), ("m_vat", 1), ("m_deep", 1)],
       [("r_auto", 9), ("r_tri", 4), ("r_thresh", 2), ("r_harb", 1)],
     ];
     static readonly (double x, double y)[] camps = [(39, 60), (62, 60), (51, 41)];
@@ -234,6 +235,7 @@ public sealed partial class Shell : Node {
   // ---------- the loop ----------
   public override void _Process(double real) {
     double dt = Min(.1, real);
+    (Sound.gust, Sound.shower) = (view.weather.wind, view.weather.rain);
     Sound.Step(dt, Still || halted, view.zoom);
     NetStep();
     if (ses == null) return;

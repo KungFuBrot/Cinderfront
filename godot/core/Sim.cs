@@ -48,14 +48,14 @@ public sealed partial class Sim {
     creep = new byte[N * N];
     flora = (byte[])map.flora.Clone();
     this.players = players.Select((p, i) => new Player {
-      id = i, f = p.faction[0], ally = p.ally ?? i, name = p.name ?? Data.Factions[p.faction[0]].name, res = (double[])p.res.Clone(),
+      id = i, f = p.faction[0], ally = p.ally ?? i, name = p.name ?? Data.Factions[p.faction[0]].name, res = (double[])Data.Bill(p.faction[0], p.res).Clone(),
       color = p.color ?? -1, income = p.income, vis = new byte[N * N], seen = new byte[N * N], wild = p.wild, free = p.free, watch = p.watch,
       dev = p.dev, open = p.open, rich = p.rich, tier = p.tier, start = p.tier, dmgTaken = p.dmgTaken,
       know = Data.Study[p.faction[0]].Values.Where(l => p.know || l.tier < p.tier).Select(l => l.ab).ToHashSet(),
     }).ToArray();
     foreach (NodeSite n in map.nodes) {
-      Entity e = Add(new Entity { kind = Kind.Node, t = n.t, x = n.x, y = n.y, amt = n.amt, max = n.amt, r = n.t == "ore" ? .6 : 1.4 });
-      if (n.t == "ore") occ[Ci(n.x, n.y)] = e.id; else Stamp(n.x, n.y, 3, e.id);
+      Entity e = Add(new Entity { kind = Kind.Node, t = n.t, x = n.x, y = n.y, amt = n.amt, max = n.amt, r = .6 });
+      occ[Ci(n.x, n.y)] = e.id;
     }
     foreach (PostSite p in map.posts) AddPost(p.id, p.x, p.y);
     foreach (WreckSite w in map.wrecks) LeaveWreck(Data.All[w.def], w.x, w.y, w.a, double.PositiveInfinity);
@@ -147,7 +147,7 @@ public sealed partial class Sim {
       kind = Kind.Building, def = def, pl = pl, x = x, y = y, r = def.r, hpMax = def.hp, hp = done ? def.hp : def.hp * .1, prog = done ? 1 : 0,
       born = tick, z = Height(x, y),
     });
-    if (def.gas && Well(x, y) is Entity g) { b.node = g.id; g.cover = b.id; }
+    if (def.hold > 0) b.inside = [];
     if (!def.pod && def.trap == null) Stamp(x, y, def.size, b.id);
     if (done) {
       Finish(b, true);
@@ -172,8 +172,6 @@ public sealed partial class Sim {
     }
     return (x, y);
   }
-  /// <summary>The aether well at a place.</summary>
-  public Entity? Well(double x, double y) => list.Find(e => e.kind == Kind.Node && e.t == "gas" && !e.dead && M.Hyp(e.x - x, e.y - y) < .6);
   /// <summary>Start position of a player: main building and workers, already mining.</summary>
   public Entity Base(int pl, BaseSite b, int workers = 6) {
     Player p = players[pl];
@@ -183,7 +181,7 @@ public sealed partial class Sim {
       Entity w = Spawn(F.worker, pl, b.x + M.Cos(i) * 3.2, b.y + M.Sin(i) * 3.2);
       if (ClosestOre(w) is Entity o) w.q = [new Order { t = Do.Gather, id = o.id }];
     }
-    if (p.f == 'r') p.res[1] = Math.Max(p.res[1], Grid.Start);
+    if (p.f != 's') p.res[1] = Math.Max(p.res[1], Grid.Start);
     return hq;
   }
   public void Count() {
@@ -203,6 +201,7 @@ public sealed partial class Sim {
         }
         if (e.uid != null) p.sup += Data.All[e.uid].sup * Data.All[e.uid].pair;
         foreach (Job j in e.jobs) if (j.u != null) p.sup += Data.All[j.u].sup * Data.All[j.u].pair;
+        foreach (Entity u in e.inside ?? []) if (!u.guest) p.sup += u.def.sup;
       } else if (e.def.house is string h) { // in the air it is still what it was
         p.have[h] = p.have.GetValueOrDefault(h) + 1;
         p.cap += Data.All[h].sup;
@@ -212,7 +211,7 @@ public sealed partial class Sim {
     // on their way, or up there
     foreach (Drop d in drops) players[d.pl].sup += Data.All[d.def].sup;
     foreach (InOrbit d in orbit) players[d.pl].sup += Data.All[d.def].sup;
-    foreach (Player p in players) p.cap = p.open ? 999 : p.f == 'r' ? Rules.MaxSupply : Math.Min(Rules.MaxSupply, p.cap);
+    foreach (Player p in players) p.cap = p.open ? 999 : p.f != 's' ? Rules.MaxSupply : Math.Min(Rules.MaxSupply, p.cap);
   }
 
   // ---------- one tick ----------
@@ -234,7 +233,7 @@ public sealed partial class Sim {
     if (T % 10 == 0) {
       Grow();
       if (remains.Count > 0) Digest();
-      foreach (Player p in players) if (p.f == 'r') Power(p);
+      foreach (Player p in players) if (p.f != 's') Power(p);
     }
     for (int i = 0; i < list.Count; i++) { // whoever is born in this tick acts in it too
       Entity e = list[i];
@@ -332,6 +331,7 @@ public sealed partial class Sim {
     }
     if (b.stun > T || p.still) return;
     if (b.cd > 0) b.cd -= Rules.Dt;
+    if (b.inside != null) Garrison(b);
     if (d.w != null) {
       Entity? e = Get(b.tgt);
       if (!Valid(b, e) || Gap(b, e!) > Reach(b, d.w[0])) { e = (T + b.id) % 5 != 0 ? null : Acquire(b); b.tgt = e?.id ?? 0; }
@@ -413,14 +413,18 @@ public sealed partial class Sim {
     zones.Add(new Zone { k = "fallout", x = n.x, y = n.y, r = n.r * .85, end = tick + A.fallout!.t * Rules.Tick, dps = A.fallout.dps, pl = n.pl, all = true });
   }
 
-  // The great gun of the flagship has gathered enough light
+  // The great gun of the flagship has gathered enough light. It burns for some seconds and follows its victim
   void Dawn(Entity u, Laser m) {
     Ability A = Data.Abilities["dawn"];
-    u.mark = null;
-    if (byId.TryGetValue(m.to, out Entity? t)) m.air = t.def.air;
-    Say(new Ev { t = "dawn", id = u.id, x0 = u.x, y0 = u.y, x = m.x, y = m.y, r = A.r, tair = m.air, pl = u.pl });
+    byId.TryGetValue(m.to, out Entity? t);
+    if (m.end == 0) {
+      m.end = tick + A.last * Rules.Tick;
+      Say(new Ev { t = "dawn", id = u.id, x0 = u.x, y0 = u.y, x = m.x, y = m.y, r = A.r, tair = m.air, pl = u.pl });
+    }
+    if (tick >= m.end) { u.mark = null; return; }
+    if ((m.end - tick) % 5 != 0) return;
     foreach (Entity e in Near(m.x, m.y, A.r, e => e.kind != Kind.Node && !e.def.inert && Hostile(u.pl, e.pl) && e.def.air == m.air)) {
-      double d = A.dmg * (e == t ? 1 : .35);
+      double d = A.dmg * (e == t ? 1 : .35) * 5 / (A.last * Rules.Tick);
       Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = d, fx = "nova" });
       Damage(e, d, u.id, u.pl);
     }
@@ -483,7 +487,8 @@ public sealed partial class Sim {
   // Send a new unit to the rally point
   void Muster(Entity u, Rally r) {
     Entity? n = r.id != 0 ? Get(r.id) : null;
-    if (n != null && u.def.worker && (n.kind == Kind.Node || n.def.gas)) u.q = [new Order { t = Do.Gather, id = n.id }];
+    if (n != null && u.def.worker && n.kind == Kind.Node) u.q = [new Order { t = Do.Gather, id = n.id }];
+    else if (n?.inside != null && u.def.foot) u.q = [new Order { t = Do.Enter, id = n.id }];
     else Command([u.id], new Order {
       t = u.def.worker || u.def.eat ? Do.Move : Do.Attackmove, x = r.x + (Rand() - .5) * 2, y = r.y + (Rand() - .5) * 2,
     });

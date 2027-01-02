@@ -114,7 +114,12 @@ public abstract class Story : Mission {
   protected abstract void Play(Session g);
   public sealed override void Won(Session g) { foreach (var (id, ok) in last) if (ok()) g.Done(id); else g.Fail(id); }
   /// <summary>Something for the player's purse.</summary>
-  protected static void Gift(Session g, double ore, double aether = 0) { g.sim.players[0].res[0] += ore; g.sim.players[0].res[1] += aether; }
+  protected static void Gift(Session g, double ore, double energy = 0) {
+    Player p = g.sim.players[0];
+    double[] c = Data.Bill(p.f, [ore, energy]);
+    p.res[0] += c[0];
+    p.res[1] += c[1];
+  }
   /// <summary>Opens the last tier, so that the works of the super unit can be used, and makes room for it.</summary>
   protected static void Top(Session g) {
     g.sim.players[0].room = true;

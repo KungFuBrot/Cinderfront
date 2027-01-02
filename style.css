@@ -42,12 +42,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   font-variant-numeric: tabular-nums; background: #0d0a08d9; border: 1px solid var(--brass);
   padding: 6px 14px;
 }
-i.ore, i.gas, i.sup, i.clock { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
-i.ore::before, i.gas::before, i.sup::before {
+i.ore, i.sup, i.clock { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
+i.ore::before, i.sup::before {
   content: ""; width: 11px; height: 11px; display: inline-block; background: #7fd8ea;
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
-i.gas::before { background: #a77bff; clip-path: circle(50%); }
 i.pow, i.pod { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
 i.pow::before, i.pod::before {
   content: ""; width: 11px; height: 13px; display: inline-block; background: #ffc23a;
@@ -322,7 +321,7 @@ body.f-r .btn.main { background: linear-gradient(#5a1c16, #26100d); }
 .tests th small { color: var(--dim); font: 13px var(--body); }
 .tests th img { width: 34px; height: 34px; border: 1px solid #4a3a24; vertical-align: middle; margin-right: 9px; }
 .tests td[style] { background: linear-gradient(#d9a05a, #d9a05a) no-repeat right 9px bottom 3px / calc(var(--k) * 46px) 2px; }
-.tests td.cost .ore, .tests td.cost .gas, .tests td.cost .pow { margin-left: 8px; }
+.tests td.cost .ore, .tests td.cost .pow { margin-left: 8px; }
 .tests td em { color: #ff9a80; font-style: normal; }
 .note { max-width: 900px; color: var(--dim); font-size: 14px; }
 #res i.dev { font: 700 13px/1.7 var(--body); padding: 0 7px; background: #7a2a10; color: #ffd9b0; }

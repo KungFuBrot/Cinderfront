@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Cinderfront.Core;
 
-public sealed class BaseSite { public double x, y, a; public int ore = 8, gas = 2; public double amt = 1500, gasAmt = 2500; }
+public sealed class BaseSite { public double x, y, a; public int ore = 8; public double amt = 1500; }
 public sealed class NodeSite { public string t = ""; public double x, y, amt; }
 public sealed class Prop { public double x, y, a, s; public bool big; public int k; }
 public sealed class Mark { public string id = ""; public double x, y, a; }
@@ -84,7 +84,7 @@ public sealed class Terrain {
     bases = [];
     foreach (BaseSite b in o.bases) {
       bases.Add(b);
-      if (o.sym) bases.Add(new BaseSite { x = N - b.x, y = N - b.y, a = b.a + M.Pi, ore = b.ore, gas = b.gas, amt = b.amt, gasAmt = b.gasAmt });
+      if (o.sym) bases.Add(new BaseSite { x = N - b.x, y = N - b.y, a = b.a + M.Pi, ore = b.ore, amt = b.amt });
     }
     foreach (double[] p in Both(o.plateaus)) Disc(p[0], p[1], p[2], p[3] * Rules.Level);
     foreach (double[] p in Both(o.chasms)) Disc(p[0], p[1], p[2], -2 * Rules.Level, .2);
@@ -100,26 +100,18 @@ public sealed class Terrain {
     }
     Calc();
 
-    // Resources: an arc of ore on one side of the base, wells next to it
+    // Resources: an arc of ore on one side of the base
     foreach (BaseSite b in bases) {
       int n = b.ore;
       for (int i = 0; i < n; i++) {
         double a = b.a + (i - (n - 1) / 2.0) * .24, r = 6.6 + i % 2 * .8;
         nodes.Add(new NodeSite { t = "ore", x = M.Floor(b.x + M.Cos(a) * r) + .5, y = M.Floor(b.y + M.Sin(a) * r) + .5, amt = b.amt });
       }
-      for (int i = 0; i < b.gas; i++) {
-        double a = b.a + (i > 0 ? -1 : 1) * ((n - 1) / 2.0 * .24 + .55);
-        nodes.Add(new NodeSite { t = "gas", x = M.Floor(b.x + M.Cos(a) * 7.3) + .5, y = M.Floor(b.y + M.Sin(a) * 7.3) + .5, amt = b.gasAmt });
-      }
     }
     foreach (NodeSite n in nodes) { // pull resources off cliffs toward their base
       BaseSite b = bases[0];
       foreach (BaseSite c in bases) if (!(M.Hyp(b.x - n.x, b.y - n.y) < M.Hyp(c.x - n.x, c.y - n.y))) b = c;
-      int g = n.t == "gas" ? 1 : 0;
-      bool Bad() {
-        for (int j = -g; j <= g; j++) for (int i = -g; i <= g; i++) if (cliff[(M.Floor(n.y) + j) * N + M.Floor(n.x) + i] != 0) return true;
-        return nodes.Exists(m => m != n && M.Hyp(m.x - n.x, m.y - n.y) < (g > 0 || m.t == "gas" ? 2 : .9));
-      }
+      bool Bad() => cliff[M.Floor(n.y) * N + M.Floor(n.x)] != 0 || nodes.Exists(m => m != n && M.Hyp(m.x - n.x, m.y - n.y) < .9);
       for (int k = 0; k < 6 && Bad(); k++) {
         double d = M.Hyp(b.x - n.x, b.y - n.y);
         if (d == 0) d = 1;
@@ -321,8 +313,8 @@ public static class Maps {
       posts = [new() { id = "x_mast", x = 56, y = 28 }, new() { id = "x_rig", x = 30, y = 62 }],
       plateaus = [[18, 18, 15, 2], [50, 50, 9, 2]], chasms = [[72, 24, 7]], ramps = [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
       bases = [
-        new() { x = 17, y = 17, a = PI * 1.25 }, new() { x = 40, y = 15, a = -PI / 2 }, new() { x = 14, y = 50, a = PI, ore = 7, gas = 1 },
-        new() { x = 86, y = 12, a = -PI / 4, ore = 6, gas = 1 },
+        new() { x = 17, y = 17, a = PI * 1.25 }, new() { x = 40, y = 15, a = -PI / 2 }, new() { x = 14, y = 50, a = PI, ore = 7 },
+        new() { x = 86, y = 12, a = -PI / 4, ore = 6 },
       ],
     }),
     ["maw"] = ("Maw of Varn", new MapOptions {
@@ -330,8 +322,8 @@ public static class Maps {
       posts = [new() { id = "x_mast", x = 48, y = 96 }, new() { id = "x_rig", x = 42, y = 72 }],
       plateaus = [[18, 56, 15, 2], [40, 20, 10, 2]], chasms = [[56, 56, 8]], ramps = [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
       bases = [
-        new() { x = 17, y = 56, a = PI }, new() { x = 28, y = 82, a = PI * .75 }, new() { x = 40, y = 18, a = -PI / 2, ore = 7, gas = 1 },
-        new() { x = 14, y = 14, a = -PI * .75, ore = 6, gas = 1 },
+        new() { x = 17, y = 56, a = PI }, new() { x = 28, y = 82, a = PI * .75 }, new() { x = 40, y = 18, a = -PI / 2, ore = 7 },
+        new() { x = 14, y = 14, a = -PI * .75, ore = 6 },
       ],
     }),
     ["orrery"] = ("Broken Orrery", new MapOptions {
@@ -339,8 +331,8 @@ public static class Maps {
       posts = [new() { id = "x_mast", x = 40, y = 38 }, new() { id = "x_rig", x = 34, y = 64 }],
       plateaus = [[20, 86, 15, 2], [54, 54, 7, 3]], chasms = [[24, 40, 7], [54, 78, 5]], ramps = [[30, 77, 36, 71, 6]],
       bases = [
-        new() { x = 19, y = 88, a = PI * .75 }, new() { x = 46, y = 94, a = PI / 2 }, new() { x = 14, y = 60, a = PI, ore = 7, gas = 1 },
-        new() { x = 16, y = 18, a = -PI * .75, ore = 6, gas = 1 },
+        new() { x = 19, y = 88, a = PI * .75 }, new() { x = 46, y = 94, a = PI / 2 }, new() { x = 14, y = 60, a = PI, ore = 7 },
+        new() { x = 16, y = 18, a = -PI * .75, ore = 6 },
       ],
     }),
     // large ones: longer ways, more places to live, room for flanks and a second front
@@ -352,8 +344,8 @@ public static class Maps {
       plateaus = [[24, 26, 18, 2], [84, 84, 11, 2], [122, 60, 8, 2]], chasms = [[62, 106, 8], [50, 118, 7], [38, 131, 6], [74, 30, 6]],
       ramps = [[36, 36, 44, 44, 7], [76, 84, 66, 84, 7], [126, 64, 133, 72, 6]],
       bases = [
-        new() { x = 23, y = 24, a = PI * 1.25 }, new() { x = 56, y = 20, a = -PI / 2 }, new() { x = 20, y = 62, a = PI }, new() { x = 62, y = 62, a = PI * 1.25, ore = 7, gas = 1 },
-        new() { x = 96, y = 16, a = -PI / 2, ore = 7, gas = 1 }, new() { x = 146, y = 22, a = -PI / 4, ore = 8, gas = 2, amt = 2200 },
+        new() { x = 23, y = 24, a = PI * 1.25 }, new() { x = 56, y = 20, a = -PI / 2 }, new() { x = 20, y = 62, a = PI }, new() { x = 62, y = 62, a = PI * 1.25, ore = 7 },
+        new() { x = 96, y = 16, a = -PI / 2, ore = 7 }, new() { x = 146, y = 22, a = -PI / 4, ore = 8, amt = 2200 },
       ],
     }),
     ["mire"] = ("Drowned Mire", new MapOptions {
@@ -364,8 +356,8 @@ public static class Maps {
       plateaus = [[22, 88, 18, 2], [88, 58, 9, 2]], chasms = [[70, 74, 6], [66, 104, 6], [44, 62, 5], [122, 18, 5]],
       ramps = [[36, 80, 45, 74, 7], [36, 97, 45, 103, 6], [82, 52, 75, 46, 6], [94, 64, 101, 70, 6]],
       bases = [
-        new() { x = 20, y = 88, a = PI }, new() { x = 34, y = 122, a = PI * .75 }, new() { x = 30, y = 48, a = PI * 1.25 }, new() { x = 62, y = 26, a = -PI / 2, ore = 7, gas = 1 },
-        new() { x = 72, y = 152, a = PI / 2, ore = 7, gas = 1 }, new() { x = 18, y = 158, a = PI * .75, ore = 8, gas = 2, amt = 2200 }, new() { x = 20, y = 16, a = PI * 1.25, ore = 7, gas = 1 },
+        new() { x = 20, y = 88, a = PI }, new() { x = 34, y = 122, a = PI * .75 }, new() { x = 30, y = 48, a = PI * 1.25 }, new() { x = 62, y = 26, a = -PI / 2, ore = 7 },
+        new() { x = 72, y = 152, a = PI / 2, ore = 7 }, new() { x = 18, y = 158, a = PI * .75, ore = 8, amt = 2200 }, new() { x = 20, y = 16, a = PI * 1.25, ore = 7 },
       ],
     }),
     ["heaven"] = ("Fallen Heaven", new MapOptions {
@@ -376,8 +368,8 @@ public static class Maps {
       plateaus = [[24, 166, 18, 2], [96, 96, 13, 2], [40, 66, 9, 2], [150, 170, 14, 2]], chasms = [[76, 128, 7], [52, 78, 5], [96, 62, 6], [118, 178, 5]],
       ramps = [[36, 154, 45, 146, 7], [104, 88, 111, 80, 7], [45, 65, 55, 62, 6], [38, 61, 33, 51, 6], [140, 162, 132, 156, 6]],
       bases = [
-        new() { x = 23, y = 168, a = PI * .75 }, new() { x = 58, y = 170, a = PI / 2 }, new() { x = 20, y = 130, a = PI }, new() { x = 62, y = 140, a = PI * .75, ore = 7, gas = 1 },
-        new() { x = 18, y = 92, a = PI, ore = 7, gas = 1 }, new() { x = 96, y = 172, a = PI / 2, ore = 7, gas = 1 }, new() { x = 152, y = 172, a = PI / 2, ore = 9, gas = 2, amt = 2200 },
+        new() { x = 23, y = 168, a = PI * .75 }, new() { x = 58, y = 170, a = PI / 2 }, new() { x = 20, y = 130, a = PI }, new() { x = 62, y = 140, a = PI * .75, ore = 7 },
+        new() { x = 18, y = 92, a = PI, ore = 7 }, new() { x = 96, y = 172, a = PI / 2, ore = 7 }, new() { x = 152, y = 172, a = PI / 2, ore = 9, amt = 2200 },
       ],
     }),
   };

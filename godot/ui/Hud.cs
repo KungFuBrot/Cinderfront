@@ -106,7 +106,7 @@ public sealed partial class Hud : Control {
     Entity? best = null;
     double bs = 1.15, sc = view.Density;
     foreach (Entity e in sim.list) {
-      if (e.dead || !view.Shows(e) || e.cover != 0 || (only != null && !only(e))) continue;
+      if (e.dead || !view.Shows(e) || (only != null && !only(e))) continue;
       var (x, y, z) = view.PosOf(e);
       if (view.Screen(x, y + (e.Building ? .8 : e.t == "post" ? .9 : !e.Unit ? .4 : .6 * e.scale), z) is not Vector2 s) continue;
       double r = (e.Building ? e.def.size * .52 : Max(.55, e.r * 1.25)) * sc, d = (s - at).Length() / r + (e.Unit ? 0 : e.Building ? .15 : .1);

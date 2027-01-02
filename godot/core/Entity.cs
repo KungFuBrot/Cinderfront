@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Cinderfront.Core;
 
 public enum Kind : byte { Unit, Building, Node }
-public enum Do : byte { Move, Attackmove, Patrol, Attack, Follow, Hold, Cast, Gather, Salvage, Build, Repair, Stop, Land }
+public enum Do : byte { Move, Attackmove, Patrol, Attack, Follow, Hold, Cast, Gather, Salvage, Build, Repair, Stop, Land, Enter }
 
 /// <summary>An order in the queue of a unit.</summary>
 public sealed class Order {
@@ -29,7 +29,7 @@ public sealed class Leap { public double t, x0, y0, x, y; }
 public sealed class Jump { public double x, y, t0, at; }
 public sealed class Fly { public double x, y; public int n; }
 /// <summary>crew: Lancers that lend their light to this beam.</summary>
-public sealed class Laser { public double x, y, at; public int to; public int[]? crew; public bool air; public Zone z = null!; }
+public sealed class Laser { public double x, y, at, end; public int to; public int[]? crew; public bool air; public Zone z = null!; }
 public sealed class Run { public string u = ""; public int n; }
 
 /// <summary>
@@ -57,8 +57,7 @@ public sealed class Entity {
   public double gx, gy, die, best, bestAt, mine;
   public bool wp;
   public double wpX, wpY, wpForX = double.NaN, wpForY = double.NaN;
-  /// <summary>What a worker carries: 0 ore, 1 aether, and how much. 0 = nothing.</summary>
-  public int loadKind;
+  /// <summary>How much ore a worker carries.</summary>
   public double load;
   public int last, from, home, mendId;
   public bool guard, sieged, guest, starved;
@@ -91,7 +90,9 @@ public sealed class Entity {
   public List<Job> jobs = [];
   public double prog = 1;
   public Rally? rally;
-  public int tier, crew = -99, node, uidHome;
+  public int tier, crew = -99, uidHome;
+  /// <summary>Bunkers: who sits inside. They are not in the list of the simulation meanwhile.</summary>
+  public List<Entity>? inside;
   /// <summary>Pods: the creature that grows inside, and how long it takes.</summary>
   public string? uid;
   public double T, open, arm = double.NaN, rot = -999;
@@ -105,7 +106,6 @@ public sealed class Entity {
   // ---- resources and outposts ----
   public string t = "";
   public double amt, max;
-  public int cover;
   public int own = -1, by = -1;
   public double cap;
   public bool raid;
@@ -147,11 +147,13 @@ public sealed class Player {
   public string mode = "";
   public Energy en = new();
   public Stats stats = new();
+  /// <summary>Where the energy of an ability comes from: Survivors have none and pay with ore.</summary>
+  public int Fuel => f == 's' ? 0 : 1;
   public int Up(string u) => u == "atk" ? atk : arm;
   public double Ready(string a) => ready.TryGetValue(a, out double t) ? t : 0;
 }
 
-public class Hit { public Weapon w = null!; public int src, pl; public double mul = 1, hx, hy, x0, y0; public bool air; }
+public class Hit { public Weapon w = null!; public int src, pl; public double mul = 1, hx, hy, x0 = double.NaN, y0 = double.NaN; public bool air; }
 public sealed class Shot : Hit {
   public int id, to, wait;
   public double x, y, tx, ty, big, side, cut;
@@ -181,5 +183,5 @@ public struct Ev {
   public double x, y, x0, y0, tx, ty, d, r, v, spl, ang, scale;
   public string? def, fx, ab, up, msg;
   public double[]? mz;
-  public bool air, tair, quiet, big, first;
+  public bool air, tair, quiet, big, first, parry;
 }

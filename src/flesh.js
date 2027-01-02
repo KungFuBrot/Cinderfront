@@ -247,8 +247,9 @@ for (const m of [
     'tarp', 'eva', 'under',
   ]) LAYER[m] = m;
 for (const m of ['toad', 'toadb', 'husk', 'pus']) LAYER[m] = 'toad'; // caught, not worn
+for (const m of ['wolf', 'wolfb']) LAYER[m] = 'pelt'; // ridden
 const WORN = {
-  wart: ['toad'], fold: ['denim', 'olive', 'wool', 'cloth', 'canvas', 'cloak', 'scarf', 'duster', 'tarp'], lock: ['hair', 'beard'], tuft: ['fur'],
+  wart: ['toad'], fold: ['denim', 'olive', 'wool', 'cloth', 'canvas', 'cloak', 'scarf', 'duster', 'tarp'], lock: ['hair', 'beard'], tuft: ['fur', 'pelt'],
 };
 
 // parts: skeleton with shapes ({g: recipe, m: material, d: description}); bake: turns leftover hard shapes into one geometry

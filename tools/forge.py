@@ -392,7 +392,7 @@ def sel_r(i): return mix(.3, sweep(.12, 880, (1, .3), lambda t: np.minimum(1, t 
 def sel_e(i): return mix(.7, glass(880, .16, .5), (.07, glass(1318, .18, .5)))
 
 # Weapons that share a sound with another one
-ALIAS = {'plasma': 'bolt', 'nova': 'ray', 'lash': 'claw', 'torpedo': 'rocket', 'resin': 'glob', 'cast_s': 'steam'}
+ALIAS = {'bite': 'claw', 'prism': 'ebeam', 'coconut': 'thorn', 'bird': 'sting', 'plasma': 'bolt', 'nova': 'ray', 'lash': 'claw', 'torpedo': 'rocket', 'resin': 'glob', 'cast_s': 'steam'}
 
 def make(name, i=0, **style):
     level, _, f = S[name]

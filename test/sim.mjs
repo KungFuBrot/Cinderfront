@@ -460,10 +460,11 @@ const flat = (players, seed) => new Sim(
   s.kill(g2, null, true);
   run(s, .5);
   assert(!s.sees(1, u));
-  const dog = s.spawn('s_hound', 1, 24.5, 30);
+  const dog = s.spawn('s_catch', 1, 24.5, 30);
   s.order([dog.id], { t: 'hold' });
-  run(s, .3);
-  assert(s.sees(1, u), 'a hound smells her from further away');
+  run(s, .1);
+  s.step();
+  assert(s.sees(1, u), 'a wolf smells her from further away');
   s.kill(dog, null, true);
   run(s, .3);
   assert(!s.sees(1, u));
@@ -471,7 +472,7 @@ const flat = (players, seed) => new Sim(
   run(s, .3);
   assert(g.dead, 'one perfect shot');
   assert(!s.hidden(u), 'which everybody can see');
-  const l = [0, 1, 2].map(i => s.spawn('s_catch', 1, 28 + i, 34));
+  const l = [0, 1, 2].map(i => s.spawn('s_gun', 1, 28 + i, 34));
   s.order(l.map(b => b.id), { t: 'hold' });
   u.hp = u.hpMax = 999;
   s.ability([u.id], 'strike', 29, 34);
@@ -758,7 +759,7 @@ for (const f in FACTIONS) {
   s.players[0].res = [0, 0];
   s.order([a.id], { t: 'move', x: 30, y: 10 });
   run(s, 10);
-  assert(rig.own === 0 && s.players[0].res[0] > 20 && s.players[0].res[1] > 6, 'it keeps pumping while nobody is there');
+  assert(rig.own === 0 && s.players[0].res[0] > 28 && !s.players[0].res[1], 'it keeps pumping while nobody is there');
   s.players[0].still = s.players[1].still = true;
   const b = s.spawn('e_guard', 1, 22, 20), c = s.spawn('s_gun', 0, 18, 20);
   run(s, 10);
@@ -805,16 +806,92 @@ for (const f in FACTIONS) {
   assert(r.u.rayAt >= r.s.tick - 2 && r.s.zones.some(z => z.k === 'blaze') && r.lost.every(d => d > 0), 'the beam wanders, and the ground burns');
   r = field('r_bomb', [['s_tank', 23, 30], ['s_tank', 23, 32.3]], 5);
   assert(r.lost.every(d => d > 0), 'small bombs');
-  r = field('e_exo', [['r_titan', 24, 30]], 1);
-  const slow = r.u.shots;
+  r = field('r_titan', [['r_titan', 26, 30]], .5);
+  const slow = r.u.spun;
   run(r.s, 6);
-  const now = r.u.shots;
-  run(r.s, 1);
-  assert(r.u.shots - now > slow, 'the barrels turn faster and faster');
+  assert(slow < .5 && r.u.spun > .9, 'the barrels turn faster and faster');
+  r = field('e_exo', [['r_tetra', 22.4, 30], ['r_auto', 22.4, 31.4]], 4);
+  assert(r.lost[0] > 100 && r.lost[1] > 0, 'the blade sweeps');
   r = field('m_wasp', [['r_titan', 23, 30]], 5);
   assert(r.l[0].rust > 1, 'the sting carries poison');
   r = field('m_cobra', [['s_gun', 21.6, 30]], 2);
   assert(r.l[0].dead || r.l[0].slow > r.s.tick, 'its threads slow whoever it bites');
+}
+{ // the shield of the Paladin covers the front and nothing else
+  const s = flat([{ faction: 'e' }, { faction: 's' }]), P = s.spawn('e_exo', 0, 30, 30), w = UNITS.s_walk.w[0], hit = (x, y) => {
+    const was = P.hp = P.hpMax;
+    s.hurt(P, { w, src: 0, pl: 1, mul: 1, x0: x, y0: y, hx: P.x, hy: P.y }, 1);
+    return was - P.hp;
+  };
+  assert(hit(36, 30) < hit(24, 30) * .6, 'half from the front');
+}
+{ // towers that stand together join their beams, and the idle one gives its shot away
+  const hit = (n, far = 0) => {
+    const s = flat([{ faction: 'e' }, { faction: 'r' }]), e = s.spawn('r_titan', 1, 30, 30);
+    s.players[1].still = true;
+    for (let i = 0; i < n; i++) s.build('e_tur', 0, 24 - i * (far || 2), 30);
+    let best = 0;
+    for (let i = 0; i < 40; i++) {
+      s.step();
+      for (const q of s.events) if (q.t === 'hurt' && q.id === e.id) best = Math.max(best, q.d);
+      s.events.length = 0;
+    }
+    return best;
+  };
+  assert(hit(2) > hit(1) * 2.1 && hit(4) > hit(2) * 2, 'together they are stronger');
+  assert.equal(hit(2, 14), hit(1), 'not across the whole base');
+}
+{ // the bunker: people go in, shoot farther, cannot be hurt, and climb out again
+  const s = flat([{ faction: 's', res: [500, 0] }, { faction: 'r' }]), b = s.build('s_bunk', 0, 20.5, 30.5), l = [0, 1, 2, 3, 4].map(i => s.spawn('s_gun', 0, 24, 27 + i)),
+    wolf = s.spawn('s_catch', 0, 24, 33);
+  s.step();
+  s.count();
+  const sup = s.players[0].sup;
+  s.order([...l, wolf].map(u => u.id), { t: 'enter', id: b.id });
+  run(s, 6);
+  assert.equal(b.inside.length, 4, 'room for four');
+  assert(s.units(0).length === 2 && s.units(0).includes(wolf) && s.players[0].sup === sup, 'the wolf stays outside, and everybody still counts');
+  s.order(s.units(0).map(u => u.id), { t: 'move', x: 8, y: 8 });
+  const e = s.spawn('r_titan', 1, 29.5, 30.5);
+  s.players[1].still = true;
+  run(s, 4);
+  assert(e.hp < e.hpMax && b.shotAt > 0, 'they shoot out of it');
+  assert(s.empty(b) && s.units(0).length === 6 && !b.inside.length, 'everybody out');
+  s.order([l[0].id], { t: 'enter', id: b.id });
+  run(s, 5);
+  assert.equal(b.inside.length, 1);
+  s.kill(b, 1);
+  run(s, .2);
+  assert(s.units(0).filter(u => u.def.id === 's_gun').length === 5 && !l[0].dead && new Set(s.list).size === s.list.length, 'they survive when it falls');
+}
+{ // the great gun of the cruiser burns for three seconds
+  const s = flat([{ faction: 'e', res: [0, 500], know: 1 }, { faction: 'r' }]), D = s.spawn('e_dread', 0, 20, 30), e = s.spawn('r_titan', 1, 29, 30);
+  s.players[1].still = true;
+  s.vision();
+  s.ability([D.id], 'dawn', 29, 30);
+  let hit = 0, first = 0, last = 0;
+  for (let i = 0; i < 160; i++) {
+    s.step();
+    for (const q of s.events) if (q.t === 'hurt' && q.fx === 'nova') { hit += q.d; first ||= s.tick; last = s.tick; }
+    s.events.length = 0;
+  }
+  assert(Math.abs(hit - 450) < 1 && last - first > 50 && first > 55 && !D.mark, 'all of it, spread over three seconds');
+}
+{ // energy: leaves, rotors and reactors fill the store, and Survivors pay everything in ore
+  for (const [f, id] of [['m', 'm_sup'], ['r', 'r_pow'], ['e', 'e_sup']]) {
+    const s = flat([{ faction: f, res: [0, 0] }, { faction: 's' }]);
+    s.build(f + '_hq', 0, 12, 12);
+    run(s, 10);
+    const a = s.players[0].res[1];
+    s.build(id, 0, 20, 12);
+    run(s, 10);
+    assert(a > 5 && s.players[0].res[1] - a > a * 1.5, `${id} gives energy`);
+  }
+  const s = flat([{ faction: 's', res: [200, 100] }, { faction: 'r' }]);
+  assert.deepEqual(s.players[0].res, [300, 0]);
+  assert(s.pay(0, [200, 50]) && s.players[0].res[0] === 50);
+  for (const d of [...Object.values(UNITS), ...Object.values(BUILDINGS)]) assert(d.f !== 's' || !d.cost[1], d.id + ' costs ore only');
+  for (const id in MAPS) assert(makeMap(MAPS[id].opts).nodes.every(n => n.t === 'ore'), 'no wells on ' + id);
 }
 { // Lancers join their beams: three hit more than three times as hard as one, and whoever is switched off does not count
   const beam = (n, stun) => {

@@ -12,7 +12,7 @@ public sealed partial class View {
   // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
   static readonly Dictionary<string, double> Kick = new() {
     ["mg"] = .6, ["thorn"] = 1, ["resin"] = 2.6, ["broadside"] = .25, ["cannon"] = 2.4, ["shell"] = 3, ["harpoon"] = 2.6, ["acid"] = 1, ["glob"] = 2.6, ["laser"] = .35, ["rocket"] = 1.6, ["torpedo"] = 3, ["plasma"] = 1.2,
-    ["rail"] = 2.6, ["ebeam"] = .3, ["nova"] = 1.6, ["beam"] = .2, ["claw"] = -1.6, ["melee"] = -1, ["smash"] = -2.8, ["lash"] = -1.2,
+    ["rail"] = 2.6, ["ebeam"] = .3, ["nova"] = 1.6, ["beam"] = .2, ["claw"] = -1.6, ["bite"] = -1.6, ["blade"] = -2.2, ["prism"] = .4, ["coconut"] = .5, ["melee"] = -1, ["smash"] = -2.8, ["lash"] = -1.2,
     ["scatter"] = 2.6, ["sniper"] = 2.4, ["sting"] = .7, ["missile"] = 2.2, ["gatling"] = .35, ["slug"] = .8, ["pulse"] = .15, ["arc"] = .5, ["cryo"] = .2,
   };
   /// <summary>Something has happened in the simulation.</summary>
@@ -47,7 +47,12 @@ public sealed partial class View {
       case "trained": OnTrained(e); break;
       case "built": OnBuilt(e); break;
       case "die": Die(e); break;
-      case "hurt": Struck(e); break;
+      case "hurt": Struck(e); if (e.parry) Parried(e); break;
+      case "join": OnJoin(e); break;
+      case "enter" or "exit":
+        states.Remove(e.id);
+        if (Lit(e.x, e.y)) Dust(e.x, GroundY(e.x, e.y), e.y, .6);
+        break;
       case "tier": Risen(e); break;
       case "post": Flagged(e); break;
     }
@@ -98,7 +103,7 @@ public sealed partial class View {
         }
         pSmoke.Add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
         break;
-      case "thorn" or "bees" or "dust" or "resin" or "sting": Hurled(e.fx, x, y, z, a); break;
+      case "thorn" or "bees" or "dust" or "resin" or "sting" or "bird": Hurled(e.fx, x, y, z, a); break;
       case "mg" or "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo" or "sniper": Volley(e.fx, x, y, z, X, Y, Z, a); break;
       // see flamer()
       case "flame":
@@ -166,6 +171,20 @@ public sealed partial class View {
         pSmoke.Add(x, y, z, Cos(a), .4, Sin(a), .6, .3, .8, .6, .58, .55, .5);
         pAdd.Add(x, y, z, 0, 0, 0, .18, .2, 1, .9, .8, .6, .5, 0, 0, RING);
         break;
+      case "blade": { // a sickle of light through everybody in front of it
+        bool across = u?.shots % 2 != 0;
+        for (int i = 0; i < 3; i++) pAdd.Add(X, Y + .1 * i, Z, 0, 0, 0, .2 + i * .05, 2.2 + i * .3, 3.3, .3 + i * .2, .7 + i * .1, 1, .9 - i * .25, 0, 0, SLASH, 0, -a + (across ? 1.3 : .2) + (R() - .5) * .3);
+        for (int i = 0; i < 9; i++) {
+          double q = a + (i / 8.0 - .5) * 1.9, r = 1.9 + R() * .3;
+          pAdd.Add(e.x + Cos(q) * r, y + (across ? 0 : (4 - i) * .12), e.y + Sin(q) * r, -Sin(q) * 3, 0, Cos(q) * 3, .22, .16, .03, .5, .82, 1, 1, 0, 0, STREAK);
+        }
+        Flash(X, Y, Z, 1.1, BLUE, .1);
+        Glow(X, Z, 3, BLUE, .6, .25);
+        Spark(X, Y, Z, 12, new Rgb(.7, .9, 1), 5, .1);
+        ShakeAt(X, Z, .08);
+        break;
+      }
+      case "bite":
       case "claw":
       case "melee": {
         // the cut itself, and what it hits
@@ -191,8 +210,9 @@ public sealed partial class View {
         // everything it has gathered, in one stroke
         double G = GroundY(e.tx, e.ty);
         Rgb C = new Rgb(1, .09, .04);
-        Beam(x, y, z, X, Y, Z, .15, C, .6, 1.5);
-        Beam(x, y, z, X, Y, Z, .05, new Rgb(1, .62, .5), .42, 3);
+        double n = Max(1, e.size); // spires that stand together
+        Beam(x, y, z, X, Y, Z, .07 + n * .08, C, .6, 1.5);
+        Beam(x, y, z, X, Y, Z, .02 + n * .03, new Rgb(1, .62, .5), .42, 3);
         for (int i = 0; i < 2; i++) Bolt(x, y, z, X, Y, Z, new Rgb(1, .16, .08), .22 + i * .12, 1.2, .16);
         Flash(x, y, z, 2.8, C, .16);
         pAdd.Add(x, y, z, 0, 0, 0, .35, .3, 2.6, C, .8, 0, 0, RING);
@@ -242,6 +262,18 @@ public sealed partial class View {
         Glow(x, z, 3.2, BLUE, .5, .16);
         Boom(X, Y - .2, Z, .55, Fx.e, new Rgb(.14, .15, .18));
         Crackle(X, Y, Z, .5, 2, BLUE);
+        break;
+      }
+      case "prism": { // the more towers, the broader and the whiter
+        double n = Max(1, e.size), h = (n - 1) / 3;
+        Beam(x, y, z, X, Y, Z, .03 + n * .022, new Rgb(.35 + h * .5, .7 + h * .25, 1), .2 + h * .2, 2.6);
+        Beam(x, y, z, X, Y, Z, .09 + n * .06, new Rgb(.12, .42, 1), .26 + h * .25, .9, FLOW);
+        Flash(x, y, z, .6 + n * .3, BLUE, .09);
+        Flash(X, Y, Z, .7 + n * .45, BLUE, .12);
+        pAdd.Add(X, Y, Z, 0, 0, 0, .25, .3, 1.2 + n * .5, BLUE, .9, 0, 0, RING);
+        Glow(X, Z, 2 + n, BLUE, .6, .3);
+        Spark(X, Y, Z, 5 + n * 5, new Rgb(.6, .85, 1), 3 + n * .7, .09);
+        if (n > 1) { Crackle(X, Y, Z, .4 + n * .2, (int)n, BLUE, .25); if (!e.tair) Burnt(e.tx, e.ty, .5 + n * .2); ShakeAt(X, Z, .05 * n); }
         break;
       }
       case "ebeam":
@@ -853,8 +885,6 @@ public sealed partial class View {
     State? st = states.GetValueOrDefault(e.id);
     double k = Who(e.id)?.scale ?? 1, g = GroundY(e.x, e.y), yaw = st?.yaw ?? Atan2(e.y - e.y0, e.x - e.x0), x = e.x0 + Cos(yaw) * 4.08 * k, z = e.y0 + Sin(yaw) * 4.08 * k;
     double y = (st?.y ?? GroundY(e.x0, e.y0) + 4) + 1.24 * k, Y = e.tair ? g + 4.2 : g + .5;
-    Beam(x, y, z, e.x, Y, e.y, .42, new Rgb(.45, .75, 1), .75, 3);
-    Beam(x, y, z, e.x, Y, e.y, .95, new Rgb(.12, .42, 1), .95, 1, FLOW);
     for (int i = 0; i < 4; i++) After(i * .1, () => Bolt(x, y, z, e.x, Y, e.y, new Rgb(.35, .7, 1), .3, 1.6, .28));
     Flash(x, y, z, 6, BLUE, .25);
     Crackle(x, y, z, 1.8, 6, BLUE, .4);
@@ -872,6 +902,28 @@ public sealed partial class View {
     Dust(e.x, g, e.y, 4);
     Burnt(e.x, e.y, 2.4);
     Chunks(e.x, g + .3, e.y, 18, 8, new Rgb(.1, .085, .075), .22);
+  }
+  // A tower that has nothing to shoot at sends its light to the one that has
+  void OnJoin(Ev e) {
+    if (!Lit(e.x0, e.y0) && !Lit(e.x, e.y)) return;
+    Vector3 Top(int id, double x, double y) => StateOf(id) is { } s && s.arms.Count > 0 && s.arms[0].drawn ? s.arms[0].tip
+      : new((float)x, (float)(GroundY(x, y) + (Who(id) is { } q ? Model.Get(q.def.id).h : 2) * .9), (float)y);
+    Vector3 a = Top(e.id, e.x0, e.y0), b = Top(e.to, e.x, e.y);
+    Rgb c = e.fx == "verdict" ? new(1, .14, .06) : new(.3, .66, 1);
+    Beam(a.X, a.Y, a.Z, b.X, b.Y, b.Z, .05, c, .28, 2.4);
+    Beam(a.X, a.Y, a.Z, b.X, b.Y, b.Z, .15, c, .36, .7, FLOW);
+    Flash(a.X, a.Y, a.Z, .7, c, .1);
+    Flash(b.X, b.Y, b.Z, 1.2, c, .14);
+    Glow(e.x0, e.y0, 2.4, c, .45, .28);
+  }
+  // The shield of a Paladin has taken it
+  double rang = -1;
+  void Parried(Ev e) {
+    if (Who(e.id) is not { } u || !Lit(u.x, u.y)) return;
+    double yaw = StateOf(e.id)?.yaw ?? u.ang, x = u.x + Cos(yaw) * .95, z = u.y + Sin(yaw) * .95, y = GroundY(u.x, u.y) + 1.1 + R() * .5;
+    pAdd.Add(x, y, z, 0, 0, 0, .2, .3, 1.3, .35, .72, 1, .8, 0, 0, RING);
+    Spark(x, y, z, 4, new(.7, .9, 1), 3, .08);
+    if (time - rang > .1) { rang = time; Glow(x, z, 1.8, BLUE, .35, .15); }
   }
   // Several Lancers, one beam: the more of them, the broader and the whiter
   void OnUnite(Ev e) {

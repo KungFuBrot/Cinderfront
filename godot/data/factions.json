@@ -9,7 +9,8 @@
   "traits": [
    "Traps and towers anywhere on the map, on slopes and overgrown ground too",
    "Salvage: strip wrecks for ore, or get them running again",
-   "Handlers tame weakened mutants for good",
+   "Tamers ride cyborg wolves and tame weakened mutants for good",
+   "Bunkers: four people inside, and everybody shoots farther",
    "Siege mode: a gun that reaches 12 cells and hits at once",
    "Workers repair machines and buildings",
    "Super unit: Old Bertha, a tank with everybody's guns on it, put together under two cranes"
@@ -17,8 +18,7 @@
   "worker": "s_worker",
   "hq": "s_hq",
   "supply": "s_sup",
-  "gas": "s_gas",
-  "second": "aether"
+  "second": ""
  },
  {
   "id": "m",
@@ -31,14 +31,14 @@
    "Thirteen creatures, each with its own way to kill",
    "Pods sprout anywhere on overgrown ground",
    "Whoever eats the dead grows larger and stronger",
+   "Energy from leaves that store the light of the sun",
    "Overgrowth: run faster, heal, and swallow foreign buildings",
    "Super unit: the Dragon of Life and Death. It is born in the Tree of Life, and its breath burns the one and heals the other"
   ],
   "worker": "m_worker",
   "hq": "m_hq",
   "supply": "m_sup",
-  "gas": "m_gas",
-  "second": "aether"
+  "second": "energy"
  },
  {
   "id": "r",
@@ -49,6 +49,7 @@
   "style": "One mind, ten thousand bodies. CUSTODIAN thinks, the machines are its hands. It begins with a swarm of cheap ones, and once the current flows it builds the few that nobody can stop.",
   "traits": [
    "Buildings are fired down from orbit and hurt whoever stands there",
+   "Energy from small fusion reactors: everything that moves draws on it",
    "One mind: the core gives directives to every machine at once. Without a core they stagger",
    "Swarm first: Mites by the dozen, and linked machines fire faster",
    "Harbingers throw missiles farther than anybody can shoot, at whatever stands still",
@@ -59,7 +60,6 @@
   "worker": "r_worker",
   "hq": "r_hq",
   "supply": "r_pow",
-  "gas": "r_gas",
   "second": "energy"
  },
  {
@@ -74,13 +74,14 @@
    "Genetically optimised soldiers land in drop pods wherever you can see",
    "Recall: wounded units return to orbit, heal and land again",
    "Orbital lance: the fleet fires from space",
+   "Energy from sun and wind",
+   "Laser towers that stand together join their beams",
    "Spectres: cloaked agents who mark targets for the fleet",
    "Super unit: the Battle Cruiser, flagship of the fleet, built in mid-air"
   ],
   "worker": "e_worker",
   "hq": "e_hq",
   "supply": "e_sup",
-  "gas": "e_gas",
-  "second": "aether"
+  "second": "energy"
  }
 ]

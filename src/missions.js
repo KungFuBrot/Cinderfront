@@ -67,7 +67,7 @@ export const MISSIONS = {
     map: {
       N: 84, seed: 5, theme: 'ash', scatter: 9, wrecks: 4, plateaus: [[18, 64, 15, 2], [66, 18, 12, 2]],
       ramps: [[29, 56, 35, 51, 6], [57, 26, 52, 31, 6]], chasms: [[24, 26, 6]],
-      bases: [{ x: 17, y: 66, a: PI * .8 }, { x: 62, y: 62, a: PI * .25, ore: 7, gas: 1 }, { x: 67, y: 17, a: -PI / 4, ore: 6, gas: 1 }],
+      bases: [{ x: 17, y: 66, a: PI * .8 }, { x: 62, y: 62, a: PI * .25, ore: 7 }, { x: 67, y: 17, a: -PI / 4, ore: 6 }],
     },
     players: [{ faction: 's', res: [250, 0] }, { faction: 'm' }],
     setup(g) {
@@ -133,7 +133,7 @@ export const MISSIONS = {
     map: {
       N: 88, seed: 17, theme: 'ash', scatter: 8, plateaus: [[44, 44, 17, 2]],
       ramps: [[34, 34, 26, 26, 7], [54, 54, 62, 62, 7], [56, 36, 65, 29, 6]], chasms: [[18, 66, 7]],
-      bases: [{ x: 42, y: 46, a: PI * .75 }, { x: 70, y: 18, a: -PI / 4, ore: 7, gas: 1 }],
+      bases: [{ x: 42, y: 46, a: PI * .75 }, { x: 70, y: 18, a: -PI / 4, ore: 7 }],
     },
     players: [{ faction: 's', tier: 2, res: [500, 150] }, { faction: 'r', tier: 2, free: 1 }],
     setup(g) {
@@ -202,8 +202,8 @@ export const MISSIONS = {
       N: 100, seed: 31, theme: 'aether', scatter: 9, plateaus: [[18, 80, 15, 2], [80, 20, 16, 2], [50, 50, 8, 2]],
       ramps: [[29, 70, 35, 64, 6], [68, 31, 62, 37, 7], [44, 55, 39, 60, 6]], chasms: [[24, 24, 9], [74, 76, 8]],
       bases: [
-        { x: 17, y: 82, a: PI * .75 }, { x: 81, y: 18, a: -PI / 4 }, { x: 42, y: 84, a: PI / 2, ore: 7, gas: 1 },
-        { x: 84, y: 50, a: 0, ore: 7, gas: 1 },
+        { x: 17, y: 82, a: PI * .75 }, { x: 81, y: 18, a: -PI / 4 }, { x: 42, y: 84, a: PI / 2, ore: 7 },
+        { x: 84, y: 50, a: 0, ore: 7 },
       ],
     },
     players: [{ faction: 's', tier: 2, res: [700, 300] }, { faction: 'r', tier: 2, res: [400, 200] }],
@@ -257,7 +257,7 @@ export const MISSIONS = {
       N: 80, seed: 8, theme: 'rot', scatter: 12, wrecks: 0, plateaus: [[14, 66, 9, 1], [40, 40, 9, 2], [66, 14, 12, 2]],
       mesas: [[28, 26, 6], [56, 58, 7]], chasms: [[20, 38, 5], [60, 36, 4]],
       ramps: [[36, 47, 33, 52, 6], [47, 36, 52, 33, 6], [58, 22, 53, 27, 6]],
-      bases: [{ x: 13, y: 67, a: 0, ore: 0, gas: 0 }, { x: 40, y: 40, a: 0, ore: 0, gas: 0 }, { x: 67, y: 13, a: 0, ore: 0, gas: 0 }],
+      bases: [{ x: 13, y: 67, a: 0, ore: 0 }, { x: 40, y: 40, a: 0, ore: 0 }, { x: 67, y: 13, a: 0, ore: 0 }],
     },
     players: [{ faction: 'm', know: 1, res: [0, 0] }, { faction: 'r', free: 1 }],
     setup(g) {
@@ -315,8 +315,8 @@ export const MISSIONS = {
       N: 100, seed: 52, theme: 'rot', scatter: 9, plateaus: [[18, 18, 15, 2], [82, 82, 14, 2], [50, 50, 8, 2]],
       ramps: [[29, 28, 35, 34, 6], [72, 72, 66, 66, 6], [43, 50, 37, 50, 6]], chasms: [[74, 28, 6], [26, 74, 6]],
       bases: [
-        { x: 17, y: 17, a: -PI * .75 }, { x: 83, y: 83, a: PI / 4 }, { x: 46, y: 16, a: -PI / 2, ore: 7, gas: 1 },
-        { x: 54, y: 84, a: PI / 2, ore: 7, gas: 1 },
+        { x: 17, y: 17, a: -PI * .75 }, { x: 83, y: 83, a: PI / 4 }, { x: 46, y: 16, a: -PI / 2, ore: 7 },
+        { x: 54, y: 84, a: PI / 2, ore: 7 },
       ],
       keep: [[50, 50, 5], [80, 48, 5], [22, 52, 5]],
     },
@@ -384,7 +384,7 @@ export const MISSIONS = {
       ramps: [[56, 82, 56, 72, 7], [29, 31, 34, 37, 6], [84, 30, 77, 38, 6]], chasms: [[56, 24, 7], [18, 66, 6], [94, 66, 6]],
       bases: [
         { x: 56, y: 96, a: PI / 2 }, { x: 19, y: 18, a: -PI * .75 }, { x: 93, y: 18, a: -PI / 4 },
-        { x: 26, y: 92, a: PI * .75, ore: 8, gas: 1 }, { x: 86, y: 92, a: PI / 4, ore: 8, gas: 1 },
+        { x: 26, y: 92, a: PI * .75, ore: 8 }, { x: 86, y: 92, a: PI / 4, ore: 8 },
       ],
     },
     players: [
@@ -440,8 +440,8 @@ export const MISSIONS = {
       N: 84, seed: 73, theme: 'aether', scatter: 13, wrecks: 0, plateaus: [[14, 14, 9, 1], [42, 24, 9, 2], [66, 66, 10, 2]],
       mesas: [[42, 50, 6]], chasms: [[24, 46, 6], [62, 40, 5]], ramps: [[36, 31, 32, 36, 6], [50, 27, 56, 30, 6], [58, 60, 53, 55, 6]],
       bases: [
-        { x: 14, y: 14, a: 0, ore: 0, gas: 0 }, { x: 42, y: 24, a: 0, ore: 0, gas: 0 }, { x: 20, y: 66, a: 0, ore: 0, gas: 0 },
-        { x: 67, y: 67, a: 0, ore: 0, gas: 0 },
+        { x: 14, y: 14, a: 0, ore: 0 }, { x: 42, y: 24, a: 0, ore: 0 }, { x: 20, y: 66, a: 0, ore: 0 },
+        { x: 67, y: 67, a: 0, ore: 0 },
       ],
     },
     players: [{ faction: 'r', know: 1, res: [0, 80], free: 1 }, { faction: 'm' }],
@@ -505,7 +505,7 @@ export const MISSIONS = {
     map: {
       N: 92, seed: 88, theme: 'aether', scatter: 8, plateaus: [[46, 46, 18, 2]],
       ramps: [[33, 46, 25, 46, 7], [59, 46, 67, 46, 7], [46, 33, 46, 25, 7]], chasms: [[18, 18, 6], [74, 74, 7]],
-      bases: [{ x: 46, y: 52, a: PI / 2 }, { x: 74, y: 18, a: -PI / 4, ore: 7, gas: 1 }],
+      bases: [{ x: 46, y: 52, a: PI / 2 }, { x: 74, y: 18, a: -PI / 4, ore: 7 }],
     },
     players: [{ faction: 'r', tier: 2, res: [500, 200] }, { faction: 's', tier: 2, ally: 1 }, { faction: 'm', tier: 2, ally: 2 }],
     setup(g) {
@@ -571,8 +571,8 @@ export const MISSIONS = {
       N: 104, seed: 97, theme: 'aether', scatter: 9, plateaus: [[18, 52, 15, 2], [86, 52, 15, 2], [52, 52, 9, 3]],
       ramps: [[30, 58, 37, 62, 6], [74, 46, 67, 42, 6], [47, 48, 39, 42, 6], [57, 56, 65, 62, 6]], chasms: [[52, 24, 7], [52, 80, 7]],
       bases: [
-        { x: 17, y: 52, a: PI }, { x: 87, y: 52, a: 0 }, { x: 24, y: 84, a: PI * .75, ore: 7, gas: 1 },
-        { x: 80, y: 20, a: -PI / 4, ore: 7, gas: 1 },
+        { x: 17, y: 52, a: PI }, { x: 87, y: 52, a: 0 }, { x: 24, y: 84, a: PI * .75, ore: 7 },
+        { x: 80, y: 20, a: -PI / 4, ore: 7 },
       ],
       keep: [[52, 52, 8]],
     },
@@ -640,8 +640,8 @@ export const MISSIONS = {
       N: 84, seed: 121, theme: 'ash', scatter: 12, wrecks: 4, plateaus: [[14, 14, 9, 1], [44, 26, 9, 2], [66, 66, 10, 2]],
       mesas: [[40, 50, 6]], chasms: [[24, 46, 6], [62, 42, 5]], ramps: [[38, 32, 33, 37, 6], [52, 29, 58, 32, 6], [58, 60, 53, 55, 6]],
       bases: [
-        { x: 14, y: 14, a: 0, ore: 0, gas: 0 }, { x: 44, y: 26, a: 0, ore: 0, gas: 0 }, { x: 20, y: 66, a: 0, ore: 0, gas: 0 },
-        { x: 67, y: 67, a: 0, ore: 0, gas: 0 },
+        { x: 14, y: 14, a: 0, ore: 0 }, { x: 44, y: 26, a: 0, ore: 0 }, { x: 20, y: 66, a: 0, ore: 0 },
+        { x: 67, y: 67, a: 0, ore: 0 },
       ],
     },
     players: [{ faction: 'e', know: 1, res: [0, 0] }, { faction: 'r', free: 1 }],
@@ -704,7 +704,7 @@ export const MISSIONS = {
     map: {
       N: 92, seed: 131, theme: 'ash', scatter: 8, plateaus: [[46, 46, 18, 2]],
       ramps: [[33, 46, 25, 46, 7], [59, 46, 67, 46, 7], [46, 33, 46, 25, 7]], chasms: [[18, 18, 6], [74, 74, 7]],
-      bases: [{ x: 46, y: 52, a: PI / 2 }, { x: 74, y: 18, a: -PI / 4, ore: 7, gas: 1 }],
+      bases: [{ x: 46, y: 52, a: PI / 2 }, { x: 74, y: 18, a: -PI / 4, ore: 7 }],
     },
     players: [{ faction: 'e', tier: 2, res: [500, 200] }, { faction: 's', tier: 2, ally: 1 }, { faction: 'm', tier: 2, ally: 2 }],
     setup(g) {
@@ -775,8 +775,8 @@ export const MISSIONS = {
       N: 104, seed: 141, theme: 'aether', scatter: 9, plateaus: [[18, 52, 15, 2], [86, 52, 15, 2], [52, 52, 9, 3]],
       ramps: [[30, 58, 37, 62, 6], [74, 46, 67, 42, 6], [47, 48, 39, 42, 6], [57, 56, 65, 62, 6]], chasms: [[52, 24, 7], [52, 80, 7]],
       bases: [
-        { x: 17, y: 52, a: PI }, { x: 87, y: 52, a: 0 }, { x: 24, y: 84, a: PI * .75, ore: 7, gas: 1 },
-        { x: 80, y: 20, a: -PI / 4, ore: 7, gas: 1 },
+        { x: 17, y: 52, a: PI }, { x: 87, y: 52, a: 0 }, { x: 24, y: 84, a: PI * .75, ore: 7 },
+        { x: 80, y: 20, a: -PI / 4, ore: 7 },
       ],
     },
     players: [{ faction: 'e', tier: 2, res: [800, 350] }, { faction: 'r', tier: 2, res: [400, 200] }],

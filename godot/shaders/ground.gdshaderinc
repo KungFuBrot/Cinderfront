@@ -15,6 +15,9 @@ uniform vec3 ground_color : source_color = vec3(.2);
 uniform vec3 sun_color : source_color = vec3(1.);
 uniform vec3 sun_dir = vec3(0., 1., 0.);
 uniform float hemisphere = .48;
+uniform float wet = 0.; // rain: the ground darkens, and water stands in the hollows
+uniform float clouds = 0.; // shadows that drift over the country
+uniform float drift = 0.;
 varying vec3 world_pos;
 varying vec3 normal0;
 
@@ -93,6 +96,12 @@ void fragment() {
 	}
 	vec2 b = min(world_pos.xz, map_size - world_pos.xz);
 	c *= smoothstep(0., 4., min(b.x, b.y));
+	float puddle = 0.;
+	if (wet > .01) {
+		puddle = smoothstep(.62, .73, n1 * .62 + (1. - A.a) * .3 + (n2 - .5) * .25) * smoothstep(.95, .995, N0.y) * smoothstep(.3, 1., wet) * (1. - .75 * grown);
+		c *= 1. - wet * (.3 + .32 * puddle);
+		bumpy *= 1. - .9 * puddle;
+	}
 	vec3 n = normalize(N0 + bumpy);
 	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
 	vec3 glow = c * (mix(ground_color, sky_color, n.y * .5 + .5) + rim_color * max(0., dot(n, rim_dir))) * hemisphere;
@@ -105,9 +114,19 @@ void fragment() {
 	}
 	glow += abyss * smoothstep(-.6, -3.4, world_pos.y) * (.35 + n2 * .5);
 	if (gloss > 0.) glow += sun_color * gloss * .16 * pow(max(0., dot(NORMAL, normalize(mat3(VIEW_MATRIX) * sun_dir + VIEW))), 42.);
+	if (wet > .01) { // the sky in the water, and rings where drops strike
+		vec2 rp = world_pos.xz * 2.3, ri = floor(rp), rf = fract(rp) - .5;
+		float rh = fract(sin(dot(ri, vec2(12.9, 78.2))) * 4375.5), rt = fract(time * .9 + rh), rd = length(rf);
+		float ring = sin((rd - rt * .5) * 42.) * smoothstep(.1, 0., abs(rd - rt * .5)) * (1. - rt) * wet;
+		vec3 wn = normalize(mat3(VIEW_MATRIX) * normalize(mix(n, vec3(rf.x * ring * 1.6, 1., rf.y * ring * 1.6), puddle)));
+		float fr = pow(1. - clamp(dot(wn, VIEW), 0., 1.), 2.);
+		float shine = pow(max(0., dot(wn, normalize(mat3(VIEW_MATRIX) * sun_dir + VIEW))), 50.);
+		glow += (sky_color * (.05 + .55 * fr) * hemisphere * 2. + sun_color * shine * .55) * (puddle + .12 * wet) + sky_color * ring * puddle * .12;
+	}
+	float shade = clouds > .01 ? 1. - .6 * clouds * smoothstep(.4, .62, vn2(world_pos.xz * .085 + vec2(-drift, -drift * .3))) : 1.;
 	float s = fow_on ? fw.r : 1.;
-	ALBEDO = c * s;
-	EMISSION = glow * s;
+	ALBEDO = c * s * shade;
+	EMISSION = glow * s * (.45 + .55 * shade);
 	ROUGHNESS = 1.;
 	SPECULAR = 0.;
 }

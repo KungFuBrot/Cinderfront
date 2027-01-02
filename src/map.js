@@ -14,7 +14,7 @@ export function rng(seed) {
 }
 
 // opts: {N, seed, theme, sym, plateaus:[[x,y,r,level]], ramps:[[x0,y0,x1,y1,w]], chasms:[[x,y,r]], mesas:[[x,y,r]],
-//        bases:[{x,y,a,ore,gas}], posts:[[id,x,y]] outposts, scatter, flora (how green, 1 = normal), wrecks, wilds (how many)} — with sym,
+//        bases:[{x,y,a,ore}], posts:[[id,x,y]] outposts, scatter, flora (how green, 1 = normal), wrecks, wilds (how many)} — with sym,
 //        everything is mirrored
 //        through the map centre.
 export function makeMap(o) {
@@ -69,27 +69,17 @@ export function makeMap(o) {
     return bases.every(b => seen[Math.floor(b.y) * N + Math.floor(b.x)]);
   };
 
-  // Resources: an arc of ore on one side of the base, geysers next to it
+  // Resources: an arc of ore on one side of the base
   for (const b of bases) {
     const n = b.ore ?? 8, amt = b.amt || 1500;
     for (let i = 0; i < n; i++) {
       const a = b.a + (i - (n - 1) / 2) * .24, r = 6.6 + (i % 2) * .8;
       map.nodes.push({ t: 'ore', x: Math.floor(b.x + Math.cos(a) * r) + .5, y: Math.floor(b.y + Math.sin(a) * r) + .5, amt });
     }
-    for (let i = 0; i < (b.gas ?? 2); i++) {
-      const a = b.a + (i ? -1 : 1) * ((n - 1) / 2 * .24 + .55);
-      map.nodes.push({
-        t: 'gas', x: Math.floor(b.x + Math.cos(a) * 7.3) + .5, y: Math.floor(b.y + Math.sin(a) * 7.3) + .5, amt: b.gasAmt || 2500,
-      });
-    }
   }
   for (const n of map.nodes) { // pull resources off cliffs toward their base
     const b = bases.reduce((a, c) => (Math.hypot(a.x - n.x, a.y - n.y) < Math.hypot(c.x - n.x, c.y - n.y) ? a : c)),
-      g = n.t === 'gas' ? 1 : 0;
-    const bad = () => {
-      for (let j = -g; j <= g; j++) for (let i = -g; i <= g; i++) if (map.cliff[(Math.floor(n.y) + j) * N + Math.floor(n.x) + i]) return true;
-      return map.nodes.some(m => m !== n && Math.hypot(m.x - n.x, m.y - n.y) < (g || m.t === 'gas' ? 2 : .9));
-    };
+      bad = () => map.cliff[Math.floor(n.y) * N + Math.floor(n.x)] || map.nodes.some(m => m !== n && Math.hypot(m.x - n.x, m.y - n.y) < .9);
     for (let k = 0; k < 6 && bad(); k++) {
       const d = Math.hypot(b.x - n.x, b.y - n.y) || 1;
       n.x = Math.floor(n.x + (b.x - n.x) / d) + .5;
@@ -249,8 +239,8 @@ export const MAPS = {
       plateaus: [[18, 18, 15, 2], [50, 50, 9, 2]], chasms: [[72, 24, 7]],
       ramps: [[28, 28, 34, 34, 6], [43, 50, 36, 50, 6]],
       bases: [
-        { x: 17, y: 17, a: PI * 1.25 }, { x: 40, y: 15, a: -PI / 2 }, { x: 14, y: 50, a: PI, ore: 7, gas: 1 },
-        { x: 86, y: 12, a: -PI / 4, ore: 6, gas: 1 },
+        { x: 17, y: 17, a: PI * 1.25 }, { x: 40, y: 15, a: -PI / 2 }, { x: 14, y: 50, a: PI, ore: 7 },
+        { x: 86, y: 12, a: -PI / 4, ore: 6 },
       ],
     },
   },
@@ -262,8 +252,8 @@ export const MAPS = {
       plateaus: [[18, 56, 15, 2], [40, 20, 10, 2]], chasms: [[56, 56, 8]],
       ramps: [[30, 50, 37, 46, 6], [46, 28, 51, 34, 6]],
       bases: [
-        { x: 17, y: 56, a: PI }, { x: 28, y: 82, a: PI * .75 }, { x: 40, y: 18, a: -PI / 2, ore: 7, gas: 1 },
-        { x: 14, y: 14, a: -PI * .75, ore: 6, gas: 1 },
+        { x: 17, y: 56, a: PI }, { x: 28, y: 82, a: PI * .75 }, { x: 40, y: 18, a: -PI / 2, ore: 7 },
+        { x: 14, y: 14, a: -PI * .75, ore: 6 },
       ],
     },
   },
@@ -275,8 +265,8 @@ export const MAPS = {
       plateaus: [[20, 86, 15, 2], [54, 54, 7, 3]], chasms: [[24, 40, 7], [54, 78, 5]],
       ramps: [[30, 77, 36, 71, 6]],
       bases: [
-        { x: 19, y: 88, a: PI * .75 }, { x: 46, y: 94, a: PI / 2 }, { x: 14, y: 60, a: PI, ore: 7, gas: 1 },
-        { x: 16, y: 18, a: -PI * .75, ore: 6, gas: 1 },
+        { x: 19, y: 88, a: PI * .75 }, { x: 46, y: 94, a: PI / 2 }, { x: 14, y: 60, a: PI, ore: 7 },
+        { x: 16, y: 18, a: -PI * .75, ore: 6 },
       ],
     },
   },

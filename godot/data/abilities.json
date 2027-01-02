@@ -148,7 +148,7 @@
   "r": 1.4,
   "cd": 55,
   "en": 75,
-  "d": "Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units. Costs 75 aether.",
+  "d": "Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units. Costs 75 energy.",
   "id": "dominate"
  },
  {
@@ -157,7 +157,7 @@
   "r": 5.5,
   "cd": 32,
   "en": 40,
-  "d": "A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed. Costs 40 aether.",
+  "d": "A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed. Costs 40 energy.",
   "id": "scream"
  },
  {
@@ -167,7 +167,7 @@
   "cd": 45,
   "en": 60,
   "heal": 0.4,
-  "d": "All your units around the tree get back 40% of their health at once. Costs 60 aether.",
+  "d": "All your units around the tree get back 40% of their health at once. Costs 60 energy.",
   "id": "sap"
  },
  {
@@ -180,7 +180,7 @@
   "t": 4,
   "dps": 90,
   "ash": 60,
-  "d": "Draws the life out of any place you can see: plants, overgrowth, beasts and people, friend or foe, lose 90 health a second for 4 s, enemy machines a third of that. Half of it flows into the tree. Nothing grows there for a minute. Costs 120 aether.",
+  "d": "Draws the life out of any place you can see: plants, overgrowth, beasts and people, friend or foe, lose 90 health a second for 4 s, enemy machines a third of that. Half of it flows into the tree. Nothing grows there for a minute. Costs 120 energy.",
   "id": "wither"
  },
  {
@@ -228,7 +228,7 @@
   "cd": 60,
   "en": 50,
   "t": 2,
-  "d": "The drives gather for 2 s, then the cruiser is somewhere else: up to 30 cells away, at any place you have explored. Costs 50 aether.",
+  "d": "The drives gather for 2 s, then the cruiser is somewhere else: up to 30 cells away, at any place you have explored. Costs 50 energy.",
   "id": "jump"
  },
  {
@@ -247,7 +247,7 @@
   },
   "lawn": 1.8,
   "last": 18,
-  "d": "Breathes along a line of 10 cells: 110 damage to every enemy on it, in the air too, and the ground burns for 4 s. Your own creatures on the line get back 150 health, and behind the fire it turns green. Costs 40 aether.",
+  "d": "Breathes along a line of 10 cells: 110 damage to every enemy on it, in the air too, and the ground burns for 4 s. Your own creatures on the line get back 150 health, and behind the fire it turns green. Costs 40 energy.",
   "id": "dragonfire"
  },
  {
@@ -258,8 +258,10 @@
   "cd": 45,
   "en": 40,
   "t": 3,
+  "last": 3,
+  "speed": 5,
   "dmg": 450,
-  "d": "The great gun gathers light for 3 s, then it burns the strongest enemy under the mark: 450 damage, on the ground or in the air, and a third of that to everything next to it. The cruiser stands still meanwhile. Costs 40 aether.",
+  "d": "The great gun gathers light for 3 s, and everybody can see where it points. Then it burns for 3 s and follows the strongest enemy under the mark: 450 damage, on the ground or in the air, and a third of that to everything next to it. The cruiser stands still meanwhile. Costs 40 energy.",
   "id": "dawn"
  },
  {
@@ -274,7 +276,7 @@
   "link": 6,
   "crew": 5,
   "gain": 0.15,
-  "d": "One Lancer takes aim at the strongest enemy on the ground, and up to five others within 6 cells send it their light for 1.6 s. Then one beam fires: 70 damage alone, 161 with two, 273 with three, 406 with four, 735 with six. Nobody moves meanwhile. Costs 20 aether.",
+  "d": "One Lancer takes aim at the strongest enemy on the ground, and up to five others within 6 cells send it their light for 1.6 s. Then one beam fires: 70 damage alone, 161 with two, 273 with three, 406 with four, 735 with six. Nobody moves meanwhile. Costs 20 energy.",
   "id": "unite"
  },
  {
@@ -292,7 +294,7 @@
   "cd": 26,
   "en": 15,
   "t": 14,
-  "d": "The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers and hounds from five. A shot gives it away for a moment. Costs 15 aether.",
+  "d": "The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers and wolves from five. A shot gives it away for a moment. Costs 15 energy.",
   "id": "cloak"
  },
  {
@@ -303,7 +305,7 @@
   "cd": 20,
   "en": 25,
   "dmg": 185,
-  "d": "One perfect shot at the strongest enemy under the mark: 185 damage, and armour does not count. Costs 25 aether.",
+  "d": "One perfect shot at the strongest enemy under the mark: 185 damage, and armour does not count. Costs 25 energy.",
   "id": "snipe"
  },
  {
@@ -315,7 +317,7 @@
   "en": 90,
   "t": 3,
   "dmg": 240,
-  "d": "Holds a laser on the ground for 3 s. If the Spectre lives that long, the fleet drops a rod of tungsten there: 240 damage to every enemy below, half of that to friends. Costs 90 aether.",
+  "d": "Holds a laser on the ground for 3 s. If the Spectre lives that long, the fleet drops a rod of tungsten there: 240 damage to every enemy below, half of that to friends. Costs 90 energy.",
   "id": "strike"
  },
  {
@@ -458,7 +460,7 @@
   "wait": 3,
   "t": 3,
   "dps": 90,
-  "d": "The fleet takes aim at a place you can see. Everybody has 3 s to get out of there, then it burns for 3 s: 90 damage/s, buildings included. Costs 100 aether.",
+  "d": "The fleet takes aim at a place you can see. Everybody has 3 s to get out of there, then it burns for 3 s: 90 damage/s, buildings included. Costs 100 energy.",
   "id": "lance"
  },
  {

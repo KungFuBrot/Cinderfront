@@ -305,7 +305,7 @@ public sealed partial class Hud {
     else {
       double power = p.en.make + p.en.eat - p.en.need;
       Say(res, "[b]" + Icon(Look.Ore, "◆", $"{Floor(p.res[0])}")
-        + (p.f == 'r' ? Icon(Look.Pow, "▮", $"{Floor(p.res[1])} [font_size=13]{(power < 0 ? "−" : "+")}{Abs(power):0.0}[/font_size]", p.en.volt < .9) : Icon(Look.Gas, "●", $"{Floor(p.res[1])}"))
+        + (p.f != 's' ? Icon(Look.Pow, "▮", $"{Floor(p.res[1])} [font_size=13]{(power < 0 ? "−" : "+")}{Abs(power):0.0}[/font_size]", p.en.volt < .9) : "")
         + (p.f == 'm' ? Icon(Look.Pod, "⬮", $"{sim.Pods(pl).Count}/{sim.Slots(pl)}") : "") + Icon(Look.Accent, "▲", $"{Ceiling(p.sup)}/{p.cap}", p.sup >= p.cap) + "[/b]" + clock
         + (p.dev ? "   [bgcolor=#7a2a10] DEV [/bgcolor]" : ""));
     }
@@ -346,7 +346,7 @@ public sealed partial class Hud {
         + (e.own == pl ? "" : St($"Keep soldiers next to it for {Post.Take + (e.own >= 0 ? Post.Lose : 0)} s to take it")));
       return;
     }
-    if (e.kind == Kind.Node) { Say(about, H(e.t == "ore" ? "Ore vein" : "Aether well") + $"{Max(0, Round(e.amt))} left"); return; }
+    if (e.kind == Kind.Node) { Say(about, H("Ore crystals") + $"{Max(0, Round(e.amt))} left"); return; }
     if (es.Count > 1) {
       Say(about, "");
       List<string> t = Types();
@@ -390,7 +390,8 @@ public sealed partial class Hud {
     if (w != null) x += St($"⚔ {(w.n > 1 ? w.n + "×" : "")}{Round(w.dmg * (1 + .1 * (o?.atk ?? 0)))} · ◎ {(w.rg < 1 ? "melee" : Look.Num(w.rg))} · ⛨ {d.ar + (o?.arm ?? 0)}");
     if (mine && d.id == "m_hq") x += St($"Overgrown: {p.land} fields · room for {sim.Slots(pl)} pods · {Floor(p.stats.fed)} ore from the dead");
     if (mine && d.line && e.run != null) x += St($"Line speed +{Round(Min(Grid.Hot, e.run.n * Grid.Warm) * 100)}%{(e.loop != null ? " · running on" : "")}");
-    if (mine && p.f == 'r' && (d.make != null || d.hq)) x += St($"Energy +{p.en.make:0.0} made, +{p.en.eat:0.0} eaten, −{p.en.need:0.0} used · room for {p.en.room}");
+    if (mine && p.f != 's' && d.make != null) x += St($"Energy +{p.en.make:0.0} made{(p.f == 'r' ? $", +{p.en.eat:0.0} eaten, −{p.en.need:0.0} used" : "")} · room for {p.en.room}");
+    if (d.hold > 0 && mine) x += St($"Inside: {e.inside?.Count ?? 0} of {d.hold}" + (e.inside is { Count: > 0 } l ? " · " + string.Join(", ", l.Select(u => u.def.n)) : ""));
     if (mine && d.id == "r_hq") x += St($"Directive: {(p.mode != "" ? Data.Abilities[p.mode].n.Split(": ")[^1] : "none")}");
     if (mine && d.id == "e_hq") { int n = sim.orbit.Count(q => q.pl == pl); x += St($"In orbit: {(n > 0 ? n + " healing" : "nobody")}"); }
     if (mine && d.w?[0].rg > 2 && !d.air) {

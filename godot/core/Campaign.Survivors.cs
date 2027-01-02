@@ -92,7 +92,7 @@ sealed class S2 : Story {
     g.Aim("live", "The train must survive");
     Bonus(g, "wreck", "Get one of their wrecks running again");
     Search(g, "box", "Bring in the crew of the signal box in the south", (46, 70, () => {
-      Squad(g, 0, "s_walk:3 s_hound:4 s_catch:1", 46, 70);
+      Squad(g, 0, "s_walk:3 s_catch:3", 46, 70);
       g.Say(Hedda, "Signal box, all present: three on stilts, five on four legs, and me. Is there still room for the dogs?");
       g.Say(Marta, "For the dogs, always.");
     }));
@@ -193,7 +193,7 @@ sealed class S4 : Story {
         Gift(g, 150, 80);
         switch (who) {
           case 0:
-            Squad(g, 0, "s_walk:3 s_hound:3", p.x + 3, p.y + 2);
+            Squad(g, 0, "s_walk:3 s_catch:2", p.x + 3, p.y + 2);
             g.Say(Hedda, "My derrick runs again? Then you can have my son's legs. Do not look like that, he has built himself longer ones.");
             break;
           case 1:

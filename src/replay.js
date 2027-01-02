@@ -7,7 +7,7 @@ import { RULES } from './data.js';
 
 const KEY = 'cfGames', MOST = 40,
   DOES = [
-    'order', 'orderBuild', 'orderLand', 'takeOff', 'ability', 'special', 'train', 'keepOn', 'research', 'study', 'raise', 'cancel', 'setRally',
+    'order', 'unload', 'orderBuild', 'orderLand', 'takeOff', 'ability', 'special', 'train', 'keepOn', 'research', 'study', 'raise', 'cancel', 'setRally',
   ],
   copy = x => (x === undefined ? null : JSON.parse(JSON.stringify(x)));
 

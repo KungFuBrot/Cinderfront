@@ -1,6 +1,6 @@
 // Sim, part: what only one faction can do (biomass, energy, wrecks, landings, warheads)
-import { WRECK, TICK, GROWTH, GRID, DEF, drivable, DT, UNITS, MIND, ORBIT, ABILITIES } from '../data.js';
-import { has, hyp } from './shared.js';
+import { WRECK, TICK, GROWTH, GRID, DEF, drivable, DT, UNITS, MIND, ORBIT, ABILITIES, bill } from '../data.js';
+import { has, hyp, fuel } from './shared.js';
 
 export const factions = {
   // The fallen: flesh feeds Mutants and Threshers, machines become wrecks
@@ -66,7 +66,7 @@ export const factions = {
       p.stats.fed += g;
     }
   },
-  fixCost(d) { return d.cost.map(c => Math.ceil(c * WRECK.fix)); },
+  fixCost(d) { return bill('s', d.cost.map(c => Math.ceil(c * WRECK.fix))); },
   tame(e, pl, force) {
     const p = this.players[pl];
     if (!force && p.sup + e.def.sup > p.cap) return this.err(pl, 'More supply needed to keep it');
@@ -144,26 +144,24 @@ export const factions = {
     this.ev('trained', { pl: p.pl, def: d.id, id: p.id });
     this.count();
   },
-  // Robots: energy. Current comes from the core, dynamos, taps and whatever the harvesters eat; every machine draws some
+  // Energy. Leaves, rotors and reactors make it. Only the Robots also draw on it all the time, and their harvesters eat some more
   power(p) {
-    if (p.free) { p.res[1] = Math.max(p.res[1], 80); return; } // troops without a base, supplied from far away
+    const swarm = p.f === 'r';
+    if (p.free) { if (swarm) p.res[1] = Math.max(p.res[1], 80); return; } // troops without a base, supplied from far away
     let make = 0, need = 0, room = GRID.store;
     for (const e of this.list) {
       if (e.dead || e.pl !== p.id) continue;
       if (e.kind === 'u') { need += e.def.sup * GRID.unit; continue; }
       if (e.prog < 1) continue;
-      let m = GRID[e.def.make] || 0;
-      if (e.def.make === 'tap') {
-        const n = this.byId.get(e.node);
-        if (n?.amt > 0) n.amt -= m / 2; else m = GRID.dry;
-      }
-      make += m;
-      if (e.def.make === 'dynamo') room += GRID.cell;
+      make += GRID[e.def.make] || 0;
+      if (e.def.make && !e.def.hq) room += GRID.cell;
       if (e.q.length) need += GRID.shop;
       if (e.def.w) need += GRID.gun;
     }
     for (const e of this.posts) if (e.own === p.id && e.def.gives) make += e.def.gives[1];
     make *= p.income;
+    if (!swarm) need = 0; // leaves and rotors only fill the store
+    if (!swarm && !make) return; // no base
     const E = p.en, was = E.volt;
     p.res[1] = Math.min(Math.max(room, p.res[1] - 5), p.res[1] + (make - need) / 2);
     E.room = room;
@@ -171,6 +169,7 @@ export const factions = {
     E.need = need;
     E.eat += (E.got * 2 - E.eat) * .06;
     E.got = 0;
+    if (!swarm) return;
     // a swarm without its mind staggers
     const dark = p.res[1] <= 0, head = this.list.some(b => b.kind === 'b' && b.pl === p.id && b.def.hq && b.prog >= 1 && !b.dead);
     if (dark) p.res[1] = 0;
@@ -216,7 +215,7 @@ export const factions = {
   energy(u, v, x, y) {
     const p = this.players[u.pl];
     v *= p.income;
-    p.res[1] += v;
+    p.res[fuel(p)] += v;
     p.stats.fed += v;
     p.en.got += v;
     u.ate = this.tick;
@@ -317,7 +316,7 @@ export const factions = {
     } else if (this.jam(u, { ...u.food, size: 1 })) { u.food = null; u.fast = T + 40; }
     return true;
   },
-  blast(b, pl) { // a dynamo goes up and takes friend and foe with it
+  blast(b, pl) { // a reactor goes up and takes friend and foe with it
     this.ev('blast', { x: b.x, y: b.y, r: GRID.blast });
     for (const e of this.near(b.x, b.y, GRID.blast, e => e !== b && !e.def.inert && !e.def.air)) {
       const d = (e.kind === 'b' ? GRID.burnBuild : GRID.burnUnit)

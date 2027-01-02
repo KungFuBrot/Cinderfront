@@ -39,7 +39,7 @@ public sealed partial class Hud {
       Reach(g, x, z, e.def.siege!.rg + e.r, new Color(1, .7f, .35f, e.sieged ? .8f : .47f));
       if (guns.Count == 1) Reach(g, x, z, e.def.siege.min + e.r, new Color(1, .35f, .23f, .6f));
     }
-    // how far a dynamo blows
+    // how far a reactor blows
     if (ghost is { def.boom: true } G) Reach(g, G.x, G.y, Grid.Blast, new Color(1, .35f, .23f, .6f));
     foreach (Entity e in mine) if (e.def.boom) Reach(g, e.x, e.y, Grid.Blast, new Color(1, .35f, .23f, .6f));
     if (P.f == 's' && mine.Exists(e => e.def.worker)) Wrecks(g);
@@ -77,7 +77,7 @@ public sealed partial class Hud {
       }
       if (r != at) continue;
       double[] c = Sim.FixCost(d);
-      g.Note(Data.Drivable(d) ? $"{d.n}: restore for {c[0]} ore, {c[1]} aether" : $"{d.n}: strip for {Round(r.v)} ore", p + new Vector2(0, 16), new Color("ffd9a0"));
+      g.Note(Data.Drivable(d) ? $"{d.n}: restore for {c[0]} ore" : $"{d.n}: strip for {Round(r.v)} ore", p + new Vector2(0, 16), new Color("ffd9a0"));
     }
   }
   // Where the bars of a building hang: above most of it, but still on the screen for tall ones
@@ -219,8 +219,8 @@ public sealed partial class Hud {
       g.DrawPolyline(s, Colors.White, 1.5f);
     }
     foreach (Entity e in sim.list) {
-      if (e.dead || e.cover != 0 || e.t == "post" || !view.Shows(e)) continue;
-      if (e.kind == Kind.Node) { Dot(e.x, e.y, 3, e.t == "ore" ? Look.Ore : Look.Gas); continue; }
+      if (e.dead || e.t == "post" || !view.Shows(e)) continue;
+      if (e.kind == Kind.Node) { Dot(e.x, e.y, 3, Look.Ore); continue; }
       Dot(e.x, e.y, e.Building ? e.def.size * k : MathF.Max(2.6f, (float)e.r * 2.2f * k), e.pl == pl && !P.watch ? e.sel ? Colors.White : new Color("5dff6a") : Hue(e.pl));
     }
     foreach (Nuke n in sim.nukes) g.DrawCircle(new((float)n.x * k, (float)n.y * k), (float)n.r * k, new Color(1, .25f, .16f, Sin(view.time * 8) > 0 ? .53f : .2f));

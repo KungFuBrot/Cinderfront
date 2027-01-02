@@ -3,6 +3,7 @@
 #include "res://shaders/common.gdshaderinc"
 
 #include "res://shaders/bones.gdshaderinc"
+uniform float rain_wet = 0.; // rain runs down on everybody
 uniform sampler2D wear_tex : filter_linear_mipmap, repeat_enable; // red scratches, green dirt, blue cloth, alpha pores
 const vec4 AVERAGE = vec4(.513, .464, .404, .588); // of wear_tex
 uniform vec4 fires[4]; // the strongest fires nearby: place and reach
@@ -191,6 +192,10 @@ void fragment() {
 #else
 	METALLIC = max(0., mat.x) * (1. - .75 * w1.y * w2.y);
 #endif
+	if (rain_wet > .01) {
+		ROUGHNESS = max(.14, ROUGHNESS * (1. - .42 * rain_wet));
+		c *= 1. - .16 * rain_wet * (1. - metal) * step(mat.z, .9);
+	}
 	float lit = .85 + .15 * sin(time * 3. + fx.w * 6.), how = -mat.w;
 	if (how > .5) { // lights that live: blinking, flickering, running upwards, a bad screen
 		float ph = time + fx.w * 7.;

@@ -10,7 +10,7 @@ const R = Math.random, EMBER = [1, .6, .25], RED = [1, .1, .04], BLUE = [.15, .4
 // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
 const KICK = {
   sniper: 2.4, sting: .7, missile: 2.2, mg: .6, thorn: 1, resin: 2.6, broadside: .25, cannon: 2.4, shell: 3, harpoon: 2.6, acid: 1, glob: 2.6, laser: .35, rocket: 1.6, torpedo: 3, plasma: 1.2, rail: 2.6,
-  ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, melee: -1, smash: -2.8, lash: -1.2,
+  ebeam: .3, nova: 1.6, beam: .2, claw: -1.6, blade: -2.4, prism: .4, coconut: .6, melee: -1, smash: -2.8, lash: -1.2,
   scatter: 2.2, gatling: .35, slug: .8, pulse: .15, arc: .5, cryo: .2,
 };
 
@@ -31,7 +31,7 @@ export const ON = {
     if (!this.lit(e.x, e.y) && !this.lit(e.tx, e.ty)) return;
     const u = s.byId.get(e.id), to = s.byId.get(e.to), M = u && MODELS[u.def.id], st = u && this.st.get(e.id),
       a = Math.atan2(e.ty - e.y, e.tx - e.x), k = u?.scale || 1;
-    const own = e.mz ? M?.gunMuzzles?.[u.def.guns.findIndex(g => g.at === e.mz)] : null,
+    const own = e.mz ? M?.gunMuzzles?.[u.def.guns?.findIndex(g => g.at === e.mz)] : null,
       mz = own || (e.mz && e.mz.map(n => n * (M.grow || 1))) || (u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0]),
       side = M?.side ? (R() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side === 2 ? R() * 2 - .8 : 1),
       oz = mz[2] * side * k;
@@ -140,6 +140,12 @@ export const ON = {
         this.pSmoke.add(x, y, z, Math.cos(a), .4, Math.sin(a), .6, .3, .8, .6, .58, .55, .5);
         this.pAdd.add(x, y, z, 0, 0, 0, .18, .2, 1, .9, .8, .6, .5, 0, 0, RING);
         break;
+      case 'blade':
+        this.pAdd.add(X, Y, Z, 0, 0, 0, .2, 2.4, 3, .35, .75, 1, .9, 0, 0, SLASH, 0, -a + (R() - .5));
+        this.glow(X, Z, 2, BLUE, .5, .2);
+        this.spark(X, Y, Z, 9, [.6, .85, 1], 4, .09);
+        break;
+      case 'bite':
       case 'claw':
       case 'melee': { // the cut itself, and what it hits
         const org = to && MODELS[to.def.id]?.org, w = Math.max(.9, tr * 2.4),
@@ -210,6 +216,14 @@ export const ON = {
         this.glow(x, z, 3.2, BLUE, .5, .16);
         this.boom(X, Y - .2, Z, .55, c.e, [.14, .15, .18]);
         this.crackle(X, Y, Z, .5, 2, BLUE);
+        break;
+      }
+      case 'prism': { // the more towers, the broader
+        const n = e.size || 1;
+        this.beam(x, y, z, X, Y, Z, .03 + n * .025, [.3, .62, 1], .2 + n * .05, 2.4);
+        this.flash(X, Y, Z, .7 + n * .4, BLUE, .12);
+        this.glow(X, Z, 1.5 + n, BLUE, .5, .25);
+        this.spark(X, Y, Z, 4 + n * 4, [.6, .85, 1], 3 + n * .6, .09);
         break;
       }
       case 'ebeam':
@@ -775,13 +789,12 @@ export const ON = {
     }
     this.shakeAt(e.x, e.y, 2.5);
   },
+  // It begins to burn; the beam itself is drawn in daybreak as long as it lasts
   dawn(e) {
     const c = FXCOL, u = this.sim.byId.get(e.id), st = this.st.get(e.id), a = Math.atan2(e.y - e.y0, e.x - e.x0), k = u?.scale || 1;
     if (!this.lit(e.x, e.y) && !this.lit(e.x0, e.y0)) return;
     const g = this.groundY(e.x, e.y), yaw = st?.yaw ?? a, x = e.x0 + Math.cos(yaw) * 4.08 * k, z = e.y0 + Math.sin(yaw) * 4.08 * k,
       y = (st?.y ?? this.groundY(e.x0, e.y0) + 4) + 1.24 * k, Y = e.tair ? g + 4.2 : g + .5;
-    this.beam(x, y, z, e.x, Y, e.y, .42, [.45, .75, 1], .75, 3);
-    this.beam(x, y, z, e.x, Y, e.y, .95, [.12, .42, 1], .95, 1, FLOW);
     for (let i = 0; i < 4; i++) this.after(i * .1, () => this.bolt(x, y, z, e.x, Y, e.y, [.35, .7, 1], .3, 1.6, .28));
     this.flash(x, y, z, 6, BLUE, .25);
     this.crackle(x, y, z, 1.8, 6, BLUE, .4);
@@ -799,6 +812,12 @@ export const ON = {
     this.dust(e.x, g, e.y, 4);
     this.burnt(e.x, e.y, 2.4);
     this.chunks(e.x, g + .3, e.y, 18, 8, [.1, .085, .075], .22);
+  },
+  // An idle tower sends its light to the one that fires
+  join(e) {
+    if (!this.lit(e.x0, e.y0) && !this.lit(e.x, e.y)) return;
+    const at = (id, x, y) => this.groundY(x, y) + (MODELS[this.sim.byId.get(id)?.def.id]?.h || 2) * .85;
+    this.beam(e.x0, at(e.id, e.x0, e.y0), e.y0, e.x, at(e.to, e.x, e.y), e.y, .05, e.fx === 'verdict' ? [1, .12, .05] : [.3, .62, 1], .22, 2.2);
   },
   unite(e) {
     if (!this.lit(e.x, e.y) && !this.lit(e.x0, e.y0)) return;

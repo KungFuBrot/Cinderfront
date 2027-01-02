@@ -38,7 +38,7 @@ for (const [id, [sc, was = 1.15]] of Object.entries(SIZE)) {
 // A house of the Elites looks the same in the air
 for (const id of ['e_hq', 'e_bar', 'e_fac', 'e_port', 'e_dock']) MODELS[id + '_aloft'] = { ...MODELS[id], id: id + '_aloft' };
 // Whoever walks stands on the lowest of these points, see solve() in render.js. light: so much of a leap is spent in the air
-const LIGHT = { s_hound: .5, m_claw: .5, m_acid: 1, s_worker: .8, s_gun: .9, s_catch: .9, s_burn: .7, e_worker: .8, e_guard: .8, e_rail: .9, e_aegis: .7 };
+const LIGHT = { m_claw: .5, m_acid: 1, s_worker: .8, s_gun: .9, s_catch: .45, s_burn: .7, e_worker: .8, e_guard: .8, e_rail: .9, e_aegis: .7 };
 for (const id in SOLES) {
   const M = MODELS[id];
   M.light = LIGHT[id] || 0;

@@ -101,7 +101,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
         break;
       }
       case "pod": sim!.drops.Add(new Drop { def = Data.All[a[0]].id, pl = (int)D(a[1]), x = D(a[2]), y = D(a[3]), at = sim.tick + 40, id = 90000 + sim.tick }); break;
-      case "cargo": foreach (Entity q in sim!.list.Where(q => q.def is { worker: true })) { q.load = 5; q.loadKind = (int)D(a[0]); } break;
+      case "cargo": foreach (Entity q in sim!.list.Where(q => q.def is { worker: true })) { q.load = 5; } break;
       case "tiers": foreach (Entity q in sim!.list.Where(q => q.def is { hq: true })) q.tier = (int)D(a[0]); break;
       case "rich": { Player q = sim!.players[0]; q.res = [5000, 5000]; q.tier = 3; q.dev = true; break; }
       case "nodev": foreach (Player q in sim!.players) q.dev = false; break; // everything takes as long as in a real match
@@ -130,6 +130,7 @@ public sealed partial class Tour(IEnumerable<string> args) : Node {
       case "key": foreach (bool on in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Enum.Parse<Key>(a[0]), Pressed = on, ShiftPressed = a.Contains("shift"), CtrlPressed = a.Contains("ctrl") }); break;
       case "scale": { Gfx x = shell.view.gfx.Copy(); x.resolution = D(a[0]); shell.view.SetGfx(x); break; }
       case "gfx": shell.view.SetGfx(Gfx.Preset(a[0])); break;
+      case "weather": shell.view.forced = a.Length < 4 ? null : new View.Sky4 { hour = D(a[0]), cloud = D(a[1]), rain = D(a[2]), wind = D(a[3]) }; break; // weather:hour,clouds,rain,wind, weather:off lets it go on
       case "hide": shell.view.Hide(a[0]); break;
       case "signals": // as in a match between two people
         (sim!.players[0].color, sim.players[4].color) = (0xf00020, 0x1c74ff);

@@ -1,5 +1,5 @@
 // In-game interface: selection, orders, minimap, messages. Talks to the sim only through its commands.
-import { DEF, UNITS, drivable, trains, BUILDINGS, FACTIONS, UPGRADES, ABILITIES, GRID, TICK, ROMAN, HIGH, POST, specials } from './data.js';
+import { DEF, UNITS, drivable, trains, BUILDINGS, FACTIONS, UPGRADES, ABILITIES, GRID, TICK, ROMAN, HIGH, POST, specials, bill } from './data.js';
 import { play } from './audio.js';
 import { voice } from './voice.js';
 import { LV } from './map.js';
@@ -264,7 +264,7 @@ export class UI {
   }
 
   // Right click with workers or a main building: a resource wins over whoever stands in front of it
-  resourceAt(px, py) { return this.pick(px, py, e => e.kind === 'n' && e.t !== 'post' || (e.def?.gas && e.pl === this.pl && e.prog >= 1)); }
+  resourceAt(px, py) { return this.pick(px, py, e => e.kind === 'n' && e.t !== 'post'); }
   // Survivor workers can do something with a wreck: drive it again if that is possible and paid for, otherwise strip it
   wreckAt(g) {
     if (this.p.f !== 's' || !this.ents().some(e => e.pl === this.pl && e.def.worker)) return null;
@@ -307,7 +307,7 @@ export class UI {
     }
     if (!us.length) {
       for (const b of es) if (trains(b.def.id).length) s.setRally(
-        b.id, t?.kind === 'n' ? t.x : g.x, t?.kind === 'n' ? t.y : g.y, t?.kind === 'n' || t?.def?.gas ? t.id : 0
+        b.id, t?.kind === 'n' ? t.x : g.x, t?.kind === 'n' ? t.y : g.y, t?.kind === 'n' || (t?.def?.hold && t.pl === this.pl) ? t.id : 0
       );
       this.view.mark(t?.kind === 'n' ? t.x : g.x, t?.kind === 'n' ? t.y : g.y, 0xffd84a);
       play('order');
@@ -320,9 +320,7 @@ export class UI {
       this.speak('order', 1);
       return;
     }
-    if (t?.kind === 'n' || (t?.def?.gas && t.pl === this.pl && t.prog >= 1)) {
-      if (t.kind === 'n' && t.t === 'gas') { s.err(this.pl, `Build this first: ${BUILDINGS[FACTIONS[this.p.f].gas].n}`); return; }
-      if (t.def?.auto) { s.err(this.pl, 'The tap works on its own'); return; }
+    if (t?.kind === 'n') {
       s.order(us, { t: 'gather', id: t.id }, q);
       this.view.mark(t.x, t.y, 0x5dff6a);
       return;
@@ -334,6 +332,11 @@ export class UI {
         this.view.mark(t.x, t.y, 0xffd84a);
         return;
       }
+    }
+    if (t?.def?.hold && t.pl === this.pl && t.prog >= 1 && us.some(i => s.get(i).def.foot)) {
+      s.order(us, { t: 'enter', id: t.id }, q);
+      this.view.mark(t.x, t.y, 0x5dff6a);
+      return;
     }
     if (t && t.kind === 'u' && t.pl === this.pl && !us.includes(t.id)) { s.order(us, { t: 'follow', id: t.id }, q); return; }
     s.order(us, { t: 'move', x: g.x, y: g.y }, q);
@@ -410,6 +413,7 @@ export class UI {
 
   afford(c) {
     const r = this.p.res;
+    c = bill(this.p.f, c);
     if (r[0] < c[0]) return this.sim.err(this.pl, 'Not enough ore');
     if (r[1] < c[1]) return this.sim.err(this.pl, `Not enough ${FACTIONS[this.p.f].second}`);
     return true;
@@ -417,11 +421,6 @@ export class UI {
 
   ghostAt(id) {
     const d = BUILDINGS[id], g = this.view.ground(this.mouse.x, this.mouse.y);
-    if (d.gas) {
-      const n = this.sim.list.filter(e => e.kind === 'n' && e.t === 'gas' && !e.cover).sort((a, b) =>
-        hyp(a.x - g.x, a.y - g.y) - hyp(b.x - g.x, b.y - g.y))[0];
-      if (n && hyp(n.x - g.x, n.y - g.y) < 3) return { x: n.x, y: n.y };
-    }
     const o = d.size % 2 ? .5 : 0;
     return { x: Math.round(g.x - o) + o, y: Math.round(g.y - o) + o };
   }
@@ -517,7 +516,7 @@ export class UI {
     if (p.watch) return;
     play('click');
     if (this.mode?.ab === A.id) { this.mode = null; return; }
-    const wait = (p.ready[A.id] || 0) > s.tick, poor = A.en && p.res[1] < A.en;
+    const wait = (p.ready[A.id] || 0) > s.tick, poor = A.en && p.res[p.f === 's' ? 0 : 1] < A.en;
     if (p.tier < A.tier || wait || poor) {
       if (s.special(this.pl, A.id, 0, 0)) play('order');
       return;
@@ -846,7 +845,7 @@ export class UI {
         if (T.length === 1) this.reach(x, z, e.def.siege.min + e.r, '#ff5a3a99');
       }
     }
-    // how far a dynamo blows
+    // how far a reactor blows
     {
       const G = this.ghost;
       if (G?.def.boom) this.reach(G.x, G.y, GRID.blast, '#ff5a3a99');
@@ -869,7 +868,7 @@ export class UI {
         }
         if (r === w) {
           const c = s.fixCost(d),
-            t = drivable(d) ? `${d.n}: restore for ${c[0]} ore, ${c[1]} aether` : `${d.n}: strip for ${Math.round(r.v)} ore`;
+            t = drivable(d) ? `${d.n}: restore for ${c[0]} ore` : `${d.n}: strip for ${Math.round(r.v)} ore`;
           g.font = '14px "Segoe UI",sans-serif';
           g.textAlign = 'center';
           const q = g.measureText(t).width + 16;

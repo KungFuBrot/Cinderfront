@@ -151,6 +151,7 @@ public sealed partial class View : Node3D {
     Signal(duel);
     MakeGround(lean);
     MakePlants();
+    MakeRain();
     Fauna();
     ShaderMaterial matter = new() { Shader = Load("particles_matter") };
     matter.SetShaderParameter("atlas", Tex("fx"));
@@ -333,10 +334,10 @@ public sealed partial class View : Node3D {
     double pitch = .84 + (zoom - 25) * .008, gy = camY += (Max(Rules.Level, GroundY(lookX, lookZ)) - camY) * Min(1, dt * 4), q = shake * shake * .02 * zoom,
       sx = Sin(time * 51) * q, sy = Sin(time * 63) * q;
     env.FogDepthBegin = (float)(zoom + 20);
-    env.FogDepthEnd = (float)(zoom * 1.6 + 70);
+    env.FogDepthEnd = (float)(zoom * 1.6 + 70 - 18 * weather.rain);
     sun.DirectionalShadowMaxDistance = (float)(zoom * 1.5 + 14);
     cam.LookAtFromPosition(V(lookX + sx, gy + Sin(pitch) * zoom + sy, lookZ + Cos(pitch) * zoom), V(lookX + sx, gy, lookZ));
-    sun.LookAtFromPosition(V(lookX + 17, 34, lookZ + 12), V(lookX, 0, lookZ));
+    sun.LookAtFromPosition(V(lookX + sunAt.X, sunAt.Y, lookZ + sunAt.Z), V(lookX, 0, lookZ));
   }
   bool Near(double x, double z, double m = 5) => Abs(x - lookX) < zoom * 1.15 * wide + m && z > lookZ - zoom * 1.35 - m && z < lookZ + zoom * .75 + m;
   double wide = 1;
@@ -360,6 +361,7 @@ public sealed partial class View : Node3D {
     if (time > treadT || time < treadT - 2) { treadT = time + 1; Tread(); }
     zoom += (zoomT - zoom) * Min(1, real * 9);
     shake = Max(0, shake - dt * 1.7);
+    Weather(dt);
     AimCamera(dt);
     foreach (Batch b in batches.Values) b.n = 0;
     lamps.Clear();

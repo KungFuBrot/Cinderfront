@@ -7,6 +7,9 @@ uniform bool leafy = true;
 uniform vec3 sky_color : source_color = vec3(.5);
 uniform vec3 ground_color : source_color = vec3(.2);
 uniform float hemisphere = .48;
+uniform float gust = 0.; // wind, and how far it has blown
+uniform float blow = 0.;
+uniform float wet = 0.;
 varying vec3 world_pos;
 varying vec3 local_pos;
 varying vec3 local_normal;
@@ -22,8 +25,9 @@ void vertex() {
 		vec3 o = MODEL_MATRIX[3].xyz;
 		float w = sin(time * 1.4 + o.x * .6 + o.z * .9) + .5 * sin(time * 3.1 + o.x);
 		w *= min(VERTEX.y, 1. + VERTEX.y * .2);
-		VERTEX.x += w * .07;
-		VERTEX.z += w * .04;
+		float b = min(VERTEX.y, 1. + VERTEX.y * .2) * gust * (.16 + .1 * sin(blow * 5. + o.x * .35 + o.z * .2) + .04 * sin(blow * 17. + o.z));
+		VERTEX.x += w * .07 + b;
+		VERTEX.z += w * .04 + b * .25;
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -36,6 +40,7 @@ void fragment() {
 		vec4 w = texture(wear_tex, (a.y > max(a.x, a.z) ? local_pos.xz : a.x > a.z ? local_pos.zy : local_pos.xy) * .55);
 		c = c * (.85 + w.y * .8 + w.w * .5) + .012;
 	}
+	c *= 1. - .22 * wet;
 	float s = seen(world_pos.xz);
 	ALBEDO = c * s;
 	EMISSION = (c * glow + c * (mix(ground_color, sky_color, normalize(up).y * .5 + .5) + rim_color * max(0., dot(normalize(up), rim_dir))) * hemisphere) * s;

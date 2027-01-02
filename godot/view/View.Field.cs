@@ -107,6 +107,7 @@ public sealed partial class View {
     Ring(b.X, b.Y - .3, b.Z, p.w.spl * (1.5 - .5 * k), 0xff3a20);
   }
   void DrawProj(double alpha) {
+    Homing();
     foreach (var p in sim.proj) {
       if (p.done || !Lit(p.x, p.y)) continue;
       if (p.wait > 0) continue;

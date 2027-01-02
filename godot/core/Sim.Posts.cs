@@ -24,9 +24,9 @@ public sealed partial class Sim {
     if (T % PostStep == 0) foreach (Entity e in posts) Seize(e, PostStep * Rules.Dt);
     if (T % 10 == 0) foreach (Entity e in posts) if (e.own >= 0 && e.def.gives != null) {
       Player p = players[e.own];
-      p.res[0] += e.def.gives[0] / 2;
-      p.stats.mined += e.def.gives[0] / 2;
-      if (p.f != 'r') p.res[1] += e.def.gives[1] / 2; // energy of the robots: see Power
+      double ore = p.f == 's' ? e.def.gives[0] + e.def.gives[1] : e.def.gives[0]; // energy: see Power
+      p.res[0] += ore / 2;
+      p.stats.mined += ore / 2;
     }
   }
   void Seize(Entity e, double s) {

@@ -6,7 +6,7 @@ import { WILD, wilds, skirmish } from './missions.js';
 const PI = Math.PI,
   ground = (theme, seed, more) => ({
     N: 72, seed, theme, sym: 1, scatter: 5, marks: 1, wrecks: 2, wilds: 0, flora: .8,
-    bases: [{ x: 13, y: 36, a: PI, ore: 0, gas: 0 }], ...more,
+    bases: [{ x: 13, y: 36, a: PI, ore: 0 }], ...more,
   });
 export const ARENAS = {
   basin: { name: 'Ash Basin', opts: ground('ash', 7, { chasms: [[36, 12, 4]] }) },
@@ -21,7 +21,7 @@ export const fighters = f => Object.values(UNITS).filter(u => u.f === f && u.fro
 export const size = army => Object.values(army).reduce((n, k) => n + k, 0);
 export const worth = army => Object.entries(army).reduce((n, [id, k]) =>
   n + (UNITS[id].cost[0] + UNITS[id].cost[1]) / (UNITS[id].pair || 1) * k, 0);
-// A mixed army for about that much ore and aether
+// A mixed army for about that much ore and energy
 export function draft(f, value, rand = Math.random) {
   const l = fighters(f), army = {};
   for (let i = 0; i < 400 && size(army) < LIMIT; i++) {
@@ -108,7 +108,7 @@ function survey(g, mis) {
   }
 }
 
-// Both start with a base and build up, like in a skirmish. rich: ore and aether never run out
+// Both start with a base and build up, like in a skirmish. rich: ore and energy never run out
 export const feud = (a, b, map, rich) => ({
   f: a.f, arena: 1, bases: 1, skirmish: 1, title: 'Arena', place: map.name, map: map.opts, sides: [a, b],
   players: [

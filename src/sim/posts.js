@@ -22,9 +22,9 @@ export const posts = {
     if (T % STEP === 0) for (const e of this.posts) this.seize(e, STEP * DT);
     if (T % 10 === 0) for (const e of this.posts) if (e.own >= 0 && e.def.gives) {
       const p = this.players[e.own], [a, b] = e.def.gives;
-      p.res[0] += a / 2;
-      p.stats.mined += a / 2;
-      if (p.f !== 'r') p.res[1] += b / 2; // energy of the robots: see power()
+      const ore = p.f === 's' ? a + b : a; // energy: see power()
+      p.res[0] += ore / 2;
+      p.stats.mined += ore / 2;
     }
   },
   seize(e, s) {

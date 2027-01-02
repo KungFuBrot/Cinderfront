@@ -35,6 +35,8 @@ public sealed class Weapon {
   public double arc;
   /// <summary>Sets the victim on fire; a puddle that stays; the small bombs it sheds.</summary>
   public Blaze? fire;
+  /// <summary>Towers that stand together add their shots to this one.</summary>
+  public Join? join;
   /// <summary>A spray that heals its own side and lets the ground bloom.</summary>
   public Bloom? bloom;
   public Cloud? pool;
@@ -50,6 +52,8 @@ public sealed class Weapon {
 }
 /// <summary>How a heavy unit moves: seconds to full speed and to a stop, radians per second for hull and turret, and whether it drifts.</summary>
 public sealed class Mass { public double acc, stop, turn, turret; public bool glide; }
+/// <summary>Cells to the next tower, how many of them help, and how much every one more adds for all.</summary>
+public sealed class Join { public double link, gain; public int crew; }
 public sealed class Trap { public double r, dmg, hold, again, spl; public Cloud? cloud; }
 public sealed class Cloud { public double r, dps, t; }
 public sealed class Bloom { public double heal, lawn, last; }
@@ -62,7 +66,7 @@ public sealed class Def {
   public string f = "", kind = "";
   public string[] tags = [];
   public double hp, ar, sp, r, si, sup, t;
-  /// <summary>Ore, and aether or energy.</summary>
+  /// <summary>Ore and energy. Survivors pay everything in ore, see Data.Bill.</summary>
   public double[] cost = [0, 0];
   public int tier = 1;
   public string? from;
@@ -75,12 +79,16 @@ public sealed class Def {
   public int pair = 1;
   public JsonElement? with;
   public double life, rank, aura, nose;
+  /// <summary>Share of a hit from the front that the shield takes; can go into a bunker; how many a bunker has room for.</summary>
+  public double block;
+  public bool foot;
+  public int hold;
   public Heal? heal;
   public Mass? mass;
   public string? body, gene;
   // buildings
   public int size;
-  public bool hq, gas, up, cradle, steep, pod, special, auto, line, inert, free;
+  public bool hq, up, cradle, steep, pod, special, line, inert, free;
   public double creep, near, tie;
   public string? make;
   public Trap? trap;
@@ -113,14 +121,14 @@ public sealed class Ability {
   /// <summary>Seconds of cooldown, health it costs, radius, damage, range, damage per second, energy, ore.</summary>
   public double cd, hp, r, dmg, rg, dps, en, ore;
   /// <summary>Seconds it lasts, seconds of warning before it starts, seconds until it is ready for the first time.</summary>
-  public double t, wait, first, wreck, ash, heal, gain;
+  public double t, wait, first, wreck, ash, heal, gain, speed;
   public bool each, set;
   public int shells;
   /// <summary>Joined Beam: how close the others have to be, how many of them, and how much each one more adds for all (gain).</summary>
   public double link;
   public int crew;
   public Off? off;
-  /// <summary>Dragonfire: what the ground does while it burns, and the overgrowth after it (radius, seconds).</summary>
+  /// <summary>Dragonfire: what the ground does while it burns, and the overgrowth after it (radius, seconds). Daybreak: seconds it burns (last), cells per second the beam travels (speed).</summary>
   public Blaze? fire;
   public double lawn, last;
   public Cloud? fallout;
@@ -131,7 +139,7 @@ public sealed class Ability {
   public sealed class Off { public string n = "", d = ""; }
 }
 public sealed class Faction {
-  public string id = "", name = "", motto = "", style = "", worker = "", hq = "", supply = "", gas = "", second = "";
+  public string id = "", name = "", motto = "", style = "", worker = "", hq = "", supply = "", second = "";
   public int color, glow;
   public string[] traits = [];
 }
@@ -223,6 +231,8 @@ public static class Data {
     if (lessons.TryGetValue(bid, out List<Lesson>? l)) return l;
     return lessons[bid] = Study.TryGetValue(bid[0], out var s) ? s.Values.Where(x => x.at == bid).OrderBy(x => x.tier).ToList() : [];
   }
+  /// <summary>Survivors have no energy. Whatever asks for some costs them ore instead.</summary>
+  public static double[] Bill(char f, double[] c) => f == 's' && c[1] != 0 ? [c[0] + c[1], 0] : c;
   public static double[] UpCost(int lvl) => [75 + 75 * lvl, 75 + 50 * lvl];
   public static double UpTime(int lvl) => 45 + 20 * lvl;
   /// <summary>Everybody who can fight and stays on the field.</summary>

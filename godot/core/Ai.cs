@@ -45,16 +45,13 @@ public partial class Ai {
   // Building goals in order. T is the tier of the main building, HQ another base, SUPER the works for the one great unit
   static (string id, int n)[] Goals(string s) => s.Split(' ').Select(g => (g[..g.IndexOf(':')], int.Parse(g[(g.IndexOf(':') + 1)..]))).ToArray();
   static readonly Dictionary<char, (string id, int n)[]> Plan = new() {
-    ['s'] = Goals("s_sup:1 s_bar:1 s_gas:1 T:2 s_fac:1 s_bar:2 s_tech:1 s_tur:1 HQ:2 s_gas:2 s_fac:2 s_bar:3 s_tur:2 T:3 s_spit:1 s_air:1 s_gas:3 s_bar:4 HQ:3 "
-      + "s_spit:2 SUPER:1 s_gas:4 s_fac:3 s_air:2"),
-    ['m'] = Goals("m_sup:1 m_pit:1 m_gas:1 m_aci:1 T:2 HQ:2 m_den:1 m_nest:1 m_gas:2 m_sup:4 T:3 m_tur:2 m_bone:1 m_sup:8 m_womb:1 m_gas:4 HQ:3 SUPER:1 m_sup:11"),
-    ['r'] = Goals("r_pow:1 r_line:1 r_gas:1 r_line:2 T:2 r_heavy:1 HQ:2 r_gas:2 r_pow:3 r_tech:1 r_tur:2 r_line:3 r_gas:4 r_spire:1 T:3 r_dock:1 r_heavy:2 HQ:3 "
-      + "r_pow:6 r_spire:2 SUPER:1 r_silo:1"),
-    ['e'] = Goals("e_sup:1 e_bar:1 e_gas:1 e_bar:2 T:2 e_fac:1 e_bar:3 e_tur:1 HQ:2 e_gas:2 e_tech:1 e_fac:2 e_port:1 e_bar:4 T:3 e_tur:3 e_gas:4 SUPER:1 e_port:2 HQ:3"),
+    ['s'] = Goals("s_sup:1 s_bar:1 T:2 s_fac:1 s_bar:2 s_tech:1 s_tur:1 HQ:2 s_bunk:1 s_fac:2 s_bar:3 s_tur:2 T:3 s_spit:1 s_air:1 s_bar:4 HQ:3 s_spit:2 SUPER:1 s_fac:3 s_air:2"),
+    ['m'] = Goals("m_sup:2 m_pit:1 m_aci:1 T:2 HQ:2 m_den:1 m_nest:1 m_sup:5 T:3 m_tur:2 m_bone:1 m_sup:9 m_womb:1 HQ:3 SUPER:1 m_sup:13"),
+    ['r'] = Goals("r_pow:1 r_line:1 r_pow:2 r_line:2 T:2 r_heavy:1 HQ:2 r_pow:4 r_tech:1 r_tur:2 r_line:3 r_pow:6 r_spire:1 T:3 r_dock:1 r_heavy:2 HQ:3 r_pow:10 r_spire:2 SUPER:1 r_silo:1"),
+    ['e'] = Goals("e_sup:1 e_bar:1 e_sup:2 e_bar:2 T:2 e_fac:1 e_bar:3 e_sup:3 e_tur:1 HQ:2 e_tech:1 e_fac:2 e_port:1 e_sup:6 e_bar:4 T:3 e_tur:3 SUPER:1 e_sup:9 e_port:2 HQ:3"),
   };
   // Elites against Mutants: splash first
-  static readonly (string id, int n)[] Swarmed = Goals("e_sup:1 e_bar:1 e_gas:1 e_bar:2 T:2 e_fac:1 e_bar:3 e_tur:2 e_bar:4 e_gas:2 HQ:2 e_tech:1 e_fac:2 e_tur:4 T:3 e_port:1 e_gas:4 SUPER:1 "
-    + "HQ:3 e_bar:5 e_fac:3");
+  static readonly (string id, int n)[] Swarmed = Goals("e_sup:1 e_bar:1 e_sup:2 e_bar:2 T:2 e_fac:1 e_bar:3 e_tur:2 e_sup:4 e_bar:4 HQ:2 e_tech:1 e_fac:2 e_tur:4 e_sup:6 T:3 e_port:1 SUPER:1 e_sup:9 HQ:3 e_bar:5 e_fac:3");
   // Wanted army mix, and what changes against a certain enemy. Measured with fights of equal cost: half standard army, half one kind of unit
   static Dictionary<string, double> Weights(string s) => s.Split(' ').Select(g => g.Split(':'))
     .ToDictionary(g => g[0], g => double.Parse(g[1], System.Globalization.CultureInfo.InvariantCulture));
@@ -77,7 +74,7 @@ public partial class Ai {
   static double Price(Def d) => (d.cost[0] + d.cost[1] * .8) / d.pair;
   // What a body is worth in a fight, about 2 for a rifleman; the wounded count for less
   protected static double Might(Entity e) =>
-    (e.kind == Kind.Building ? (e.def.w != null && e.prog >= 1 ? e.def.w[0].charge > 0 ? 5 : 2.8 : 0)
+    (e.kind == Kind.Building ? (e.def.w != null && e.prog >= 1 ? e.def.w[0].charge > 0 ? 5 : 2.8 : e.inside != null ? e.inside.Count * 1.8 : 0)
       : e.def.worker || e.def.inert || e.def.house != null ? 0
       : e.def.life > 0 ? .4
       : Price(e.def) / 45) * (.35 + .65 * e.hp / e.hpMax);
@@ -179,19 +176,7 @@ public partial class Ai {
       Entity? w = ws.Find(w => Digs(w) && w.load == 0 && s.Get(w.q[0].id) is Entity n && over.ore.Contains(n));
       if (w != null) Send(w);
     }
-    foreach (Entity g in bs.FindAll(b => b.def.gas && !b.def.auto && b.prog >= 1)) {
-      List<Entity> on = ws.FindAll(w => Digs(w) && w.q[0].id == g.id);
-      int max = L.wise
-        ? (p.res[1] > (f == 'm' ? 220 : 100) && p.res[1] > p.res[0] * 1.5 ? 1 : 3)
-        : p.res[1] > 350 && p.res[1] > p.res[0] * 1.5 ? 1 : 3;
-      if (on.Count > max) { if (on.Find(w => w.load == 0) is Entity w) Send(w); }
-      // enough aether for now
-      else if (on.Count < max && ws.Count > 8) {
-        Entity? w = ws.Find(w => Digs(w) && w.load == 0 && s.Get(w.q[0].id)?.kind == Kind.Node);
-        if (w != null) s.Command([w], Do.Gather, id: g.id);
-      }
-    }
-    if (f == 's') Scavenge(ws, hqs);
+    if (f == 's') { Scavenge(ws, hqs); Man(bs); }
     if (f == 'r') Feed(hqs);
     // Finish abandoned construction and repair (Survivors)
     if (f == 's') foreach (Entity b in bs)
@@ -199,12 +184,22 @@ public partial class Ai {
         s.Command([w], Do.Repair, id: b.id);
     // Workers
     int queued = hqs.Sum(h => h.jobs.Count(j => j.u == F.worker)) + s.Pods(pl).Count(q => q.uid == F.worker),
-      want = Math.Min(L.workers, load.Sum(l => l.ore.Count * 2) + bs.Count(b => b.def.gas && !b.def.auto) * 3 + 2);
+      want = Math.Min(L.workers, load.Sum(l => l.ore.Count * (f == 's' ? 3 : 2)) + 2);
     if (ws.Count + queued < want && queued < done.Count + (f == 'm' ? 1 : 0))
       foreach (Entity h in done) if (h.jobs.Count < 1 && !(h.hush > s.tick) && p.res[0] >= 50 && p.sup < p.cap) { s.Train(h.id, F.worker); break; }
   }
   static bool Digs(Entity w) => w.q.Count > 0 && w.q[0].t == Do.Gather;
 
+  // Survivors: three Riveters for every bunker, whoever stands closest and has nothing to do
+  void Man(List<Entity> bs) {
+    foreach (Entity b in bs) if (b.inside != null && b.prog >= 1) {
+      int coming = s.Units(pl, u => u.q.Count > 0 && u.q[0].t == Do.Enter && u.q[0].id == b.id).Count;
+      if (b.inside.Count + coming > 2) continue;
+      Entity? u = s.Units(pl, u => u.def.id == "s_gun" && u.q.Count == 0 && !squad.Contains(u.id) && Dist(u, (b.x, b.y)) < 18)
+        .Best((a, c) => Dist(a, (b.x, b.y)) - Dist(c, (b.x, b.y)));
+      if (u != null) s.Command([u], Do.Enter, id: b.id);
+    }
+  }
   // Survivors: send a few workers to wrecks that nobody guards
   void Scavenge(List<Entity> ws, List<Entity> hqs) {
     Player p = s.players[pl];
@@ -250,7 +245,7 @@ public partial class Ai {
       c = best;
     }
     double x = c % N + .5, y = c / N + .5;
-    string id = s.Has(pl, "s_tech") && p.res[1] > 60 && s.Rand() < .3 ? "s_jar" : s.Rand() < .5 ? "s_mine" : "s_jaw";
+    string id = s.Has(pl, "s_tech") && s.Rand() < .3 ? "s_jar" : s.Rand() < .5 ? "s_mine" : "s_jaw";
     for (int k = 0; k < 14; k++) {
       double X = Math.Floor(x + (s.Rand() - .5) * 4) + .5, Y = Math.Floor(y + (s.Rand() - .5) * 4) + .5;
       if (s.CanPlace(pl, id, X, Y) != null) continue;
@@ -292,12 +287,7 @@ public partial class Ai {
     if (s.tick - lastPlace < 50) return false;
     (double x, double y)? spot = null;
     List<Entity> hqs = s.Builds(pl, b => b.def.hq);
-    if (d.gas) {
-      foreach (Entity h in hqs) {
-        Entity? g = s.list.Find(e => e.kind == Kind.Node && e.t == "gas" && !e.dead && e.cover == 0 && M.Hyp(e.x - h.x, e.y - h.y) < 11);
-        if (g != null) { spot = (g.x, g.y); break; }
-      }
-    } else if (d.hq) {
+    if (d.hq) {
       List<BaseSite> free = s.map.bases.FindAll(b =>
         !s.list.Exists(e => e.kind == Kind.Building && e.def.hq && M.Hyp(e.x - b.x, e.y - b.y) < 8)
           && s.list.Exists(e => e.kind == Kind.Node && e.t == "ore" && !e.dead && M.Hyp(e.x - b.x, e.y - b.y) < 11));
@@ -317,7 +307,7 @@ public partial class Ai {
       Entity h0 = anchors[pick];
       for (int k = 0; k < 90 && spot == null; k++) {
         double r = 4 + s.Rand() * (d.creep > 0 ? 11 : d.size > 3 ? 12 : 9), toFoe = M.Atan2(e.y - h0.y, e.x - h0.x),
-          a = d.w != null ? toFoe + (s.Rand() - .5) * 1.4 : s.Rand() * 6.283, o = d.size % 2 != 0 ? .5 : 0,
+          a = d.w != null || d.hold > 0 ? toFoe + (s.Rand() - .5) * 1.4 : s.Rand() * 6.283, o = d.size % 2 != 0 ? .5 : 0,
           x = Math.Floor(h0.x + M.Cos(a) * r) + o, y = Math.Floor(h0.y + M.Sin(a) * r) + o;
         if (s.CanPlace(pl, id, x, y) != null) continue;
         // leave lanes: the ring around the building must be free, and nothing between main building and ore
@@ -356,10 +346,12 @@ public partial class Ai {
     double supComing = bs.Where(b => b.prog < 1 && b.def.sup > 0).Sum(b => b.def.sup)
       + s.Units(pl, u => u.q.Exists(o => o.t == Do.Build && o.def == F.supply)).Count * 8;
     Energy E = p.en;
-    if (f == 'r' && Coming("r_pow") > 0 && !bs.Exists(b => b.def.id == "r_pow" && b.prog < 1) && p.res[1] < 90
-        && (E.make + E.eat * .7 < E.need * 1.15 + .4 || p.res[0] > 700 && Coming("r_pow") < 9)) {
-      if (p.res[0] - pending >= 125) PlaceHouse("r_pow");
-      hold = [125, 0];
+    Def house = Data.All[F.supply];
+    int n0 = Coming(F.supply);
+    if (f != 's' && n0 > 0 && !bs.Exists(b => b.def == house && b.prog < 1) && p.res[1] < 90
+        && (f == 'r' && E.make + E.eat * .7 < E.need * 1.15 + .4 || p.res[0] > (f == 'r' ? 700 : 350) && n0 < 14)) {
+      if (p.res[0] - pending >= house.cost[0]) PlaceHouse(F.supply);
+      hold = house.cost;
     } else if (p.cap + supComing < Rules.MaxSupply && p.sup + 3 + makers * 1.8 > p.cap + supComing) {
       if (p.res[0] - pending >= 100) PlaceHouse(F.supply);
       hold = [100, 0];
@@ -378,7 +370,8 @@ public partial class Ai {
           }
           if (b.jobs.Count > 0) b.hush = s.tick + 400; // no more workers until it is empty
           else if (s.Raise(b.id, true)) break;
-          if (p.res[0] < Tier.Cost[n][0] + 250) hold = Tier.Cost[n]; else if (b.jobs.Count == 0) continue; // it is the aether that is missing
+          double[] c = Data.Bill(f, Tier.Cost[n]);
+          if (p.res[0] < c[0] + 250) hold = c; else if (b.jobs.Count == 0) continue; // it is the energy that is missing
           break;
         }
         string id = g == "HQ" ? F.hq : g == "SUPER" ? great.from! : g;
@@ -396,20 +389,19 @@ public partial class Ai {
           if (p.res[0] - pending >= Data.All[miss].cost[0]) PlaceHouse(miss);
           break;
         }
-        if (d.gas && !s.list.Exists(e => e.kind == Kind.Node && e.t == "gas" && e.cover == 0 && bs.Exists(h => h.def.hq && M.Hyp(e.x - h.x, e.y - h.y) < 11))) continue;
         if (p.res[0] - pending >= d.cost[0] && p.res[1] >= d.cost[1]) {
           if (PlaceHouse(id)) break;
           continue; // no room for it: go on with the next step
         }
         if (p.res[0] < d.cost[0] + 300) hold = d.cost;
-        if (p.res[0] > d.cost[0] + 300) continue; // stuck on aether or space: do not hoard, look at the next step
+        if (p.res[0] > d.cost[0] + 300) continue; // stuck on energy or space: do not hoard, look at the next step
         break;
       }
     }
     Learn(bs);
     foreach (Entity b in bs) if (b.def.up && b.prog >= 1 && b.jobs.Count == 0) foreach (string up in new[] { "atk", "arm" }) {
       int l = p.Up(up);
-      if (l >= p.tier || p.busy.Contains(up) || !(p.res[0] > Data.UpCost(l)[0] + 100) || !(p.res[1] > Data.UpCost(l)[1] + 25)) continue;
+      if (l >= p.tier || p.busy.Contains(up) || !(p.res[0] > Data.Bill(f, Data.UpCost(l))[0] + 100) || f != 's' && !(p.res[1] > Data.UpCost(l)[1] + 25)) continue;
       s.Research(b.id, up);
       break;
     }
@@ -429,7 +421,7 @@ public partial class Ai {
       Math.Max(hold[0], Data.Abilities["sunfall"].ore), Math.Max(hold[1], Data.Abilities["sunfall"].en * (save ? 1.2 : 2.4)),
     ];
     double Ratio(Def u) => cnt.GetValueOrDefault(u.id) / mix[u.id];
-    // Robots get aether without lifting a hand, and their small ones need none: ore for the large one we lack most is put aside
+    // The small ones of the Robots need no energy: ore for the large one we lack most is put aside
     Def? Lack() {
       if (!L.wise || f != 'r') return null;
       List<Def> l = [];
@@ -473,7 +465,7 @@ public partial class Ai {
       Lesson? l = Data.LessonsAt(b.def.id)
         .FindAll(l => !p.know.Contains(l.ab) && !p.busy.Contains(l.ab) && p.tier >= l.tier && Worth(l) > (l.cost[0] + l.cost[1]) * 1.5)
         .Best((a, b) => Worth(b) - Worth(a));
-      if (l != null && p.res[0] > l.cost[0] + 60 && p.res[1] > l.cost[1] + 15) s.Study(b.id, l.ab);
+      if (l != null && p.res[0] > Data.Bill(f, l.cost)[0] + 60 && (f == 's' || p.res[1] > l.cost[1] + 15)) s.Study(b.id, l.ab);
     }
   }
 }

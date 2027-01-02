@@ -252,7 +252,7 @@ export const field = {
         fx = p.w.fx;
       const y0 = this.groundY(p.x0, p.y0) + (p.a0 ? 3.4 : .7 + p.big * .8),
         y1 = this.groundY(p.tx, p.ty) + (p.air ? 3.4 : .6),
-        arc = fx === 'shell' ? 3.2 : fx === 'glob' || fx === 'resin' ? 4.2 : fx === 'acid' ? 1.1 : fx === 'thorn' ? .4 : fx === 'bees' || fx === 'dust' ? .8 : fx === 'bomblet' ? 1.3 : 0,
+        arc = fx === 'shell' ? 3.2 : fx === 'glob' || fx === 'resin' ? 4.2 : fx === 'acid' ? 1.1 : fx === 'thorn' ? .4 : fx === 'coconut' ? 2 : fx === 'bird' ? 1.5 : fx === 'bees' || fx === 'dust' ? .8 : fx === 'bomblet' ? 1.3 : 0,
         y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * arc;
       const X = dx / L, Z = dy / L, dyy = (y1 - y0) / tot;
       if (p.wait > 0) continue;

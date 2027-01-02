@@ -9,32 +9,13 @@ def('ore', {
     O('ore', .22, -.25, .3, .15, .8, 1.8, .8, .6), O('ore', .2, .25, .28, -.2, .8, 1.7, .8, 1), O('ore', .14, .1, .24, .32, .8, 1.6, .8),
   ],
 });
-// What a worker carries home: a handful of ore with a rope around it, or a jar of aether
+// What a worker carries home: a handful of ore with a rope around it
 def('load_ore', {
   a: [
     '', [0, 0, 0], sh(new THREE.DodecahedronGeometry(.12), 'rock', 0, -.04, 0, 0, 0, 0, 1.2, .8, 1.2), O('ore', .13, .0, .1, .0, .8, 1.7, .8), O('ore', .11, -.12, .05, .05, .8, 1.6, .8, .7), O('ore', .1, .12, .05, -.05, .8, 1.6, .8, .9), O('ore', .09, .03, .03, .13, .8, 1.5, .8), O('ore', .08, -.03, .02, -.13, .8, 1.5, .8),
     R('rope', .16, .016, 0, .0, 0, 1.57), S('glowB', .05, 0, .06, 0, 1.6, 1, 1.6),
   ],
 }, null, { h: .4 });
-def('load_gas', {
-  a: [
-    '', [0, 0, 0], C('aether', .12, .12, .26, 0, .06, 0, 0, 0, 0, 14), S('glowV', .075, 0, .06, 0, 1, 1.5, 1), C('gun', .135, .135, .05, 0, -.09, 0, 0, 0, 0, 14), C('gun', .1, .135, .06, 0, .22, 0, 0, 0, 0, 14), R('brass', .125, .014, 0, .06, 0, 1.57),
-    ...ringOf(4, a => L('gun', .014, .014, [ca(a) * .13, -.08, sa(a) * .13], [ca(a) * .13, .2, sa(a) * .13])), R('iron', .07, .014, 0, .28, 0),
-  ],
-}, null, { h: .4 });
-def(
-  'gas',
-  {
-    a: [
-      '', [0, 0, 0],
-      ...ringOf(9, (a, i) => [
-        sh(new THREE.DodecahedronGeometry(.45 + (i % 3) * .1), 'rock', ca(a) * 1, .12, sa(a) * 1, a, a, 0, 1, .7, 1),
-      ]),
-      C('aether', .75, .75, .1, 0, .16, 0, 0, 0, 0, 16), O('aether', .2, .85, .4, .3, .8, 2, .8), O('aether', .16, -.8, .4, -.4, .8, 2, .8),
-    ],
-  },
-  null, { smoke: [[0, .3, 0, .3]], gas: 1 }
-);
 // What is left of a machine that blew up: not its body, just plates, pipes and a wheel
 def('scrap', {
   a: [

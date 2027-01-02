@@ -2,7 +2,7 @@
 // The renderer, the UI, the AI and the tests all talk to it through the same command methods.
 // The class Sim is spread over several files: this one holds the state, creation and the tick.
 import {
-  FACTIONS, DEF, BUILDINGS, needs, HIDE, UNITS, TICK, ABILITIES, GRID, MAX_SUPPLY, DT, LANDING, GROWTH, ORBIT, ROMAN, STUDY
+  FACTIONS, DEF, BUILDINGS, needs, HIDE, UNITS, TICK, ABILITIES, GRID, MAX_SUPPLY, DT, LANDING, GROWTH, ORBIT, ROMAN, STUDY, bill
 } from './data.js';
 import { rng, heightAt, LV } from './map.js';
 import { factions } from './sim/factions.js';
@@ -26,7 +26,7 @@ const U = undefined,
     snare: U, dash: U, trample: U, brace: U, blind: U, leap: U, fly: U, sieged: U, siegeAt: U, veil: U, known: U, mark: U, lend: U, held: U,
     jump: U, open: U,
     arm: U, charge: 0, yaw: U, v: 0, vx: 0, vy: 0, went: 0, z: LV, slope: 0, claim: 0, doom: 0, own: U, by: U, cap: 0, raid: 0, shots: 0,
-    mendId: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
+    mendId: U, inside: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
     // units
     guest: U, shield: 0, tier: 0,
     fed: U, stage: U, might: U, line: U, hot: U, hotId: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
@@ -48,7 +48,7 @@ export class Sim {
     this.ash = new Int32Array(n2);
     this.creepVer = this.floraVer = 0;
     this.players = players.map((p, i) => ({
-      id: i, f: p.faction, ally: p.ally ?? i, name: p.name || FACTIONS[p.faction].name, res: [...(p.res || [200, 0])],
+      id: i, f: p.faction, ally: p.ally ?? i, name: p.name || FACTIONS[p.faction].name, res: [...bill(p.faction, p.res || [200, 0])],
       income: p.income || 1,
       up: { atk: 0, arm: 0 }, busy: {}, know: {}, sup: 0, cap: 0, have: {}, vis: new Uint8Array(n2), seen: new Uint8Array(n2),
       wild: !!p.wild, free: !!p.free, watch: !!p.watch, dev: !!p.dev, open: !!p.open, rich: !!p.rich, still: false, undying: false, land: 0,
@@ -61,10 +61,8 @@ export class Sim {
       for (const l of Object.values(STUDY[p.faction])) if (p.know || l.tier < (p.tier || 1)) this.players[i].know[l.ab] = true;
     });
     for (const n of map.nodes) {
-      const e = this.add({
-        kind: 'n', t: n.t, x: n.x, y: n.y, px: n.x, py: n.y, amt: n.amt, max: n.amt, pl: -1, r: n.t === 'ore' ? .6 : 1.4, busy: 0,
-      });
-      if (n.t === 'ore') this.occ[this.ci(n.x, n.y)] = e.id; else this.stamp(n.x, n.y, 3, e.id);
+      const e = this.add({ kind: 'n', t: n.t, x: n.x, y: n.y, px: n.x, py: n.y, amt: n.amt, max: n.amt, pl: -1, r: .6, busy: 0 });
+      this.occ[this.ci(n.x, n.y)] = e.id;
     }
     for (const p of map.posts || []) this.post(p.id, p.x, p.y);
     for (const w of map.wrecks || []) this.wreck(DEF[w.def], w.x, w.y, w.a, Infinity);
@@ -156,10 +154,7 @@ export class Sim {
       prog: done ? 1 : 0, q: [], cd: 0, ab: {}, shotAt: -99, hurtAt: -999, born: this.tick, rally: null, cr: 0, move: 0,
       z: this.h(x, y),
     });
-    if (def.gas) {
-      const g = this.well(x, y);
-      if (g) { b.node = g.id; g.cover = b.id; }
-    }
+    if (def.hold) b.inside = [];
     if (!def.pod && !def.trap) this.stamp(x, y, def.size, b.id);
     if (done) {
       this.finish(b, true);
@@ -187,8 +182,6 @@ export class Sim {
     return [x, y];
   }
 
-  // The aether well at a place
-  well(x, y) { return this.list.find(e => e.kind === 'n' && e.t === 'gas' && !e.dead && hyp(e.x - x, e.y - y) < .6); }
   // Start position for a player: headquarters and workers, already mining
   base(pl, b, workers = 6) {
     const p = this.players[pl], F = FACTIONS[p.f], hq = this.build(F.hq, pl, Math.round(b.x), Math.round(b.y));
@@ -197,7 +190,7 @@ export class Sim {
       const o = this.closestOre(w);
       if (o) w.q = [{ t: 'gather', id: o.id }];
     }
-    if (p.f === 'r') p.res[1] = Math.max(p.res[1], GRID.start);
+    if (p.f !== 's') p.res[1] = Math.max(p.res[1], GRID.start);
     return hq;
   }
 
@@ -219,6 +212,7 @@ export class Sim {
         }
         if (e.uid) p.sup += DEF[e.uid].sup * (DEF[e.uid].pair || 1);
         for (const j of e.q) if (j.u) p.sup += DEF[j.u].sup * (DEF[j.u].pair || 1);
+        for (const u of e.inside || []) if (!u.guest) p.sup += u.def.sup;
       } else if (e.def.house) { // in the air it is still what it was
         p.have[e.def.house] = (p.have[e.def.house] || 0) + 1;
         p.cap += DEF[e.def.house].sup || 0;
@@ -226,7 +220,7 @@ export class Sim {
       } else if (!e.guest) p.sup += e.def.sup;
     }
     for (const d of [...this.drops, ...this.orbit]) this.players[d.pl].sup += UNITS[d.def].sup; // on their way, or up there
-    for (const p of this.players) p.cap = p.open ? 999 : p.f === 'r' ? MAX_SUPPLY : Math.min(MAX_SUPPLY, p.cap);
+    for (const p of this.players) p.cap = p.open ? 999 : p.f !== 's' ? MAX_SUPPLY : Math.min(MAX_SUPPLY, p.cap);
   }
 
   // ---------- one tick ----------
@@ -249,7 +243,7 @@ export class Sim {
     if (T % 10 === 0) {
       this.grow();
       if (this.remains.length) this.digest();
-      for (const p of this.players) if (p.f === 'r') this.power(p);
+      for (const p of this.players) if (p.f !== 's') this.power(p);
     }
     for (const e of this.list) {
       if (e.dead) continue;
@@ -342,6 +336,7 @@ export class Sim {
     }
     if (b.stun > T || p.still) return;
     if (b.cd > 0) b.cd -= DT;
+    if (d.hold) this.garrison(b);
     if (d.w) {
       let e = this.get(b.tgt);
       if (!this.valid(b, e) || this.gap(b, e) > this.reach(b, d.w[0])) { e = (T + b.id) % 5 ? null : this.acquire(b); b.tgt = e?.id; }
@@ -422,14 +417,17 @@ export class Sim {
     this.zones.push({ k: 'fallout', x: n.x, y: n.y, r: n.r * .85, end: T + A.fallout.t * TICK, dps: A.fallout.dps, pl: n.pl, all: 1 });
   }
 
-  // The great gun of the flagship has gathered enough light
+  // The great gun of the flagship has gathered enough light. It burns for some seconds and follows its victim
   dawn(u, m) {
-    const A = ABILITIES.dawn, t = this.byId.get(m.to);
-    u.mark = null;
-    if (t) m.air = !!t.def.air;
-    this.ev('dawn', { id: u.id, x0: u.x, y0: u.y, x: m.x, y: m.y, r: A.r, tair: !!m.air, pl: u.pl });
+    const A = ABILITIES.dawn, t = this.byId.get(m.to), T = this.tick;
+    if (!m.end) {
+      m.end = T + A.last * TICK;
+      this.ev('dawn', { id: u.id, x0: u.x, y0: u.y, x: m.x, y: m.y, r: A.r, tair: !!m.air, pl: u.pl });
+    }
+    if (T >= m.end) { u.mark = null; return; }
+    if ((m.end - T) % 5) return;
     for (const e of this.near(m.x, m.y, A.r, e => e.kind !== 'n' && !e.def.inert && this.hostile(u.pl, e.pl) && !!e.def.air === !!m.air)) {
-      const d = A.dmg * (e === t ? 1 : .35);
+      const d = A.dmg * (e === t ? 1 : .35) * 5 / (A.last * TICK);
       this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d, fx: 'nova' });
       this.damage(e, d, u.id, u.pl);
     }
@@ -488,7 +486,8 @@ export class Sim {
   // Send a new unit to the rally point
   muster(u, r) {
     const n = r.id && this.get(r.id);
-    if (n && u.def.worker && (n.kind === 'n' || n.def?.gas)) u.q = [{ t: 'gather', id: n.id }];
+    if (n && u.def.worker && n.kind === 'n') u.q = [{ t: 'gather', id: n.id }];
+    else if (n?.def?.hold && u.def.foot) u.q = [{ t: 'enter', id: n.id }];
     else this.order([u.id], {
       t: u.def.worker || u.def.eat ? 'move' : 'amove', x: r.x + (this.rand() - .5) * 2, y: r.y + (this.rand() - .5) * 2,
     });
@@ -522,7 +521,13 @@ export class Sim {
     if (u.lend && T > u.lend.at) u.lend = null;
     if (u.mark) {
       const e = u.mark.to && this.byId.get(u.mark.to);
-      if (e) { u.mark.x = e.x; u.mark.y = e.y; u.mark.air = !!e.def.air; }
+      if (e) {
+        // once the great gun burns, its beam has to travel
+        const m = u.mark, X = e.x - m.x, Y = e.y - m.y, L = hyp(X, Y), s = m.end ? Math.min(1, ABILITIES.dawn.speed * DT / Math.max(.01, L)) : 1;
+        m.x += X * s;
+        m.y += Y * s;
+        m.air = !!e.def.air;
+      }
       if (T >= u.mark.at) this.rod(u);
     }
     if (u.lift && T >= u.lift) {
@@ -613,12 +618,18 @@ export class Sim {
         if (A.each || hyp(o.x - u.x, o.y - u.y) <= rg) {
           u.ang = Math.atan2(o.y - u.y, o.x - u.x);
           this.cast(u, o.ab, o.x, o.y);
-          u.busy = u.mark ? u.mark.at + 2 : u.jump ? u.jump.at + 6 : T + 6;
+          u.busy = u.mark ? u.mark.at + 2 + (o.ab === 'dawn' ? A.last * TICK : 0) : u.jump ? u.jump.at + 6 : T + 6;
           next();
         } else this.go(u, o.x, o.y, rg - .1);
         break;
       }
       case 'land': if (this.setDown(u, o)) next(); break;
+      case 'enter': {
+        const e = this.get(o.id);
+        if (!e?.inside || e.pl !== u.pl || e.prog < 1 || e.inside.length >= e.def.hold) { next(); break; }
+        if (this.gap(u, e) > .5) this.go(u, e.x, e.y, .1); else this.board(e, u);
+        break;
+      }
       case 'gather': this.gather(u, o, next); break;
       case 'salvage': this.salvage(u, o, next); break;
       case 'build': {
@@ -740,19 +751,13 @@ export class Sim {
       if (!hq) return;
       if (this.gap(u, hq) > .35) { this.go(u, hq.x, hq.y, .1); return; }
       const amt = u.load[1] * p.income;
-      p.res[u.load[0]] += amt;
+      p.res[0] += amt;
       p.stats.mined += amt;
       u.load = null;
       return;
     }
     let n = this.get(o.node || o.id);
-    const gas = n?.def?.gas; // an extractor
-    if (gas) {
-      if (n.pl !== u.pl || n.prog < 1) {
-        if (n.pl !== u.pl) next();
-        return;
-      }
-    } else if (!n || n.t !== 'ore') {
+    if (!n || n.t !== 'ore') {
       n = this.closestOre(u, true, 14) || this.closestOre(u, false, 30);
       if (!n) { next(); return; }
       o.id = o.node = n.id;
@@ -760,7 +765,7 @@ export class Sim {
     u.last = o.id;
     if (this.gap(u, n) > .3) { this.go(u, n.x, n.y, .1); return; }
     if (n.busy && n.busy !== u.id && this.get(n.busy)) {
-      if (!gas && (this.tick + u.id) % 15 === 0) {
+      if ((this.tick + u.id) % 15 === 0) {
         const m = this.closestOre(u, true, 9);
         if (m) o.node = m.id;
       }
@@ -770,13 +775,13 @@ export class Sim {
     u.work = this.tick;
     u.mine = (u.mine || 0) + DT;
     this.face(u, Math.atan2(n.y - u.y, n.x - u.x));
-    if (u.mine < (gas ? 1.3 : 2)) return;
+    if (u.mine < 2) return;
     u.mine = 0;
     n.busy = 0;
-    const src = gas ? this.byId.get(n.node) : n, amt = gas ? (src?.amt > 0 ? 4 : 1) : Math.min(5, n.amt);
-    if (src) src.amt -= amt;
-    u.load = [gas ? 1 : 0, amt];
-    if (!gas && n.amt <= 0) {
+    const amt = Math.min(5, n.amt);
+    n.amt -= amt;
+    u.load = [0, amt];
+    if (n.amt <= 0) {
       n.dead = true;
       this.byId.delete(n.id);
       this.occ[this.ci(n.x, n.y)] = 0;

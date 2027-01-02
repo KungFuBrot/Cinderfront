@@ -11,7 +11,7 @@ public sealed class State {
   public double x, z;
   /// <summary>Height, unknown until it was drawn once.</summary>
   public double? y;
-  public double smoke, fl, fire, tw, bank, belt, pumped = -9;
+  public double smoke, fl, fire, tw, bank, belt;
   // Ground contact and the last part of the track or engine sound.
   public ulong planted;
   public double stepAt, roll, lastMove = -1;
@@ -27,9 +27,8 @@ public sealed class State {
   public double hx, hz, hk, hT = -9, burn, fxT = -9, cold;
   /// <summary>Where the spot of its beam is drawn.</summary>
   public double rayX = double.NaN, rayZ;
-  /// <summary>How much its beam burns and where the emitter points; how high a house hangs; how much of its load a worker shows, and of what.</summary>
+  /// <summary>How much its beam burns and where the emitter points; how high a house hangs; how much of its load a worker shows (crystals: their size).</summary>
   public double bm, bmY, bmZ, up, ld;
-  public int ware;
   /// <summary>When it arrived from a jump.</summary>
   public double came = -9;
   /// <summary>Flame of a burner: length and slope, and where the nozzle was in the last frame.</summary>

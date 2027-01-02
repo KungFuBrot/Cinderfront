@@ -17,7 +17,7 @@ public sealed class Proving : Mission {
     this.f = f;
     title = "Proving Ground";
     place = "behind the slag heap";
-    map = new MapOptions { N = 88, seed = 12, theme = "ash", sym = true, scatter = 0, marks = 1, wrecks = 0, wilds = 0, flora = .25, bases = [new() { x = 14, y = 74, a = M.Pi * .75, ore = 6, gas = 2 }] };
+    map = new MapOptions { N = 88, seed = 12, theme = "ash", sym = true, scatter = 0, marks = 1, wrecks = 0, wilds = 0, flora = .25, bases = [new() { x = 14, y = 74, a = M.Pi * .75, ore = 6 }] };
     players = [.. new[] { 0, 1 }.SelectMany(side => Sides.Select(c => new PlayerOptions {
       faction = c.ToString(), ally = side, tier = 3, know = true, open = true, free = true, dev = true, color = side > 0 ? Enemy : Data.Factions[c].color,
     }))];
@@ -34,7 +34,6 @@ public sealed class Proving : Mission {
   /// <summary>Is there room for it? Here only the place itself matters, no permits.</summary>
   public static bool Room(Sim s, Def d, double x, double y) {
     int k = d.size, x0 = (int)M.Round(x - k / 2.0), y0 = (int)M.Round(y - k / 2.0);
-    if (d.gas) return s.Well(x, y) is { cover: 0 };
     if (x0 < 2 || y0 < 2 || x0 + k > s.N - 2 || y0 + k > s.N - 2) return false;
     for (int j = 0; j < k; j++) for (int i = 0; i < k; i++) {
       int c = (y0 + j) * s.N + x0 + i;
@@ -48,7 +47,6 @@ public sealed class Proving : Mission {
     double X = side > 0 ? 50 : 38, ang = side > 0 ? M.Pi : 0, y = 8, x = X - dir * 12, deep = 0;
     List<Entity> l = [];
     foreach (Def d in Data.Buildable(f)) {
-      if (d.gas) continue;
       if (y + d.size > 80) { y = 8; x -= dir * (deep + 1.5); deep = 0; }
       double o = d.size % 2 != 0 ? .5 : 0, px = Math.Floor(x - dir * d.size / 2.0) + o, py = Math.Floor(y + d.size / 2.0) + o;
       if (Room(s, d, px, py)) l.Add(s.Build(d, pl, px, py));

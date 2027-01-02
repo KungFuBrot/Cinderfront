@@ -49,11 +49,13 @@ const ape = (fur, hat) => [
   ...chain(fur, [[-.07, .06, 0, .02], [-.17, .04, .03, .016], [-.22, .13, .05, .014], [-.17, .2, .05, .01]]),
   ...(hat === 1 ? [C('team', .05, .06, .05, .01, .375, 0, 0, 0, .1, 12), R('team', .07, .012, .012, .352, 0, 1.57, 0, 0)] : hat === 2 ? [leaf('sprig2', [-.06, .36, 0], [.12, .4, 0], .07, .2)] : [R('scarf', .05, .02, .01, .215, 0, 1.57, 0, 0)]),
 ];
+// a coconut: fibres, and the three eyes
+export const nut = (x, y, z, r) => [S('wood', r, x, y, z, 1.1, 1, 1), ...[0, 1, 2, 3].map(i => R('chest', r * .98, r * .1, x, y, z, 0, i * .785, 0)), ...[0, 1, 2].map(i => S('coal', r * .16, x + r * 1.02, y + ca(i * 2.1) * r * .3, z + sa(i * 2.1) * r * .3))];
 const apeArms = (fur, pod) => [
   ...pair(s => [L(fur, .026, .022, [0, 0, s * .08], [.06, -.08, s * .12]), L(fur, .022, .018, [.06, -.08, s * .12], [.14, -.03, s * .08]), S('human', .024, .15, -.022, s * .075)]),
-  ...(pod ? [S('sprig2', .036, .18, .0, .06, 1.2, 1, 1), ...[0, 1, 2, 3, 4].map(i => L('horn', .008, .001, [.18, .0, .06], [.18 + ca(i * 1.26) * .065, sa(i * 1.26) * .065, .06 + (i % 2 - .5) * .07]))] : []),
+  ...(pod ? nut(.19, .02, .06, .05) : []),
 ];
-// where they sit, seen from the back of the dragon: x, y, z, turn, fur, hat, thorn pod in the hand
+// where they sit, seen from the back of the dragon: x, y, z, turn, fur, hat, coconut in the hand
 const CREW = [[.02, 0, .15, -.25, 'fur', 1, 1], [.02, 0, -.15, .3, 'dog', 2, 1], [-.5, .0, .02, .1, 'rat', 3, 0]];
 const bench = (x, w) => [
   B('wood', .24, .045, w, x, .0, 0), B('wood', .05, .2, w * .96, x - .13, .12, 0, 0, 0, .18), B('dry', .03, .05, w * 1.04, x - .15, .23, 0, 0, 0, .18), B('team', .25, .012, w * .5, x, .03, 0),
@@ -84,7 +86,9 @@ def(
       ]),
     ],
     // two benches of driftwood, lashed on with rope
-    saddle: ['body', [-.02, .52, 0], ...hard([...bench(.0, .62), ...bench(-.5, .42), L('wood', .02, .02, [.14, .02, -.26], [-.62, .02, -.18]), L('wood', .02, .02, [.14, .02, .26], [-.62, .02, .18]), lantern([-.66, .24, .2], .1, 'glowE')])],
+    saddle: ['body', [-.02, .52, 0], ...hard([...bench(.0, .62), ...bench(-.5, .42), L('wood', .02, .02, [.14, .02, -.26], [-.62, .02, -.18]), L('wood', .02, .02, [.14, .02, .26], [-.62, .02, .18]), lantern([-.66, .24, .2], .1, 'glowE'),
+      // a basket full of coconuts
+      C('rope', .15, .11, .15, -.24, .05, 0, 0, 0, 0, 14), R('dry', .15, .016, -.24, .125, 0, 1.57), ...[[-.3, .05], [-.19, .06], [-.25, -.06], [-.17, -.05]].map(([x, z]) => nut(x, .14, z, .052)), nut(-.24, .21, 0, .05)])],
     ...Object.fromEntries(CREW.flatMap(([x, y, z, a, fur, hat, pod], i) => [
       [`ape${i}`, ['saddle', [x, y + .03, z], ...hard(ape(fur, hat))]], [`paw${i}`, [`ape${i}`, [.02, .2, 0], ...hard(apeArms(fur, pod))]],
     ])),
@@ -165,7 +169,7 @@ def(
     P.fr.rz = -.35 - u.mv * .25 + sin(p - .7) * .08;
     P.hl.rz = -.5 - u.mv * .35 + sin(p - .9) * .1;
     P.hr.rz = -.5 - u.mv * .35 + sin(p - 1.2) * .1;
-    // the crew: they look around, bob up when a wing beats, and the two in front throw thorn pods
+    // the crew: they look around, bob up when a wing beats, and the two in front throw coconuts
     for (const [i, a, q] of [[0, -.25, 0], [1, .3, 1.9], [2, .1, 4.1]]) {
       const j = max0(sin(u.t * 1.9 + q)) * max0(sin(u.t * .53 + q * 2)), h = i < 2 ? swing(u.G ? u.G[i] : 9, .5) : max0(sin(u.t * .7)) * max0(sin(u.t * 9)) * .6;
       P[`ape${i}`].y = max0(-f) * .02 + j * .05;
@@ -183,4 +187,15 @@ def(
     alive(P, u, { breath: 1, k: 2 });
   },
   { h: 2.1, muzzle: [2.3, 1.1, 0], ...BEAST, relief: ['crease', .012] }
+);
+// What flies from the dragon to somebody else: a coconut, and one of the birds
+def('m_nut', { body: ['', [0, 0, 0], ...nut(0, 0, 0, .13)] }, (P, u) => { P.body.rz = -u.t * 11; P.body.rx = u.t * 4; }, { h: .3 });
+def(
+  'm_bird',
+  {
+    body: ['', [0, 0, 0], E('blossom', [0, 0, 0], [.17, .07, .075]), E('blossom', [.15, .04, 0], [.07, .06, .055]), L('beak', .028, .004, [.2, .035, 0], [.3, .0, 0]), ...pair(s => S('coal', .012, .18, .06, s * .045)), leaf('lily', [-.12, 0, 0], [-.4, .02, 0], .08, .05)],
+    wL: ['body', [.03, .03, -.05], leaf('blossom', [0, 0, 0], [-.1, .02, -.44], .11, .1)], wR: ['body', [.03, .03, .05], leaf('blossom', [0, 0, 0], [-.1, .02, .44], .11, .1)],
+  },
+  (P, u) => { const f = sin(u.t * 24); P.wL.rx = .3 + f * .8; P.wR.rx = -.3 - f * .8; P.body.y = -f * .04; P.body.rz = u.pitch || 0; },
+  { h: .4, flesh: false }
 );

@@ -10,19 +10,17 @@ namespace Cinderfront;
 /// <summary>Units and buildings, every frame.</summary>
 public sealed partial class View {
   static readonly Dictionary<string, bool> shops = [];
-  /// <summary>Buildings that sometimes have something to do and sometimes not. The rest (homes, towers, dynamos) never sleeps.</summary>
+  /// <summary>Buildings that sometimes have something to do and sometimes not. The rest (homes, towers, power houses) never sleeps.</summary>
   static bool IsShop(Def d) => shops.TryGetValue(d.id, out bool b) ? b
-    : shops[d.id] = !d.special && (Data.Trains(d.id).Count > 0 || d.up || d.gas || Data.Units.Exists(u => u.F == 'm' && Needs(u, d.id)));
+    : shops[d.id] = !d.special && (Data.Trains(d.id).Count > 0 || d.up || d.hold > 0 || Data.Units.Exists(u => u.F == 'm' && Needs(u, d.id)));
   static bool Needs(Def u, string id) => u.from == id || Array.IndexOf(u.req, id) >= 0;
   // Is this building busy? Mutants work in their pods, so whatever the creature in the pod needs is busy
   double AtWork(Entity e, State st) {
-    if (e.jobs.Count > 0) return 1;
-    if (e.def.gas) {
-      if (e.busy != 0) st.pumped = time;
-      return (e.def.auto ? Who(e.node)?.amt > 0 : time - st.pumped < 4) ? 1 : 0;
-    }
+    if (e.jobs.Count > 0 || e.inside is { Count: > 0 }) return 1;
     return e.def.F == 'm' && sim.list.Exists(p => p.uid != null && !p.dead && p.pl == e.pl && Needs(Data.All[p.uid], e.def.id)) ? 1 : 0;
   }
+  /// <summary>Crystals are as large as what is left of them.</summary>
+  static double OreSize(Entity e) => .35 + .9 * e.amt / e.max;
   readonly Pose pose = new();
   readonly List<Entity> cores = [];
   // Moves the model of one unit, building or resource to where it is now, and adds what belongs to it
@@ -32,10 +30,9 @@ public sealed partial class View {
     double g = GroundY(x, z);
     if (e.kind == Kind.Node) {
       if (e.t == "post") { DrawPost(e, st, x, g, z, dt); return; }
-      if (!Shows(e) || !Near(x, z) || e.cover != 0) return;
+      if (!Shows(e) || !Near(x, z)) return;
       Batch n = Get(e.t);
-      Put(n, Solve(n, x, g, z, st.seed * 6, e.t == "ore" ? .75 + .45 * e.amt / e.max : 1), new(.5, .5, .5));
-      if (e.t == "gas" && Lit(x, z) && R() < dt * 4) pSmoke.Add(x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35);
+      Put(n, Solve(n, x, g, z, st.seed * 6, st.ld = st.ld == 0 ? OreSize(e) : Moves.Blend(st.ld, OreSize(e), dt * 2)), new(.5, .5, .5));
       return;
     }
     bool air = e.def.air, unit = e.Unit;
@@ -51,6 +48,7 @@ public sealed partial class View {
       double radius = (e.r * 1.25 + .1) * (1.24 - .24 * Moves.Ss(st.selection, 0, 1));
       Ring(x, g, z, radius, e.pl == pl ? 0x5dff6a : sim.Hostile(pl, e.pl) ? 0xff4a3a : 0xffd84a);
     } else st.selection = 0;
+    if (e.mark is { to: not 0, crew: null }) Aimed(e, x, y, z, dt); // also seen by those who cannot see the ship
     if (!Shows(e) || !Near(x, z)) return;
     Sway(e, st, d, air, dt);
     st.fl = Max(0, st.fl - dt * 3.2);
@@ -189,7 +187,13 @@ public sealed partial class View {
   public double Gathered(Entity e) => Clamp(1 - (e.mark!.at - sim.tick - alpha) / (Data.Abilities["dawn"].t * Rules.Tick), 0, 1);
   void Daybreak(Entity e, State st, double x, double y, double z, double dt) {
     Laser m = e.mark!;
-    double k = Gathered(e), X = x + Cos(st.yaw) * 4.08 * e.scale, Z = z + Sin(st.yaw) * 4.08 * e.scale, Y = y + 1.24 * e.scale, g = GroundY(m.x, m.y), r0 = Data.Abilities["dawn"].r;
+    double k = Gathered(e), X = x + Cos(st.yaw) * 4.08 * e.scale, Z = z + Sin(st.yaw) * 4.08 * e.scale, Y = y + 1.24 * e.scale;
+    if (m.end > 0) { // it burns
+      pAdd.Add(X, Y, Z, 0, 0, 0, .06, 4 + Sin(time * 47) * .5, 3, .3, .65, 1, 1, 0, 0, STAR);
+      if (R() < dt * 12) Crackle(X, Y, Z, 1.1, 2, new(.3, .65, 1), .16);
+      Glow(X, Z, 8, new(.2, .5, 1), .8, .08, 2);
+      return;
+    }
     // light runs together between the prongs
     for (double l = dt * (40 + 90 * k) + R(); l >= 1; l--) {
       double a = R() * 6.28, b = R() * 3.14, r = 1.1 + R() * 1.6, dx = Cos(a) * Sin(b), dy = Cos(b), dz = Sin(a) * Sin(b), v = r / .42;
@@ -198,10 +202,59 @@ public sealed partial class View {
     pAdd.Add(X, Y, Z, 0, 0, 0, .07, .8 + k * 2.6, .6 + k * 2, .2, .55, 1, .5 + .5 * k, 0, 0, STAR);
     if (R() < dt * 14 * k) Crackle(X, Y, Z, .5 + k * .7, 2, new(.3, .65, 1), .16);
     Glow(X, Z, 3 + k * 5, new(.2, .5, 1), .3 + k * .5, .08, 2);
-    // everybody can see who it is meant for
-    Beam(X, Y, Z, m.x, ((states.TryGetValue(m.to, out State? t) ? t.y : null) ?? g) + .6, m.y, .02 + k * .02, new(.2, .6, 1), .04, .5 + k, RAY);
-    Ring(m.x, g, m.y, r0 * (2.6 - 1.6 * k + Sin(time * 20) * .04 * k), 0x58b0ff);
-    Ring(m.x, g, m.y, r0, 0x1f4f80);
+  }
+  // Everybody can see who the great gun is meant for: a line, a mark that closes, and light that drifts along the way in the air. Later the beam
+  // itself, as long as it burns
+  void Aimed(Entity e, double x, double y, double z, double dt) {
+    Laser m = e.mark!;
+    if (!Lit(m.x, m.y) && !Shows(e)) return;
+    State st = states[e.id];
+    double k = Gathered(e), X = x + Cos(st.yaw) * 4.08 * e.scale, Z = z + Sin(st.yaw) * 4.08 * e.scale, Y = y + 1.24 * e.scale, g = GroundY(m.x, m.y), r0 = Data.Abilities["dawn"].r, T = time;
+    double top = ((states.TryGetValue(m.to, out State? t) ? t.y : null) ?? g + (m.air ? 3.4 : 0)) + .6;
+    double dx = m.x - X, dy = top - Y, dz = m.y - Z, L = Or(Hyp(dx, dy, dz), 1), l2 = Or(Hyp(dx, dz), 1), sx = -dz / l2, sz = dx / l2;
+    Rgb pale = new(.62, .84, 1), blue = new(.12, .42, 1);
+    if (m.end > 0) {
+      double left = (m.end - sim.tick - alpha) * Rules.Dt, w = Min(1, left * 4) * (1 + Sin(T * 43) * .08 + Sin(T * 71) * .05);
+      Beam(X, Y, Z, m.x, top, m.y, .15 * w, new(.9, .97, 1), .04, 2.8, RAY);
+      Beam(X, Y, Z, m.x, top, m.y, .36 * w, new(.4, .72, 1), .04, 1.5, RAY);
+      Beam(X, Y, Z, m.x, top, m.y, .8 * w, blue, .04, .7, FLOW);
+      // sparks that wind themselves around it
+      for (double n = dt * 130 + R(); n >= 1; n--) {
+        double q = R(), a = q * L * 1.5 - T * 16, r = .5 + R() * .25, cx = sx * Cos(a) * r, cy = Sin(a) * r, cz = sz * Cos(a) * r;
+        pAdd.Add(X + dx * q + cx, Y + dy * q + cy, Z + dz * q + cz, dx / L * 9 + cx * 2, dy / L * 9 + cy * 2, dz / L * 9 + cz * 2, .28, .12, .03, .5, .8, 1, 1, 0, 0, STREAK);
+      }
+      Glow(m.x, m.y, 8, blue, .9, .08, 3);
+      pAdd.Add(m.x, top, m.y, 0, 0, 0, .06, 3.4 * w, 2.6, .5, .8, 1, 1, 0, 0, STAR);
+      if (R() < dt * 26) Spark(m.x, top, m.y, 6, new(.6, .85, 1), 8, .12);
+      if (R() < dt * 9) { Crackle(m.x, top, m.y, 1.7, 3, BLUE, .25); ShakeAt(m.x, m.y, .25); }
+      if (m.air) return;
+      if (R() < dt * 12) Burnt(m.x + (R() - .5) * 1.2, m.y + (R() - .5) * 1.2, 1.5);
+      if (R() < dt * 14) Smoke(m.x, g + .3, m.y, 1, 2, new(.2, .22, .26), life: 1.5, up: 1.8);
+      if (R() < dt * 5) Wave(m.x, g, m.y, r0 * 1.7, new(.5, .78, 1), .4, .8);
+      if (R() < dt * 8) Chunks(m.x, g + .2, m.y, 4, 7, new(.1, .085, .075), .18);
+      return;
+    }
+    Beam(X, Y, Z, m.x, top, m.y, .015 + k * .02, new(.2, .6, 1), .04, .6 + k, RAY);
+    Beam(X, Y, Z, m.x, top, m.y, .12 + k * .16, blue, .04, .12 + k * .22, FLOW);
+    // light that floats in the air, drawn closer to the line the longer it gathers
+    for (double n = dt * (26 + 70 * k) + R(); n >= 1; n--) {
+      double q = R(), a = R() * Tau, r = (1.5 - k) * (.35 + R() * .9), cx = sx * Cos(a) * r, cy = Sin(a) * r, cz = sz * Cos(a) * r, life = .9 - k * .4, v = -.7 / life;
+      pAdd.Add(X + dx * q + cx, Y + dy * q + cy, Z + dz * q + cz, cx * v - dx / L * (.4 + k * 2.4), cy * v - dy / L * (.4 + k * 2.4), cz * v - dz / L * (.4 + k * 2.4), life, .05, .13, .45, .76, 1, .9, 0, 0, STAR);
+    }
+    // the mark: a ring that closes, four hands that turn inwards, and a shaft of light above it
+    Ring(m.x, g, m.y, r0 * (2.6 - 1.6 * k + Sin(T * 20) * .04 * k), 0x8cd0ff);
+    Ring(m.x, g, m.y, r0, 0x3a8ad8);
+    double R0 = r0 * (2.1 - .9 * k);
+    for (int i = 0; i < 4; i++) {
+      double a = i * PI / 2 + T * (.8 + 2.4 * k), c = Cos(a), s = Sin(a), R1 = R0 + .9;
+      Beam(m.x + c * R1, GroundY(m.x + c * R1, m.y + s * R1) + .12, m.y + s * R1, m.x + c * R0, g + .12, m.y + s * R0, .055, pale, .04, 1 + k, RAY);
+    }
+    Beam(m.x, g, m.y, m.x, g + 7, m.y, r0 * .55, blue, .04, .1 + .16 * k, FLOW);
+    for (double n = dt * (14 + 30 * k) + R(); n >= 1; n--) {
+      double a = R() * Tau, r = r0 * Sqrt(R()) * 1.1;
+      pAdd.Add(m.x + Cos(a) * r, g + .1 + R() * 1.2, m.y + Sin(a) * r, -Sin(a) * .8, .9 + R() * 1.5, Cos(a) * .8, 1.1, .1, .02, .45, .78, 1, 1, 0, 0, STAR);
+    }
+    Glow(m.x, m.y, 3 + k * 3, blue, .3 + k * .5, .08, 2);
   }
   // Whoever stands on a slope is tilted by it: machines and beasts fully, people keep upright. Vehicles also nod when they start or brake and
   // lean out of a curve, only what hovers leans into it
@@ -262,9 +315,8 @@ public sealed partial class View {
   /// <summary>A nearby foot, engine or delivery. The shell sets the listening distance and stereo position.</summary>
   public Action<string, double, double, double, double>? onMove;
   void Unload(State st, double x, double y, double z) {
-    bool gas = st.ware == 1;
-    Rgb c = gas ? new(.66, .42, 1) : new(.4, .85, 1);
-    onMove?.Invoke(gas ? "aether" : "ore", x, z, .45, 1);
+    Rgb c = new(.4, .85, 1);
+    onMove?.Invoke("ore", x, z, .45, 1);
     for (int i = 0; i < 5; i++) {
       double a = st.yaw + i * Tau / 5;
       pAdd.Add(x, y + .55, z, Cos(a) * .55, .8 + R(), Sin(a) * .55, .36, .12, .02, c, .86, 0, 1.8, STREAK);
@@ -323,7 +375,7 @@ public sealed partial class View {
     if (start || !landed || now < st.stepAt) return null;
     st.stepAt = now + .115;
     return def.id switch {
-      "s_hound" or "s_beast" => "paw",
+      "s_catch" or "s_beast" => "paw",
       "s_walk" or "e_exo" => "strut",
       _ => def.F switch { 'm' => "paw", 'r' => "strut", 'e' => "suit", _ => "boot" },
     };
@@ -538,15 +590,14 @@ public sealed partial class View {
   };
   // What a worker carries: in both arms, or on its back
   void Freight(Entity e, State st, Batch b, Mat[] mats, double dt) {
-    if (e.load != 0) st.ware = e.loadKind;
     if (!burden.TryGetValue(e.def.id, out var w)) return;
     double q = w.k * st.ld * (e.load != 0 ? 1 + .25 * Max(0, Sin(st.ld * 3.14)) : 1);
     if (q < .02) return;
-    Batch L = Get(st.ware == 1 ? "load_gas" : "load_ore");
+    Batch L = Get("load_ore");
     Mat[] m = L.M.rig.mats;
     m[0] = mats[b.M.rig.IndexOf(w.part)] * new Mat { a = (float)q, e = (float)q, i = (float)q, x = (float)w.x, y = (float)w.y, z = (float)w.z };
     Put(L, m, TeamCol(e.pl), 999, .05);
     if (R() >= dt * 7) return;
-    pAdd.Add(m[0].x, m[0].y + .1, m[0].z, (R() - .5) * .3, .4, (R() - .5) * .3, .5, .09, .03, st.ware == 1 ? new Rgb(.6, .4, 1) : new Rgb(.4, .85, 1), 1, 0, 0, STAR);
+    pAdd.Add(m[0].x, m[0].y + .1, m[0].z, (R() - .5) * .3, .4, (R() - .5) * .3, .5, .09, .03, new Rgb(.4, .85, 1), 1, 0, 0, STAR);
   }
 }

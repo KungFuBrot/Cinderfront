@@ -10,7 +10,7 @@ namespace Cinderfront;
 public sealed class Codex {
   static readonly Dictionary<string, string> guns = new() {
     ["cannon"] = "Side gun", ["mg"] = "Machine gun", ["glob"] = "Squeezed toad", ["flame"] = "Flamethrower", ["beam"] = "Stolen heat ray", ["harpoon"] = "Harpoon", ["rocket"] = "Rocket rack", ["torpedo"] = "Great rocket", ["thorn"] = "Thorns", ["laser"] = "Laser",
-    ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret", ["slug"] = "Autocannon", ["cryo"] = "Cold projector",
+    ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret", ["slug"] = "Autocannon", ["bite"] = "The wolf", ["coconut"] = "Coconuts", ["bird"] = "Bird",
   }, kinds = new() { ["light"] = "Light", ["armored"] = "Armoured", ["bio"] = "Organic", ["mech"] = "Machine", ["massive"] = "Massive", ["building"] = "Building" };
   readonly Shell game;
   readonly char f;
@@ -176,7 +176,7 @@ public sealed class Codex {
     if (d.eat) l.Add(("work", "Devour"));
     if (d.siege != null) l.Add(("siege", "Siege mode"));
     if (d.hq) l.AddRange([("tier2", "Tier II"), ("tier3", "Tier III")]);
-    else if (!d.unit && (Data.Trains(d.id).Count > 0 || d.up || d.gas)) l.Add(("work", "At work"));
+    else if (!d.unit && (Data.Trains(d.id).Count > 0 || d.up)) l.Add(("work", "At work"));
     foreach (var (m, n) in l) modes.Add(Look.Btn(n, () => {
       if (m == table.mode) return;
       if (m == "siege" || table.mode == "siege") Sound.Play("siege", gain: .45);

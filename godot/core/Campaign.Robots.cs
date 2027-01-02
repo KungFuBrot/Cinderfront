@@ -74,20 +74,20 @@ sealed class R1 : Story {
 /// <summary>Nine Hundred Megawatts: ten minutes of full power against everybody who misunderstands it.</summary>
 sealed class R2 : Story {
   Entity hall = null!;
-  readonly List<Entity> dynamos = [];
+  readonly List<Entity> reactors = [];
   double need = 600, truce;
   public override void Setup(Session g) {
     Sim s = g.sim;
     hall = s.Build("x_seal", 0, 46, 42);
     s.Base(0, s.map.bases[0], 10);
-    foreach (var (x, y) in new[] { (38, 46), (54, 46) }) if (Put(g, 0, "r_pow", x, y) is Entity d) dynamos.Add(d);
+    foreach (var (x, y) in new[] { (38, 46), (54, 46) }) if (Put(g, 0, "r_pow", x, y) is Entity d) reactors.Add(d);
     Put(g, 0, "r_line", 39, 51);
     Put(g, 0, "r_tur", 36, 44);
     Put(g, 0, "r_tur", 56, 44);
     Squad(g, 0, "r_auto:7 r_tri:2", 46, 38);
     g.Aim("time", "Defend the turbine hall 10:00");
     g.Aim("live", "The turbine hall must survive");
-    Until(g, "dyn", "Keep both old dynamos running", () => dynamos.TrueForAll(d => !d.dead));
+    Until(g, "dyn", "Keep both old reactors running", () => reactors.TrueForAll(d => !d.dead));
     Search(g, "spare", "Fetch the spare parts from the store in the south", (46, 80, () => {
       Gift(g, 250, 60);
       Squad(g, 0, "r_weld:2 r_auto:3", 46, 80);

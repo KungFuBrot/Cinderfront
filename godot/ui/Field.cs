@@ -70,7 +70,7 @@ public sealed class Field {
   public bool Place(Def d, (double x, double y) g, bool many) {
     int pl = Proving.Owner(d.F, side);
     if (d.building) {
-      if (!Proving.Room(ses.sim, d, g.x, g.y)) { ses.sim.Err(ui.pl, d.gas ? "Must be on a free aether well" : "Space is blocked"); return false; }
+      if (!Proving.Room(ses.sim, d, g.x, g.y)) { ses.sim.Err(ui.pl, "Space is blocked"); return false; }
       ses.sim.Build(d, pl, g.x, g.y);
     } else for (int i = 0; i < (many ? 5 : 1); i++) {
       double a = i * 2.4, r = i > 0 ? d.r * 2.2 + .2 : 0;

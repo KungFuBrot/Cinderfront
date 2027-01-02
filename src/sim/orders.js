@@ -1,9 +1,9 @@
 // Sim, part: commands, used by player, AI and missions
 import {
   BUILDINGS, HIDE, FACTIONS, UNITS, trains, MAX_SUPPLY, DEF, UPGRADES, upCost, upTime, ABILITIES, TICK, WRECK, GRID, ORBIT, TIER, ROMAN,
-  STUDY
+  STUDY, bill
 } from '../data.js';
-import { hyp, has } from './shared.js';
+import { hyp, has, fuel } from './shared.js';
 
 export const orders = {
   order(ids, o, queue) {
@@ -23,7 +23,7 @@ export const orders = {
         if (us.length > 1) n.via = [o.x, o.y];
         if (o.t === 'patrol') { n.x0 = u.x; n.y0 = u.y; }
       }
-      if (o.t === 'gather' && !u.def.worker) {
+      if ((o.t === 'gather' && !u.def.worker) || (o.t === 'enter' && !u.def.foot)) {
         const e = this.get(o.id);
         n.t = 'move';
         n.x = e.x;
@@ -31,7 +31,6 @@ export const orders = {
       }
       if (u.def.house && !['move', 'land', 'stop'].includes(o.t)) { if (ground) n.t = 'move'; else continue; }
       if ((o.t === 'repair' || o.t === 'salvage') && !(u.def.worker && u.def.f === 's')) continue;
-      if (o.t === 'gather' && this.get(o.id)?.def?.auto) continue;
       if (u.sieged && ['move', 'follow', 'amove', 'patrol'].includes(n.t)) continue; // stays where it is and keeps firing
       if (!queue || o.t === 'stop') {
         this.release(u);
@@ -64,7 +63,6 @@ export const orders = {
       p = this.players[pl], N = this.N, W = N + 1;
     if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return 'Outside the map';
     if (d.only && !p.open && this.list.some(e => (e.def === d || e.def?.house === id) && e.pl === pl && !e.dead && e.id !== self)) return 'You can only have one at a time';
-    if (d.gas) { const g = this.well(x, y); return !g ? 'Must be on an aether well' : g.cover ? 'Well is taken' : null; }
     const h0 = this.map.H[y0 * W + x0];
     if (!d.steep) for (let j = 0; j <= s; j++)
       for (let i = 0; i <= s; i++) if (Math.abs(this.map.H[(y0 + j) * W + x0 + i] - h0) > .05) return 'Ground is not level';
@@ -91,7 +89,9 @@ export const orders = {
     return null;
   },
   pay(pl, c, quiet) {
-    const p = this.players[pl], no = p.res[0] < c[0] ? 'ore' : p.res[1] < c[1] ? FACTIONS[p.f].second : 0;
+    const p = this.players[pl];
+    c = bill(p.f, c);
+    const no = p.res[0] < c[0] ? 'ore' : p.res[1] < c[1] ? FACTIONS[p.f].second : 0;
     if (no) return quiet ? false : this.err(pl, `Not enough ${no}`);
     p.res[0] -= c[0];
     p.res[1] -= c[1];
@@ -162,7 +162,7 @@ export const orders = {
     if (!b) return;
     const p = this.players[b.pl];
     if (b.prog < 1) {
-      const c = b.uid ? UNITS[b.uid].cost : b.def.cost;
+      const c = bill(p.f, b.uid ? UNITS[b.uid].cost : b.def.cost);
       p.res[0] += Math.floor(c[0] * .75);
       p.res[1] += Math.floor(c[1] * .75);
       this.kill(b, null, true);
@@ -172,7 +172,7 @@ export const orders = {
     const j = b.q[i ?? b.q.length - 1];
     if (!j) return;
     b.q.splice(b.q.indexOf(j), 1);
-    const c = j.u ? UNITS[j.u].cost : j.tier ? TIER.cost[j.tier] : j.ab ? STUDY[p.f][j.ab].cost : upCost(p.up[j.up]);
+    const c = bill(p.f, j.u ? UNITS[j.u].cost : j.tier ? TIER.cost[j.tier] : j.ab ? STUDY[p.f][j.ab].cost : upCost(p.up[j.up]));
     p.res[0] += c[0];
     p.res[1] += c[1];
     if (j.up || j.ab) p.busy[j.up || j.ab] = false;
@@ -198,7 +198,7 @@ export const orders = {
       return false;
     }
     const p = this.players[ready[0].pl];
-    if (A.en && p.res[1] < A.en) return this.err(p.id, `Not enough ${FACTIONS[p.f].second}`);
+    if (A.en && p.res[fuel(p)] < A.en) return this.err(p.id, `Not enough ${FACTIONS[p.f].second || 'ore'}`);
     if (A.ore && p.res[0] < A.ore) return this.err(p.id, 'Not enough ore');
     if (A.set) { this.cast(ready[0], ab, ready[0].x, ready[0].y); return true; }
     if (A.type === 'self') { ready.forEach(u => this.cast(u, ab, u.x, u.y)); return true; }
@@ -233,8 +233,8 @@ export const orders = {
   cast(u, ab, x, y) {
     const A = ABILITIES[ab], T = this.tick, p = this.players[u.pl];
     if (A.en) {
-      if (p.res[1] < A.en) return;
-      p.res[1] -= A.en;
+      if (p.res[fuel(p)] < A.en) return;
+      p.res[fuel(p)] -= A.en;
     }
     if (A.ore) p.res[0] -= A.ore;
     u.ab[ab] = T + A.cd * TICK;
@@ -302,7 +302,7 @@ export const orders = {
       if (e && this.tame(e, u.pl, 1)) this.ev('mind', { x0: u.x, y0: u.y, x: e.x, y: e.y, id: u.id, to: e.id });
       else {
         u.ab[ab] = T + 40;
-        p.res[1] += A.en;
+        p.res[fuel(p)] += A.en;
       }
     } else if (ab === 'sap') for (const e of this.near(u.x, u.y, A.r, e => e.kind === 'u' && e.pl === u.pl && !e.def.inert)) e.hp = Math.min(e.hpMax, e.hp + e.hpMax * A.heal);
     else if (ab === 'wither') {
@@ -323,7 +323,7 @@ export const orders = {
       )[0];
       if (!e) {
         u.ab[ab] = T + 10;
-        p.res[1] += A.en;
+        p.res[fuel(p)] += A.en;
       } else {
         u.shotAt = T;
         u.shots++;
@@ -345,7 +345,7 @@ export const orders = {
       )[0];
       if (!e) {
         u.ab[ab] = T + 10;
-        p.res[1] += A.en;
+        p.res[fuel(p)] += A.en;
       } else {
         u.mark = { x: e.x, y: e.y, at: T + A.t * TICK, to: e.id, z: { end: 0 } };
         u.aim = Math.atan2(e.y - u.y, e.x - u.x);
@@ -357,7 +357,7 @@ export const orders = {
       )[0];
       if (!e) {
         u.ab[ab] = T + 10;
-        p.res[1] += A.en;
+        p.res[fuel(p)] += A.en;
       } else {
         const at = T + A.t * TICK, l = this.near(u.x, u.y, A.link, q =>
           q !== u && q.pl === u.pl && q.def === u.def && !q.mark && !q.lend && !(q.stun > T) && !q.lift && (q.ab[ab] || 0) <= T).slice(0, A.crew);

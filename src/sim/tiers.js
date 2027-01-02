@@ -1,6 +1,6 @@
 // Sim, part: the three tiers of a main building, the special abilities that come with them, and the works for super units
 import { ABILITIES, FACTIONS, BUILDINGS, TIER, TICK, UNITS, ROMAN, specials } from '../data.js';
-import { hyp, has } from './shared.js';
+import { hyp, has, fuel } from './shared.js';
 
 export const tiers = {
   // What somebody can build right now: the houses it takes, and a main building that is far enough
@@ -41,10 +41,10 @@ export const tiers = {
     if (!A?.tier || A.f !== p.f) return false;
     if (!hq || p.tier < A.tier) return this.err(pl, `Requires: ${BUILDINGS[FACTIONS[p.f].hq].n} ${ROMAN[A.tier]}`);
     if ((p.ready[ab] || 0) > T) return this.err(pl, 'Not ready yet');
-    if (A.en && p.res[1] < A.en) return this.err(pl, `Not enough ${FACTIONS[p.f].second}`);
+    if (A.en && p.res[fuel(p)] < A.en) return this.err(pl, `Not enough ${FACTIONS[p.f].second}`);
     if (!this.inside(x, y)) return false;
     if (!p.vis[this.ci(x, y)]) return this.err(pl, 'You have to see the target');
-    if (A.en) p.res[1] -= A.en;
+    if (A.en) p.res[fuel(p)] -= A.en;
     p.ready[ab] = T + A.cd * TICK;
     this.ev('cast', { ab, id: hq.id, x, y, x0: hq.x, y0: hq.y, pl, r: A.r });
     this[ab](p, A, x, y, hq);

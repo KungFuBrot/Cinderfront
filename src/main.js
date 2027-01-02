@@ -101,7 +101,7 @@ class Game {
   demo() {
     const m = MAPS.cauldron.opts,
       T = [
-        [['s_gun', 9], ['s_tank', 2], ['s_burn', 3], ['s_walk', 2], ['s_catch', 1], ['s_hound', 3]],
+        [['s_gun', 9], ['s_tank', 2], ['s_burn', 3], ['s_walk', 2], ['s_catch', 3]],
         [['m_claw', 18], ['m_acid', 6], ['m_brute', 3], ['m_vat', 1], ['m_deep', 1]],
         [['r_auto', 9], ['r_tri', 4], ['r_thresh', 2], ['r_harb', 1]],
       ],
@@ -531,17 +531,17 @@ class Game {
         + '<dt>Ctrl or Alt + number</dt><dd>Create a group</dd><dt>Shift + number</dt><dd>Add to a group</dd>'
         + '<dt>Number, twice</dt><dd>Select group, jump to it</dd><dt>F1 / F2</dt><dd>Idle worker / whole army</dd><dt>Tab</dt>'
         + '<dd>Next unit type in the selection</dd><dt>Space, Backspace</dt><dd>Last event, main building</dd><dt>Esc</dt>'
-        + '<dd>Cancel, pause</dd></dl></div><div><h4>First minutes</h4><p>Keep training workers and send them to the ore. Build '
-        + 'supply before you run out. Put three workers on every aether well (Robots only need a tap). Then add military '
-        + 'buildings and scout.</p></div><div><h4>Factions differ</h4><p><b>Survivors</b> stay on the building site. Right-click '
-        + 'a wreck with a Scavenger to get it running again, or to strip it for ore. Handlers tame small mutants with a net. '
+        + '<dd>Cancel, pause</dd></dl></div><div><h4>First minutes</h4><p>Keep training workers and send them to the ore. There '
+        + 'is nothing else to dig for, and the crystals shrink until they are gone. Survivors need shelters for their supply, everybody else houses '
+        + 'that make energy. Then add military buildings and scout.</p></div><div><h4>Factions differ</h4><p><b>Survivors</b> stay on the building site. Right-click '
+        + 'a wreck with a Scavenger to get it running again, or to strip it for ore. Tamers catch small mutants with a net. Send people into a bunker with a right click. '
         + 'Only they can put up towers and hidden traps anywhere on the map. <b>Mutants</b> turn into the building, and need '
         + 'overgrown ground. Choose a creature at the Motherheart: its pod sprouts at the rally point if that is overgrown. More '
-        + 'land means more pods at once, wounds close quickly on it, and whoever eats the dead grows. <b>Robots</b> need no supply, only energy. Threshers '
-        + 'eat plants and corpses by themselves, taps and dynamos do the rest. Assembly lines get faster the longer they build '
+        + 'land means more pods at once, wounds close quickly on it, and whoever eats the dead grows. Sunleaves store energy. <b>Robots</b> draw on their energy all the time. Threshers '
+        + 'eat plants and corpses by themselves, fusion cells do the rest. Assembly lines get faster the longer they build '
         + 'the same. The Central Core gives one directive to all machines; without a core they stagger. Their buildings are '
         + 'fired down from orbit and hurt enemies on the spot. Very late they can build one silo with an atomic bomb: everybody '
-        + 'sees the mark and has eleven seconds to leave it. <b>Elites</b> land in drop pods at any rally point they can see. '
+        + 'sees the mark and has eleven seconds to leave it. <b>Elites</b> live on sun and wind, and land in drop pods at any rally point they can see. '
         + 'Recalled units heal in orbit and come back, on tier II a shield from orbit covers your troops, and on tier III the fleet fires its lance. Their flagship and everything that '
         + 'trains troops can take off and land somewhere else. The Spectre can vanish, and '
         + 'marks targets for a strike: three seconds that she has to survive.</p><p>Late in a match every faction can build one '
@@ -553,7 +553,7 @@ class Game {
         + '<h4>High ground and outposts</h4><p>Whoever shoots down from a height reaches farther, and shots up at him do a quarter less '
         + 'damage. Shells and acid globs fly in an arc and do not care. A small arrow next to the health bar shows how your units stand. '
         + 'On skirmish maps there are <b>outposts</b>: the Radio Mast sees far, the '
-        + 'Old Derrick brings ore and aether. Right-click one with soldiers and keep them there for eight seconds. It stays yours until '
+        + 'Old Derrick brings ore and energy. Right-click one with soldiers and keep them there for eight seconds. It stays yours until '
         + 'somebody else does the same.</p></div><div>'
         + '<h4>Fire and weight</h4><p>Without orders your units spread their fire. Right-click an enemy to put all guns on it. Tanks, giants '
         + 'and big ships need time to get going, to turn and to stop, so move them early.</p></div><div>'

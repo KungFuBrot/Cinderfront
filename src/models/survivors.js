@@ -1,5 +1,6 @@
 // The Survivors: units, bolted together from what the others left behind
-import { L, B, S, R, pair, C, D, loft, T, X, chain, put, place, paint, E, ringOf, ca, sa, cut, M } from '../shapes.js';
+import { L, B, S, R, pair, C, D, fine, loft, T, X, chain, put, place, paint, E, ringOf, ca, sa, cut, M } from '../shapes.js';
+import { leaf } from './garden.js';
 import { thigh, shin, hips, jacket, collar, head, sleeve, arm } from '../people.js';
 import {
   biped, spike, sin, swing, PERSON, abs, kick, skull, quad, paw, def, both, ribs, bristles, orb, optic, pace, alive, BEAST, hose, twitch,
@@ -274,127 +275,166 @@ const wideHat = [
   ]),
   R('scarf', .088, .01, -.02, .155, 0, 1.55), L('bone', .012, .003, [-.06, .18, .08], [-.12, .3, .12]),
 ];
-const handler = (id, look, hat) => biped(id, {
-  k: 1.05, wide: .088, ...person({ legs: 'leather', f: look.f, b: look.f ? .97 : 1.03 }),
-  leg: [...person({ legs: 'leather', f: look.f, b: look.f ? .97 : 1.03 }).leg, ...kneePad('horn2')],
+// The wolf: as high as a horse, grey, and nobody has ever brushed it. One foreleg, a hind leg, half the face and the spine are steel. W scales
+// what was drawn at the size of a dog
+const W = 1.72, big = l => put(l, 0, 0, 0, W), w3 = (...v) => v.map(x => x * W), dice = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+// Fur: the body is only a little rough, locks grow on the mane, the crest, the belly and the tail. A lock from a to b
+const lock = (m, a, b, w = .2, n = [0, 1, 0]) => leaf(m, a, b, Math.hypot(...a.map((v, i) => b[i] - v)) * w * .65, .1, n, .75);
+const TRUNK = [[-.46, .07, -.04, .05], [-.38, .14, -.12, .105], [-.2, .135, -.05, .088], [-.02, .165, -.13, .125], [.16, .215, -.235, .15], [.3, .2, -.215, .135], [.39, .12, -.08, .085]],
+  MUZZLE = [[-.12, .08, -.09, .08], [-.03, .125, -.1, .11], [.05, .11, -.085, .1], [.11, .066, -.055, .07], [.2, .045, -.045, .05], [.29, .03, -.035, .044], [.35, .005, -.03, .026]];
+const wolfLegs = quad({
+  f: w3(.25, -.05, .115), h: w3(-.27, -.03, .1), up: .33, lo: .47, r: .07, rh: 1.2, kf: -.085, kh: .17, m: 'wolf', m2: 'wolf', foot: paw(4, .016, .06),
+});
+const steelLeg = (top, knee) => [
+  [S('char', .12, 0, 0, 0), L('gun', .085, .065, [0, 0, 0], top), T('plate', [.13, .1], [.2, .15], .28, top[0] * .5 + .03, top[1] * .5, .05), ...pair(s => L('silver', .018, .018, [.05, -.04, s * .05], [top[0] + .03, top[1], s * .05])), S('char', .075, ...top)],
+  [L('gun', .06, .042, [0, 0, 0], knee), T('plate', [.07, .08], [.11, .12], .26, knee[0] * .5 + .035, knee[1] * .5, 0), hose(.014, [-.04, -.02, .04], [knee[0] - .03, knee[1] * .8, .03]), S('char', .05, ...knee),
+    T('char', [.2, .13], [.1, .1], .06, knee[0] + .05, knee[1] - .03, 0), ...[-.05, 0, .05].map(z => spike(.022, [knee[0] + .12, knee[1] - .03, z], [knee[0] + .24, knee[1] - .065, z * 1.3]))],
+];
+{
+  const [a, b] = steelLeg([-.085, -.33, .03], [.06, -.48, 0]), [c, d] = steelLeg([.17, -.33, .03], [-.2, -.47, 0]);
+  wolfLegs.fl = [...wolfLegs.fl.slice(0, 2), ...a];
+  wolfLegs.fld = [...wolfLegs.fld.slice(0, 2), ...b];
+  wolfLegs.hr = [...wolfLegs.hr.slice(0, 2), ...c];
+  wolfLegs.hrd = [...wolfLegs.hrd.slice(0, 2), ...d];
+}
+// ears that have been in many fights
+const ear = s => [
+  loft('wolfd', 'y', [[-.02, .04, -.034, .022], [.05, .05, -.04, .036], [.14, .034, -.026, .026], [.235, .004, -.005, .004]], [-.045, .085, s * .068], [s * .24, s * .75, .28]),
+  cut(.016, E('pink', [-.032, .165, s * .1], [.02, .055, .016], [s * .24, s * .75, .28])), ...[0, 1, 2].map(i => lock('wolfb', [-.02, .12 + i * .03, s * .085], [-.05, .17 + i * .035, s * (.1 + i * .012)], .22, [1, 0, 0])),
+];
+const tamer = (id, look, hat) => def(id, {
+  body: [
+    '', [0, .84, 0],
+    ...big([
+      loft('wolf', 'x', TRUNK), { ...loft('wolf', 'x', [[-.1, .09, -.12, .1], [.06, .15, -.14, .12], [.2, .12, -.1, .1], [.3, .07, -.06, .07]], [.27, .06, 0], [0, 0, .8]), both: 'snout' },
+      paint(.8, .1, E('wolfb', [.1, -.2, 0], [.34, .08, .11])), paint(.8, .08, E('wolfd', [-.05, .2, 0], [.5, .07, .09])),
+      // what hangs from the belly
+      ...Array.from({ length: 14 }, (_, i) => { const x = .3 - i * .05, z = (i % 3 - 1) * .07; return lock(i % 2 ? 'wolf' : 'wolfb', [x, -.1 - ss(x, -.25, .2) * .09, z], [x - .13, -.19 - ss(x, -.25, .2) * .11, z * 1.3], .2, [0, -1, z * 4]); }),
+      // the crest along the spine stands up
+      ...[.34, .3, .26, .21, .16, -.25, -.3, -.35, -.4].flatMap((x, i) => pair(s => lock(i % 2 ? 'wolfd' : 'wolf', [x, .19 - (i > 4 ? .05 + (i - 4) * .012 : 0), s * .025], [x - .13, .31 - (i > 4 ? .08 + (i - 4) * .012 : 0), s * .045], .2, [s, .5, 0]))),
+      // steel along the spine, and a flank that is no longer there
+      ...[-.3, .2].map(x => [T('plate', [.075, .09], [.05, .05], .05, x, .2 - abs(x) * .14, 0), spike(.018, [x, .2, 0], [x - .05, .3, 0])]),
+      T('plate', [.16, .03], [.13, .02], .15, .15, -.03, -.145, -.12), ...[.1, .15, .2].map(x => B('glowO', .012, .07, .012, x, -.03, -.168)), hose(.016, [.05, .09, -.12], [.28, .05, -.13]), hose(.013, [.02, .04, -.125], [.24, -.08, -.14]),
+      // a hide and a strip of an old seat, tied on. It did not let them do more
+      loft('leather', 'x', [[-.2, .17, .02, .125], [-.06, .19, .02, .145], [.08, .212, .02, .145]]), T('leather', [.05, .15], [.03, .11], .1, -.18, .22, 0, 0, 0, .25), B('team', .2, .012, .28, -.06, .188, 0),
+      ...pair(s => [L('rope', .012, .012, [.04, .2, s * .1], [.03, -.2, s * .13]), L('rope', .012, .012, [-.12, .17, s * .1], [-.12, -.1, s * .1])]), ...bags(1, () => [-.24, .13, .12]), L('bone', .02, .012, [-.24, .1, -.13], [-.36, .0, -.15]),
+      L('wood', .012, .012, [-.24, .15, .1], [-.3, .62, .12]), T('team', [.16, .012], [.16, .012], .12, -.385, .56, .13),
+    ]),
+  ],
+  neck: [
+    'body', w3(.33, .11, 0), ...[L('wolf', .2, .165, [.0, .0, 0], w3(.15, .15, 0))].map(s => ({ ...s, both: 'snout' })),
+    // a mane like a lion, and darker towards the top
+    ...[0, 1, 2].flatMap(k => Array.from({ length: 22 }, (_, i) => {
+      const a = (i + k * .5 + dice(i + k * 20) * .6) / 22 * 6.283, c = ca(a), q = sa(a), R = .17 + k * .012, x = .25 - k * .13, l = .25 + dice(i * 3 + k) * .13, y = x * .75;
+      return { ...lock(c > .35 ? 'wolfd' : c < -.3 ? 'wolfb' : i % 3 ? 'wolf' : 'wolfb', [x, y + c * R, q * R], [x - l * .85, y - .05 + c * (R + l * .55), q * (R + l * .5)], .2, [.3, c, q]), ...(k % 2 && i % 2 ? { fine: 1 } : {}) };
+    })),
+    R('gun', .19, .032, .15, .14, 0, 0, 1.2, 0), ...ringOf(7, a => spike(.03, [.15 + ca(a) * .06, .14 + ca(a) * .18, sa(a) * .19], [.19 + ca(a) * .1, .14 + ca(a) * .33, sa(a) * .34])),
+    L('leather', .014, .014, [.16, .25, .15], [-.5, .42, .2]), L('leather', .014, .014, [.16, .25, -.15], [-.5, .42, -.2]),
+  ],
+  snout: [
+    'neck', w3(.18, .17, 0),
+    ...big([
+      loft('wolf', 'x', MUZZLE), paint(.95, .02, E('coal', [.35, .0, 0], [.03, .03, .035])), E('coal', [.348, .008, 0], [.018, .02, .024]), paint(.8, .05, E('wolfd', [.06, .13, 0], [.24, .05, .05])),
+      paint(.7, .05, E('wolfb', [.2, -.04, 0], [.16, .035, .07])), paint(.7, .04, E('wolfb', [0, -.05, .1], [.07, .05, .03])),
+      // it snarls: folds on the nose, the lip pulled up, gums and teeth
+      ...[.16, .2, .24, .28].map(x => cut(.012, L('wolf', .006, .006, [x, .06 - (x - .16) * .25, -.035], [x, .06 - (x - .16) * .25, .035]))), ...pair(s => [
+        L('pink', .012, .008, [.14, -.045, s * .05], [.32, -.032, s * .026]), spike(.014, [.305, -.03, s * .026], [.31, -.115, s * .028], 'bone2'), ...[.15, .18, .21, .245, .275].map((x, i) => spike(.009, [x, -.04, s * (.054 - i * .005)], [x + .002, -.078, s * (.054 - i * .005)], 'bone2')),
+      ]), ...[-.012, 0, .012].map(z => spike(.007, [.33, -.028, z], [.334, -.056, z], 'bone2')),
+      // brows that meet, yellow eyes below them
+      ...pair(s => M('wolf', .03, .012, .016, [.02, .115, s * .06], [.14, .07, s * .04])), ...orb('wolf', .1, .06, .066, .019, 'glowE'), { ...S('coal', .008, .118, .06, .076), hard: 1 },
+      // the other half of the face
+      T('plate', [.2, .05], [.13, .03], .1, .04, .055, -.088, -.25, .12), ...optic(.026, .115, .058, -.072, 'glowR'), L('silver', .008, .008, [-.05, .0, -.1], [.17, -.02, -.062]), ...[.06, .1].map(x => cut(.01, L('wolf', .005, .005, [x, .09, .05], [x + .07, -.01, .085]))),
+      // whiskers of a wolf: the ruff on its cheeks
+      ...pair(s => Array.from({ length: 8 }, (_, i) => lock(['wolfb', 'wolf', 'wolfd'][i % 3], [-.02 - i % 3 * .025, .06 - i * .022, s * .1], [-.13 - i % 2 * .04, .05 - i * .035, s * (.19 + dice(i) * .04)], .22, [1, 0, s * .5]))), ...pair(ear),
+    ]),
+  ],
+  jaw: [
+    'snout', w3(.07, -.06, 0), ...big([T('gun', [.22, .075], [.24, .085], .035, .11, -.02, 0), ...pair(s => [spike(.014, [.215, .0, s * .026], [.222, .085, s * .028]), ...[.06, .09, .12, .15, .18].map(x => spike(.01, [x, .0, s * (.045 - x * .07)], [x + .004, .045, s * (.045 - x * .07)]))]), ...pair(s => C('silver', .028, .028, .03, 0, .005, s * .066, 1.57)), E('pink', [.11, .008, 0], [.1, .012, .026]),
+      ...[0, 1, 2, 3, 4, 5].map(i => lock('wolfb', [.02 + i * .012, -.03, (i % 3 - 1) * .03], [-.07 + i * .01, -.14, (i % 3 - 1) * .045], .22, [1, 0, 0]))]),
+  ],
+  tail: ['body', w3(-.43, .05, 0), ...chain('wolf', [[.05, -.01, 0, .06], [-.16, -.08, 0, .075], [-.38, -.2, 0, .08], [-.58, -.27, 0, .05], [-.68, -.26, 0, .012]]),
+    ...Array.from({ length: 44 }, (_, i) => { const t = i / 44, a = i * 2.4, x = .02 - t * .62, y = -.02 - Math.min(.25, t * .36), R = .06 + sin(t * 3.1) * .03, l = .2 + dice(i) * .1; return { ...lock(t > .75 ? 'wolfd' : ca(a) > .3 ? 'wolfd' : ca(a) < -.4 ? 'wolfb' : 'wolf', [x, y + ca(a) * R, sa(a) * R], [x - l * .85, y - .06 + ca(a) * (R + l * .35), sa(a) * (R + l * .35)], .2, [0, ca(a), sa(a)]), ...(i % 2 ? { fine: 1 } : {}) }; })],
+  ...wolfLegs,
+  // who rides it: thighs over the saddle, boots in the stirrups
   hip: [
-    ...hips('leather'), R('rope', .13, .014, 0, .055, 0, 1.57), tails('duster', .4, 1.06),
-    X('cloth', [.075, .0, .12], [.02, .04, .02], .012), L('bone', .012, .008, [.12, .04, -.1], [.14, -.08, -.12]),
-    // the leash that is left, coiled up
-    ...[0, 1, 2].map(i => R('rope', .062, .009, .03 + i * .006, -.05, -.15 - i * .012, .1, .1)),
+    'body', [-.1, .47, 0], ...hips('leather'), R('rope', .13, .014, 0, .055, 0, 1.57), X('cloth', [.075, .0, .12], [.02, .04, .02], .012), ...[0, 1, 2].map(i => R('rope', .062, .009, -.02 + i * .006, -.02, -.17 - i * .012, .1, .1)),
+    ...pair(s => [
+      M('leather', .088, .012, .066, [0, -.01, s * .08], [.24, -.1, s * .29]), E('horn2', [.285, -.09, s * .3], [.034, .05, .05]), ...put(shin('leather'), .24, -.1, s * .31), R('iron', .07, .012, .27, -.37, s * .31, 0, 1.57), L('rope', .01, .01, [.2, .02, s * .2], [.27, -.31, s * .33]),
+    ]),
   ],
   torso: [
-    ...jacket('duster', look), R('fur', .092, .047, -.02, .405, 0, 1.45),
-    // a blanket with a hole in it
-    loft('tarp', 'y', [
-      [.1, .176, -.166, .222, 2.5], [.17, .172, -.162, .218, 2.4], [.27, .164, -.154, .208, 2.3], [.35, .134, -.136, .184, 2.2],
-      [.41, .09, -.108, .115],
-    ]),
-    { ...paint(.95, .006, X('scarf', [0, .155, 0], [.3, .009, .3], .002)), lay: 'tarp' }, { ...paint(.8, .006, X('coal', [0, .185, 0], [.3, .004, .3], .002)), lay: 'tarp' },
-    { ...paint(.95, .006, X('scarf', [0, .255, 0], [.3, .006, .3], .002)), lay: 'tarp' },
-    ...[-.06, -.02, .02, .06].map(z => L('bone', .011, .004, [.148 - abs(z) * .2, .345 - abs(z) * .3, z], [.176 - abs(z) * .2, .285 - abs(z) * .3, z])),
-    ...[-.08, .08].map(z => R('rope', .1, .014, -.175, .22, z, .3, 1.57)), L('wood', .018, .018, [-.19, .02, .15], [-.24, .72, .18]),
-    L('scarf', .012, .004, [-.235, .68, .18], [-.33, .58, .2]), L('bone', .02, .003, [-.24, .72, .18], [-.25, .84, .185]),
+    'hip', [0, .063, 0],
+      ...jacket('duster', look), R('fur', .092, .047, -.02, .405, 0, 1.45),
+      // a blanket with a hole in it
+      loft('tarp', 'y', [
+        [.1, .176, -.166, .222, 2.5], [.17, .172, -.162, .218, 2.4], [.27, .164, -.154, .208, 2.3], [.35, .134, -.136, .184, 2.2],
+        [.41, .09, -.108, .115],
+      ]),
+      { ...paint(.95, .006, X('scarf', [0, .155, 0], [.3, .009, .3], .002)), lay: 'tarp' }, { ...paint(.8, .006, X('coal', [0, .185, 0], [.3, .004, .3], .002)), lay: 'tarp' },
+      { ...paint(.95, .006, X('scarf', [0, .255, 0], [.3, .006, .3], .002)), lay: 'tarp' },
+      ...[-.06, -.02, .02, .06].map(z => L('bone', .011, .004, [.148 - abs(z) * .2, .345 - abs(z) * .3, z], [.176 - abs(z) * .2, .285 - abs(z) * .3, z])),
+      ...[-.08, .08].map(z => R('rope', .1, .014, -.175, .22, z, .3, 1.57)), L('wood', .018, .018, [-.19, .02, .15], [-.24, .72, .18]),
+      L('scarf', .012, .004, [-.235, .68, .18], [-.33, .58, .2]), L('bone', .02, .003, [-.24, .72, .18], [-.25, .84, .185]),
+  
   ],
-  head: [...head(look), ...hat],
+  head: ['torso', [.021, .493, 0], ...head(look), ...hat],
   armL: [
-    ...sleeve('duster', -1, [.1, -.2, .05], [.28, -.2, .23], { b: look.f ? .93 : 1.02, hand: 'glove' }),
-    // whoever trains such animals wears a thick sleeve
-    L('leather', .062, .054, [.12, -.202, .07], [.25, -.2, .2]), ...[.15, .19, .23].map(x => R('rope', .061, .007, x, -.2, x - .05, 0, .8)),
+    'torso', [0, .336, -.252],
+      ...sleeve('duster', -1, [.1, -.2, .05], [.28, -.2, .23], { b: look.f ? .93 : 1.02, hand: 'glove' }),
+      // whoever trains such animals wears a thick sleeve
+      L('leather', .062, .054, [.12, -.202, .07], [.25, -.2, .2]), ...[.15, .19, .23].map(x => R('rope', .061, .007, x, -.2, x - .05, 0, .8)),
+  
   ],
   armR: [
-    ...sleeve('duster', 1, [-.06, -.19, .06], [.1, -.155, -.05], { b: look.f ? .93 : 1.02, hand: 'glove' }), ...hubcap(1, .92),
-    ...wield(
-      [
-        loft('wood', 'x', [[-.04, -.14, -.23, .017], [.04, -.14, -.21, .022], [.15, -.15, -.195, .022], [.3, -.14, -.19, .026]]),
-        L('gun', .05, .062, [.28, -.14, 0], [.58, -.14, 0]), C('steel', .085, .07, .07, .62, -.14, 0, 0, 0, -1.57, 18), R('steel', .084, .01, .65, -.14, 0, 0, 1.57),
-        S('rope', .07, .63, -.14, 0), ...[.34, .5].map(x => R('leather', .064, .01, x, -.14, 0, 0, 1.57)),
-        L('rust', .028, .028, [.24, -.07, 0], [.42, -.07, 0]), R('brass', .022, .006, .2, -.07, 0, 0, 1.57),
-      ],
-      0, .04
-    ),
-  ],
-  hold: 1,
-  anim: (P, u) => { ready(P, u, { lift: .28, low: .26, rest: 1.5 }); },
-  opt: { h: 1.45, muzzle: [.51, 1.09, .26], ...PERSON },
-});
-handler('s_catch', { f: 1, hair: 'chest', cut: 'long', jaw: .86, nose: .82, brow: .6, lips: 1.15, b: .96 }, wideHat);
-// Dog: one leg, the jaw and an eye are steel
-const dogLegs = quad({
-  f: [.24, -.04, .11], h: [-.26, -.02, .1], up: .19, lo: .28, r: .048, rh: 1.1, kf: -.05, kh: .1, m: 'dog', m2: 'dog',
-  foot: paw(4, .008, .025),
-});
-dogLegs.hr = [
-  'body', [-.26, -.02, .1], S('char', .075, 0, 0, 0), L('gun', .05, .04, [0, 0, 0], [.1, -.19, .03]),
-  T('plate', [.06, .06], [.12, .08], .16, .06, -.08, .05), S('char', .045, .1, -.19, .03),
-];
-dogLegs.hrd = ['hr', [.1, -.19, .03], L('gun', .035, .025, [0, 0, 0], [-.12, -.24, 0]), spike(.03, [-.12, -.22, 0], [.06, -.3, 0])];
-def(
-  's_hound',
-  {
-    body: [
-      '', [0, .5, 0],
-      loft('dog', 'x', [
-        [-.45, .08, -.04, .05], [-.38, .15, -.13, .115], [-.2, .15, -.075, .1], [-.02, .165, -.14, .13], [.16, .195, -.235, .145],
-        [.3, .18, -.2, .12], [.39, .1, -.06, .07],
-      ]),
-      ...both([
-        loft(
-          'dog', 'x', [[-.1, .09, -.12, .1], [.06, .13, -.14, .115], [.2, .1, -.1, .09], [.3, .06, -.06, .06]], [.27, .06, 0], [0, 0, .8]
-        ),
-      ]),
-      paint(.7, .1, E('dogb', [.12, -.2, 0], [.32, .08, .11])), ...ribs('dog', [.17, .08, -.01], .1, -.02, -.16, .13, .018),
-      ...bristles(
-        'dog', 9, i => [[.34 - i * .06, .19 - i * .004, (i % 3 - 1) * .03], [.24 - i * .06, .27 - i * .004, (i % 3 - 1) * .04]], .012
+    'torso', [0, .336, .252],
+      ...sleeve('duster', 1, [-.06, -.19, .06], [.1, -.155, -.05], { b: look.f ? .93 : 1.02, hand: 'glove' }), ...hubcap(1, .92),
+      ...wield(
+        [
+          loft('wood', 'x', [[-.04, -.14, -.23, .017], [.04, -.14, -.21, .022], [.15, -.15, -.195, .022], [.3, -.14, -.19, .026]]),
+          L('gun', .05, .062, [.28, -.14, 0], [.58, -.14, 0]), C('steel', .085, .07, .07, .62, -.14, 0, 0, 0, -1.57, 18), R('steel', .084, .01, .65, -.14, 0, 0, 1.57),
+          S('rope', .07, .63, -.14, 0), ...[.34, .5].map(x => R('leather', .064, .01, x, -.14, 0, 0, 1.57)),
+          L('rust', .028, .028, [.24, -.07, 0], [.42, -.07, 0]), R('brass', .022, .006, .2, -.07, 0, 0, 1.57),
+        ],
+        0, .04
       ),
-      B('team', .22, .03, .3, .02, .2, 0), B('gun', .18, .08, .1, -.02, .25, 0), L('char', .01, .005, [-.08, .28, .03], [-.14, .5, .04]),
-      S('glowO', .02, -.14, .51, .04), ...pair(s => [L('rope', .014, .014, [.02, .2, s * .12], [.04, -.12, s * .14])]),
-    ],
-    neck: [
-      'body', [.33, .1, 0], both(L('dog', .1, .085, [.02, .02, 0], [.16, .17, 0])), R('gun', .125, .03, .05, .05, 0, 0, 1.2, 0),
-      ...ringOf(6, a => [
-        spike(.022, [.05 + ca(a) * .04, .05 + ca(a) * .12, sa(a) * .12], [.08 + ca(a) * .06, .05 + ca(a) * .22, sa(a) * .22]),
-      ]),
-    ],
-    head: [
-      'neck', [.19, .19, 0],
-      loft('dog', 'x', [
-        [-.12, .06, -.09, .07], [-.03, .11, -.1, .1], [.05, .105, -.09, .098], [.11, .06, -.08, .075], [.18, .025, -.075, .05],
-        [.26, .0, -.07, .045], [.305, -.02, -.055, .026],
-      ]),
-      paint(.95, .02, E('coal', [.305, -.02, 0], [.025, .025, .03])), paint(.6, .05, E('dogb', [.2, -.08, 0], [.1, .04, .06])),
-      cut(.012, L('dog', .005, .005, [.3, -.058, -.02], [.13, -.055, -.065])),
-      cut(.012, L('dog', .005, .005, [.3, -.058, .02], [.13, -.055, .065])), ...orb('dog', .1, .045, -.07, .02, 'eyew'),
-      { ...S('iris', .013, .108, .045, -.082), hard: 1 }, ...optic(.022, .1, .05, .068, 'glowR'),
-      T('plate', [.12, .03], [.08, .02], .1, .05, .05, .1, .1),
-      ...pair(s => [
-        loft(
-          'dog', 'y', [[-.02, .035, -.03, .02], [.05, .045, -.035, .035], [.12, .03, -.022, .026], [.18, .004, -.005, .005]],
-          [-.03, .07, s * .062], [s * .35, s * .9, .25]
-        ),
-        cut(.016, E('dog', [-.03, .13, s * .09], [.02, .05, .016], [s * .35, s * .9, .25])),
-      ]),
-    ],
-    jaw: [
-      'head', [.07, -.08, 0], T('gun', [.2, .08], [.22, .1], .04, .1, -.01, 0),
-      ...pair(s => [.08, .14, .2].map(x => spike(.014, [x, .01, s * .04], [x + .01, .08, s * .04]))),
-    ],
-    tail: [
-      'body', [-.42, .08, 0], ...chain('dog', [[.04, -.01, 0, .045], [-.12, -.02, 0, .034], [-.24, .06, 0, .03], [-.34, .19, 0, .008]]),
-    ],
-    ...dogLegs,
-  },
-  (P, u) => {
-    const p = u.w * 3.2;
-    pace(P, u, 'gallop', 3.2, .8);
-    P.body.rz = -sin(p + .1) * .12 * u.mv;
-    P.neck.rz = .1 - u.mv * .3 - swing(u.a, .3) * .5;
-    P.jaw.rz = -.12 - (u.a < .5 ? abs(sin(u.a * 14)) * .6 : abs(sin(u.t * 6)) * .16);
-    P.tail.ry = sin(u.t * 7) * .4;
-    alive(P, u, { breath: 2.6 });
-  },
-  { h: 1, flesh: true, ...BEAST, relief: ['tuft', .005] }
-);
+  
+  ],
+}, (P, u) => {
+  const p = u.w * 1.85, m = u.mv, b = swing(u.G ? u.G[0] : 9, .45), br = sin(u.t * 2.1) * .02, e = Math.max(u.engaged || 0, u.a < 1.1 ? 1 : 0), q = e * (1 - m),
+    // the shot: both are thrown back, the wolf digs in and lowers its head out of the line of fire. Then she pumps, and it howls at whoever is left
+    f = kick(u.a, .5), pump = ss(u.a, .38, .52) * (1 - ss(u.a, .62, .78)), howl = ss(u.a, .2, .42) * (1 - ss(u.a, .75, 1.05));
+  pace(P, u, 'gallop', 1.85, .72);
+  P.body.rz = -sin(p + .1) * .1 * m + b * .08 - q * .07 + f * .17 * (1 - m * .5);
+  P.body.x = -f * .12;
+  P.body.y = -abs(sin(p * .5 + .4)) * .05 * m + br * .4 - q * .05 - f * .05;
+  // stance: forelegs far apart in front, hind legs bent
+  for (const n of ['fl', 'fr']) { P[n].rz += q * .26 - f * .2; P[n + 'd'].rz -= q * .12; }
+  for (const n of ['hl', 'hr']) { P[n].rz += q * .22 + f * .16; P[n + 'd'].rz -= q * .34 + f * .2; }
+  P.neck.rz = .12 - m * .3 - b * .55 - q * .42 + howl * .2 + nz(u.t * 1.1, 3) * .06;
+  P.neck.ry = (1 - m) * (1 - e) * twitch(u.t, 6, 2.2) * .22 + q * .2;
+  P.snout.rz = .02 + m * .2 + b * .2 + q * .4 + howl * .22 + nz(u.t * 1.4, 2) * .06;
+  P.snout.ry = (1 - m) * (1 - e) * twitch(u.t, 1, 1.7) * .35 - f * .2;
+  P.jaw.rz = -.14 - b * .75 - howl * .5 - q * .12 - max0(sin(u.t * 5.2)) * .1 * (.4 + m);
+  P.tail.ry = nz(u.t * 1.7, 9) * .3 * (1 - q * .6) + f * .4;
+  P.tail.rz = -.1 + m * .5 + q * .35 + f * .5 + sin(p) * .14 * m;
+  // she rises in the stirrups when it gallops and to shoot, and the shoulders stay level
+  P.hip.y = (.035 + sin(p * 2 + .6) * .03) * m + q * .07 - f * .06;
+  P.hip.x = -f * .05;
+  P.hip.rz = sin(p + .1) * .06 * m - b * .05 + q * .07;
+  P.torso.rz = -.14 * m + br;
+  P.torso.ry = (1 - m) * (1 - e) * sin(u.t * .6) * .1;
+  P.head.ry = (1 - m) * sin(u.t * .7) * .3;
+  P.head.rz = .08 * m;
+  ready(P, u, { lift: .34, low: .26, rest: 1.5 });
+  P.torso.rz += f * .2;
+  P.torso.rx = f * .09;
+  // one hand works the slide
+  P.armL.x -= pump * .1;
+  P.armL.z += pump * .075;
+  P.armL.rz += pump * .2;
+  P.armR.rz += pump * .12;
+}, { h: 2, ...PERSON, zone: { head: .34, hand: .42, snout: .5 }, light: .45 });
+tamer('s_catch', { f: 1, hair: 'chest', cut: 'long', jaw: .86, nose: .82, brow: .6, lips: 1.15, b: .96 }, wideHat);
 // Warbeast: a tamed bear. The hump is a missile battery, one arm and half the face are steel
 const bearLegs = quad({
   f: [.44, -.12, .32], h: [-.46, -.14, .3], up: .32, lo: .42, r: .125, rh: 1.05, kf: -.04, kh: .08, m: 'bear', m2: 'bear',

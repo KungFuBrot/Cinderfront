@@ -47,29 +47,6 @@
   "tier": 1
  },
  {
-  "n": "Aether Pump",
-  "hp": 500,
-  "ar": 1,
-  "size": 3,
-  "cost": [
-   75,
-   0
-  ],
-  "t": 20,
-  "si": 7,
-  "gas": 1,
-  "d": "Extracts aether from a well.",
-  "id": "s_gas",
-  "f": "s",
-  "kind": "b",
-  "tags": [
-   "building",
-   "armored"
-  ],
-  "r": 1.5,
-  "tier": 1
- },
- {
   "n": "Muster Hall",
   "hp": 900,
   "ar": 1,
@@ -83,7 +60,7 @@
   "req": [
    "s_sup"
   ],
-  "d": "Trains Riveters, Boilerbreakers and Handlers.",
+  "d": "Trains Riveters, Boilerbreakers and Tamers.",
   "id": "s_bar",
   "f": "s",
   "kind": "b",
@@ -100,8 +77,8 @@
   "ar": 1,
   "size": 3,
   "cost": [
-   125,
-   50
+   175,
+   0
   ],
   "t": 30,
   "si": 8,
@@ -126,8 +103,8 @@
   "ar": 1,
   "size": 3,
   "cost": [
-   125,
-   100
+   225,
+   0
   ],
   "t": 36,
   "si": 9,
@@ -151,8 +128,8 @@
   "ar": 1,
   "size": 4,
   "cost": [
-   150,
-   150
+   300,
+   0
   ],
   "t": 48,
   "si": 9,
@@ -176,8 +153,8 @@
   "ar": 1,
   "size": 5,
   "cost": [
-   250,
-   150
+   400,
+   0
   ],
   "t": 50,
   "si": 9,
@@ -230,13 +207,39 @@
   "tier": 1
  },
  {
+  "n": "Bunker",
+  "hp": 750,
+  "ar": 2,
+  "size": 3,
+  "cost": [
+   125,
+   0
+  ],
+  "t": 26,
+  "si": 10,
+  "req": [
+   "s_bar"
+  ],
+  "hold": 4,
+  "d": "Sandbags, railway sleepers and the roof of a tank. Four Scavengers, Riveters or Boilerbreakers find room inside: nobody can hurt them there, and they shoot one cell farther. When it falls, they climb out.",
+  "id": "s_bunk",
+  "f": "s",
+  "kind": "b",
+  "tags": [
+   "building",
+   "armored"
+  ],
+  "r": 1.5,
+  "tier": 1
+ },
+ {
   "n": "Toad Press",
   "hp": 340,
   "ar": 1,
   "size": 2,
   "cost": [
-   110,
-   40
+   150,
+   0
   ],
   "t": 20,
   "si": 10,
@@ -335,8 +338,8 @@
   "hp": 60,
   "size": 1,
   "cost": [
-   30,
-   15
+   45,
+   0
   ],
   "t": 5,
   "si": 2,
@@ -375,11 +378,11 @@
    0
   ],
   "t": 70,
-  "sup": 15,
   "si": 11,
   "hq": 1,
   "creep": 11,
   "free": 1,
+  "make": "core",
   "d": "Main building. Choose a body, then its mutation. Mutants on overgrown ground heal by themselves, six times faster than elsewhere.",
   "id": "m_hq",
   "f": "m",
@@ -392,7 +395,7 @@
   "tier": 1
  },
  {
-  "n": "Seed Spire",
+  "n": "Sunleaf",
   "hp": 380,
   "size": 2,
   "cost": [
@@ -400,11 +403,11 @@
    0
   ],
   "t": 20,
-  "sup": 8,
   "si": 11,
   "creep": 10,
   "near": 1,
-  "d": "+8 supply. Spreads the overgrowth, and with it the room for pods.",
+  "make": "leaf",
+  "d": "Broad leaves drink the light of the sun and store it: energy, and room for more of it. Spreads the overgrowth, and with it the room for pods.",
   "id": "m_sup",
   "f": "m",
   "kind": "b",
@@ -414,30 +417,6 @@
    "armored"
   ],
   "r": 1,
-  "tier": 1
- },
- {
-  "n": "Nectar Vine",
-  "hp": 480,
-  "size": 3,
-  "cost": [
-   50,
-   0
-  ],
-  "t": 20,
-  "si": 7,
-  "gas": 1,
-  "free": 1,
-  "d": "Bends over a well and drinks aether.",
-  "id": "m_gas",
-  "f": "m",
-  "kind": "b",
-  "ar": 0,
-  "tags": [
-   "building",
-   "armored"
-  ],
-  "r": 1.5,
   "tier": 1
  },
  {
@@ -712,7 +691,7 @@
   "tier": 1
  },
  {
-  "n": "Dynamo Hall",
+  "n": "Fusion Cell",
   "hp": 380,
   "ar": 1,
   "size": 2,
@@ -722,9 +701,9 @@
   ],
   "t": 22,
   "si": 8,
-  "make": "dynamo",
+  "make": "fusion",
   "boom": 1,
-  "d": "Generates energy, anywhere. Explodes when destroyed.",
+  "d": "A small star behind a ring of magnets. Energy, and room for more of it, anywhere. Explodes when destroyed.",
   "id": "r_pow",
   "f": "r",
   "kind": "b",
@@ -733,31 +712,6 @@
    "armored"
   ],
   "r": 1,
-  "tier": 1
- },
- {
-  "n": "Core Tap",
-  "hp": 520,
-  "ar": 1,
-  "size": 3,
-  "cost": [
-   100,
-   0
-  ],
-  "t": 22,
-  "si": 7,
-  "gas": 1,
-  "auto": 1,
-  "make": "tap",
-  "d": "Turns a well into energy. Needs no workers.",
-  "id": "r_gas",
-  "f": "r",
-  "kind": "b",
-  "tags": [
-   "building",
-   "armored"
-  ],
-  "r": 1.5,
   "tier": 1
  },
  {
@@ -927,10 +881,15 @@
     },
     "charge": 1.1,
     "en": 12,
+    "join": {
+     "link": 6,
+     "crew": 2,
+     "gain": 0.1
+    },
     "fx": "verdict"
    }
   ],
-  "d": "A steel needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Too slow for a swarm, and it cannot look up.",
+  "d": "A steel needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Spires within 6 cells of each other join their beams. Too slow for a swarm, and it cannot look up.",
   "id": "r_spire",
   "f": "r",
   "kind": "b",
@@ -1005,10 +964,10 @@
    0
   ],
   "t": 70,
-  "sup": 15,
   "si": 12,
   "hq": 1,
   "aloft": 1,
+  "make": "core",
   "d": "Main building. Calls down Engineers. Recalled units land at its rally point.",
   "id": "e_hq",
   "f": "e",
@@ -1021,7 +980,7 @@
   "tier": 1
  },
  {
-  "n": "Habitat Module",
+  "n": "Sunwind Mast",
   "hp": 420,
   "ar": 1,
   "size": 2,
@@ -1030,9 +989,9 @@
    0
   ],
   "t": 18,
-  "sup": 8,
   "si": 9,
-  "d": "+8 supply. Fresh air, white sheets, a view.",
+  "make": "wind",
+  "d": "A rotor for the wind and two wings for the sun. Energy, and room for more of it.",
   "id": "e_sup",
   "f": "e",
   "kind": "b",
@@ -1041,29 +1000,6 @@
    "armored"
   ],
   "r": 1,
-  "tier": 1
- },
- {
-  "n": "Aether Siphon",
-  "hp": 500,
-  "ar": 1,
-  "size": 3,
-  "cost": [
-   75,
-   0
-  ],
-  "t": 20,
-  "si": 7,
-  "gas": 1,
-  "d": "Extracts aether from a well.",
-  "id": "e_gas",
-  "f": "e",
-  "kind": "b",
-  "tags": [
-   "building",
-   "armored"
-  ],
-  "r": 1.5,
   "tier": 1
  },
  {
@@ -1217,11 +1153,15 @@
     "cd": 1.1,
     "vs": "ga",
     "spl": 1,
-    "fx": "plasma",
-    "v": 26
+    "join": {
+     "link": 6,
+     "crew": 3,
+     "gain": 0.1
+    },
+    "fx": "prism"
    }
   ],
-  "d": "Automatic plasma turret against ground and air. Has to stand near other modules.",
+  "d": "Laser tower against ground and air. Towers within 6 cells of each other join their beams: whoever is ready first fires with the light of up to three others. Has to stand near other modules.",
   "id": "e_tur",
   "f": "e",
   "kind": "b",
@@ -1341,7 +1281,7 @@
    2.5,
    0.8
   ],
-  "d": "It never stopped pumping. Brings its holder 2.5 ore and 0.8 aether or energy per second, without any workers.",
+  "d": "It never stopped pumping. Brings its holder 2.5 ore and 0.8 energy per second (Survivors: 3.3 ore), without any workers.",
   "id": "x_rig",
   "f": "x",
   "kind": "b",

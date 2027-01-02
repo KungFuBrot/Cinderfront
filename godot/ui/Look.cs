@@ -90,8 +90,11 @@ public static class Look {
     .Replace("<strong>", "[b]").Replace("</strong>", "[/b]").Replace("<small>", $"[color=#{Dim.ToHtml(false)}]").Replace("</small>", "[/color]")
     .Replace("<em>", $"[color=#{Bad.ToHtml(false)}]").Replace("</em>", "[/color]").Replace("<s>", "[s]").Replace("</s>", "[/s]"), "</?p>", "");
   public static string Tint(Color c, string t) => $"[color=#{c.ToHtml()}]{t}[/color]";
-  public static readonly Color Ore = new("7fd8ea"), Gas = new("a77bff"), Pow = new("ffc23a"), Pod = new("a8ff3a");
-  public static string Cost(double[] c, char f) => Tint(Ore, "◆") + $" {c[0]:0}" + (c[1] > 0 ? "   " + Tint(f == 'r' ? Pow : Gas, f == 'r' ? "▮" : "●") + $" {c[1]:0}" : "");
+  public static readonly Color Ore = new("7fd8ea"), Pow = new("ffc23a"), Pod = new("a8ff3a");
+  public static string Cost(double[] raw, char f) {
+    double[] c = Data.Bill(f, raw);
+    return Tint(Ore, "◆") + $" {c[0]:0}" + (c[1] > 0 ? "   " + Tint(Pow, "▮") + $" {c[1]:0}" : "");
+  }
   public static string Num(double v) => Math.Round(v, 2).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
   static readonly Dictionary<string, string> against = new() { ["light"] = "light", ["armored"] = "armoured", ["building"] = "buildings", ["massive"] = "massive", ["mech"] = "machines" };
   /// <summary>What a weapon does, in one line.</summary>

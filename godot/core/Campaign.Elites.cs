@@ -50,20 +50,20 @@ sealed class E1 : Story {
 /// <summary>Nine Thousand Sleepers: protect the colony ship, and answer a question about the second one.</summary>
 sealed class E2 : Story {
   Entity ark = null!;
-  readonly List<Entity> domes = [];
+  readonly List<Entity> masts = [];
   double truce;
   public override void Setup(Session g) {
     Sim s = g.sim;
     ark = s.Build("x_ark", 0, 46, 42);
     s.Base(0, s.map.bases[0], 10);
-    foreach (var (x, y) in new[] { (38, 46), (54, 46) }) if (Put(g, 0, "e_sup", x, y) is Entity d) domes.Add(d);
+    foreach (var (x, y) in new[] { (38, 46), (54, 46) }) if (Put(g, 0, "e_sup", x, y) is Entity d) masts.Add(d);
     Put(g, 0, "e_bar", 40, 51);
     Put(g, 0, "e_tur", 36, 43);
     Put(g, 0, "e_tur", 56, 43);
     Squad(g, 0, "e_guard:5 e_aegis:1", 46, 37);
     g.Aim("time", "Protect the \"New Dawn\" 10:00");
     g.Aim("live", "The colony ship must survive");
-    Until(g, "domes", "Keep both garden domes whole", () => domes.TrueForAll(d => !d.dead));
+    Until(g, "domes", "Keep both sunwind masts whole", () => masts.TrueForAll(d => !d.dead));
     Search(g, "pod", "Recover the lost sleeping pod in the south", (46, 80, () => {
       Gift(g, 200, 150);
       g.Say(Oro, "Pod four-four-one, seal intact. It is a boy. He is snoring, Admiral.");

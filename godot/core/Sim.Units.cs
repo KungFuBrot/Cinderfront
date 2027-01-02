@@ -36,7 +36,14 @@ public sealed partial class Sim {
     if (p.still) return;
     if (u.lend != 0 && T > u.lendEnd) u.lend = 0;
     if (u.mark != null) {
-      if (u.mark.to != 0 && byId.TryGetValue(u.mark.to, out Entity? e)) (u.mark.x, u.mark.y, u.mark.air) = (e.x, e.y, e.def.air);
+      if (u.mark.to != 0 && byId.TryGetValue(u.mark.to, out Entity? e)) {
+        // once the great gun burns, its beam has to travel
+        Laser m = u.mark;
+        double X = e.x - m.x, Y = e.y - m.y, L = M.Hyp(X, Y), s = m.end > 0 ? Math.Min(1, Data.Abilities["dawn"].speed * Rules.Dt / Math.Max(.01, L)) : 1;
+        m.x += X * s;
+        m.y += Y * s;
+        m.air = e.def.air;
+      }
       if (T >= u.mark.at) Rod(u);
     }
     if (u.lift > 0 && T >= u.lift) {
@@ -120,12 +127,18 @@ public sealed partial class Sim {
         if (A.each || M.Hyp(o.x - u.x, o.y - u.y) <= rg) {
           u.ang = M.Atan2(o.y - u.y, o.x - u.x);
           Cast(u, o.ab!, o.x, o.y);
-          u.busy = u.mark != null ? u.mark.at + 2 : u.jump != null ? u.jump.at + 6 : T + 6;
+          u.busy = u.mark != null ? u.mark.at + 2 + (o.ab == "dawn" ? A.last * Rules.Tick : 0) : u.jump != null ? u.jump.at + 6 : T + 6;
           Next(u);
         } else Go(u, o.x, o.y, rg - .1);
         break;
       }
       case Do.Land: if (SetDown(u, o)) Next(u); break;
+      case Do.Enter: {
+        Entity? e = Get(o.id);
+        if (e?.inside == null || e.pl != u.pl || e.prog < 1 || e.inside.Count >= e.def.hold) { Next(u); break; }
+        if (Gap(u, e) > .5) Go(u, e.x, e.y, .1); else Board(e, u);
+        break;
+      }
       case Do.Gather: Gather(u, o); break;
       case Do.Salvage: Salvage(u, o); break;
       case Do.Build: {
@@ -245,19 +258,13 @@ public sealed partial class Sim {
       if (hq == null) return;
       if (Gap(u, hq) > .35) { Go(u, hq.x, hq.y, .1); return; }
       double sum = u.load * p.income;
-      p.res[u.loadKind] += sum;
+      p.res[0] += sum;
       p.stats.mined += sum;
       u.load = 0;
       return;
     }
     Entity? n = Get(o.node != 0 ? o.node : o.id);
-    bool gas = n?.def?.gas ?? false; // a pump
-    if (gas) {
-      if (n!.pl != u.pl || n.prog < 1) {
-        if (n.pl != u.pl) Next(u);
-        return;
-      }
-    } else if (n == null || n.t != "ore") {
+    if (n == null || n.t != "ore") {
       n = ClosestOre(u, true, 14) ?? ClosestOre(u, false, 30);
       if (n == null) { Next(u); return; }
       o.id = o.node = n.id;
@@ -265,22 +272,20 @@ public sealed partial class Sim {
     u.last = o.id;
     if (Gap(u, n) > .3) { Go(u, n.x, n.y, .1); return; }
     if (n.busyBy != 0 && n.busyBy != u.id && Get(n.busyBy) != null) {
-      if (!gas && (tick + u.id) % 15 == 0 && ClosestOre(u, true, 9) is Entity m) o.node = m.id;
+      if ((tick + u.id) % 15 == 0 && ClosestOre(u, true, 9) is Entity m) o.node = m.id;
       return;
     }
     n.busyBy = u.id;
     u.work = tick;
     u.mine += Rules.Dt;
     Face(u, M.Atan2(n.y - u.y, n.x - u.x));
-    if (u.mine < (gas ? 1.3 : 2)) return;
+    if (u.mine < 2) return;
     u.mine = 0;
     n.busyBy = 0;
-    Entity? src = gas ? Any(n.node) : n;
-    double amt = gas ? (src?.amt > 0 ? 4 : 1) : Math.Min(5, n.amt);
-    if (src != null) src.amt -= amt;
-    u.loadKind = gas ? 1 : 0;
+    double amt = Math.Min(5, n.amt);
+    n.amt -= amt;
     u.load = amt;
-    if (!gas && n.amt <= 0) {
+    if (n.amt <= 0) {
       n.dead = true;
       byId.Remove(n.id);
       occ[Ci(n.x, n.y)] = 0;

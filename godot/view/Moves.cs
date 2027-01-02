@@ -26,7 +26,10 @@ public static class Moves {
   // Living things never move evenly: noise, sudden twitches, weight that swings after every turn, legs that shift while standing
   public static double Nz(double t, double k) => (Sin(t * 1.31 + k) + Sin(t * 2.13 + k * 1.7) + Sin(t * .71 + k * 2.9)) / 3;
   public static double Hash(double n) { double v = Sin(n * 91.7) * 4375.5; return (v - Math.Floor(v)) * 2 - 1; }
+  /// <summary>Somebody who is only looked at, in the codex or as a portrait, moves softly: nothing twitches.</summary>
+  public static bool calm;
   public static double Twitch(double t, double k, double len = 1.6) {
+    if (calm) return (Sin(t * .9 / len + k * 2.1) + Sin(t * 1.7 / len + k * 5.3)) * .3;
     double q = t / len + k * 7.3, i = Math.Floor(q), f = Math.Min(1, (q - i) * 7), e = f * f * (3 - 2 * f);
     return Hash(i + k * 13 - 1) * (1 - e) + Hash(i + k * 13) * e;
   }
@@ -265,7 +268,7 @@ public static class Moves {
   }
   /// <summary>Mutants do not move the way animals do: now and then a fit runs through the whole body, and the head turns too far.</summary>
   public static void Fit(Rig P, Pose u, double i, double big) {
-    double q = u.t / 2.3 + i * .37, n = Math.Floor(q), f = q - n, fit = Hash(n * 3.1 + i) > .35 ? Max0(1 - f * 3.4) * big : 0;
+    double q = u.t / 2.3 + i * .37, n = Math.Floor(q), f = q - n, fit = !calm && Hash(n * 3.1 + i) > .35 ? Max0(1 - f * 3.4) * big : 0;
     Joint? B = P.Find("torso") ?? P.Find("body"), H = P.Find("head");
     if (fit > 0) {
       double k = Math.Floor(u.t * 24);
@@ -276,7 +279,7 @@ public static class Moves {
       if (P.Find("jaw") is Joint jaw) jaw.rz -= fit * .5;
     }
     // slowly the head sinks to one side
-    if (H != null) H.rx += Max0(Sin(u.t * .43 + i * 1.9) - .3) * .75 * (1 - u.mv * .7) * (Hash(n + 9) > 0 ? 1 : .8) + Nz(u.t, i) * .05;
+    if (H != null) H.rx += Max0(Sin(u.t * .43 + i * 1.9) - .3) * .75 * (1 - u.mv * .7) * (calm || Hash(n + 9) > 0 ? 1 : .8) + Nz(u.t, i) * .05;
   }
 
   // ---------- by hand ----------

@@ -74,9 +74,10 @@ public sealed partial class View {
       }
     }
   }
+  ShaderMaterial leafMat = null!, stoneMat = null!;
   void MakePlants() {
     Layout();
-    ShaderMaterial leafy = Make("plant", true), stony = Make("plant", true);
+    ShaderMaterial leafy = leafMat = Make("plant", true), stony = stoneMat = Make("plant", true);
     foreach (ShaderMaterial m in new[] { leafy, stony }) {
       m.SetShaderParameter("wear_tex", Tex("wear"));
       m.SetShaderParameter("leafy", m == leafy);

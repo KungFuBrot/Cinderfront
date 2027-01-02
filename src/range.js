@@ -8,7 +8,7 @@ export const SIDES = ['s', 'm', 'r', 'e'], ENEMY = 0xb25be6;
 const PI = Math.PI,
   field = {
     N: 88, seed: 12, theme: 'ash', sym: 1, scatter: 0, marks: 1, wrecks: 0, wilds: 0, flora: .25,
-    bases: [{ x: 14, y: 74, a: PI * .75, ore: 6, gas: 2 }],
+    bases: [{ x: 14, y: 74, a: PI * .75, ore: 6 }],
   };
 
 // ---------- free testing ----------
@@ -31,7 +31,6 @@ export const owner = (f, side) => SIDES.indexOf(f) + side * 4;
 // Is there room for it? On the proving ground only the place itself matters, no permits
 export function room(s, id, x, y) {
   const d = BUILDINGS[id], k = d.size, x0 = Math.round(x - k / 2), y0 = Math.round(y - k / 2);
-  if (d.gas) { const w = s.well(x, y); return !!w && !w.cover; }
   if (x0 < 2 || y0 < 2 || x0 + k > s.N - 2 || y0 + k > s.N - 2) return false;
   for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) {
     const c = (y0 + j) * s.N + x0 + i;
@@ -43,7 +42,7 @@ export function room(s, id, x, y) {
 export function lineUp(s, f, side) {
   const pl = owner(f, side), dir = side ? -1 : 1, X = side ? 50 : 38, ang = side ? PI : 0, out = [];
   let y = 8, x = X - dir * 12, deep = 0;
-  for (const d of buildable(f).filter(b => !b.gas)) {
+  for (const d of buildable(f)) {
     if (y + d.size > 80) {
       y = 8;
       x -= dir * (deep + 1.5);
@@ -196,7 +195,7 @@ export function measure({ id, dug }) {
   row.deeds = dug ? [] : (d.ab || []).filter(a => a !== 'siege' && !ABILITIES[a].set).map(a => deed(d, a));
   return row;
 }
-// Strength for the money: damage times endurance per 100 ore and aether, 100 = the average of all who can fight. Needs all rows
+// Strength for the money: damage times endurance per 100 ore and energy, 100 = the average of all who can fight. Needs all rows
 export function rate(rows) {
   const price = r => (DEF[r.id].cost[0] + DEF[r.id].cost[1]) / (DEF[r.id].pair || 1),
     hits = r => (['light', 'heavy', 'crowd'].reduce((n, k) => n + (r[k]?.dps || 0), 0)) / 3,

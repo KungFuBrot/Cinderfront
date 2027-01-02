@@ -21,13 +21,14 @@ public sealed partial class Hud {
   bool Order(IEnumerable<int> us, Do t, bool q = false, double x = 0, double y = 0, int id = 0, string how = "")
     => Give(new Act { what = Ask.Order, order = t, ids = us.ToArray(), target = id, s = how, x = x, y = y, queue = q });
   bool Afford(double[] c) {
+    c = Data.Bill(P.f, c);
     if (P.res[0] < c[0]) { Err("Not enough ore"); return false; }
     if (P.res[1] < c[1]) { Err($"Not enough {Data.Factions[P.f].second}"); return false; }
     return true;
   }
 
   // Right click with workers or a main building: a resource wins over whoever stands in front of it
-  Entity? ResourceAt(Vector2 at) => Pick(at, e => e.kind == Kind.Node ? e.t != "post" : e.def.gas && e.pl == pl && e.prog >= 1);
+  Entity? ResourceAt(Vector2 at) => Pick(at, e => e.kind == Kind.Node && e.t != "post");
   // Survivor workers can do something with a wreck: drive it again if that is possible and paid for, otherwise strip it
   Remains? WreckAt((double x, double y) g) {
     if (P.f != 's' || !Ents().Exists(e => e.pl == pl && e.Unit && e.def.worker)) return null;
@@ -64,10 +65,10 @@ public sealed partial class Hud {
       }
       if (us.Count > 0) Err("Only soldiers on the ground can hold an outpost");
     }
-    bool node = t?.kind == Kind.Node, well = t is { Building: true } && t.def.gas;
+    bool node = t?.kind == Kind.Node, den = t?.inside != null && t.pl == pl;
     if (us.Count == 0) {
       var (x, y) = node ? (t!.x, t.y) : g;
-      Give(new Act { what = Ask.Rally, ids = es.Where(b => Data.Trains(b.def.id).Count > 0).Select(b => b.id).ToArray(), x = x, y = y, target = node || well ? t!.id : 0 });
+      Give(new Act { what = Ask.Rally, ids = es.Where(b => Data.Trains(b.def.id).Count > 0).Select(b => b.id).ToArray(), x = x, y = y, target = node || den ? t!.id : 0 });
       Done(x, y, Yellow);
       return;
     }
@@ -78,9 +79,7 @@ public sealed partial class Hud {
       Speak(false, true);
       return;
     }
-    if (node || (well && t!.pl == pl && t.prog >= 1)) {
-      if (node && t!.t == "gas") { Err($"Build this first: {Data.All[Data.Factions[P.f].gas].n}"); return; }
-      if (well && t!.def.auto) { Err("The tap works on its own"); return; }
+    if (node) {
       Order(us, Do.Gather, q, id: t!.id);
       view.Mark(t.x, t.y, Green);
       return;
@@ -92,6 +91,11 @@ public sealed partial class Hud {
         view.Mark(t.x, t.y, Yellow);
         return;
       }
+    }
+    if (den && t!.prog >= 1 && us.Exists(i => sim.Get(i)!.def.foot)) {
+      Order(us, Do.Enter, q, id: t.id);
+      view.Mark(t.x, t.y, Green);
+      return;
     }
     if (t is { Unit: true } && t.pl == pl && !us.Contains(t.id)) { Order(us, Do.Follow, q, id: t.id); return; }
     Order(us, Do.Move, q, g.x, g.y);
@@ -165,10 +169,9 @@ public sealed partial class Hud {
 
   // The selected house of this kind that is in the air
   Entity? Flying(string house) => Mine().Find(e => e.def.house == house);
-  // Buildings snap to the grid, taps to the nearest well
+  // Buildings snap to the grid
   (double x, double y) GhostAt(Def d) {
     var g = view.Ground(Mouse);
-    if (d.gas && sim.list.Where(e => e.kind == Kind.Node && e.t == "gas" && e.cover == 0 && !e.dead).MinBy(e => Hyp(e.x - g.x, e.y - g.y)) is Entity n && Hyp(n.x - g.x, n.y - g.y) < 3) return (n.x, n.y);
     double o = d.size % 2 != 0 ? .5 : 0;
     return (Core.M.Round(g.x - o) + o, Core.M.Round(g.y - o) + o);
   }
@@ -184,7 +187,7 @@ public sealed partial class Hud {
     if (P.watch) return;
     Sound.Play("click");
     if (mode?.ab == A.id) { mode = null; return; }
-    if (P.tier < A.tier || P.Ready(A.id) > sim.tick || P.res[1] < A.en) {
+    if (P.tier < A.tier || P.Ready(A.id) > sim.tick || P.res[P.Fuel] < A.en) {
       if (Give(new Act { what = Ask.Favour, s = A.id })) Sound.Play("order");
       return;
     }

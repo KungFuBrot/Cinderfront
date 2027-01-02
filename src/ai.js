@@ -1,7 +1,7 @@
 // Computer opponent. Uses the same commands as a human player and only attacks what it can see
 // (it does know where the enemy started, like anyone who has played the map before).
 import {
-  DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, TIER, trains, needs, lessons, drivable, upCost, MAX_SUPPLY, HIGH
+  DEF, UNITS, BUILDINGS, FACTIONS, ABILITIES, WRECK, TICK, TIER, trains, needs, lessons, drivable, upCost, MAX_SUPPLY, HIGH, bill
 } from './data.js';
 import { favours } from './ai.favours.js';
 import { outposts } from './ai.posts.js';
@@ -9,36 +9,16 @@ import { lifting } from './ai.aloft.js';
 import { has } from './sim/shared.js';
 
 const hyp = Math.hypot;
-// Building goals in order: [building, count]. T is the tier of the main building, SUPER the works for the one great unit
+// Building goals in order, building:count. T is the tier of the main building, SUPER the works for the one great unit
+const goals = s => s.split(' ').map(g => g.split(':')).map(([id, n]) => [id, +n]);
 const PLAN = {
-  s: [
-    ['s_sup', 1], ['s_bar', 1], ['s_gas', 1], ['T', 2], ['s_fac', 1], ['s_bar', 2], ['s_tech', 1], ['s_tur', 1], ['HQ', 2], ['s_gas', 2],
-    ['s_fac', 2],
-    ['s_bar', 3], ['s_tur', 2], ['T', 3], ['s_spit', 1], ['s_air', 1], ['s_gas', 3], ['s_bar', 4], ['HQ', 3], ['s_spit', 2],
-    ['SUPER', 1], ['s_gas', 4], ['s_fac', 3], ['s_air', 2],
-  ],
-  m: [
-    ['m_sup', 1], ['m_pit', 1], ['m_gas', 1], ['m_aci', 1], ['T', 2], ['HQ', 2], ['m_den', 1], ['m_nest', 1], ['m_gas', 2], ['m_sup', 4],
-    ['T', 3], ['m_tur', 2], ['m_bone', 1], ['m_sup', 8], ['m_womb', 1], ['m_gas', 4], ['HQ', 3], ['SUPER', 1], ['m_sup', 11],
-  ],
-  r: [
-    ['r_pow', 1], ['r_line', 1], ['r_gas', 1], ['r_line', 2], ['T', 2], ['r_heavy', 1], ['HQ', 2], ['r_gas', 2], ['r_pow', 3],
-    ['r_tech', 1],
-    ['r_tur', 2], ['r_line', 3], ['r_gas', 4], ['r_spire', 1], ['T', 3], ['r_dock', 1], ['r_heavy', 2], ['HQ', 3], ['r_pow', 6],
-    ['r_spire', 2], ['SUPER', 1], ['r_silo', 1],
-  ],
-  e: [
-    ['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['T', 2], ['e_fac', 1], ['e_bar', 3], ['e_tur', 1], ['HQ', 2], ['e_gas', 2],
-    ['e_tech', 1],
-    ['e_fac', 2], ['e_port', 1], ['e_bar', 4], ['T', 3], ['e_tur', 3], ['e_gas', 4], ['SUPER', 1], ['e_port', 2], ['HQ', 3],
-  ],
+  s: goals('s_sup:1 s_bar:1 T:2 s_fac:1 s_bar:2 s_tech:1 s_tur:1 HQ:2 s_bunk:1 s_fac:2 s_bar:3 s_tur:2 T:3 s_spit:1 s_air:1 s_bar:4 HQ:3 s_spit:2 SUPER:1 s_fac:3 s_air:2'),
+  m: goals('m_sup:2 m_pit:1 m_aci:1 T:2 HQ:2 m_den:1 m_nest:1 m_sup:5 T:3 m_tur:2 m_bone:1 m_sup:9 m_womb:1 HQ:3 SUPER:1 m_sup:13'),
+  r: goals('r_pow:1 r_line:1 r_pow:2 r_line:2 T:2 r_heavy:1 HQ:2 r_pow:4 r_tech:1 r_tur:2 r_line:3 r_pow:6 r_spire:1 T:3 r_dock:1 r_heavy:2 HQ:3 r_pow:10 r_spire:2 SUPER:1 r_silo:1'),
+  e: goals('e_sup:1 e_bar:1 e_sup:2 e_bar:2 T:2 e_fac:1 e_bar:3 e_sup:3 e_tur:1 HQ:2 e_tech:1 e_fac:2 e_port:1 e_sup:6 e_bar:4 T:3 e_tur:3 SUPER:1 e_sup:9 e_port:2 HQ:3'),
 };
 // Elites against Mutants: splash first
-const SWARMED = [
-  ['e_sup', 1], ['e_bar', 1], ['e_gas', 1], ['e_bar', 2], ['T', 2], ['e_fac', 1], ['e_bar', 3], ['e_tur', 2], ['e_bar', 4], ['e_gas', 2],
-  ['HQ', 2], ['e_tech', 1], ['e_fac', 2], ['e_tur', 4], ['T', 3], ['e_port', 1], ['e_gas', 4], ['SUPER', 1], ['HQ', 3], ['e_bar', 5],
-  ['e_fac', 3],
-];
+const SWARMED = goals('e_sup:1 e_bar:1 e_sup:2 e_bar:2 T:2 e_fac:1 e_bar:3 e_tur:2 e_sup:4 e_bar:4 HQ:2 e_tech:1 e_fac:2 e_tur:4 e_sup:6 T:3 e_port:1 SUPER:1 e_sup:9 HQ:3 e_bar:5 e_fac:3');
 // Wanted army mix (weights), and what changes against a certain enemy. Measured with equal-cost fights: half standard army, half one kind
 // of unit
 const MIX = {
@@ -82,7 +62,7 @@ export const bold = (f, foe) => {
 const price = d => (d.cost[0] + d.cost[1] * .8) / (d.pair || 1),
   might = e =>
     (e.kind === 'b'
-      ? (e.def.w && e.prog >= 1 ? e.def.w[0].charge ? 5 : 2.8 : 0)
+      ? (e.def.w && e.prog >= 1 ? e.def.w[0].charge ? 5 : 2.8 : e.inside ? e.inside.length * 1.8 : 0)
       : e.def.worker || e.def.inert || e.def.house ? 0
       : e.def.life ? .4
       : price(e.def) / 45) * (.35 + .65 * e.hp / e.hpMax);
@@ -154,23 +134,7 @@ export class AI {
       const w = ws.find(w => w.q[0]?.t === 'gather' && !w.load && over.ore.includes(s.get(w.q[0].id)));
       if (w) send(w);
     }
-    for (const g of bs.filter(b => b.def.gas && !b.def.auto && b.prog >= 1)) {
-      const on = ws.filter(w => w.q[0]?.t === 'gather' && w.q[0].id === g.id),
-        max = this.L.wise
-          ? (p.res[1] > (this.f === 'm' ? 220 : 100) && p.res[1] > p.res[0] * 1.5 ? 1 : 3)
-          : p.res[1] > 350 && p.res[1] > p.res[0] * 1.5 ? 1
-          : 3;
-      if (on.length > max) {
-        const w = on.find(w => !w.load);
-        if (w) send(w);
-      }
-      // enough aether for now
-      else if (on.length < max && ws.length > 8) {
-        const w = ws.find(w => w.q[0]?.t === 'gather' && !w.load && s.get(w.q[0].id)?.kind === 'n');
-        if (w) s.order([w.id], { t: 'gather', id: g.id });
-      }
-    }
-    if (this.f === 's') this.scavenge(ws, hqs);
+    if (this.f === 's') { this.scavenge(ws, hqs); this.man(bs); }
     if (this.f === 'r') this.feed(hqs);
     // Finish abandoned construction and repair (Survivors)
     if (this.f === 's')
@@ -181,13 +145,21 @@ export class AI {
     // Workers
     const queued = hqs.reduce((n, h) => n + h.q.filter(j => j.u === F.worker).length, 0)
         + s.pods(pl).filter(p => p.uid === F.worker).length,
-      want = Math.min(
-        this.L.workers, load.reduce((n, l) => n + l.ore.length * 2, 0) + bs.filter(b => b.def.gas && !b.def.auto).length * 3 + 2
-      );
+      want = Math.min(this.L.workers, load.reduce((n, l) => n + l.ore.length * (this.f === 's' ? 3 : 2), 0) + 2);
     if (ws.length + queued < want && queued < done.length + (this.f === 'm'))
       for (const h of done) if (h.q.length < 1 && !(h.hush > s.tick) && p.res[0] >= 50 && p.sup < p.cap) { s.train(h.id, F.worker); break; }
   }
 
+  // Survivors: three Riveters for every bunker, whoever stands closest and has nothing to do
+  man(bs) {
+    for (const b of bs) if (b.inside && b.prog >= 1) {
+      const coming = this.s.units(this.pl, u => u.q[0]?.t === 'enter' && u.q[0].id === b.id).length;
+      if (b.inside.length + coming > 2) continue;
+      const u = this.s.units(this.pl, u => u.def.id === 's_gun' && !u.q.length && !this.squad?.has(u.id) && hyp(u.x - b.x, u.y - b.y) < 18)
+        .sort((a, c) => hyp(a.x - b.x, a.y - b.y) - hyp(c.x - b.x, c.y - b.y))[0];
+      if (u) this.s.order([u.id], { t: 'enter', id: b.id });
+    }
+  }
   // Survivors: send a few workers to wrecks that nobody guards
   scavenge(ws, hqs) {
     const s = this.s, p = s.players[this.pl];
@@ -227,7 +199,7 @@ export class AI {
     }
     x = c % s.N + .5;
     y = Math.floor(c / s.N) + .5;
-    const id = s.has(pl, 's_tech') && p.res[1] > 60 && s.rand() < .3 ? 's_jar' : s.rand() < .5 ? 's_mine' : 's_jaw';
+    const id = s.has(pl, 's_tech') && s.rand() < .3 ? 's_jar' : s.rand() < .5 ? 's_mine' : 's_jaw';
     for (let k = 0; k < 14; k++) {
       const X = Math.floor(x + (s.rand() - .5) * 4) + .5, Y = Math.floor(y + (s.rand() - .5) * 4) + .5;
       if (s.canPlace(pl, id, X, Y)) continue;
@@ -275,12 +247,7 @@ export class AI {
     if (s.tick - this.lastPlace < 50) return false;
     let spot = null;
     const hqs = s.builds(pl, b => b.def.hq);
-    if (d.gas) {
-      for (const h of hqs) {
-        const g = s.list.find(e => e.kind === 'n' && e.t === 'gas' && !e.dead && !e.cover && hyp(e.x - h.x, e.y - h.y) < 11);
-        if (g) { spot = g; break; }
-      }
-    } else if (d.hq) {
+    if (d.hq) {
       const free = s.map.bases.filter(b =>
         !s.list.some(e => e.kind === 'b' && e.def.hq && hyp(e.x - b.x, e.y - b.y) < 8)
           && s.list.some(e => e.kind === 'n' && e.t === 'ore' && !e.dead && hyp(e.x - b.x, e.y - b.y) < 11));
@@ -299,7 +266,7 @@ export class AI {
       for (let k = 0; k < 90 && !spot; k++) {
         const r = 4 + s.rand() * (d.creep ? 11 : d.size > 3 ? 12 : 9),
           toFoe = Math.atan2(e.y - h0.y, e.x - h0.x),
-          a = d.w ? toFoe + (s.rand() - .5) * 1.4 : s.rand() * 6.283;
+          a = d.w || d.hold ? toFoe + (s.rand() - .5) * 1.4 : s.rand() * 6.283;
         const o = d.size % 2 ? .5 : 0, x = Math.floor(h0.x + Math.cos(a) * r) + o, y = Math.floor(h0.y + Math.sin(a) * r) + o;
         if (s.canPlace(pl, id, x, y)) continue;
         // leave lanes: ring around the building must be free, and nothing between headquarters and ore
@@ -338,10 +305,11 @@ export class AI {
     const supComing = bs.filter(b => b.prog < 1 && b.def.sup).reduce((n, b) => n + b.def.sup, 0)
       + s.units(pl, u => u.q.some(o => o.t === 'build' && o.def === F.supply)).length * 8;
     const E = p.en;
-    if (this.f === 'r' && coming('r_pow') && !bs.some(b => b.def.id === 'r_pow' && b.prog < 1) && p.res[1] < 90
-        && (E.make + E.eat * .7 < E.need * 1.15 + .4 || p.res[0] > 700 && coming('r_pow') < 9)) {
-      if (p.res[0] - pending >= 125) this.place('r_pow');
-      hold = [125, 0];
+    const house = BUILDINGS[F.supply], n0 = coming(F.supply);
+    if (this.f !== 's' && n0 && !bs.some(b => b.def === house && b.prog < 1) && p.res[1] < 90
+        && (this.f === 'r' && E.make + E.eat * .7 < E.need * 1.15 + .4 || p.res[0] > (this.f === 'r' ? 700 : 350) && n0 < 14)) {
+      if (p.res[0] - pending >= house.cost[0]) this.place(F.supply);
+      hold = house.cost;
     } else if (p.cap + supComing < MAX_SUPPLY && p.sup + 3 + makers * 1.8 > p.cap + supComing) {
       if (p.res[0] - pending >= 100) this.place(F.supply);
       hold = [100, 0];
@@ -361,7 +329,8 @@ export class AI {
           if (b.q.length) b.hush = s.tick + 400;
           // no more workers until it is empty
           else if (s.raise(b.id, true)) break;
-          if (p.res[0] < TIER.cost[n][0] + 250) hold = TIER.cost[n]; else if (!b.q.length) continue; // it is the aether that is missing
+          const c = bill(this.f, TIER.cost[n]);
+          if (p.res[0] < c[0] + 250) hold = c; else if (!b.q.length) continue; // it is the energy that is missing
           break;
         }
         const id = g === 'HQ' ? F.hq : g === 'SUPER' ? this.great.from : g;
@@ -379,23 +348,20 @@ export class AI {
             break;
           }
         }
-        if (d.gas
-            && !s.list.some(e => e.kind === 'n' && e.t === 'gas' && !e.cover && bs.some(h => h.def.hq && hyp(e.x - h.x, e.y - h.y) < 11)))
-          continue;
         // no room for it: go on with the next step
         if (p.res[0] - pending >= d.cost[0] && p.res[1] >= d.cost[1]) {
           if (this.place(id)) break;
           continue;
         }
         if (p.res[0] < d.cost[0] + 300) hold = d.cost;
-        if (p.res[0] > d.cost[0] + 300) continue; // stuck on aether or space: do not hoard, look at the next step
+        if (p.res[0] > d.cost[0] + 300) continue; // stuck on energy or space: do not hoard, look at the next step
         break;
       }
     }
     this.learn(bs);
     for (const b of bs) if (b.def.up && b.prog >= 1 && !b.q.length)
-      for (const up of ['atk', 'arm']) if (p.up[up] < p.tier && !p.busy[up] && p.res[0] > upCost(p.up[up])[0] + 100
-          && p.res[1] > upCost(p.up[up])[1] + 25) {
+      for (const up of ['atk', 'arm']) if (p.up[up] < p.tier && !p.busy[up] && p.res[0] > bill(this.f, upCost(p.up[up]))[0] + 100
+          && (this.f === 's' || p.res[1] > upCost(p.up[up])[1] + 25)) {
         s.research(b.id, up);
         break;
       }
@@ -415,7 +381,7 @@ export class AI {
       Math.max(hold[0], ABILITIES.sunfall.ore), Math.max(hold[1], ABILITIES.sunfall.en * (save ? 1.2 : 2.4)),
     ];
     const ratio = u => (cnt[u.id] || 0) / this.mix[u.id];
-    // Robots get aether without lifting a hand, and their small ones need none: ore for the large one we lack most is put aside
+    // The small ones of the Robots need no energy: ore for the large one we lack most is put aside
     const lack = () => this.L.wise && this.f === 'r'
       ? bs.filter(b => b.prog >= 1 && !b.q.length && !(b.hush > s.tick)).flatMap(b => trains(b.def.id))
         .filter(u =>
@@ -458,7 +424,7 @@ export class AI {
       const l = lessons(b.def.id).filter(l => !p.know[l.ab] && !p.busy[l.ab] && p.tier >= l.tier).map(l => ({
         l, v: l.who.reduce((k, u) => k + (n[u.id] || 0), 0),
       })).filter(({ l, v }) => v > (l.cost[0] + l.cost[1]) * 1.5).sort((a, b) => b.v - a.v)[0]?.l;
-      if (l && p.res[0] > l.cost[0] + 60 && p.res[1] > l.cost[1] + 15) s.study(b.id, l.ab);
+      if (l && p.res[0] > bill(this.f, l.cost)[0] + 60 && (this.f === 's' || p.res[1] > l.cost[1] + 15)) s.study(b.id, l.ab);
     }
   }
 

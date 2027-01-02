@@ -100,13 +100,13 @@ public sealed partial class Sim {
   bool Charged(Entity u, Weapon w) {
     Player p = players[u.pl];
     if (u.charge == 0) {
-      if (p.res[1] < w.en) return false;
+      if (p.res[p.Fuel] < w.en) return false;
       Say(new Ev { t = "charge", id = u.id, x = u.x, y = u.y, d = w.charge });
     }
     u.charge += Rules.Dt * p.en.volt;
     if (u.charge < w.charge) return false;
     u.charge = 0;
-    p.res[1] = Math.Max(0, p.res[1] - w.en);
+    p.res[p.Fuel] = Math.Max(0, p.res[p.Fuel] - w.en);
     return true;
   }
   // A beam that never goes out: its spot wanders after the target and weaves across it, and where it has been the ground burns
@@ -149,17 +149,94 @@ public sealed partial class Sim {
     u.cd = w.cd * pace * (.95 + Rand() * .1);
     u.shotAt = tick;
     u.shots++;
-    Launch(u, e, w, k, u.pl);
+    int n = w.join != null ? Joined(u, e, w, k) : 0;
+    if (n > 0) k *= (1 + n) * (1 + w.join!.gain * n);
+    Launch(u, e, w, k, u.pl, w.at, n + 1);
     if (w.suicide) Kill(u, -1);
   }
-  void Launch(Entity u, Entity e, Weapon w, double k, int pl) {
+  // Towers of the same kind that stand close and are ready give their light to this shot, whatever they were aiming at: whoever is ready first
+  // fires for all of them. Only as many as it takes to bring the target down. How many of them
+  int Joined(Entity u, Entity e, Weapon w, double k) {
+    Player p = players[u.pl];
+    int T = tick, n = 0;
+    Join J = w.join!;
+    foreach (Entity q in Near(u.x, u.y, J.link, q => q != u && q.kind == Kind.Building && q.def == u.def && q.pl == u.pl && q.prog >= 1 && !(q.stun > T) && q.cd <= 0)) {
+      if (n >= J.crew || w.en > 0 && p.res[p.Fuel] < w.en || Bite(w, k * (1 + n) * (1 + J.gain * n), e) >= e.hp) break;
+      if (w.en > 0) p.res[p.Fuel] -= w.en;
+      q.cd = w.cd;
+      q.charge = 0;
+      q.shotAt = T;
+      n++;
+      Say(new Ev { t = "join", id = q.id, to = u.id, x0 = q.x, y0 = q.y, x = u.x, y = u.y, fx = w.fx });
+    }
+    return n;
+  }
+  static readonly double[] Slit = [1.45, .8, 0]; // where the shots leave a bunker, seen in the direction of the target
+  // Whoever sits in a bunker shoots out of it. The shots come from the house, so nobody can shoot back at the people
+  void Garrison(Entity b) {
+    int T = tick;
+    Player P = players[b.pl];
+    foreach (Entity u in b.inside!.ToArray()) {
+      Weapon w = u.def.w![0];
+      if (u.cd > 0) u.cd -= Rules.Dt;
+      if (w.rg < 2 || u.cd > 0 || (T + u.id) % 5 != 0) continue;
+      double rg = w.rg + Bunker.Rg, bd = 1e9;
+      Entity? best = null;
+      foreach (Entity e in Near(b.x, b.y, rg + High.Rg + b.r, e => e.kind != Kind.Node && !e.def.inert && e.def.trap == null && Hostile(b.pl, e.pl)
+          && (e.def.air ? w.air : w.ground) && Sees(b.pl, e))) {
+        double g = Gap(b, e), s = g + (e.doom >= e.hp ? Spread.Dead : 0) + (e.kind == Kind.Building && e.def.w == null ? Spread.Dead : 0);
+        if (g <= rg + (Above(b, e) ? High.Rg : 0) && s < bd) { bd = s; best = e; }
+      }
+      if (best == null) continue;
+      u.cd = w.cd * (u.stim > T ? .66 : 1) * (.95 + Rand() * .1);
+      b.shotAt = T;
+      b.shots++;
+      Launch(b, best, w, (1 + .1 * P.atk) * (u.might == 0 ? 1 : u.might), b.pl, Slit);
+    }
+  }
+  void Board(Entity b, Entity u) {
+    Release(u);
+    u.q = [];
+    u.dead = true;
+    u.tgt = 0;
+    u.wp = false;
+    u.litEnd = 0;
+    u.x = b.x;
+    u.y = b.y;
+    byId.Remove(u.id);
+    b.inside!.Add(u);
+    Say(new Ev { t = "enter", id = u.id, to = b.id, x = b.x, y = b.y, pl = b.pl });
+    Count();
+  }
+  /// <summary>Everybody out of a bunker. False if nobody was inside.</summary>
+  public bool Empty(Entity? b) {
+    if (b?.inside is not { Count: > 0 } l) return false;
+    double far = b.dead ? .7 : b.def.size / 2.0 + .7;
+    b.inside = [];
+    for (int i = 0; i < l.Count; i++) {
+      Entity u = l[i];
+      double a = 1.2 + i / (double)l.Count * 6.283;
+      var (x, y) = FreeSpot(b.x + M.Cos(a) * far, b.y + M.Sin(a) * far);
+      u.dead = false;
+      u.x = u.px = u.gx = x;
+      u.y = u.py = u.gy = y;
+      u.ang = a;
+      u.best = 0;
+      byId[u.id] = u;
+      if (!list.Contains(u)) list.Add(u);
+      Say(new Ev { t = "exit", id = u.id, to = b.id, x = x, y = y, pl = u.pl });
+    }
+    Count();
+    return true;
+  }
+  void Launch(Entity u, Entity e, Weapon w, double k, int pl, double[]? mz = null, int size = 1) {
     bool low = !High.Lob(w.fx) && Above(e, u);
     if (low) k *= High.Up;
     if (u.kind == Kind.Unit && w.rg > 2) u.slope = low ? -1 : Above(u, e) ? 1 : 0;
     Hit hit = new() { w = w, src = u.id, pl = pl, mul = k, x0 = u.x, y0 = u.y };
     if (w.sweep > 0) { Land(hit, null, u.rx, u.ry); return; }
     Say(new Ev {
-      t = "shot", hot = (int)u.hot, mz = w.at, id = u.id, to = e.id, fx = w.fx, x = u.x, y = u.y, tx = e.x, ty = e.y, air = u.def.air, tair = e.def.air, v = w.v,
+      t = "shot", hot = (int)u.hot, mz = mz ?? w.at, size = size, id = u.id, to = e.id, fx = w.fx, x = u.x, y = u.y, tx = e.x, ty = e.y, air = u.def.air, tair = e.def.air, v = w.v,
     });
     if (w.v == 0) {
       if (w.cone > 0) { Spray(u, e, hit); return; }
@@ -301,7 +378,13 @@ public sealed partial class Sim {
   public void Hurt(Entity e, Hit p, double k) {
     if (e.dead || e.def.inert) return;
     double d = Bite(p.w, p.mul * k, e);
-    Say(new Ev { t = "hurt", id = e.id, by = p.src, x = p.hx, y = p.hy, d = d, fx = p.w.fx });
+    bool parry = false;
+    if (e.def.block > 0 && !(e.stun > tick) && !double.IsNaN(p.x0)) { // the shield only covers the front
+      double a = M.Atan2(p.y0 - e.y, p.x0 - e.x) - e.ang;
+      parry = Math.Abs(M.Atan2(M.Sin(a), M.Cos(a))) < 1.2;
+      if (parry) d *= 1 - e.def.block;
+    }
+    Say(new Ev { t = "hurt", id = e.id, by = p.src, x = p.hx, y = p.hy, d = d, fx = p.w.fx, parry = parry });
     Weapon w = p.w;
     if (w.blind > 0) e.blind = tick + w.blind * Rules.Tick;
     if (w.fire != null) Ignite(e, w.fire, p.pl);
@@ -342,7 +425,7 @@ public sealed partial class Sim {
     byId.Remove(e.id);
     if (e.kind == Kind.Building && e.uid == null && e.def.trap == null) {
       Stamp(e.x, e.y, e.def.size, 0);
-      if (e.node != 0 && Any(e.node) is Entity g) { g.cover = 0; Stamp(g.x, g.y, 3, g.id); }
+      Empty(e);
       foreach (Job j in e.jobs) {
         if (j.up != null) players[e.pl].busy.Remove(j.up);
         if (j.ab != null) players[e.pl].busy.Remove(j.ab);

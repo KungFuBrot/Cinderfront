@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Cinderfront.Core;
 using Godot;
 using static System.Math;
@@ -113,6 +114,7 @@ public sealed partial class View {
     double C = Cos(a), N = Sin(a);
     switch (fx) {
       case "thorn": Petals(x, y, z, 3, 1.8, .15); break;
+      case "bird": Petals(x, y, z, 2, 1.2, .1); break;
       case "sting":
         Goo(x, y, z, 3, 1.6, new Rgb(.5, .9, .14), .06, C * 2, N * 2);
         pAdd.Add(x, y, z, 0, 0, 0, .08, .4, .2, .6, 1, .2, .7, 0, 0, STAR);
@@ -134,6 +136,13 @@ public sealed partial class View {
         Beam(x - X * .75 * b, y - dy * .75, z - Z * .75 * b, x - X * .1, y, z - Z * .1, .06 * b, BARK, .04, 1, ROPE);
         Beam(x - X * .3 * b, y - dy * .3, z - Z * .3 * b, x + X * .22 * b, y + dy * .2, z + Z * .22 * b, .03 * b, new Rgb(.86, .78, .55), .04, 1.2, ROPE);
         if (R() < .12) Petals(x, y, z, 1, .8, .1);
+        return true;
+      }
+      case "coconut": case "bird": {
+        Batch M = Get(fx == "bird" ? "m_bird" : "m_nut");
+        flown.t = T + p.id * .37;
+        flown.pitch = Atan(dy) * .7;
+        Put(M, Solve(M, x, y, z, Atan2(Z, X), fx == "bird" ? 1.15 : 1, flown), TeamCol(p.pl));
         return true;
       }
       case "bees":
@@ -158,10 +167,39 @@ public sealed partial class View {
     }
     return false;
   }
+  readonly Pose flown = new();
+  readonly List<(int to, double x, double y, double z, double t)> homing = [];
+  // The birds that have struck fly back to their dragon
+  void Homing() {
+    const double Way = 1.1;
+    for (int i = homing.Count - 1; i >= 0; i--) {
+      var (to, x, y, z, t) = homing[i];
+      double k = (time - t) / Way;
+      if (k >= 1 || Who(to) is not { } q) { homing.RemoveAt(i); continue; }
+      var p = PosOf(q);
+      double s = k * k * (3 - 2 * k), X = p.x - x, Yy = p.y + 2.4 - y, Z = p.z - z;
+      if (!Lit(x + X * s, z + Z * s)) continue;
+      Batch M = Get("m_bird");
+      flown.t = time + i;
+      flown.pitch = Atan2(Yy, Or(Hyp(X, Z), 1)) * .7;
+      Put(M, Solve(M, x + X * s, y + Yy * s + Sin(k * PI) * .8, z + Z * s, Atan2(Z, X), 1.15 * Min(1, (1 - k) * 6), flown), TeamCol(q.pl));
+    }
+  }
   // It has arrived, g: how high up. Returns false if it was none of them
   bool Landed(Ev e, double g) {
     double x = e.x, z = e.y;
     switch (e.fx) {
+      case "coconut": // it breaks: brown shell, white flesh, a splash of milk
+        Chunks(x, g, z, 7, 3.4, new Rgb(.3, .17, .08), .12);
+        Chunks(x, g, z, 6, 3, new Rgb(.9, .87, .78), .1);
+        Goo(x, g, z, 5, 2.4, new Rgb(.85, .86, .82), .07);
+        Dust(x, g - .4, z, .5);
+        return true;
+      case "bird": // it pecks, and is on its way home again
+        Chunks(x, g, z, 3, 1.6, new Rgb(.94, .6, .72), .06);
+        Spark(x, g, z, 3, new Rgb(1, .8, .6), 2, .06);
+        if (sim.list.FindAll(q => q.def?.id == "m_drake" && !q.dead).MinBy(q => Hyp(q.x - x, q.y - z)) is { } home) homing.Add((home.id, x, g, z, time));
+        return true;
       case "sting":
         Goo(x, g, z, 5, 2, new Rgb(.5, .9, .14), .08);
         Spark(x, g, z, 3, new Rgb(.7, 1, .4), 2, .06);
@@ -248,6 +286,7 @@ public sealed partial class View {
       double a = R() * 6.28, r = R() * e.r * .8;
       pSmoke.Add(x + Cos(a) * r, sy + R() * h * .8, z + Sin(a) * r, 0, 1.5 + R(), 0, .4, .35 + e.r * .15, .15, 1, .45, .1, .9, -2, 1, FIRE);
     }
+    if (e.litEnd > sim.tick) Glow(x, z, 1.4 + e.r * 1.8, new Rgb(1, .4, .1), .26 + .08 * Sin(time * 13 + e.id), .001);
     if (st.cold > time && R() < dt * 16)
       pSmoke.Add(x + (R() - .5) * e.r * 1.4, sy + R() * h * .7, z + (R() - .5) * e.r * 1.4, 0, -.3, 0, .8, .2, .55, .66, .82, .95, .45);
     if (e.rustEnd > sim.tick && R() < dt * 4 * e.rust)

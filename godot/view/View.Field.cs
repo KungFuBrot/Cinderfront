@@ -35,7 +35,11 @@ public sealed partial class View {
   }
   // Firelight on the ground, and the strongest four also fall on units and buildings
   void Glow(double x, double z, double r, Rgb c, double i, double d, double y = 1) {
-    if (glows.Count < 130 && !beams.frozen) glows.Add(new Pool { x = x, z = z, r = r, c = c, i = i, d = d, y = y, t = 0 });
+    if (glows.Count >= 170 || beams.frozen) return;
+    // in the dark the same fire reaches farther and is seen more clearly
+    i *= 1 + .45 * dark;
+    r *= 1 + .3 * dark;
+    glows.Add(new Pool { x = x, z = z, r = r, c = c, i = i, d = d, y = y, t = 0 });
   }
   readonly Pose rocketU = new();
   /// <summary>A rocket on its way: where it began, and the last place its smoke reached.</summary>
@@ -107,6 +111,7 @@ public sealed partial class View {
     Ring(b.X, b.Y - .3, b.Z, p.w.spl * (1.5 - .5 * k), 0xff3a20);
   }
   void DrawProj(double alpha) {
+    Homing();
     foreach (var p in sim.proj) {
       if (p.done || !Lit(p.x, p.y)) continue;
       if (p.wait > 0) continue;

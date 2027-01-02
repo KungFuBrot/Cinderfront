@@ -68,8 +68,9 @@ public sealed partial class Hud {
       if (i == 0) c.Write(A.Name(i), new Vector2(x, 22), 16, col, Look.Head); else c.Write(A.Name(i), new Vector2(end, 22), 16, col, Look.Head, HorizontalAlignment.Right);
       string Has(int k) => p.rich ? "∞" : $"{Floor(p.res[k])}";
       (string, string, bool)[] l = A.bases
-        ? [("ore", Has(0), false), (p.f == 'r' ? "pow" : "gas", Has(1), false), ("sup", $"{Ceiling(p.sup)}/{p.cap}", p.sup >= p.cap), ("men", $"{A.sent[i]}", false), ("house", $"{A.left[i]}", false)]
-        : [("men", $"{A.left[i]}/{A.sent[i]}", false), ("sup", $"{Ceiling(p.sup)}", false), (p.f == 'r' ? "pow" : "gas", Has(1), false)];
+        ? [("ore", Has(0), false), ("pow", Has(1), false), ("sup", $"{Ceiling(p.sup)}/{p.cap}", p.sup >= p.cap), ("men", $"{A.sent[i]}", false), ("house", $"{A.left[i]}", false)]
+        : [("men", $"{A.left[i]}/{A.sent[i]}", false), ("sup", $"{Ceiling(p.sup)}", false), ("pow", Has(1), false)];
+      if (p.f == 's') l = Array.FindAll(l, q => q.Item1 != "pow"); // they have no energy
       foreach (var (sign, text, full) in l) {
         Sign(c, sign, new Vector2(x, 36));
         c.Write(text, new Vector2(x + 16, 46), 14, full ? new Color("ff7a5a") : Look.Ink);
@@ -86,7 +87,6 @@ public sealed partial class Hud {
     Color bone = new("e6d9bf");
     switch (what) {
       case "ore": c.DrawColoredPolygon(P(.5f, 0, 1, .5f, .5f, 1, 0, .5f), Look.Ore); break;
-      case "gas": c.DrawCircle(at + new Vector2(5.5f, 5.5f), 5, Look.Gas); break;
       case "pow": c.DrawColoredPolygon(P(.62f, 0, .1f, .58f, .46f, .58f, .3f, 1.1f, .92f, .42f, .54f, .42f), Look.Pow); break;
       case "sup": c.DrawColoredPolygon(P(0, .35f, .5f, 0, 1, .35f, 1, 1, 0, 1), Look.Accent); break;
       case "men": c.DrawCircle(at + new Vector2(5.5f, 2.6f), 2.7f, bone); c.DrawColoredPolygon(P(0, 1.05f, .08f, .6f, .92f, .6f, 1, 1.05f), bone); break;

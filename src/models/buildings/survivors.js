@@ -1,5 +1,5 @@
 // Survivors: nothing here was ever meant to be a building. A bus, half an aeroplane, a water tower, and everything that burns or turns
-import { put, C, L, ca, sa, B, place, pair, S, ringOf, R, T, gear } from '../../shapes.js';
+import { put, C, D, L, ca, sa, B, place, pair, S, ringOf, R, T, gear } from '../../shapes.js';
 import { jacket, collar, head, sleeve } from '../../people.js';
 import {
   PERSON, statue, def, sin, wash, kick, bags, PRESS, swing, nz, spike, autoHead, skull, triHead, rShin, autoTorso, max0, abs
@@ -246,76 +246,48 @@ kb(
   { smoke: [[.66, 1.8, -.5, .15]], signs: [['fire', 'base', .72, .5, .55, .42], ['pool', 'base', .6, 0, .7, 1.7, [1, .42, .12], .34]], }
 );
 
-// The nodding pump. Crank and beam follow the same turn
+// Dug in: sandbags, railway sleepers, and the turret of a Thresher nobody needs any more. When people are inside, there is light in the slits
+// and a barrel in every one of them
+const WALL = 1.06;
 kb(
-  's_gas', 2.7,
+  's_bunk', 1.7,
   {
     base: [
-      '', [0, 0, 0], ...yard(3, 7), C('iron', .5, .62, .34, .78, .16, .05, 0, 0, 0, 20),
-      C('aether', .4, .4, .08, .78, .33, .05, 0, 0, 0, 20),
-      ...ringOf(6, a => L('wood', .05, .045, [.78 + ca(a) * .78, 0, .05 + sa(a) * .78], [.78 + ca(a) * .5, .42, .05 + sa(a) * .5])),
-      ...pair(s => [
-        L('rust', .075, .055, [-.62, .05, s * .42], [-.1, 1.86, s * .13]), L('rust', .075, .055, [.36, .05, s * .42], [-.1, 1.86, s * .13]),
-        L('iron', .035, .035, [-.36, .95, s * .27], [.13, .95, s * .27]), L('iron', .03, .03, [-.36, .95, s * .27], [.3, .25, s * .4]),
-      ]),
-      ...[.5, .85, 1.2, 1.5].map(y => L('iron', .02, .02, [-.1, y, -.36 + y * .13], [-.1, y, .36 - y * .13])),
-      B('dark', .7, .34, .5, -1.05, .2, 0), C('iron', .16, .16, .62, -1.05, .5, 0, 1.57), B('hazard', .72, .06, .52, -1.05, .38, 0),
-      // tanks behind it, and the pipe that carries the light away
-      ...[[-.95, -1.0, .34], [-.2, -1.1, .3]].flatMap(([x, z, r]) => [
-        C('copper', r, r, .95, x, .55, z, 0, 0, 0, 18), S('copper', r, x, 1.02, z, 1, .4, 1),
-        ...[.3, .75].map(y => R('rust', r * 1.02, .025, x, y, z, 1.57)),
-        C('iron', .04, .04, .25, x, 1.2, z), R('warn', .08, .015, x, 1.32, z, 1.57),
-      ]),
-      C('team', .345, .345, .2, -.95, .55, -1.0, 0, 0, 0, 18), L('runV', .045, .045, [.6, .3, -.3], [.35, .3, -1.05]),
-      L('runV', .045, .045, [.35, .3, -1.05], [.05, .5, -1.1]), L('iron', .055, .055, [-.4, .75, -1.08], [-.75, .75, -1.02]),
-      ...chim(-1.3, -.45, 1.7, .12), ...crate(-1.1, .95, .3), ...drum(-.7, 1.05, 'denim'), ...drum(-.42, 1.12, 'rust'),
-      tyre(1.2, .1, 1.05, .2),
-      B('wood', .9, .05, .3, .2, .1, 1.15, 0, .1), ...bulbs([-.1, 1.8, .15], [1.25, .95, 1.1], 5, .2),
-      L('wood', .03, .025, [1.25, 0, 1.1], [1.25, 1, 1.1]),
+      '', [0, 0, 0], ...yard(3, 51),
+      ...ringOf(8, (a, i) => {
+        const on = i % 2 === 0, at = l => place(l, ca(a) * WALL, 0, sa(a) * WALL, 1, 0, -a, 0);
+        return at([
+          T('crete', [.44, .96], [.34, .86], .56, 0, .28, 0), T('crete', [.34, .86], [.3, .8], .16, 0, .9, 0), ...pair(q => B('crete', .3, .22, .17, 0, .68, q * .34)),
+          ...(on ? [B('coal', .06, .2, .52, -.1, .68, 0), B('iron', .36, .035, .56, .02, .575, 0), B('fire', .03, .08, .44, -.07, .66, 0)] : [T('rust', [.04, .6], [.04, .55], .34, .13, .66, 0, 0, 0, .06), ...pair(q => S('iron', .03, .16, .74, q * .22))]),
+        ]);
+      }),
+      // two rows of sandbags outside, and gaps where somebody has to look out
+      ...ringOf(18, (a, i) => bags(1, () => [ca(a) * 1.38, .1, sa(a) * 1.38])), ...ringOf(16, (a, i) => bags(1, () => [ca(a + .2) * 1.34, .26, sa(a + .2) * 1.34])),
+      // the roof: sleepers, rails across them, earth on top
+      ...row(7, i => { const x = -.84 + i * .28, l = 2 * Math.sqrt(Math.max(.1, 1.32 - x * x)); return B(i % 3 === 1 ? 'dry' : 'wood', .24, .13, l, x, 1.04 + i % 2 * .015, 0, 0, (i % 3 - 1) * .03, 0); }),
+      ...pair(q => B('steel', 2.05, .07, .07, 0, 1.15, q * .52, 0, q * .05, 0)), T('rust', [1.0, .9], [.8, .7], .08, .04, 1.16, .02, 0, .3, 0),
+      ...bags(7, i => { const a = 1.9 + i * .6; return [ca(a) * .74, 1.2, sa(a) * .74]; }),
+      // the way in, at the back
+      ...place([B('coal', .1, .62, .5, 0, .34, 0), ...pair(q => B('wood', .16, .78, .12, .05, .39, q * .32)), B('wood', .2, .12, .84, .05, .82, 0), Q('dry', .04, .56, .42, .16, .3, .36, 0, -.9, 0), S('glowO', .05, .12, .93, 0), C('iron', .07, .07, .03, .12, .97, 0)], ca(3.53) * 1.28, 0, sa(3.53) * 1.28, 1, 0, -3.53, 0),
+      ...chim(-.48, .46, 1.72, .1, 1.1), L('iron', .022, .016, [-.3, 1.1, -.62], [-.3, 2.15, -.62]), B('team', .02, .24, .44, -.3, 1.98, -.38), ...crate(1.2, 1.12, .22), ...drum(-1.1, 1.22, 'denim'), tyre(-1.35, .1, -.9, .2),
+      ...pair(q => spike(.04, [1.42, .02, q * .5], [1.72, .3, q * .58], 'wood')), B('team', .5, .2, .03, 0, .3, 1.32, -.1), ...bulbs([-.3, 1.95, -.62], [-1.28, .95, -.5], 4, .15),
     ],
-    crank: [
-      'base', [-1.05, .72, 0],
-      ...pair(s => [
-        T('rust', [.2, .1], [.5, .1], .62, 0, -.22, s * .32, Math.PI), C('gun', .1, .1, .14, 0, 0, s * .32, 1.57),
-        S('hazard', .06, 0, .3, s * .38),
-      ]),
-      C('iron', .05, .05, .72, 0, .3, 0, 1.57),
+    cap: [
+      'base', [.1, 1.2, 0], C('gun', .36, .44, .2, 0, .08, 0, 0, 0, 0, 12), D('plate', .38, 1.3, .03, 0, .16, 0, 0, 0, 0, 1, .62, 1), T('char', [.1, .3], [.08, .26], .09, .33, .2, 0), B('glowO', .02, .03, .2, .385, .2, 0),
+      R('iron', .17, .02, -.05, .4, 0, 1.57), C('rust', .16, .16, .04, -.05, .4, 0, 0, 0, 0, 14), L('iron', .025, .025, [-.05, .42, .06], [-.05, .62, .06]), B('iron', .09, .05, .06, -.02, .63, .06), S('glowR', .018, .03, .63, .06),
     ],
-    rod: [
-      'base', [-1.05, .72, 0], ...pair(s => L('iron', .03, .03, [0, 0, s * .22], [0, 1.16, s * .1])),
-      C('iron', .045, .045, .5, 0, 0, 0, 1.57),
-    ],
-    beam: [
-      'base', [-.1, 1.92, 0], B('rust', 1.85, .16, .16, -.05, .02, 0), B('iron', 1.75, .04, .22, -.05, .1, 0),
-      C('dark', .12, .12, .36, 0, 0, 0, 1.57),
-      ...pair(s => L('iron', .02, .02, [-.85, .1, s * .05], [.75, .1, s * .05])), B('iron', .1, .12, .4, -.95, 0, 0),
-      // the head
-      ...row(5, i => B(
-        i === 2 ? 'team' : 'rust', .2, .17, .15, .84 + ca((i - 2) * .42) * .12, .02 - (i - 2) * .15, 0, 0, 0, (2 - i) * .3
-      )),
-      ...place(skull('glowV'), .82, .34, 0, .95),
-    ],
-    pull: [
-      'base', [.88, 1.72, .03], L('iron', .016, .016, [0, .1, 0], [0, -1.5, 0]), C('brass', .05, .05, .18, 0, -.55, 0),
-      B('iron', .2, .04, .06, 0, -.45, 0),
-    ],
+    ...Object.fromEntries([0, 1, 2, 3].map(i => ['g' + i, ['base', [ca(i * 1.5708) * .86, .69, sa(i * 1.5708) * .86], ...place([L('dark', .042, .036, [0, 0, 0], [.52, 0, 0]), ...row(3, k => R('gun', .046, .01, .26 + k * .08, 0, 0, 0, 1.57)), C('brass', .05, .042, .09, .54, 0, 0, 0, 0, 1.57)], 0, 0, 0, 1, 0, -i * 1.5708, 0)]])),
   },
   (P, u) => {
-    const a = u.t * 2.1, y = sin(a) * .3;
-    P.crank.rz = a - 1.57;
-    P.rod.x = ca(a) * .3;
-    P.rod.y = y;
-    P.rod.rz = ca(a) * .27;
-    P.beam.rz = -y * 1.05;
-    P.pull.y = -y * .95;
+    P.cap.ry = sin(u.t * .35) * 1.3;
+    for (let i = 0; i < 4; i++) { // in and out through the slits
+      const a = i * 1.5708, k = u.wk * .24 - .24 - kick(u.a, .14) * .05 * u.wk, q = sin(u.t * .8 + i * 1.9) * .18 * u.wk;
+      P['g' + i].x = ca(a) * k;
+      P['g' + i].z = sa(a) * k;
+      P['g' + i].ry = q;
+    }
   },
-  {
-    smoke: [[-1.3, 1.85, -.45, .16]],
-    signs: [
-      ['pool', 'base', .78, 0, .2, 2.2, [.55, .3, 1], .3], ['mist', 'base', .78, .4, .05, .5, [.5, .32, .85]],
-      ['steam', 'base', -.95, 1.3, -1.0, .2],
-    ],
-  }
+  { muzzle: [1.45, .95, 0], smoke: [[-.48, 1.85, .46, .1]] }
 );
 
 // Half an aeroplane

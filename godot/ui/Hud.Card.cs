@@ -183,6 +183,10 @@ public sealed partial class Hud {
         off = done || busy || shut, locked = shut && !done, why = done ? "Researched" : busy ? "Already in progress" : $"Requires: {hq} {Rules.Roman[l.tier]}", run = _ => Give(new Act { what = Ask.Study, ids = [b.id], s = l.ab }),
       };
     }
+    if (d.hold > 0) C[0] = new Cmd {
+      glyph = "out", n = "Everybody out", d = "The people inside climb out.", off = !same.Exists(x => x.inside is { Count: > 0 }), why = "Nobody is inside. Select people and right-click the bunker",
+      run = _ => { if (Give(new Act { what = Ask.Out, ids = Ids(same) })) Sound.Play("order"); },
+    };
     if (d.aloft) C[14] = new Cmd {
       glyph = "lift", n = "Take off", d = "The whole building flies to another place. In the air it can do nothing but move, and only those who can shoot upwards can hurt it.",
       run = _ => { if (Give(new Act { what = Ask.Rise, ids = Ids(same) })) Sound.Play("order"); },

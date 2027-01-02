@@ -55,7 +55,7 @@ public sealed class Arena : Mission {
   /// <summary>Workers at the start of a fight with bases: more than in a skirmish, because nobody wants to watch the first two minutes.</summary>
   public const int Crew = 10;
   static MapOptions Ground(string theme, double seed) => new() {
-    N = 72, seed = seed, theme = theme, sym = true, scatter = 5, marks = 1, wrecks = 2, flora = .8, bases = [new() { x = 13, y = 36, a = M.Pi, ore = 0, gas = 0 }],
+    N = 72, seed = seed, theme = theme, sym = true, scatter = 5, marks = 1, wrecks = 2, flora = .8, bases = [new() { x = 13, y = 36, a = M.Pi, ore = 0 }],
   };
   public static readonly OrderedDictionary<string, (string name, Func<MapOptions> o)> Grounds = new() {
     ["basin"] = ("Ash Basin", () => { var o = Ground("ash", 7); o.chasms = [[36, 12, 4]]; return o; }),
@@ -64,7 +64,7 @@ public sealed class Arena : Mission {
   };
   public static int Size(Dictionary<string, int> army) => army.Values.Sum();
   public static double Worth(Dictionary<string, int> army) => army.Sum(a => Data.All[a.Key].Price / Data.All[a.Key].pair * a.Value);
-  /// <summary>A mixed army for about that much ore and aether.</summary>
+  /// <summary>A mixed army for about that much ore and energy.</summary>
   public static Dictionary<string, int> Draft(char f, double value, Func<double> rand) {
     List<Def> l = Data.Fighters(f);
     Dictionary<string, int> army = [];
@@ -80,7 +80,7 @@ public sealed class Arena : Mission {
   public int[] sent = [0, 0], left = [0, 0];
   /// <summary>Where to look.</summary>
   public (double x, double y) focus = (36, 36);
-  /// <summary>Both start with a base and build up, like in a skirmish; ore and aether never run out.</summary>
+  /// <summary>Both start with a base and build up, like in a skirmish; ore and energy never run out.</summary>
   public readonly bool bases, rich;
   /// <summary>Whose eyes the spectator has.</summary>
   public int Guest => players.Length - 1;

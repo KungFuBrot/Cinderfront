@@ -47,10 +47,10 @@ public sealed partial class View {
   }
   // How steeply something that flies in an arc leaves the barrel
   static double Climb(string fx, double way) => Arc(fx) * PI / Max(2, way);
-  static double Arc(string fx) => fx switch { "shell" => 3.2, "glob" or "resin" => 4.2, "acid" => 1.1, "thorn" => .4, "bees" or "dust" => .8, "bomblet" => 1.3, _ => 0 };
+  static double Arc(string fx) => fx switch { "shell" => 3.2, "glob" or "resin" => 4.2, "acid" => 1.1, "thorn" => .4, "coconut" => 1.7, "bird" => 1.3, "bees" or "dust" => .8, "bomblet" => 1.3, _ => 0 };
   /// <summary>Is this unit busy with somebody it can reach from here? Then it takes its stance before the first shot.</summary>
   Entity? Quarry(Entity e) {
-    if (e.def.w is not { Length: > 0 } w || w[0].rg <= 1 || e.stun > sim.tick) return null;
+    if (e.def.w is not { Length: > 0 } w || w[0].rg <= 1 && e.def.block == 0 || e.stun > sim.tick) return null;
     int id = e.q.Count > 0 && e.q[0].t == Do.Attack ? e.q[0].id : e.tgt;
     if (id == 0 || Who(id) is not Entity q || q.dead || q.kind == Kind.Node || !sim.Hostile(e.pl, q.pl)) return null;
     return sim.Gap(e, q) <= sim.Reach(e, e.sieged && e.def.siege != null ? e.def.siege : w[0], q) + (e.def.id == "s_ship" ? 3 : .6) ? q : null;

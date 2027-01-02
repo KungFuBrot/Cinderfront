@@ -190,6 +190,10 @@ export const card = {
           run: () => s.study(b.id, l.ab),
         };
       });
+      if (d.hold && b.inside.length) C[0] = {
+        g: 'out', n: 'Everybody out', d: 'The people inside climb out.',
+        run: () => { for (const x of same) s.unload(x.id); play('order'); },
+      };
       if (d.aloft && !same.some(x => x.q.length)) C[14] = {
         g: 'lift', n: 'Take off', d: 'The whole building flies to another place. In the air it can do nothing but move, and only those who can shoot upwards can hurt it.',
         run: () => { if (same.map(x => s.takeOff(x.id)).some(Boolean)) play('order'); },
@@ -226,11 +230,11 @@ export const card = {
         const p = s.players[i], has = k => (p.rich ? '∞' : Math.floor(p.res[k])), c = this.view.teamCol(i).map(v => Math.round(255 * Math.min(1, v) ** .45));
         return `<div style="--c:rgb(${c})"><b>${M.name(i)}</b><span>`
           + (M.bases
-            ? `<i class="ore" title="Ore">${has(0)}</i>` + `<i class="${p.f === 'r' ? 'pow' : 'gas'}" title="${p.f === 'r' ? 'Energy' : 'Aether'}">${has(1)}</i>`
+            ? `<i class="ore" title="Ore">${has(0)}</i>` + (p.f === 's' ? '' : `<i class="pow" title="Energy">${has(1)}</i>`)
               + `<i class="sup${p.sup >= p.cap ? ' full' : ''}" title="Supply">${Math.ceil(p.sup)}/${p.cap}</i>`
               + `<i class="men" title="Units">${m.sent[i]}</i><i class="house" title="Buildings">${m.left[i]}</i>`
             : `<i class="men" title="Units left">${m.left[i]}/${m.sent[i]}</i><i class="sup" title="Supply">${Math.ceil(p.sup)}</i>`
-              + `<i class="${p.f === 'r' ? 'pow' : 'gas'}" title="${p.f === 'r' ? 'Energy' : 'Aether'}">${has(1)}</i>`)
+              + (p.f === 's' ? '' : `<i class="pow" title="Energy">${has(1)}</i>`))
           + '</span></div>';
       };
     this.put('score', side(0) + `<p>${clock}${this.game.halted ? '<em>Paused</em>' : M.replay ? '<em>Saved game</em>' : ''}</p>` + side(1));
@@ -245,10 +249,10 @@ export const card = {
     else this.put(
       'res',
       `<i class="ore">${Math.floor(p.res[0])}</i>`
-        + (p.f === 'r'
+        + (p.f !== 's'
           ? `<i class="pow${p.en.volt < .9 ? ' full' : ''}" title="Energy: stock and change per second">${Math.floor(p.res[1])}<small>`
             + (b => (b < 0 ? '−' : '+') + Math.abs(b).toFixed(1))(p.en.make + p.en.eat - p.en.need) + '</small></i>'
-          : `<i class="gas">${Math.floor(p.res[1])}</i>`)
+          : '')
         + (p.f === 'm' ? `<i class="pod" title="Pods growing / room for pods">${s.pods(this.pl).length}/${s.slots(this.pl)}</i>` : '')
         + `<i class="sup${p.sup >= p.cap ? ' full' : ''}">${Math.ceil(p.sup)}/${p.cap}</i>` + clock
         + (p.dev ? '<i class="dev" title="Developer mode: endless money, everything builds at once">DEV</i>' : '')
@@ -312,7 +316,7 @@ export const card = {
     if (e.kind === 'n') {
       this.put(
         'about',
-        `<div class="one"><div><h3>${e.t === 'ore' ? 'Ore vein' : 'Aether well'}</h3><p>${Math.max(0, Math.round(e.amt))} left</p></div></div>`
+        `<div class="one"><div><h3>Ore crystals</h3><p>${Math.max(0, Math.round(e.amt))} left</p></div></div>`
       );
       return;
     }
@@ -359,8 +363,9 @@ export const card = {
       x += `<p class="st">Overgrown: ${p.land} fields · room for ${s.slots(this.pl)} pods · ${Math.floor(p.stats.fed)} ore from the dead</p>`;
     if (mine && d.line && e.run)
       x += `<p class="st">Line speed +${Math.round(Math.min(GRID.hot, e.run.n * GRID.warm) * 100)}%${e.loop ? ' · running on' : ''}</p>`;
-    if (mine && p.f === 'r' && (d.make || d.hq))
-      x += `<p class="st">Energy +${p.en.make.toFixed(1)} made, +${p.en.eat.toFixed(1)} eaten, −${p.en.need.toFixed(1)} used · `
+    if (mine && d.hold) x += `<p class="st">Inside: ${e.inside?.length || 0} of ${d.hold}</p>`;
+    if (mine && p.f !== 's' && d.make)
+      x += `<p class="st">Energy +${p.en.make.toFixed(1)} made${p.f === 'r' ? `, +${p.en.eat.toFixed(1)} eaten, −${p.en.need.toFixed(1)} used` : ''} · `
         + `room for ${p.en.room}</p>`;
     if (mine && d.id === 'r_hq') x += `<p class="st">Directive: ${p.mode ? ABILITIES[p.mode].n.split(': ')[1] : 'none'}</p>`;
     if (mine && d.id === 'e_hq') {

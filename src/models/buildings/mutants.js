@@ -1,6 +1,6 @@
 // Mutants: nothing is built, everything grows, and it grows out of what has died. Every house has two sides, like the Tree of Life: to the
 // right (+x) it is alive, moss, blossoms and warm light; to the left (-x) there is bleached wood, thorns, bones and the cold light of the dead.
-// This file: what all of them share, the main building, the spire, the well and the burrow
+// This file: what all of them share, the main building, the sunleaf and the burrow
 import { C, L, ca, sa, pair, S, ringOf, R, chain, E, M, cut, at, fine, place } from '../../shapes.js';
 import * as THREE from '../../../vendor/three.module.js';
 import { def, sin, max0, nz, twitch, skull } from '../kit.js';
@@ -165,86 +165,46 @@ cb(
   { signs: [['pool', 'base', .8, 0, .6, 3.2, LIGHT, .24], ['pool', 'base', -1.3, 0, .3, 2.6, COLD, .3], ['spores', 'heart', 0, .9, 0, 1.2], ['mist', 'base', -1.3, .3, .4, 1, [.2, .3, .28]]] }
 );
 
-// A flower as high as a house, on a stem that winds itself around a backbone. It opens and closes with the light, and who looks into it finds
-// somebody who looks back
+// Leaves as large as a sail. They turn after the sun and let it run down through their veins into the bulbs at the foot, where it is kept: at
+// night one can see how full they are
 cb(
   'm_sup', 2.6,
   flat({
     base: [
       '', [0, 0, 0], roots(8, .9, 'oak', .1, .2), bank(.86, .34, 4),
-      row(9, i => [E('bone2', [0, .2 + i * .15, 0], [.085, .055, .085]), pair(s => L('bone2', .03, .008, [-.04, .2 + i * .15, s * .05], [-.18, .24 + i * .15, s * .17]))]), cage(-.55, .1, 1.57, 3, .3, .42, .24),
       [0, 2.094, 4.189].map((a, j) => chain(j ? 'vine' : 'gaunt', pts(8, i => {
-        const k = i / 7, q = a + k * 5.2, r = .34 * (1 - k) ** 1.3 + .07;
-        return [ca(q) * r, .1 + k * 1.45, sa(q) * r, .12 - k * .05];
+        const k = i / 7, q = a + k * 5.2, r = .26 * (1 - k) ** 1.3 + .06;
+        return [ca(q) * r, .1 + k * 1.5, sa(q) * r, .11 - k * .045];
       }))),
-      row(7, i => { const a = i * 2.4, y = .5 + i * .13, r = .2; return leaf(ca(a) < 0 ? 'wilt' : i % 2 ? 'grove' : 'grove2', at3(a, r * .6, y), at3(a, r + .46 - i * .03, y + (ca(a) < 0 ? -.05 : .22)), .14, .22); }),
-      badge(.6, .62, .62, .2), badge(2.7, .62, .56, .2), badge(4.8, .62, .6, .2),
+      row(5, i => { const a = i * 2.4, y = .4 + i * .15; return leaf(ca(a) < 0 ? 'wilt' : 'grove2', at3(a, .1, y), at3(a, .5 - i * .03, y + .16), .12, .22); }),
+      badge(.6, .66, .6, .18), badge(2.7, .66, .56, .18), badge(4.8, .66, .6, .18),
     ],
-    head: [
-      'base', [0, 1.5, 0], E('grove', [0, .02, 0], [.2, .16, .2]), S('glowE', .15, 0, .1, 0, 1, .8, 1), head(-.06, .3, 0, 0, 1.05, 'glowE', .85), ringOf(8, (a, i) => [L('lily', .012, .009, [0, .1, 0], at3(a, .13, .52 + i % 2 * .08)), S('honey', .035, ...at3(a, .13, .55 + i % 2 * .08))]),
-      ringOf(6, a => leaf('grove', at3(a + .5, .1, 0), at3(a + .5, .5, -.06), .13, .3)),
-    ],
-    ...parts(6, i => {
-      const a = i * 1.047, c = ca(a), s = sa(a), n = [c, .15, s], m = i % 2 ? 'team' : 'rose';
-      return ['p' + i, ['head', [c * .1, .05, s * .1], leaf(m, [0, 0, 0], [c * .42, .92, s * .42], .3, -.3, n), leaf('dusk', [c * -.03, .05, s * -.03], [c * .26, .72, s * .26], .2, -.28, n)]];
+    // light that is kept for later
+    ...parts(5, i => { const a = i * 1.257 + .4, r = .5; return ['b' + i, ['base', at3(a, r, .36), S('honey', .135, 0, .08, 0, 1, 1.3, 1), ringOf(6, q => L('vine', .014, .01, at3(q, .125, -.02), at3(q, .05, .26))), ringOf(5, q => leaf('grove2', at3(q, .03, .25), at3(q, .17, .33), .045, .2)), L('vine', .034, .022, [0, .25, 0], [ca(a) * -.38, .44, sa(a) * -.38])]]; }),
+    head: ['base', [0, 1.58, 0], E('grove', [0, 0, 0], [.16, .14, .16]), S('glowE', .11, 0, .13, 0, 1, .8, 1), ringOf(8, (a, i) => [L('lily', .01, .007, [0, .1, 0], at3(a, .1, .36 + i % 2 * .06)), S('honey', .028, ...at3(a, .1, .38 + i % 2 * .06))])],
+    ...parts(7, i => {
+      const a = i * 6.283 / 7, c = ca(a), q = sa(a), l = 1.02 + i % 2 * .16, y = i % 2 ? .34 : .1, n = [0, 1, 0], up = (k, w = 0) => [c * l * k - q * w, y * k + .44 * k * (1 - k) + .012, q * l * k + c * w];
+      return ['p' + i, [
+        'head', [0, .04, 0], leaf(i === 3 || i === 4 ? 'wilt' : i % 2 ? 'grove' : 'grove2', [0, 0, 0], [c * l, y, q * l], .42, .11, n),
+        // the veins carry it down
+        chain('honey', [.08, .3, .52, .74, .94].map((k, j) => [...up(k), .017 - j * .003])), fine([.26, .44, .62].flatMap(k => pair(s => L('honey', .008, .003, up(k), up(k + .16, s * .24 * (1.1 - k)))))),
+        L('vine', .035, .014, [0, -.03, 0], up(.8).map((v, j) => v - (j === 1 ? .05 : 0))),
+      ]];
     }),
   }),
   (P, u) => {
-    const o = .38 + sin(u.t * .5) * .24;
-    P.head.rz = nz(u.t * .7, 2) * .1;
-    P.head.rx = nz(u.t * .7, 5) * .1;
-    P.head.s = 1 + sin(u.t * 1.6) * .02;
-    for (let i = 0; i < 6; i++) { P['p' + i].rz = -ca(i * 1.047) * o; P['p' + i].rx = sa(i * 1.047) * o; }
-  },
-  { signs: [['spores', 'head', 0, .5, 0, .5], ['pool', 'base', 0, 0, .1, 1.7, LIGHT, .24]] }
-);
-
-// A vine as thick as a trunk has grown along the neck of a dead giant. It bends over the well and drinks, and one can see how it swallows
-const STEM = [
-  [-1.05, .3, -.85, .3], [-1.28, .78, -.62, .27], [-1.12, 1.35, -.4, .24], [-.62, 1.74, -.2, .21], [-.02, 1.76, -.02, .19],
-  [.42, 1.42, .12, .17], [.6, .98, .18, .15],
-];
-cb(
-  'm_gas', 2.4,
-  flat({
-    base: [
-      '', [0, 0, 0], roots(9, 1.4, 'oak', .13, .22), bank(1.36, .34, 7), cut(.08, E('grove', [.62, .36, .18], [.56, .3, .56])), bank(.62, .3, 9, -1.0, -.82),
-      C('aether', .5, .5, .06, .62, .22, .18, 0, 0, 0, 24), stones(11, .6, .62, .18, .15), pads([[.42, -.1, .12], [.85, .42, .14], [.95, -.02, .09], [.4, .45, .1]], .27),
-      row(9, i => { const a = 3.4 + i * .3, h = .5 + hh(i) * .35; return [L('grove', .014, .009, [.62 + ca(a) * .7, .05, .18 + sa(a) * .7], [.62 + ca(a) * .76, h, .18 + sa(a) * .76]), L('chest', .03, .026, [.62 + ca(a) * .757, h, .18 + sa(a) * .757], [.62 + ca(a) * .77, h + .15, .18 + sa(a) * .77])]; }),
-      badge(.5, 1.32, .5, .22), badge(2.0, 1.2, .5, .22), head(-.35, .36, 1.0, 1.2, 1.2), shroom(-.5, .4, .85, .13, 'mush', .3), shroom(-.7, .34, .98, .08, 'mushb'),
-    ],
-    ...Object.fromEntries(STEM.slice(0, -1).map(([x, y, z, r], i) => {
-      const [X, Y, Z, q] = STEM[i + 1], d = [X - x, Y - y, Z - z], m = d.map(v => v * .5);
-      return [
-        'w' + i,
-        [
-          'base', [x, y, z], M(i < 1 ? 'oak' : 'grove', r, r * .1, q, [0, 0, 0], d), { ...R('vine', (r + q) * .52, .04, ...m, 1.2, 0, 0), soft: 1 },
-          pair(s => i < 3 ? L('bone2', .055, .012, m, [m[0] - .22, m[1] + .1, m[2] + s * (.56 - i * .06)]) : leaf('grove', m, [m[0] - .1, m[1] + .18, m[2] + s * (.62 - i * .04)], .16, .24)), L('bone2', .06, .008, [m[0] - r * .3, m[1] + r * .5, m[2]], [m[0] - r * 1.5, m[1] + r * 2.1, m[2]]), ...(i > 0 && i < 5 ? [flower(i % 2 ? 'dusk' : 'team', [m[0] - r * .4, m[1] + r * .95, m[2]], [-.3, 1, .1], .16, 7)] : []),
-        ],
-      ];
-    })),
-    maw: [
-      'base', [.6, .98, .18], E('grove', [0, .02, 0], [.2, .16, .2]), ringOf(7, a => leaf('dusk', at3(a, .1, 0), at3(a, .44, -.42), .2, .3, [ca(a), .6, sa(a)])), ringOf(7, a => leaf('lily', at3(a + .45, .08, -.02), at3(a + .45, .3, -.36), .13, .3, [ca(a + .45), .6, sa(a + .45)])),
-      S('glowV', .12, 0, -.18, 0), ringOf(8, a => L('bone', .03, .003, at3(a, .17, -.06), at3(a + .1, .2, -.36))), L('honey', .02, .014, [0, -.2, 0], [0, -.58, 0]), S('honey', .04, 0, -.6, 0),
-    ],
-    sac: [
-      'base', [-1.0, .42, -.95], S('glowV', .3, 0, .16, 0, 1, 1.15, 1), ringOf(6, a => leaf('grove', at3(a, .12, -.2), at3(a, .42, .28), .2, -.34, [ca(a), .1, sa(a)])), ringOf(5, a => leaf('dusk', at3(a + .5, .08, .44), at3(a + .5, .3, .62), .1, .2)),
-    ],
-  }),
-  (P, u) => {
-    const t = u.t * 2.2;
-    for (let i = 0; i < 6; i++) {
-      const k = max0(sin(t + i * .85)) ** 3; // runs from the blossom to the bulb
-      P['w' + i].s = 1 + k * .16;
-      P['w' + i].y = sin(u.t * .9 - i * .4) * .03 * i / 3;
-      P['w' + i].z = sin(u.t * .7 - i * .5) * .04 * i / 3;
+    // all of them lean a little towards the sun
+    const o = sin(u.t * .5) * .05;
+    P.head.rz = nz(u.t * .5, 2) * .05 - .1;
+    P.head.rx = nz(u.t * .5, 5) * .05 - .08;
+    for (let i = 0; i < 7; i++) {
+      const a = i * 6.283 / 7, k = o + nz(u.t * .8, i * 1.7) * .05;
+      P['p' + i].rz = ca(a) * k;
+      P['p' + i].rx = -sa(a) * k;
     }
-    P.maw.y = sin(u.t * .9 - 2.4) * .06 - .03;
-    P.maw.z = sin(u.t * .7 - 3) * .08;
-    P.maw.s = 1 + max0(sin(t + 5.4)) * .1;
-    P.sac.s = 1 + max0(sin(t - .6)) ** 2 * .16;
+    for (let i = 0; i < 5; i++) P['b' + i].s = 1 + max0(sin(u.t * 1.3 - i * 1.257)) ** 2 * .12;
   },
-  { signs: [['pool', 'base', .62, 0, .4, 2.3, [.6, .4, 1], .34], ['motes', 'base', .62, .4, .18, .5, [.7, .5, 1]], ['spores', 'sac', 0, .4, 0, .4]] }
+  { signs: [['pool', 'base', 0, 0, .1, 1.9, [1, .72, .24], .3], ['motes', 'head', 0, .3, 0, .5, [1, .8, .35]]] }
 );
 
 // A hill full of burrows around a hollow stump. Tusks hold the doors open, and somebody always looks out of one of them

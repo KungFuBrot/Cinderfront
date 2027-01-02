@@ -88,9 +88,9 @@ const SCENES = {
     make() {
       const s = stage('ash', 'sr', { sky: DUSK, seed: 12, flora: .5 });
       for (const [id, x, y] of [
-          ['s_fac', 34, 26], ['s_fac', 47, 22], ['s_gas', 41, 30], ['s_hq', 40, 20], ['s_tech', 53, 28], ['s_air', 29, 20],
+          ['s_fac', 34, 26], ['s_fac', 47, 22], ['s_bunk', 41, 30], ['s_hq', 40, 20], ['s_tech', 53, 28], ['s_air', 29, 20],
           ['s_sup', 46, 31],
-          ['s_sup', 36, 33], ['s_bar', 55, 20], ['s_gas', 26, 28],
+          ['s_sup', 36, 33], ['s_bar', 55, 20], ['s_bunk', 26, 28],
         ]) s.build(id, 0, x, y);
       s.build('x_train', 0, 42, 37);
       for (const b of s.builds(0)) if (b.def.id === 's_fac') b.q.push({ u: 's_tank', t: 0, T: 999 });
@@ -168,14 +168,14 @@ const SCENES = {
       const s = stage('ash', 'sm', { sky: DUSK, seed: 33, flora: .7 });
       for (const [id, x, y] of [
           ['s_hq', 40, 28], ['s_bar', 50, 27], ['s_fac', 31, 24], ['s_tech', 48, 19], ['s_sup', 34, 32], ['s_sup', 45, 33],
-          ['s_tur', 54, 34], ['s_tur', 29, 35], ['s_gas', 57, 24],
+          ['s_tur', 54, 34], ['s_tur', 29, 35], ['s_bunk', 57, 24],
         ]) s.build(id, 0, x, y);
       for (const b of s.builds(0)) if (/fac|bar/.test(b.def.id)) b.q.push({ u: 's_tank', t: 0, T: 999 });
       const w = s.build('s_air', 0, 24, 44, false);
       w.prog = .45;
       this.crew = group(s, 0, [['s_worker', 4]], 28, 46, 6, PI);
       s.order(this.crew.map(u => u.id), { t: 'repair', id: w.id });
-      this.walk = group(s, 0, [['s_catch', 1], ['s_hound', 3], ['s_gun', 6], ['s_burn', 2]], 30, 41, 5, 0);
+      this.walk = group(s, 0, [['s_catch', 3], ['s_gun', 6], ['s_burn', 2]], 30, 41, 5, 0);
       go(s, this.walk, 34, 1);
       this.big = group(s, 0, [['s_fort', 1]], 49, 48.5, 6, PI);
       this.tanks = group(s, 0, [['s_tank', 2], ['s_walk', 2]], 58, 49, 8, PI);

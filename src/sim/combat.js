@@ -1,6 +1,8 @@
 // Sim, part: targets, shots and damage
-import { GROWTH, MIND, DT, TICK, ORBIT, SPREAD, HIGH } from '../data.js';
-import { has, hyp } from './shared.js';
+import { GROWTH, MIND, DT, TICK, ORBIT, SPREAD, HIGH, BUNKER } from '../data.js';
+import { has, hyp, fuel } from './shared.js';
+
+const SLIT = [1.45, .8, 0]; // where the shots leave a bunker, seen in the direction of the target
 
 export const combat = {
   weapon(u, e) {
@@ -94,13 +96,13 @@ export const combat = {
   charged(u, w) {
     const p = this.players[u.pl];
     if (!u.charge) {
-      if (p.res[1] < w.en) return false;
+      if (p.res[fuel(p)] < w.en) return false;
       this.ev('charge', { id: u.id, x: u.x, y: u.y, t: w.charge });
     }
     u.charge += DT * p.en.volt;
     if (u.charge < w.charge) return false;
     u.charge = 0;
-    p.res[1] = Math.max(0, p.res[1] - w.en);
+    p.res[fuel(p)] = Math.max(0, p.res[fuel(p)] - w.en);
     return true;
   },
   // A beam that never goes out: its spot wanders after the target and weaves across it, and where it has been the ground burns
@@ -144,17 +146,81 @@ export const combat = {
     u.cd = w.cd * pace * (.95 + this.rand() * .1);
     u.shotAt = this.tick;
     u.shots = (u.shots || 0) + 1;
-    this.launch(u, e, w, k);
+    const n = w.join ? this.joined(u, e, w, k) : 0;
+    if (n) k *= (1 + n) * (1 + w.join.gain * n);
+    this.launch(u, e, w, k, u.pl, w.at, n + 1);
     if (w.suicide) this.kill(u, null);
   },
-  launch(u, e, w, k, pl = u.pl) {
+  // Towers of the same kind that stand close and are ready give their light to this shot, whatever they were aiming at: whoever is ready first
+  // fires for all of them. Only as many as it takes to bring the target down. How many of them
+  joined(u, e, w, k) {
+    const p = this.players[u.pl], T = this.tick, J = w.join, l = this.near(u.x, u.y, J.link, q =>
+      q !== u && q.kind === 'b' && q.def === u.def && q.pl === u.pl && q.prog >= 1 && !(q.stun > T) && q.cd <= 0);
+    let n = 0;
+    for (const q of l) {
+      if (n >= J.crew || (w.en && p.res[fuel(p)] < w.en) || this.bite(w, k * (1 + n) * (1 + J.gain * n), e) >= e.hp) break;
+      if (w.en) p.res[fuel(p)] -= w.en;
+      q.cd = w.cd;
+      q.charge = 0;
+      q.shotAt = T;
+      n++;
+      this.ev('join', { id: q.id, to: u.id, x0: q.x, y0: q.y, x: u.x, y: u.y, fx: w.fx });
+    }
+    return n;
+  },
+  // Whoever sits in a bunker shoots out of it. The shots come from the house, so nobody can shoot back at the people
+  garrison(b) {
+    const T = this.tick, P = this.players[b.pl];
+    for (const u of b.inside) {
+      const w = u.def.w[0];
+      if (u.cd > 0) u.cd -= DT;
+      if (w.rg < 2 || u.cd > 0 || (T + u.id) % 5) continue;
+      const rg = w.rg + BUNKER.rg;
+      let best = null, bd = 1e9;
+      for (const e of this.near(b.x, b.y, rg + HIGH.rg + b.r, e =>
+          e.kind !== 'n' && !e.def.inert && !e.def.trap && this.hostile(b.pl, e.pl) && w.vs.includes(e.def.air ? 'a' : 'g') && this.sees(b.pl, e))) {
+        const g = this.gap(b, e), s = g + (e.doom >= e.hp ? SPREAD.dead : 0) + (e.kind === 'b' && !e.def.w ? SPREAD.dead : 0);
+        if (g <= rg + (this.above(b, e) ? HIGH.rg : 0) && s < bd) { bd = s; best = e; }
+      }
+      if (!best) continue;
+      u.cd = w.cd * (u.stim > T ? .66 : 1) * (.95 + this.rand() * .1);
+      b.shotAt = T;
+      b.shots++;
+      this.launch(b, best, w, (1 + .1 * P.up.atk) * (u.might || 1), b.pl, SLIT);
+    }
+  },
+  board(b, u) {
+    this.release(u);
+    Object.assign(u, { q: [], dead: true, tgt: 0, wp: null, lit: null, x: b.x, y: b.y });
+    this.byId.delete(u.id);
+    b.inside.push(u);
+    this.ev('enter', { id: u.id, to: b.id, x: b.x, y: b.y, pl: b.pl });
+    this.count();
+  },
+  unload(bid) { return this.empty(this.get(bid)); },
+  // Everybody out
+  empty(b) {
+    if (!b?.inside?.length) return false;
+    const l = b.inside, far = b.dead ? .7 : b.def.size / 2 + .7;
+    b.inside = [];
+    l.forEach((u, i) => {
+      const a = 1.2 + i / l.length * 6.283, [x, y] = this.freeSpot(b.x + Math.cos(a) * far, b.y + Math.sin(a) * far);
+      Object.assign(u, { dead: false, x, y, px: x, py: y, gx: x, gy: y, ang: a, best: 0 });
+      this.byId.set(u.id, u);
+      if (!this.list.includes(u)) this.list.push(u);
+      this.ev('exit', { id: u.id, to: b.id, x, y, pl: u.pl });
+    });
+    this.count();
+    return true;
+  },
+  launch(u, e, w, k, pl = u.pl, mz = w.at, size = 1) {
     const low = !HIGH.lob.includes(w.fx) && this.above(e, u);
     if (low) k *= HIGH.up;
     if (u.kind === 'u' && w.rg > 2) u.slope = low ? -1 : this.above(u, e) ? 1 : 0;
     const hit = { w, src: u.id, pl, mul: k, x0: u.x, y0: u.y };
     if (w.sweep) { this.land(hit, null, u.rx, u.ry); return; }
     this.ev('shot', {
-      hot: u.hot || 0, mz: w.at, id: u.id, to: e.id, fx: w.fx, x: u.x, y: u.y, tx: e.x, ty: e.y, air: !!u.def.air, tair: !!e.def.air,
+      hot: u.hot || 0, mz, size, id: u.id, to: e.id, fx: w.fx, x: u.x, y: u.y, tx: e.x, ty: e.y, air: !!u.def.air, tair: !!e.def.air,
       v: w.v || 0,
     });
     const cut = w.v ? this.bite(w, k, e) : 0;
@@ -288,9 +354,14 @@ export const combat = {
   },
   hurt(e, p, k) {
     if (e.dead || e.def.inert) return;
-    const d = this.bite(p.w, p.mul * k, e);
-    this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: p.w.fx });
     const w = p.w, T = this.tick;
+    let d = this.bite(w, p.mul * k, e), parry = false;
+    if (e.def.block && !(e.stun > T)) { // the shield only covers the front
+      const a = Math.atan2(p.y0 - e.y, p.x0 - e.x) - e.ang;
+      parry = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.2;
+      if (parry) d *= 1 - e.def.block;
+    }
+    this.ev('hurt', { id: e.id, by: p.src, x: p.hx, y: p.hy, d, fx: w.fx, parry });
     if (w.blind) e.blind = T + w.blind * TICK;
     if (w.fire) this.ignite(e, w.fire, p.pl);
     if (w.slow && e.kind === 'u' && !has(e.def, 'massive')) e.slow = Math.max(e.slow || 0, T + w.slow * TICK);
@@ -333,10 +404,7 @@ export const combat = {
     this.byId.delete(e.id);
     if (e.kind === 'b' && !e.uid && !e.def.trap) {
       this.stamp(e.x, e.y, e.def.size, 0);
-      if (e.node) {
-        const g = this.byId.get(e.node);
-        if (g) { g.cover = 0; this.stamp(g.x, g.y, 3, g.id); }
-      }
+      this.empty(e);
       for (const j of e.q) if (j.up || j.ab) this.players[e.pl].busy[j.up || j.ab] = false;
     }
     if (e.pl >= 0 && !quiet) {

@@ -3,10 +3,11 @@
 #include "res://shaders/common.gdshaderinc"
 
 #include "res://shaders/bones.gdshaderinc"
+uniform float rain_wet = 0.; // rain runs down on everybody
 uniform sampler2D wear_tex : filter_linear_mipmap, repeat_enable; // red scratches, green dirt, blue cloth, alpha pores
 const vec4 AVERAGE = vec4(.513, .464, .404, .588); // of wear_tex
-uniform vec4 fires[4]; // the strongest fires nearby: place and reach
-uniform vec3 fire_colors[4];
+uniform vec4 fires[6]; // the strongest fires nearby: place and reach
+uniform vec3 fire_colors[6];
 const int LAMPS = 3;
 uniform vec4 lamps[LAMPS]; // searchlights: where they hang, how long their light is
 uniform vec4 lamp_rays[LAMPS]; // where they point, how wide the light is at its end
@@ -58,7 +59,7 @@ void vertex() {
 	world_pos = (S * vec4(p, 1.)).xyz;
 	vec3 n = normalize(mat3(S) * NORMAL);
 	fire_light = vec3(0.);
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 6; i++) {
 		vec3 d = fires[i].xyz - world_pos;
 		float l = length(d), a = max(0., 1. - l / max(fires[i].w, .01));
 		fire_light += fire_colors[i] * a * a * (.3 + .7 * max(0., dot(n, d / max(l, .01))));
@@ -191,6 +192,10 @@ void fragment() {
 #else
 	METALLIC = max(0., mat.x) * (1. - .75 * w1.y * w2.y);
 #endif
+	if (rain_wet > .01) {
+		ROUGHNESS = max(.14, ROUGHNESS * (1. - .42 * rain_wet));
+		c *= 1. - .16 * rain_wet * (1. - metal) * step(mat.z, .9);
+	}
 	float lit = .85 + .15 * sin(time * 3. + fx.w * 6.), how = -mat.w;
 	if (how > .5) { // lights that live: blinking, flickering, running upwards, a bad screen
 		float ph = time + fx.w * 7.;
@@ -217,7 +222,7 @@ void fragment() {
 		c *= .2;
 		glow = vec3(.13, .46, .75) * (.45 + .55 * smoothstep(.45, .6, vn(vec3(local_pos.xy * 6., time * 1.3 + local_pos.z * 6.))));
 	}
-	float facing = clamp(dot(NORMAL, VIEW), 0., 1.);
+	float facing = min(abs(dot(NORMAL, VIEW)), 1.); // leaves and locks of fur are seen from behind as well
 	if (fx.z > 5.5 && !frame) { // only light: a plan of what is going to be there
 		c *= .02;
 		glow = team * (.12 + 1.5 * pow(1. - facing, 1.6) + 1.6 * smoothstep(.05, 0., abs(fract(world_pos.y * .3 - time * .4) - .5)));

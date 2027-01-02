@@ -3,7 +3,7 @@ namespace Cinderfront.Core;
 /// <summary>Numbers of the rules. What belongs to a single unit, building or ability stands in data/*.json.</summary>
 public static class Rules {
   /// <summary>Saved games only run with the rules they were played with. See RULES in src/data.js.</summary>
-  public const int Version = 5;
+  public const int Version = 6;
   /// <summary>Ticks per second.</summary>
   public const int Tick = 20;
   public const double Dt = 1.0 / Tick;
@@ -31,15 +31,18 @@ public static class Growth {
 }
 
 /// <summary>
-/// Robots: energy per second from core, tap, empty well and dynamo; what can be stored, extra room per dynamo; energy per second used per
-/// supply, by a working factory, by a tower; slowest pace without power; energy from a plant and from biomass; assembly line: gain per unit of
-/// the same kind, most gain, seconds to change over; seconds the ground stays burnt; explosion of a dynamo.
+/// Energy of Mutants, Robots and Elites per second: main building, fusion cell, sunleaf, sunwind mast; what can be stored, extra room per power
+/// house. Robots only: energy per second used per supply, by a working factory, by a tower; slowest pace without power; energy from a plant and from biomass; assembly line: gain per unit of
+/// the same kind, most gain, seconds to change over; seconds the ground stays burnt; explosion of a power house.
 /// </summary>
 public static class Grid {
-  public const double Core = 1.1, Tap = 1.1, Dry = .3, Dynamo = 1, Store = 300, Cell = 120, Unit = .033, Shop = .4, Gun = .12, Low = .45,
+  public const double Core = 1.1, Fusion = 1.7, Leaf = 1.1, Wind = 1.1, Store = 300, Cell = 120, Unit = .033, Shop = .4, Gun = .12, Low = .45,
     Start = 60, Plant = 5, Meat = .8, Warm = .15, Hot = .9, Retool = 5, Ash = 60, Blast = 3.4, BurnUnit = 115, BurnBuild = 70;
-  public static double Make(string? m) => m switch { "core" => Core, "tap" => Tap, "dynamo" => Dynamo, _ => 0 };
+  public static double Make(string? m) => m switch { "core" => Core, "fusion" => Fusion, "leaf" => Leaf, "wind" => Wind, _ => 0 };
 }
+
+/// <summary>Survivors: extra range for whoever shoots out of a bunker.</summary>
+public static class Bunker { public const double Rg = 1; }
 
 /// <summary>Robots, the mind: pace without a core, the three directives, how many machines are linked and what each link gives.</summary>
 public static class Mind { public const double Lost = .55, Speed = 1.2, Fire = 1.18, Armour = 2, Link = 6, Pulse = .05; }
@@ -60,7 +63,7 @@ public static class Spread { public const double Ahead = 2.5, Free = .5, Each = 
 public static class High {
   public const double Step = 1.2, Rg = 1.5, Up = .75;
   /// <summary>These come down from above and do not care.</summary>
-  public static bool Lob(string fx) => fx is "shell" or "glob" or "resin" or "missile";
+  public static bool Lob(string fx) => fx is "shell" or "glob" or "resin" or "missile" or "coconut" or "bird";
 }
 
 /// <summary>Outposts: how close soldiers have to stand, seconds to take one, seconds to throw out whoever holds it.</summary>

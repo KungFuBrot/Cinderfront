@@ -20,7 +20,7 @@ public sealed partial class Sim {
         if (us.Count > 1) { n.viaX = o.x; n.viaY = o.y; }
         if (o.t == Do.Patrol) { n.x0 = u.x; n.y0 = u.y; }
       }
-      if (o.t == Do.Gather && !u.def.worker) {
+      if (o.t == Do.Gather && !u.def.worker || o.t == Do.Enter && !u.def.foot) {
         Entity e = Get(o.id)!;
         n.t = Do.Move;
         n.x = e.x;
@@ -28,7 +28,6 @@ public sealed partial class Sim {
       }
       if (u.def.house != null && o.t is not (Do.Move or Do.Land or Do.Stop)) { if (o.Ground) n.t = Do.Move; else continue; }
       if (o.t is Do.Repair or Do.Salvage && !(u.def.worker && u.def.F == 's')) continue;
-      if (o.t == Do.Gather && Get(o.id)?.def?.auto == true) continue;
       if (u.sieged && n.t is Do.Move or Do.Follow or Do.Attackmove or Do.Patrol) continue; // stays where it is and keeps firing
       if (!queue || o.t == Do.Stop) {
         Release(u);
@@ -66,7 +65,6 @@ public sealed partial class Sim {
     Player p = players[pl];
     if (x0 < 2 || y0 < 2 || x0 + s > N - 2 || y0 + s > N - 2) return "Outside the map";
     if (d.only && !p.open && list.Exists(e => (e.def == d || e.def?.house == id) && e.pl == pl && !e.dead && e.id != self)) return "You can only have one at a time";
-    if (d.gas) { Entity? g = Well(x, y); return g == null ? "Must be on an aether well" : g.cover != 0 ? "Well is taken" : null; }
     double h0 = map.H[y0 * W + x0];
     if (!d.steep) for (int j = 0; j <= s; j++) for (int i = 0; i <= s; i++) if (Math.Abs(map.H[(y0 + j) * W + x0 + i] - h0) > .05) return "Ground is not level";
     int lawn = 0;
@@ -92,6 +90,7 @@ public sealed partial class Sim {
   }
   public bool Pay(int pl, double[] c, bool quiet = false) {
     Player p = players[pl];
+    c = Data.Bill(p.f, c);
     string? no = p.res[0] < c[0] ? "ore" : p.res[1] < c[1] ? Data.Factions[p.f].second : null;
     if (no != null) return !quiet && Err(pl, $"Not enough {no}");
     p.res[0] -= c[0];
@@ -165,7 +164,7 @@ public sealed partial class Sim {
     if (b == null) return;
     Player p = players[b.pl];
     if (b.prog < 1) {
-      double[] c = b.uid != null ? Data.All[b.uid].cost : b.def.cost;
+      double[] c = Data.Bill(p.f, b.uid != null ? Data.All[b.uid].cost : b.def.cost);
       p.res[0] += Math.Floor(c[0] * .75);
       p.res[1] += Math.Floor(c[1] * .75);
       Kill(b, -1, true);
@@ -176,7 +175,7 @@ public sealed partial class Sim {
     if (i < 0 || i >= b.jobs.Count) return;
     Job j = b.jobs[i];
     b.jobs.RemoveAt(i);
-    double[] back = j.u != null ? Data.All[j.u].cost : j.tier > 0 ? Tier.Cost[j.tier] : j.ab != null ? Data.Study[p.f][j.ab].cost : Data.UpCost(p.Up(j.up!));
+    double[] back = Data.Bill(p.f, j.u != null ? Data.All[j.u].cost : j.tier > 0 ? Tier.Cost[j.tier] : j.ab != null ? Data.Study[p.f][j.ab].cost : Data.UpCost(p.Up(j.up!)));
     p.res[0] += back[0];
     p.res[1] += back[1];
     if (j.up != null) p.busy.Remove(j.up);
@@ -194,7 +193,7 @@ public sealed partial class Sim {
       return false;
     }
     Player p = players[ready[0].pl];
-    if (A.en > 0 && p.res[1] < A.en) return Err(p.id, $"Not enough {Data.Factions[p.f].second}");
+    if (A.en > 0 && p.res[p.Fuel] < A.en) return Err(p.id, $"Not enough {(p.f == 's' ? "ore" : Data.Factions[p.f].second)}");
     if (A.ore > 0 && p.res[0] < A.ore) return Err(p.id, "Not enough ore");
     if (A.set) { Cast(ready[0], ab, ready[0].x, ready[0].y); return true; }
     if (A.type == "self") { foreach (Entity u in ready) Cast(u, ab, u.x, u.y); return true; }
@@ -231,8 +230,8 @@ public sealed partial class Sim {
     int T = tick;
     Player p = players[u.pl];
     if (A.en > 0) {
-      if (p.res[1] < A.en) return;
-      p.res[1] -= A.en;
+      if (p.res[p.Fuel] < A.en) return;
+      p.res[p.Fuel] -= A.en;
     }
     if (A.ore > 0) p.res[0] -= A.ore;
     u.ab[ab] = T + A.cd * Rules.Tick;
@@ -317,7 +316,7 @@ public sealed partial class Sim {
         if (e != null && Tame(e, u.pl, true)) Say(new Ev { t = "mind", x0 = u.x, y0 = u.y, x = e.x, y = e.y, id = u.id, to = e.id });
         else {
           u.ab[ab] = T + 40;
-          p.res[1] += A.en;
+          p.res[p.Fuel] += A.en;
         }
         break;
       }
@@ -344,7 +343,7 @@ public sealed partial class Sim {
         });
         if (e == null) {
           u.ab[ab] = T + 10;
-          p.res[1] += A.en;
+          p.res[p.Fuel] += A.en;
           break;
         }
         u.shotAt = T;
@@ -367,7 +366,7 @@ public sealed partial class Sim {
         Entity? e = Near(x, y, A.r, e => e.kind != Kind.Node && Hostile(u.pl, e.pl) && !e.def.inert && Sees(u.pl, e)).Best((a, b) => b.hp - a.hp);
         if (e == null) {
           u.ab[ab] = T + 10;
-          p.res[1] += A.en;
+          p.res[p.Fuel] += A.en;
           break;
         }
         u.mark = new Laser { x = e.x, y = e.y, at = T + A.t * Rules.Tick, to = e.id, z = new Zone() };
@@ -379,7 +378,7 @@ public sealed partial class Sim {
         Entity? e = Near(x, y, A.r, e => e.kind != Kind.Node && Hostile(u.pl, e.pl) && !e.def.inert && !e.def.air && Sees(u.pl, e)).Best((a, b) => b.hp - a.hp);
         if (e == null) {
           u.ab[ab] = T + 10;
-          p.res[1] += A.en;
+          p.res[p.Fuel] += A.en;
           break;
         }
         double at = T + A.t * Rules.Tick;

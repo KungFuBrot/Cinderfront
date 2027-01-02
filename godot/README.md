@@ -27,6 +27,8 @@ All units of one kind are one draw call. Their joints lie in a texture that the 
 
 Signs of commands are in `data/glyphs.json`: a tone and a few layers of paths each, painted by `Look.Glyph`. `-- lab icons=m_drake` photographs a model for `assets/icons`.
 
+`view/View.Weather.cs` makes the time of day and the weather. It reads the clock of the match and the map and nothing else, so both players see the same sky. `-- tour "do=...;weather:0,.1,0,.2"` sets hour, clouds, rain and wind for a picture. The rain is made by `../tools/field_audio.py`.
+
 `Lab.cs` and `Tour.cs` are for development: they show a match without a player, or play the whole program from a list of steps, take pictures and measure the frame rate.
 
 After building, run `node tests/mix.mjs [godot-executable]` to check the four audio levels, stereo, dialogue and battle music.

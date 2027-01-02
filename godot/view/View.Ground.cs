@@ -187,15 +187,16 @@ public sealed partial class View {
   // Firelight on the ground, and the strongest four also fall on units and buildings
   void DrawScorch(double dt) {
     List<(Pool l, double k, double w)> strong = [];
+    bool night = dark > .4; // then also whatever burns on and on lights up those around it
     foreach (Pool l in glows) {
       double k = l.i * Pow(1 - l.t / l.d, 2);
       poolSheet.Lay(l.x, GroundY(l.x, l.z) + .06, l.z, l.r, l.c, k);
-      if (l.d > .02 && k * l.r > .25) strong.Add((l, k, k * l.r - Hyp(l.x - lookX, l.z - lookZ) * .03));
+      if ((l.d > .02 || night && l.c.r > l.c.b) && k * l.r > .25) strong.Add((l, k, k * l.r - Hyp(l.x - lookX, l.z - lookZ) * .03));
       l.t += dt;
     }
     poolSheet.Show();
     strong.Sort((a, b) => b.w.CompareTo(a.w));
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < fires.Length; i++) {
       if (i >= strong.Count) { fires[i] = new(0, -99, 0, 1); fireColors[i] = Vector3.Zero; continue; }
       var (l, k, _) = strong[i];
       fires[i] = new((float)l.x, (float)(GroundY(l.x, l.z) + l.y), (float)l.z, (float)(l.r * 1.25));

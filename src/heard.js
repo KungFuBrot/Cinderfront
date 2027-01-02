@@ -3,7 +3,7 @@ import { DEF } from './data.js';
 
 // Sounds of impacts and abilities; everything else plays the sound named like its weapon
 const HIT = {
-  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', thorn: 'pierce', sting: 'pierce', missile: 'impact', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
+  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', coconut: 'clang', bird: 'pierce', thorn: 'pierce', sting: 'pierce', missile: 'impact', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
 };
 const CAST = {
   pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', web: 'web', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
@@ -35,7 +35,7 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
       const t = sim.byId.get(e.id);
       if (t) {
         const [k, p] = at(e.x, e.y);
-        play(t.def.f === 'm' || t.def.id === 's_hound' ? 'gore' : 'clang', k * Math.min(1, .35 + e.d / 60), p);
+        play(t.def.f === 'm' || t.def.id === 's_catch' ? 'gore' : 'clang', k * Math.min(1, .35 + e.d / 60), p);
       }
     }
   } else if (e.t === 'arc') play('zap', ...at(e.x, e.y));
@@ -89,9 +89,9 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
       d.pod
         ? 'squish'
         : d.kind === 'b' ? { m: 'thud', r: 'collapse' }[d.f] || 'boom'
-        : d.f === 'm' || (d.id === 's_hound' && !(e.id & 1)) ? 'squish'
+        : d.f === 'm' || (d.id === 's_catch' && !(e.id & 1)) ? 'squish'
         : d.tags.includes('massive') ? 'pop'
-        : d.f === 'r' || d.id === 's_hound' ? 'shatter'
+        : d.f === 'r' || d.id === 's_catch' ? 'shatter'
         : 'die',
       k, p
     );

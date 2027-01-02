@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace Cinderfront.Core;
 
-public enum Ask : byte { Order, Build, Train, Research, Study, Raise, Cancel, Rally, Loop, Use, Favour, Rise, Land }
+public enum Ask : byte { Order, Build, Train, Research, Study, Raise, Cancel, Rally, Loop, Use, Favour, Rise, Land, Out }
 
 /// <summary>
 /// A wish of a player, small enough to be sent to another machine. The interface gives all its commands this way, so that a match against
@@ -75,7 +75,8 @@ public sealed partial class Sim {
           Do.Move or Do.Attackmove or Do.Patrol or Do.Hold or Do.Stop => true,
           Do.Attack => t != null && Hostile(pl, t.pl),
           Do.Follow or Do.Repair => t?.pl == pl,
-          Do.Gather => t != null && (t.kind == Kind.Node || (t.pl == pl && t.def.gas)),
+          Do.Gather => t?.kind == Kind.Node,
+          Do.Enter => t?.pl == pl && t.inside != null,
           Do.Salvage => a.s is "fix" or "strip" && remains.Exists(r => r.id == a.target),
           _ => false,
         };
@@ -103,6 +104,11 @@ public sealed partial class Sim {
         return up;
       }
       case Ask.Land: return OrderLand(ids[0], x, y, a.queue);
+      case Ask.Out: { // everybody out of the bunkers
+        bool any = false;
+        foreach (Entity b in us) any |= Empty(b);
+        return any;
+      }
       case Ask.Use: return Data.Abilities.ContainsKey(a.s) && UseAbility(ids, a.s, x, y, a.queue);
       default: return false;
     }
@@ -124,6 +130,7 @@ public sealed partial class Sim {
       Add(e.ang);
       Add(e.q.Count + e.jobs.Count * 100 + e.tgt * 10000.0);
       Add(e.kind == Kind.Node ? e.amt : e.prog + e.load);
+      foreach (Entity u in e.inside ?? []) { Add(u.id); Add(u.hp); Add(u.cd); }
     }
     foreach (Shot p in proj) { Add(p.x); Add(p.y); }
     foreach (Remains r in remains) Add(r.v);

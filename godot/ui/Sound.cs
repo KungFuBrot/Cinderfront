@@ -29,15 +29,19 @@ public static class Sound {
     ["glass"] = 80, ["shield"] = 70, ["flame"] = 160, ["steam"] = 200, ["shell"] = 70, ["impact"] = 70, ["boom"] = 120, ["alarm"] = 6000, ["err"] = 200,
     ["ebeam"] = 45, ["torch"] = 220, ["fall"] = 200, ["haul"] = 300, ["setdown"] = 150, ["podland"] = 90, ["hammer"] = 120, ["weld"] = 200, ["unfold"] = 250, ["grow"] = 250,
     ["boot"] = 125, ["paw"] = 125, ["strut"] = 140, ["suit"] = 125, ["tracks"] = 270, ["thrust"] = 500, ["buzz"] = 240, ["wing"] = 260,
-    ["ore"] = 320, ["aether"] = 320, ["breath"] = 250, ["sniper"] = 70, ["scatter"] = 60, ["sting"] = 70, ["missile"] = 200,
+    ["ore"] = 320, ["breath"] = 250, ["sniper"] = 70, ["scatter"] = 60, ["sting"] = 70, ["missile"] = 200,
   };
   static readonly HashSet<string> plain = ["click", "order", "err", "built", "alarm", "radio", "objective", "sel_s", "sel_m", "sel_r", "sel_e"];
   static readonly List<AudioStreamPlayer2D> players = [];
   /// <summary>Everything that plays hangs below this node.</summary>
   public static Node home = null!;
   static int next;
-  static double duck, quiet, windLevel;
-  static readonly AudioStreamPlayer wind = new() { VolumeDb = -80 };
+  static double duck, quiet, windLevel, rainLevel, thunderAt = -1;
+  static readonly AudioStreamPlayer wind = new() { VolumeDb = -80 }, rain = new() { VolumeDb = -80 };
+  /// <summary>How hard it blows and rains, from 0 to 1. Set by the shell in every frame.</summary>
+  public static double gust, shower;
+  /// <summary>Lightning far away: the thunder takes its time.</summary>
+  public static void Thunder() => thunderAt = Clock + 1.2 + Random.Shared.NextDouble() * 1.6;
   static string? landscape;
   // Old saves had a single level. Keep it as the initial value for each independent slider.
   static readonly double initial = Settings.Get("sfx", .7);
@@ -90,6 +94,7 @@ public static class Sound {
     Bus("Voice", "Master");
     Bus("Speaker", "Voice"); // Read the peaks before the volume slider for lip sync.
     at.AddChild(wind);
+    at.AddChild(rain);
     // Everything happens in the same wide valley between ruins. Distance takes the brightness away and leaves more of the valley: three steps
     for (int i = 0; i < Far; i++) foreach (string s in new[] { "Small", "Heavy" }) {
       int b = Bus(s + i, s, i == 0 ? null : new AudioEffectLowPassFilter { CutoffHz = i == 1 ? 5200 : 1700, Resonance = .3f });
@@ -198,6 +203,10 @@ public static class Sound {
     wind.VolumeDb = -80;
     windLevel = 0;
     wind.Play(.25f);
+    rain.Stream ??= Music.Loop("rain", 21);
+    rain.VolumeDb = -80;
+    (rainLevel, gust, shower, thunderAt) = (0, 0, 0, -1);
+    rain.Play(.25f);
   }
   /// <summary>Every frame: a heavy blow pushes everything else aside for a moment, that is what makes it feel loud.</summary>
   public static void Step(double dt, bool paused, double zoom) {
@@ -210,10 +219,21 @@ public static class Sound {
     AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Small"), Db(room));
     AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Heavy"), Db(1 - quiet * .44));
     if (wind.Playing) {
-      double target = landscape == null ? 0 : paused ? .035 : Math.Clamp(.27 - zoom * .0035, .1, .23);
+      double target = landscape == null ? 0 : paused ? .035 : Math.Clamp(.27 - zoom * .0035, .1, .23) * (.75 + gust * 1.5);
       windLevel += (target - windLevel) * (1 - Math.Exp(-dt * (target > windLevel ? 1.2 : 5)));
       wind.VolumeDb = Db(windLevel * ambience * room);
       if (landscape == null && windLevel < .001) wind.Stop();
+    }
+    if (rain.Playing) {
+      double target = landscape == null ? 0 : shower * (paused ? .12 : Math.Clamp(.62 - zoom * .006, .3, .52));
+      rainLevel += (target - rainLevel) * (1 - Math.Exp(-dt * (target > rainLevel ? .8 : 2)));
+      rain.VolumeDb = Db(rainLevel * ambience * room);
+      if (landscape == null && rainLevel < .001) rain.Stop();
+    }
+    if (thunderAt > 0 && Clock > thunderAt && !paused) {
+      thunderAt = -1;
+      Play("collapse", .3 * ambience, Random.Shared.NextDouble() * 1.2 - .6);
+      Play("boom", .12 * ambience, 0);
     }
     Music.Step(dt, (1 - duck * .36) * (1 - quiet * .52), paused);
   }
@@ -444,7 +464,7 @@ public static class Voice {
 public static class Heard {
   // Sounds of impacts and abilities; everything else plays the sound named like its weapon
   static readonly Dictionary<string, string> hit = new() {
-    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["glob"] = "splash", ["resin"] = "sizzle", ["thorn"] = "pierce", ["sting"] = "pierce", ["missile"] = "impact", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap", ["bomblet"] = "pop",
+    ["shell"] = "impact", ["cannon"] = "pop", ["harpoon"] = "pierce", ["acid"] = "sizzle", ["glob"] = "splash", ["resin"] = "sizzle", ["coconut"] = "clang", ["bird"] = "pierce", ["thorn"] = "pierce", ["sting"] = "pierce", ["missile"] = "impact", ["rocket"] = "pop", ["torpedo"] = "impact", ["plasma"] = "zap", ["bomblet"] = "pop",
   }, cast = new() {
     ["pool"] = "acid", ["siege"] = "siege", ["vent"] = "steam", ["snare"] = "harpoon", ["web"] = "web", ["net"] = "harpoon", ["leap"] = "claw", ["bombs"] = "bombs", ["barrage"] = "bombs", ["detonate"] = "burst",
     ["hurl"] = "smash", ["stampede"] = "smash", ["scorch"] = "ignite", ["sear"] = "sweep", ["assemble"] = "siege", ["brace"] = "siege", ["lance"] = "lance", ["dawn"] = "charge", ["unite"] = "charge", ["ion"] = "storm", ["swarm"] = "claw",
@@ -481,9 +501,11 @@ public static class Heard {
       case "hurt":
         if (e.d < 13 || hit.ContainsKey(e.fx ?? "") || !s.byId.TryGetValue(e.id, out Entity? t) || t.kind == Kind.Node) break;
         // The event's x,y give the direction of the blow. The material rings at the victim's position.
-        if (w.Shows(t)) Play(t.def.F == 'm' || t.def.id == "s_hound" ? "gore" : "clang", t.x, t.y, Math.Min(1, .35 + e.d / 60));
+        if (w.Shows(t)) Play(t.def.F == 'm' || t.def.id == "s_catch" ? "gore" : "clang", t.x, t.y, Math.Min(1, .35 + e.d / 60));
         break;
       case "arc": Here("zap"); break;
+      case "join": Play(e.fx!, e.x0, e.y0, .4); break;
+      case "enter" or "exit": Play("clang", e.x, e.y, .35); break;
       case "ray": Here(e.first ? "sweep" : "torch"); break;
       case "charge": Here("charge"); break;
       case "blast": Here("boiler"); break;
@@ -527,8 +549,8 @@ public static class Heard {
       case "sprout": Play("spore", e.x, e.y, .5); break;
       case "die" when !e.quiet:
         if (d!.building && d.F == 'm') Here("burst");
-        Here(d.pod ? "squish" : d.building ? d.F == 'm' ? "thud" : d.F == 'r' ? "collapse" : "boom" : d.F == 'm' || (d.id == "s_hound" && (e.id & 1) == 0) ? "squish" : d.Has(Tag.Massive) ? "pop"
-          : d.F == 'r' || d.id == "s_hound" ? "shatter" : "die");
+        Here(d.pod ? "squish" : d.building ? d.F == 'm' ? "thud" : d.F == 'r' ? "collapse" : "boom" : d.F == 'm' || (d.id == "s_catch" && (e.id & 1) == 0) ? "squish" : d.Has(Tag.Massive) ? "pop"
+          : d.F == 'r' || d.id == "s_catch" ? "shatter" : "die");
         if (d.id == "m_burst") Here("burst");
         break;
       case "cast": Here(cast.GetValueOrDefault(e.ab!, "cast_" + (e.pl >= 0 ? s.players[e.pl].f : 's'))); break;

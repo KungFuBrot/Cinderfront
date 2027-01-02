@@ -70,7 +70,7 @@ public sealed partial class Sim {
     }
   }
   /// <summary>What it costs to get the wreck of a machine running again.</summary>
-  public static double[] FixCost(Def d) => [Math.Ceiling(d.cost[0] * Wreck.Fix), Math.Ceiling(d.cost[1] * Wreck.Fix)];
+  public static double[] FixCost(Def d) => [Math.Ceiling(d.cost[0] * Wreck.Fix) + Math.Ceiling(d.cost[1] * Wreck.Fix), 0];
   bool Tame(Entity e, int pl, bool force = false) {
     Player p = players[pl];
     if (!force && p.sup + e.def.sup > p.cap) return Err(pl, "More supply needed to keep it");
@@ -161,28 +161,26 @@ public sealed partial class Sim {
     Say(new Ev { t = "trained", pl = p.pl, def = d.id, id = p.id });
     Count();
   }
-  // Robots: energy. Current comes from the core, dynamos, taps and whatever the harvesters eat; every machine draws some
+  // Energy. Leaves, rotors and reactors make it. Only the Robots also draw on it all the time, and their harvesters eat some more
   void Power(Player p) {
-    if (p.free) { p.res[1] = Math.Max(p.res[1], 80); return; } // troops without a base, supplied from far away
+    bool swarm = p.f == 'r';
+    if (p.free) { if (swarm) p.res[1] = Math.Max(p.res[1], 80); return; } // troops without a base, supplied from far away
     double make = 0, need = 0, room = Grid.Store;
     bool head = false;
     foreach (Entity e in list) {
       if (e.dead || e.pl != p.id) continue;
       if (e.kind == Kind.Unit) { need += e.def.sup * Grid.Unit; continue; }
       if (e.prog < 1) continue;
-      double m = Grid.Make(e.def.make);
-      if (e.def.make == "tap") {
-        Entity? n = Any(e.node);
-        if (n != null && n.amt > 0) n.amt -= m / 2; else m = Grid.Dry;
-      }
-      make += m;
+      make += Grid.Make(e.def.make);
       head |= e.def.hq;
-      if (e.def.make == "dynamo") room += Grid.Cell;
+      if (e.def.make != null && !e.def.hq) room += Grid.Cell;
       if (e.jobs.Count > 0) need += Grid.Shop;
       if (e.def.w != null) need += Grid.Gun;
     }
     foreach (Entity e in posts) if (e.own == p.id && e.def.gives != null) make += e.def.gives[1];
     make *= p.income;
+    if (!swarm) need = 0; // leaves and rotors only fill the store
+    if (!swarm && make == 0) return; // no base
     Energy E = p.en;
     double was = E.volt;
     p.res[1] = Math.Min(Math.Max(room, p.res[1] - 5), p.res[1] + (make - need) / 2);
@@ -191,6 +189,7 @@ public sealed partial class Sim {
     E.need = need;
     E.eat += (E.got * 2 - E.eat) * .06;
     E.got = 0;
+    if (!swarm) return;
     // a swarm without its mind staggers
     bool dark = p.res[1] <= 0;
     if (dark) p.res[1] = 0;
@@ -243,7 +242,7 @@ public sealed partial class Sim {
   void Feed(Entity u, double v, double x, double y) {
     Player p = players[u.pl];
     v *= p.income;
-    p.res[1] += v;
+    p.res[p.Fuel] += v;
     p.stats.fed += v;
     p.en.got += v;
     u.ate = tick;
@@ -345,7 +344,7 @@ public sealed partial class Sim {
     } else if (Jam(u, x, y, 1)) { u.food = null; u.fast = T + 40; }
     return true;
   }
-  // A dynamo goes up and takes friend and foe with it
+  // A reactor goes up and takes friend and foe with it
   void Blast(Entity b, int pl) {
     Say(new Ev { t = "blast", x = b.x, y = b.y, r = Grid.Blast });
     foreach (Entity e in Near(b.x, b.y, Grid.Blast, e => e != b && !e.def.inert && !e.def.air)) {
@@ -398,10 +397,10 @@ public sealed partial class Sim {
     Entity? hq = Builds(pl, b => b.def.hq && b.prog >= 1).Best((a, b) => b.tier - a.tier);
     if (hq == null || p.tier < A.tier) return Err(pl, $"Requires: {Data.All[Data.Factions[p.f].hq].n} {Rules.Roman[A.tier]}");
     if (p.Ready(ab) > T) return Err(pl, "Not ready yet");
-    if (A.en > 0 && p.res[1] < A.en) return Err(pl, $"Not enough {Data.Factions[p.f].second}");
+    if (A.en > 0 && p.res[p.Fuel] < A.en) return Err(pl, $"Not enough {Data.Factions[p.f].second}");
     if (!Inside(x, y)) return false;
     if (p.vis[Ci(x, y)] == 0) return Err(pl, "You have to see the target");
-    if (A.en > 0) p.res[1] -= A.en;
+    if (A.en > 0) p.res[p.Fuel] -= A.en;
     p.ready[ab] = T + A.cd * Rules.Tick;
     Say(new Ev { t = "cast", ab = ab, id = hq.id, x = x, y = y, x0 = hq.x, y0 = hq.y, pl = pl, r = A.r });
     Zone Z(double from, double end, double dps, bool ground = false, bool slow = false) => new() {

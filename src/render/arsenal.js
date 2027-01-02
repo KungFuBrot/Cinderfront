@@ -97,7 +97,12 @@ export const arsenal = {
   // On its way: X, Z the direction, dy how it rises. Returns false if it is none of them
   thrown(fx, p, x, y, z, X, Z, dy) {
     const A = this.pAdd, D = this.pSmoke, T = this.time;
-    if (fx === 'thorn') {
+    if (fx === 'coconut') D.add(x, y, z, 0, 0, 0, .045, .26, .26, .3, .17, .08, 1, 0, 0, CHUNK);
+    else if (fx === 'bird') { // wings that beat
+      const w = Math.sin(T * 26 + p.x0) * .22;
+      this.beam(x - X * .2, y, z - Z * .2, x + X * .2, y, z + Z * .2, .05, [.5, .1, .08], .04, 1, ROPE);
+      for (const s of [-1, 1]) this.beam(x, y, z, x - Z * .38 * s, y + w, z + X * .38 * s, .06, [.75, .16, .1], .04, 1, ROPE);
+    } else if (fx === 'thorn') {
       const b = p.big > .9 ? 1.25 : 1;
       this.beam(x - X * .75 * b, y - dy * .75, z - Z * .75 * b, x - X * .1, y, z - Z * .1, .06 * b, [.36, .24, .12], .04, 1, ROPE);
       this.beam(x - X * .3 * b, y - dy * .3, z - Z * .3 * b, x + X * .22 * b, y + dy * .2, z + Z * .22 * b, .03 * b, [.86, .78, .55], .04, 1.2, ROPE);
@@ -125,7 +130,9 @@ export const arsenal = {
   // It has arrived, g: how high up. Returns false if it was none of them
   landed(e, g) {
     const { x, y: z, fx } = e;
-    if (fx === 'thorn') {
+    if (fx === 'coconut') { this.chunks(x, g, z, 7, 3, [.9, .87, .78], .1); this.chunks(x, g, z, 5, 3, [.3, .17, .08], .1); this.dust(x, g - .4, z, .5); }
+    else if (fx === 'bird') this.chunks(x, g, z, 4, 1.6, [.75, .16, .1], .07);
+    else if (fx === 'thorn') {
       this.chunks(x, g, z, 6, 3, [.36, .25, .13], .1);
       this.spark(x, g, z, 4, [1, .85, .5], 2.6, .08);
       this.dust(x, g - .4, z, .5);

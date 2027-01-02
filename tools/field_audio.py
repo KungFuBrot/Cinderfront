@@ -107,6 +107,31 @@ def country(theme):
     write('wind_' + theme, np.concatenate([y[:, -lead:], y, y[:, :lead]], 1))
 
 
+def rain():
+    """A steady fall on earth and leaves, drops close by, and a low roof of air above it. Nothing recorded."""
+    n = int(22 * SR)
+    rng = np.random.default_rng(7)
+
+    def side(k):
+        fall = band.hp(band.noise(n), 900) * .5 + band.bp(band.noise(n), 300, 1500) * .55
+        drops = np.zeros(n)
+        for i in rng.integers(0, n - 2600, 22 * 85):
+            m = rng.integers(180, 1500)
+            f = rng.uniform(900, 4200)
+            t = np.arange(m) / SR
+            drops[i:i + m] += (np.sin(2 * np.pi * f * (1 - t * 2.5) * t) * .5 + band.noise(m) * .5) * np.exp(-t * rng.uniform(160, 600)) * rng.random() ** 2.4
+        return fall * (.8 + .2 * band.slow(n, .3)) * .5 + band.bp(drops, 500, 7500) * 1.5
+    y = np.stack([side(0), side(1)])
+    # the end runs into the beginning
+    f = SR
+    k = np.linspace(0, 1, f) ** .5
+    y[:, :f] = y[:, :f] * k + y[:, -f:] * k[::-1]
+    y = y[:, :-f]
+    y *= .05 / np.sqrt(np.mean(y ** 2))
+    lead = SR // 4
+    write('rain', np.concatenate([y[:, -lead:], y, y[:, :lead]], 1))
+
+
 def ending(name):
     """The first phrase from the menu, answered by brass, solo cello or an unresolved fifth."""
     desk = band.Desk(8, 2, 3.6, 3200)
@@ -143,3 +168,4 @@ if __name__ == '__main__':
         ending(name)
     for theme in ('ash', 'rot', 'aether'):
         country(theme)
+    rain()

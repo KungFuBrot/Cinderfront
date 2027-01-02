@@ -98,7 +98,7 @@ const wart = (x, y, z) => {
 const crease = (x, y, z) =>
   -Math.max(0, 1 - Math.abs(Math.sin(x * 9 + 1.6 * Math.sin(y * 6 + z * 5))) * 6)
     - .5 * Math.max(0, 1 - Math.abs(Math.sin(y * 13 + 1.4 * Math.sin(x * 8 - z * 6))) * 5);
-const RELIEF = { fold, lock, tuft, wart, crease };
+const RELIEF = { fold, lock, tuft, wart, crease, down: tuft };
 
 // Distance to the whole body. k: how far shapes flow into each other. After a call best is the layer on top and near/idx its shapes.
 function field(prims, k, layers) {
@@ -247,8 +247,9 @@ for (const m of [
     'tarp', 'eva', 'under',
   ]) LAYER[m] = m;
 for (const m of ['toad', 'toadb', 'husk', 'pus']) LAYER[m] = 'toad'; // caught, not worn
+for (const m of ['wolf', 'wolfb', 'wolfd']) LAYER[m] = 'pelt'; // ridden
 const WORN = {
-  wart: ['toad'], fold: ['denim', 'olive', 'wool', 'cloth', 'canvas', 'cloak', 'scarf', 'duster', 'tarp'], lock: ['hair', 'beard'], tuft: ['fur'],
+  wart: ['toad'], fold: ['denim', 'olive', 'wool', 'cloth', 'canvas', 'cloak', 'scarf', 'duster', 'tarp'], lock: ['hair', 'beard'], tuft: ['fur'], down: ['pelt'],
 };
 
 // parts: skeleton with shapes ({g: recipe, m: material, d: description}); bake: turns leftover hard shapes into one geometry
@@ -322,7 +323,7 @@ export function skinned(parts, level, MAT, bake, o = {}) {
       return {
         k: k * (people ? (l === 'skin' ? .8 : l === 'hair' || l === 'beard' ? .6 : 1) : 1),
         relief: r && cell < diag * .02 ? RELIEF[r] : null,
-        amp: people ? { fold: .0075, lock: .0045, tuft: .012, wart: .012 }[r] * (diag / 1.5) : (o.relief?.[1] || 0),
+        amp: people ? { fold: .0075, lock: .0045, tuft: .012, wart: .012, down: .004 }[r] * (diag / 1.5) : (o.relief?.[1] || 0),
       };
     });
     const prims = Z.soft.map(q => {

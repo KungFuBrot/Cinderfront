@@ -21,8 +21,8 @@ public sealed partial class Portrait : SubViewport {
   ShaderMaterial hard = null!, soft = null!;
   Particles fire = null!;
   Particles? sparks;
-  readonly Vector4[] lights = new Vector4[4];
-  readonly Vector3[] colors = new Vector3[4];
+  readonly Vector4[] lights = new Vector4[6];
+  readonly Vector3[] colors = new Vector3[6];
   Vector3 flashColor;
   int flashes;
   Batch? batch;
@@ -73,7 +73,7 @@ public sealed partial class Portrait : SubViewport {
   /// <summary>What stands for the face of those who have none: the joint, or nothing for all of it.</summary>
   static readonly Dictionary<string, (string? joint, double yaw, double near)> faces = new() {
     ["s_tank"] = ("tur", .5, .62), ["s_fort"] = ("tur", .5, .62), ["e_tank"] = (null, .5, .6), ["r_harb"] = (null, .5, .7), ["m_cobra"] = ("head", .3, .85), ["m_wasp"] = ("head", .35, .7), ["r_tri"] = ("head", .3, .85), ["r_weld"] = (null, .35, .55),
-    ["s_walk"] = ("body", .3, .5), ["r_mite"] = (null, .35, .52), ["r_thresh"] = (null, .5, .6), ["r_bomb"] = (null, .45, .58), ["m_acid"] = ("body", .3, .7), ["m_spore"] = ("head", .35, 1.15),
+    ["s_catch"] = (null, .55, .6), ["s_walk"] = ("body", .3, .5), ["r_mite"] = (null, .35, .52), ["r_thresh"] = (null, .5, .6), ["r_bomb"] = (null, .45, .58), ["m_acid"] = ("body", .3, .7), ["m_spore"] = ("head", .35, 1.15),
     ["r_worker"] = (null, .35, .55), ["s_ship"] = (null, .5, .6), ["e_wing"] = (null, .5, .6), ["e_frig"] = (null, .5, .58), ["e_dread"] = (null, .55, .58), ["m_worker"] = ("head", .3, .85),
     ["m_brood"] = (null, .3, .6), ["m_drake"] = ("head", .5, .95),
   };
@@ -115,7 +115,8 @@ public sealed partial class Portrait : SubViewport {
     Model M = batch.M;
     Def? d = Data.All.GetValueOrDefault(id);
     // up close every breath looks like shaking: faces take their time, and the camera stays on them
-    u.t += dt * (o == null && face ? .35 + .4 * talk : 1);
+    bool quiet = o == null || o.mode is "idle" or "tier2" or "tier3";
+    u.t += dt * (o == null && face ? .35 + .4 * talk : quiet && d?.unit == true ? .6 : 1);
     bool idle = e == null || (s!.tick - e.shotAt) * Rules.Dt > 4, busy = o != null ? o.mode == "work" : e != null && (e.Building ? e.jobs.Count > 0 : s!.tick - e.work < 4), dug = e?.sieged ?? o?.mode == "siege";
     Weapon? w = d?.w != null ? dug ? d.siege : d.w[0] : null;
     bool hit = o != null && w != null && (o.mode == "attack" || (dug && u.sg == 1));
@@ -146,7 +147,9 @@ public sealed partial class Portrait : SubViewport {
     u.talk = talk;
     if (d?.w != null && d.w[0].fx == "flame") u.fire = Clamp(u.fire + (u.a < d.w[0].cd * 1.35 ? dt * 9 : -dt * 5), 0, 1);
 
+    Moves.calm = quiet;
     Mat[] m = View.Solve(batch, 0, 0, 0, 0, 1, u);
+    Moves.calm = false;
     if (o?.mode == "walk" && d != null && u.mv > .4 && View.Movement(d, M, st, u.t, dt, 0, distance, out _) is string sample)
       Sound.Play(sample, gain: .46, pitch: 1.12 - Math.Clamp(d.r, .35, 1.8) * .26);
     // Keep the framing steady even as the voice changes level between syllables.

@@ -6,15 +6,18 @@
 //             everybody else in the line of fire, fire {dps, t} sets the victim on fire, slow seconds, rust armour eaten per hit (at most
 //             3, for 6 s), drink share of the damage that heals the shooter, spin gain in pace while it keeps firing, pool {r, dps, t}
 //             puddle that stays, bomb the small ones it sheds, sweep cells per second of a beam that never goes out, arc how far a side gun turns (radians), trail seconds the
-//             ground burns behind it, bloom {heal, lawn radius, last seconds} a spray that heals its own side and lets the ground bloom}
-// cost = [ore, aether or energy], sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
+//             ground burns behind it, bloom {heal, lawn radius, last seconds} a spray that heals its own side and lets the ground bloom,
+//             join {link, crew, gain} towers of the same kind within link cells that are free add their own shot to this one, and every one more adds
+//             gain for all of them}
+// block = share of a hit from the front that the shield takes, foot = can go into a bunker, hold = how many a bunker has room for
+// cost = [ore, energy] (Survivors pay everything in ore, see bill), sup = supply, t = build seconds, req = building (or list of buildings) that must exist, tier = what the
 // main building has to be, cradle = makes its creature or machine in front of everybody, nose = cells
 // from which it notices hidden things (others: HIDE.near).
 
 export const TICK = 20, DT = 1 / TICK, MAX_SUPPLY = 100;
 // Saved games only run with the rules they were played with. One more whenever a number, a rule or a map changes; test/replay.mjs notices it.
 // The same number stands in godot/core/Rules.cs
-export const RULES = 5;
+export const RULES = 6;
 
 // Rules that belong to one faction only
 // Survivors: share of the price gained by stripping / paid for restoring, health of a restored machine, seconds a wreck lasts, health share
@@ -27,13 +30,18 @@ export const GROWTH = {
   part: .2, last: 40, heal: 4, base: 3, land: 190, max: 16, rot: 1.6, stages: 2, size: 1.13, hp: 1.2, dmg: 1.12, meal: .45, bush: .16,
   dim: .5,
 };
-// Robots: energy per second from core, tap, empty well and dynamo; energy that can be stored, and extra room per dynamo; energy per second
-// used per supply, by a working factory and by a tower; slowest pace without power; energy from a plant and from biomass; assembly line:
-// gain per finished unit of the same kind, most gain, seconds to change over; seconds the ground stays burnt; explosion of a dynamo
+// Energy of Mutants, Robots and Elites, per second: main building, fusion cell, sunleaf, sunwind mast; what can be stored, and extra room per
+// power house (cell). Robots only: energy per second used per supply, by a working factory and by a tower; slowest pace without power; energy
+// from a plant and from biomass; assembly line:
+// gain per finished unit of the same kind, most gain, seconds to change over; seconds the ground stays burnt; explosion of a power house
 export const GRID = {
-  core: 1.1, tap: 1.1, dry: .3, dynamo: 1, store: 300, cell: 120, unit: .033, shop: .4, gun: .12, low: .45, start: 60, plant: 5, meat: .8,
+  core: 1.1, fusion: 1.7, leaf: 1.1, wind: 1.1, store: 300, cell: 120, unit: .033, shop: .4, gun: .12, low: .45, start: 60, plant: 5, meat: .8,
   warm: .15, hot: .9, retool: 5, ash: 60, blast: 3.4, burnUnit: 115, burnBuild: 70,
 };
+// Survivors have no energy. Whatever asks for some costs them ore instead
+export const bill = (f, c) => (f === 's' && c[1] ? [c[0] + c[1], 0] : c);
+// Survivors: extra range for whoever shoots out of a bunker
+export const BUNKER = { rg: 1 };
 // Robots, the mind: pace once every core is gone; what the three directives give; how many machines are linked, and how much faster each of
 // them lets the others fire
 export const MIND = { lost: .55, speed: 1.2, fire: 1.18, armour: 2, link: 6, pulse: .05 };
@@ -49,7 +57,7 @@ export const ALOFT = { up: 2.4, down: 2.4, sp: 1.8 };
 // Weight. acc, stop: seconds until full speed and until it stands again; turn: radians per second; turret: aims without turning the hull,
 // so many radians per second; glide: drifts on in the old direction. Whoever is not listed starts, stops and turns at once.
 export const MASS = {
-  s_tank: { acc: 1, stop: .5, turn: 2.6, turret: 4 }, s_beast: { acc: .5, stop: .3, turn: 5 }, s_fort: { acc: 2.2, stop: .9, turn: 1.2 },
+  s_tank: { acc: 1, stop: .5, turn: 2.6, turret: 4 }, s_catch: { acc: .35, stop: .25, turn: 6 }, s_beast: { acc: .5, stop: .3, turn: 5 }, s_fort: { acc: 2.2, stop: .9, turn: 1.2 },
   s_ship: { acc: 2, stop: 1.5, turn: 1.1, glide: 1 }, m_cobra: { acc: .5, stop: .3, turn: 4.4 }, m_col: { acc: 1.2, stop: .7, turn: 2 },
   m_drake: { acc: 1.2, stop: 1, turn: 1.7, glide: 1 },
   m_vat: { acc: .8, stop: .4, turn: 2.6 }, m_deep: { acc: .6, stop: .3, turn: 4 }, r_thresh: { acc: .5, stop: .25, turn: 3.6 },
@@ -64,7 +72,7 @@ export const MASS = {
 export const SPREAD = { ahead: 2.5, free: .5, each: 4, most: 4, dead: 9, keep: .6, hot: .5 };
 // High ground: difference in height that counts, extra range for shots down, share of the damage that shots up do. Shells and globs come
 // down from above and do not care
-export const HIGH = { step: 1.2, rg: 1.5, up: .75, lob: ['shell', 'glob', 'resin', 'missile'] };
+export const HIGH = { step: 1.2, rg: 1.5, up: .75, lob: ['shell', 'glob', 'resin', 'missile', 'coconut', 'bird'] };
 // Outposts: how close soldiers have to stand, seconds to take one, seconds to throw out whoever holds it
 export const POST = { r: 3.4, take: 8, lose: 5 };
 // hidden things (traps, cloaked units): cells from which units and towers notice them, ticks a shot gives them away, most traps per player
@@ -93,11 +101,12 @@ export const FACTIONS = {
       + 'planks, a garden gate. What still walks gets a leash, what still drives gets a driver.',
     traits: [
       'Traps and towers anywhere on the map, on slopes and overgrown ground too',
-      'Salvage: strip wrecks for ore, or get them running again', 'Handlers tame weakened mutants for good',
+      'Salvage: strip wrecks for ore, or get them running again', 'Tamers ride cyborg wolves and tame weakened mutants for good',
+      'Bunkers: four people inside, and everybody shoots farther',
       'Siege mode: a gun that reaches 12 cells and hits at once', 'Workers repair machines and buildings',
       'Super unit: Old Bertha, a tank with everybody\'s guns on it, put together under two cranes',
     ],
-    worker: 's_worker', hq: 's_hq', supply: 's_sup', gas: 's_gas', second: 'aether',
+    worker: 's_worker', hq: 's_hq', supply: 's_sup', second: '',
   },
   m: {
     id: 'm', name: 'The Mutants', color: 0x9fd63a, glow: 0xa8ff3a,
@@ -106,10 +115,10 @@ export const FACTIONS = {
       + 'wherever the ground is overgrown. More land means more of them.',
     traits: [
       'Thirteen creatures, each with its own way to kill', 'Pods sprout anywhere on overgrown ground',
-      'Whoever eats the dead grows larger and stronger', 'Overgrowth: run faster, heal, and swallow foreign buildings',
+      'Whoever eats the dead grows larger and stronger', 'Energy from leaves that store the light of the sun', 'Overgrowth: run faster, heal, and swallow foreign buildings',
       'Super unit: the Dragon of Life and Death. It is born in the Tree of Life, and its breath burns the one and heals the other',
     ],
-    worker: 'm_worker', hq: 'm_hq', supply: 'm_sup', gas: 'm_gas', second: 'aether',
+    worker: 'm_worker', hq: 'm_hq', supply: 'm_sup', second: 'energy',
   },
   r: {
     id: 'r', name: 'The Robots', color: 0xd42a1c, glow: 0xff4a36,
@@ -117,14 +126,14 @@ export const FACTIONS = {
     style: 'One mind, ten thousand bodies. CUSTODIAN thinks, the machines are its hands. It begins with a swarm of cheap ones, '
       + 'and once the current flows it builds the few that nobody can stop.',
     traits: [
-      'Buildings are fired down from orbit and hurt whoever stands there',
+      'Buildings are fired down from orbit and hurt whoever stands there', 'Energy from small fusion reactors: everything that moves draws on it',
       'One mind: the core gives directives to every machine at once. Without a core they stagger',
       'Swarm first: Mites by the dozen, and linked machines fire faster', 'Harbingers throw missiles farther than anybody can shoot, at whatever stands still',
       'Threshers devour plants and the dead, and leave burnt ground',
       'Late and expensive: the Sunfall Silo fires an atomic bomb anywhere on the map',
       'Super unit: the Titan, a battle machine as tall as a house, assembled part by part',
     ],
-    worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', gas: 'r_gas', second: 'energy',
+    worker: 'r_worker', hq: 'r_hq', supply: 'r_pow', second: 'energy',
   },
   e: {
     id: 'e', name: 'The Elites', color: 0x5fb4f0, glow: 0x9fdcff,
@@ -133,63 +142,60 @@ export const FACTIONS = {
       + 'a home. Few soldiers, but bred for war, with the best weapons from before it, and a fleet overhead.',
     traits: [
       'Cruisers deliver every building in one piece', 'Genetically optimised soldiers land in drop pods wherever you can see',
-      'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space',
+      'Recall: wounded units return to orbit, heal and land again', 'Orbital lance: the fleet fires from space', 'Energy from sun and wind', 'Laser towers that stand together join their beams',
       'Spectres: cloaked agents who mark targets for the fleet', 'Super unit: the Battle Cruiser, flagship of the fleet, built in mid-air',
     ],
-    worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', gas: 'e_gas', second: 'aether',
+    worker: 'e_worker', hq: 'e_hq', supply: 'e_sup', second: 'energy',
   },
 };
 
 export const UNITS = {
   // ---- Survivors ----
   s_worker: {
-    n: 'Scavenger', hp: 50, sp: 3, r: .4, si: 8, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'bio'], from: 's_hq', worker: 1,
+    n: 'Scavenger', foot: 1, hp: 50, sp: 3, r: .4, si: 8, cost: [50, 0], sup: 1, t: 11, tags: ['light', 'bio'], from: 's_hq', worker: 1,
     w: [{ dmg: 4, rg: .3, cd: 1.2, vs: 'g', fx: 'melee' }],
     d: 'Builds, mines and repairs. Strips wrecks for ore, or gets them running again.',
   },
   s_gun: {
-    n: 'Riveter', hp: 185, sp: 2.7, r: .4, si: 9, cost: [70, 0], sup: 1.5, t: 14, tags: ['light', 'bio'], from: 's_bar',
+    n: 'Riveter', foot: 1, hp: 185, sp: 2.7, r: .4, si: 9, cost: [70, 0], sup: 1.5, t: 14, tags: ['light', 'bio'], from: 's_bar',
     w: [{ dmg: 6, rg: 5, cd: .7, vs: 'ga', bonus: { mech: 3 }, fx: 'mg' }], ab: ['stim'],
     d: 'A coat, a plate tied on, and a heavy machine gun that eats rivets. Hits ground and air.',
   },
   s_burn: {
-    n: 'Boilerbreaker', hp: 375, ar: 2, sp: 2.5, r: .6, si: 8, cost: [140, 35], sup: 3, t: 20, tags: ['armored', 'bio'], from: 's_bar',
+    n: 'Boilerbreaker', foot: 1, hp: 375, ar: 2, sp: 2.5, r: .6, si: 8, cost: [175, 0], sup: 3, t: 20, tags: ['armored', 'bio'], from: 's_bar',
     w: [{ dmg: 5, rg: 2.6, cd: .6, vs: 'g', spl: 1.1, bonus: { light: 5 }, fire: { dps: 5, t: 3 }, fx: 'flame' }], ab: ['vent'],
     d: 'Two gas bottles, a welding apron and robot braces for the weight. What he has set on fire goes on burning.',
   },
   s_catch: {
-    n: 'Handler', hp: 190, sp: 2.9, r: .45, si: 10, cost: [105, 70], sup: 3, t: 24, tags: ['light', 'bio'], from: 's_bar',
-    w: [{ dmg: 13, rg: 4.6, cd: 1.3, vs: 'ga', cone: .36, fx: 'scatter' }], ab: ['net'], with: ['s_hound', 2],
-    d: 'Comes with two hounds and a pump-action shotgun that hits everybody in front of it, the closer the harder. The net tames weakened mutants.',
-  },
-  s_hound: {
-    n: 'Hound', hp: 110, sp: 4.1, r: .42, si: 8, cost: [0, 0], sup: .5, t: 1, tags: ['light', 'bio'],
-    w: [{ dmg: 6, rg: .3, cd: .6, vs: 'g', fx: 'claw' }], nose: 5,
-    d: 'Some are dogs, some are machines that were taught to sit. They bite the same, and they smell traps and cloaked units five cells away.',
+    n: 'Tamer', hp: 410, ar: 1, sp: 3.5, r: .8, si: 10, cost: [175, 0], sup: 4, t: 26, tags: ['light', 'bio'], from: 's_bar', nose: 5,
+    w: [{ dmg: 13, rg: 4.6, cd: 1.3, vs: 'ga', cone: .36, fx: 'scatter' }],
+    guns: [{ dmg: 16, rg: .9, cd: .9, vs: 'g', arc: 1.1, fx: 'bite', at: [1.15, 1.02, 0] }], ab: ['net'],
+    d: 'Rides a wolf that is half machine. The pump-action shotgun hits everybody in front of it, the closer the harder, and the wolf bites '
+      + 'whoever comes near. It smells traps and cloaked units five cells away. The net tames weakened mutants.',
   },
   s_walk: {
-    n: 'Stilt Hunter', hp: 460, ar: 1, sp: 3.1, r: .7, si: 10, cost: [160, 60], sup: 3.5, t: 23, tags: ['armored', 'mech'], from: 's_fac',
+    n: 'Stilt Hunter', hp: 460, ar: 1, sp: 3.1, r: .7, si: 10, cost: [220, 0], sup: 3.5, t: 23, tags: ['armored', 'mech'], from: 's_fac',
     w: [{ dmg: 20, rg: 6.5, cd: 1.4, vs: 'ga', bonus: { armored: 12 }, slow: 1, fx: 'harpoon', v: 20 }], ab: ['snare'],
     d: 'A rider in a saddle on two Tripod legs, with a harpoon made of tusk. Against armour and aircraft. Whoever has it in him drags the rope.',
   },
   s_beast: {
-    n: 'Warbeast', hp: 645, ar: 1, sp: 2.6, r: .88, si: 9, cost: [245, 105], sup: 6, t: 35, tags: ['armored', 'bio'], from: 's_fac',
+    n: 'Warbeast', hp: 645, ar: 1, sp: 2.6, r: .88, si: 9, cost: [350, 0], sup: 6, t: 35, tags: ['armored', 'bio'], from: 's_fac',
     w: [{ dmg: 14, n: 3, rg: 7, cd: 2.1, vs: 'ga', spl: 1, fx: 'rocket', v: 15 }], ab: ['hurl'],
     d: 'A tamed bear with a robot arm and a missile battery on its back.',
   },
   s_tank: {
-    n: 'Thunder Roller', hp: 535, ar: 2, sp: 2.3, r: 1, si: 10, cost: [210, 175], sup: 5, t: 32, tags: ['armored', 'mech'], from: 's_fac',
+    n: 'Thunder Roller', hp: 535, ar: 2, sp: 2.3, r: 1, si: 10, cost: [385, 0], sup: 5, t: 32, tags: ['armored', 'mech'], from: 's_fac',
     w: [{ dmg: 18, rg: 6.5, cd: 1.1, vs: 'g', bonus: { armored: 9 }, fx: 'cannon', v: 24 }],
     siege: { dmg: 60, rg: 12, min: 2, cd: 2.9, vs: 'g', spl: 2.1, bonus: { armored: 30 }, fx: 'shell' }, ab: ['siege'],
     d: 'Siege tank: hull of a Thresher, plates of a Tetrapod. Twin guns on the move; in siege mode one huge gun with a range of 12 that strikes at once.',
   },
   s_ship: {
-    n: 'Iron Cloud', hp: 1140, ar: 3, sp: 1.9, r: 1.4, si: 11, cost: [385, 280], sup: 8, t: 60, tags: ['armored', 'mech', 'massive'],
+    n: 'Iron Cloud', hp: 1140, ar: 3, sp: 1.9, r: 1.4, si: 11, cost: [665, 0], sup: 8, t: 60, tags: ['armored', 'mech', 'massive'],
     from: 's_air', air: 1, w: [{ dmg: 9, rg: 6, cd: .28, vs: 'ga', bonus: { mech: 2 }, fx: 'broadside' }], ab: ['bombs'],
     d: 'A balloon of old leather over the hull of a Pallbearer. It turns its side to the enemy for a broadside, and it drops bombs.',
   },
   s_fort: {
-    n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.5, si: 12, cost: [820, 600], sup: 16, t: 110, only: 1,
+    n: 'Old Bertha', hp: 2200, ar: 3, sp: 1.4, r: 2.5, si: 12, cost: [1420, 0], sup: 16, t: 110, only: 1,
     tags: ['armored', 'mech', 'massive'], from: 's_yard',
     w: [{ dmg: 95, rg: 12, cd: 4.1, vs: 'ga', bonus: { armored: 40 }, line: .6, fx: 'rail' }],
     guns: [
@@ -292,15 +298,19 @@ export const UNITS = {
     d: 'The last forest walks on its back. It tosses, sweeps and rams with two tusks and nothing else, and its trees throw thorns at whatever flies.',
   },
   m_drake: {
-    n: 'Dragon of Life and Death', gene: 'Life and death', hp: 2700, ar: 3, sp: 2.5, r: 2.5, si: 13, cost: [820, 645], sup: 16, t: 110,
+    n: 'Dragon of Life and Death', gene: 'Life and death', hp: 2700, ar: 3, sp: 2.5, r: 2.9, si: 13, cost: [820, 645], sup: 16, t: 110,
     only: 1, tags: ['armored', 'bio', 'massive'], from: 'm_tree', air: 1,
     w: [{
       dmg: 36, rg: 5, cd: 1.5, vs: 'ga', cone: .4, fire: { dps: 9, t: 3 }, bonus: { building: 12 }, bloom: { heal: 16, lawn: 1.8, last: 14 }, fx: 'breath',
     }],
-    guns: [.15, -.15].map((z, i) => ({ dmg: 15, rg: 7.5, cd: 1.15 + i * .1, vs: 'ga', spl: .7, fx: 'thorn', v: 18, at: [.12, 1.35, z] })),
+    guns: [
+      ...[.15, -.15].map((z, i) => ({ dmg: 15, rg: 7.5, cd: 1.15 + i * .1, vs: 'ga', spl: .7, fx: 'coconut', v: 13, at: [.12, 1.35, z] })),
+      // the birds: they fly out, peck, and come back
+      ...[.9, -.9].map((z, i) => ({ dmg: 9, rg: 8, cd: 1.7 + i * .15, vs: 'ga', fx: 'bird', v: 11, at: [-.2, 2, z] })),
+    ],
     ab: ['dragonfire'],
     d: 'Super unit, only one at a time. One half of it is in leaf, the other has burnt down. Its breath burns every enemy in front of it, heals your own '
-      + 'creatures in the same flames, and where the fire has passed the ground blooms. The monkeys on its back throw thorns.',
+      + 'creatures in the same flames, and where the fire has passed the ground blooms. The monkeys on its back throw coconuts, and the birds around it dive at whoever comes close.',
   },
   m_brood: {
     n: 'Leech', hp: 65, sp: 4, r: .3, si: 6, cost: [0, 0], sup: 0, t: 1, tags: ['light', 'bio'],
@@ -394,11 +404,10 @@ export const UNITS = {
     d: 'The strongest of the line carries a dome projector. Friends inside take a third less damage. The lightning of his coil jumps on twice.',
   },
   e_exo: {
-    n: 'Paladin', hp: 680, ar: 3, sp: 2.5, r: .85, si: 10, cost: [230, 150], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
-    w: [{ dmg: 8.5, rg: 6, cd: .42, vs: 'ga', spin: .5, fx: 'gatling' }],
-    guns: [{ dmg: 5, rg: 4.5, cd: .9, vs: 'g', spl: .9, slow: 1.3, arc: 1.2, fx: 'cryo', at: [.72, 1.2, -.75] }], ab: ['leap', 'recall'],
-    d: 'An exosuit, twice as tall as the soldier inside. The rotary cannon gets faster the longer it fires, the cold projector on the '
-      + 'other arm slows whoever comes close, and jets carry it over the front line.',
+    n: 'Paladin', hp: 780, ar: 4, sp: 2.9, r: .85, si: 10, cost: [230, 150], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac', block: .5,
+    w: [{ dmg: 44, rg: .9, cd: 1.1, vs: 'g', spl: 1.1, push: .8, bonus: { armored: 14 }, fx: 'blade' }], ab: ['leap', 'recall'],
+    d: 'An exosuit, twice as tall as the soldier inside, with a blade of light and a tower shield. The shield takes half of every hit that '
+      + 'comes from the front, the blade goes through armour, and jets carry it into the enemy line. It cannot reach anything that flies.',
   },
   e_tank: {
     n: 'Lancer', hp: 630, ar: 2, sp: 3.2, r: 1, si: 10, cost: [245, 140], sup: 6, t: 42, tags: ['armored', 'mech'], from: 'e_fac',
@@ -442,24 +451,23 @@ export const BUILDINGS = {
     n: 'Last Bastion', hp: 1500, ar: 1, size: 4, cost: [400, 0], t: 70, sup: 15, si: 11, hq: 1, d: 'Main building. Takes in Scavengers.',
   },
   s_sup: { n: 'Shelter', hp: 420, ar: 1, size: 2, cost: [100, 0], t: 20, sup: 8, si: 8, d: '+8 supply. Bunks, soup and a stove.' },
-  s_gas: { n: 'Aether Pump', hp: 500, ar: 1, size: 3, cost: [75, 0], t: 20, si: 7, gas: 1, d: 'Extracts aether from a well.' },
   s_bar: {
     n: 'Muster Hall', hp: 900, ar: 1, size: 3, cost: [125, 0], t: 34, si: 9, req: 's_sup',
-    d: 'Trains Riveters, Boilerbreakers and Handlers.',
+    d: 'Trains Riveters, Boilerbreakers and Tamers.',
   },
   s_tech: {
-    n: 'Tinker Shop', hp: 700, ar: 1, size: 3, cost: [125, 50], t: 30, si: 8, req: 's_bar', up: 1,
+    n: 'Tinker Shop', hp: 700, ar: 1, size: 3, cost: [175, 0], t: 30, si: 8, req: 's_bar', up: 1,
     d: 'Upgrades, and research: here people work out the abilities of all Survivors. Has to stand before the Bastion can reach tier III.',
   },
   s_fac: {
-    n: 'Scrapyard', hp: 1100, ar: 1, size: 3, cost: [125, 100], t: 36, si: 9, req: 's_bar',
+    n: 'Scrapyard', hp: 1100, ar: 1, size: 3, cost: [225, 0], t: 36, si: 9, req: 's_bar',
     d: 'Turns captured machines into tanks and walkers.',
   },
   s_air: {
-    n: 'Balloon Yard', hp: 1100, ar: 1, size: 4, cost: [150, 150], t: 48, si: 9, req: 's_fac', d: 'Stitches the Iron Cloud together.',
+    n: 'Balloon Yard', hp: 1100, ar: 1, size: 4, cost: [300, 0], t: 48, si: 9, req: 's_fac', d: 'Stitches the Iron Cloud together.',
   },
   s_yard: {
-    n: 'Bertha\'s Cradle', hp: 1400, ar: 1, size: 5, cost: [250, 150], t: 50, si: 9, only: 1, cradle: 1,
+    n: 'Bertha\'s Cradle', hp: 1400, ar: 1, size: 5, cost: [400, 0], t: 50, si: 9, only: 1, cradle: 1,
     d: 'Two cranes, a pit, and everybody who can hold a spanner. Old Bertha is put together here, piece by piece.',
   },
   s_tur: {
@@ -467,8 +475,13 @@ export const BUILDINGS = {
     w: [{ dmg: 20, rg: 7, cd: .8, vs: 'ga', fx: 'mg' }],
     d: 'A twin machine gun against ground and air. Survivors put up towers wherever they can stand.',
   },
+  s_bunk: {
+    n: 'Bunker', hp: 750, ar: 2, size: 3, cost: [125, 0], t: 26, si: 10, req: 's_bar', hold: 4,
+    d: 'Sandbags, railway sleepers and the roof of a tank. Four Scavengers, Riveters or Boilerbreakers find room inside: nobody can hurt them there, and '
+      + 'they shoot one cell farther. When it falls, they climb out.',
+  },
   s_spit: {
-    n: 'Toad Press', hp: 340, ar: 1, size: 2, cost: [110, 40], t: 20, si: 10, steep: 1, req: 's_tech',
+    n: 'Toad Press', hp: 340, ar: 1, size: 2, cost: [150, 0], t: 20, si: 10, steep: 1, req: 's_tech',
     w: [{ dmg: 35, rg: 8, cd: 2.2, vs: 'g', spl: 1.6, bonus: { light: 8 }, fx: 'glob', v: 13 }],
     d: 'A caged Bile Toad under a screw press. Squeeze it, and it spits. Splash damage against ground.',
   },
@@ -482,19 +495,18 @@ export const BUILDINGS = {
     d: 'A boiler full of nails. 105 damage around it when an enemy steps on it. Works once.',
   },
   s_jar: {
-    n: 'Bile Jar', hp: 60, size: 1, cost: [30, 15], t: 5, si: 2, steep: 1, req: 's_tech',
+    n: 'Bile Jar', hp: 60, size: 1, cost: [45, 0], t: 5, si: 2, steep: 1, req: 's_tech',
     trap: { r: .9, dmg: 10, spl: 1.6, cloud: { r: 2.3, dps: 27, t: 7 } },
     d: 'Breaks under the first step and leaves a cloud of acid for 7 s: 27 damage/s, and slow. Works once.',
   },
   m_hq: {
-    n: 'Motherheart', hp: 1500, ar: 1, size: 4, cost: [350, 0], t: 70, sup: 15, si: 11, hq: 1, creep: 11, free: 1,
+    n: 'Motherheart', hp: 1500, ar: 1, size: 4, cost: [350, 0], t: 70, si: 11, hq: 1, creep: 11, free: 1, make: 'core',
     d: 'Main building. Choose a body, then its mutation. Mutants on overgrown ground heal by themselves, six times faster than elsewhere.',
   },
   m_sup: {
-    n: 'Seed Spire', hp: 380, size: 2, cost: [100, 0], t: 20, sup: 8, si: 11, creep: 10, near: 1,
-    d: '+8 supply. Spreads the overgrowth, and with it the room for pods.',
+    n: 'Sunleaf', hp: 380, size: 2, cost: [100, 0], t: 20, si: 11, creep: 10, near: 1, make: 'leaf',
+    d: 'Broad leaves drink the light of the sun and store it: energy, and room for more of it. Spreads the overgrowth, and with it the room for pods.',
   },
-  m_gas: { n: 'Nectar Vine', hp: 480, size: 3, cost: [50, 0], t: 20, si: 7, gas: 1, free: 1, d: 'Bends over a well and drinks aether.' },
   m_pit: {
     n: 'Rat Burrow', hp: 800, ar: 1, size: 3, cost: [90, 0], t: 34, si: 8, req: 'm_sup', d: 'Unlocks the Gnaw Rat, and teaches it to leap.',
   },
@@ -530,12 +542,8 @@ export const BUILDINGS = {
     d: 'Houses the mind of the swarm. Gives directives to every machine.',
   },
   r_pow: {
-    n: 'Dynamo Hall', hp: 380, ar: 1, size: 2, cost: [125, 0], t: 22, si: 8, make: 'dynamo', boom: 1,
-    d: 'Generates energy, anywhere. Explodes when destroyed.',
-  },
-  r_gas: {
-    n: 'Core Tap', hp: 520, ar: 1, size: 3, cost: [100, 0], t: 22, si: 7, gas: 1, auto: 1, make: 'tap',
-    d: 'Turns a well into energy. Needs no workers.',
+    n: 'Fusion Cell', hp: 380, ar: 1, size: 2, cost: [125, 0], t: 22, si: 8, make: 'fusion', boom: 1,
+    d: 'A small star behind a ring of magnets. Energy, and room for more of it, anywhere. Explodes when destroyed.',
   },
   r_line: {
     n: 'Assembly Line', hp: 1250, ar: 1, size: 4, cost: [225, 0], t: 46, si: 9, req: 'r_pow', line: 1,
@@ -558,9 +566,9 @@ export const BUILDINGS = {
   },
   r_spire: {
     n: 'Verdict Spire', hp: 520, ar: 2, size: 2, tie: 11, cost: [200, 150], t: 38, si: 11, req: 'r_tech',
-    w: [{ dmg: 170, rg: 10, cd: 3.2, vs: 'g', bonus: { armored: 50 }, charge: 1.1, en: 12, fx: 'verdict' }],
-    d: 'A steel needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Too slow for '
-      + 'a swarm, and it cannot look up.',
+    w: [{ dmg: 170, rg: 10, cd: 3.2, vs: 'g', bonus: { armored: 50 }, charge: 1.1, en: 12, join: { link: 6, crew: 2, gain: .1 }, fx: 'verdict' }],
+    d: 'A steel needle. It hums for a second, and then one beam ends whatever it was looking at. Every shot costs 12 energy. Spires within '
+      + '6 cells of each other join their beams. Too slow for a swarm, and it cannot look up.',
   },
   r_forge: {
     n: 'Titan Works', hp: 1500, ar: 2, size: 5, cost: [250, 150], t: 50, si: 9, only: 1, cradle: 1,
@@ -573,13 +581,13 @@ export const BUILDINGS = {
       + 'it explodes when destroyed.',
   },
   e_hq: {
-    n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, sup: 15, si: 12, hq: 1, aloft: 1,
+    n: 'Landed Flagship', hp: 1600, ar: 2, size: 4, cost: [425, 0], t: 70, si: 12, hq: 1, aloft: 1, make: 'core',
     d: 'Main building. Calls down Engineers. Recalled units land at its rally point.',
   },
   e_sup: {
-    n: 'Habitat Module', hp: 420, ar: 1, size: 2, cost: [90, 0], t: 18, sup: 8, si: 9, d: '+8 supply. Fresh air, white sheets, a view.',
+    n: 'Sunwind Mast', hp: 420, ar: 1, size: 2, cost: [90, 0], t: 18, si: 9, make: 'wind',
+    d: 'A rotor for the wind and two wings for the sun. Energy, and room for more of it.',
   },
-  e_gas: { n: 'Aether Siphon', hp: 500, ar: 1, size: 3, cost: [75, 0], t: 20, si: 7, gas: 1, d: 'Extracts aether from a well.' },
   e_bar: {
     n: 'Drop Bay', hp: 950, ar: 1, size: 3, cost: [135, 0], t: 40, si: 9, req: 'e_sup', aloft: 1,
     d: 'Calls Vanguards, Spectres and Aegis from orbit. They land at the rally point if you can see it.',
@@ -600,8 +608,9 @@ export const BUILDINGS = {
   },
   e_tur: {
     n: 'Sentinel', hp: 340, ar: 1, size: 2, tie: 11, cost: [110, 0], t: 22, si: 11, req: 'e_bar',
-    w: [{ dmg: 30, rg: 7, cd: 1.1, vs: 'ga', spl: 1, fx: 'plasma', v: 26 }],
-    d: 'Automatic plasma turret against ground and air. Has to stand near other modules.',
+    w: [{ dmg: 30, rg: 7, cd: 1.1, vs: 'ga', spl: 1, join: { link: 6, crew: 3, gain: .1 }, fx: 'prism' }],
+    d: 'Laser tower against ground and air. Towers within 6 cells of each other join their beams: whoever is ready first fires with the light '
+      + 'of up to three others. Has to stand near other modules.',
   },
   // Mission-only structures, never buildable
   x_seal: {
@@ -614,14 +623,14 @@ export const BUILDINGS = {
   x_ark: {
     n: 'Colony Ship "New Dawn"', hp: 2800, ar: 2, size: 4, cost: [0, 0], t: 1, si: 11, special: 1, d: 'Nine thousand sleepers on board.',
   },
-  // Outposts on skirmish maps, see sim/posts.js. gives: ore and aether (or energy) per second
+  // Outposts on skirmish maps, see sim/posts.js. gives: ore and energy per second
   x_mast: {
     n: 'Radio Mast', hp: 1, size: 2, cost: [0, 0], t: 1, si: 20, special: 1, inert: 1,
     d: 'Still on the air after all these years. Whoever holds it sees everything within 20 cells, high ground included.',
   },
   x_rig: {
     n: 'Old Derrick', hp: 1, size: 2, cost: [0, 0], t: 1, si: 7, special: 1, inert: 1, gives: [2.5, .8],
-    d: 'It never stopped pumping. Brings its holder 2.5 ore and 0.8 aether or energy per second, without any workers.',
+    d: 'It never stopped pumping. Brings its holder 2.5 ore and 0.8 energy per second (Survivors: 3.3 ore), without any workers.',
   },
   x_relic: {
     n: 'Memory Bank', hp: 500, size: 2, cost: [0, 0], t: 1, si: 4, special: 1, inert: 1, d: 'A piece of what the machine once knew.',
@@ -695,7 +704,7 @@ export const UPGRADES = {
 export const upCost = (lvl) => [75 + 75 * lvl, 75 + 50 * lvl];
 export const upTime = (lvl) => 45 + 20 * lvl;
 
-// type: self (no target), point (ground target). each: every selected unit casts, otherwise only the closest one. en: aether or energy per
+// type: self (no target), point (ground target). each: every selected unit casts, otherwise only the closest one. en: energy per
 // use, ore: ore per use. first: seconds until it is ready for the first time.
 export const ABILITIES = {
   stim: { n: 'Overpressure', type: 'self', cd: 14, hp: 20, d: '+50% speed and fire rate for 6 s. Costs 20 health.' },
@@ -732,20 +741,20 @@ export const ABILITIES = {
   allguns: { n: 'Everything We Have', type: 'self', cd: 38, d: 'All guns fire three times as fast for 5 s.' },
   dominate: {
     n: 'Dominate', type: 'point', rg: 9, r: 1.4, cd: 55, en: 75,
-    d: 'Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units. Costs 75 aether.',
+    d: 'Breaks the will of one enemy unit, and it fights for you from then on. Does not work on super units. Costs 75 energy.',
   },
   scream: {
     n: 'Silent Scream', type: 'self', r: 5.5, cd: 32, en: 40,
-    d: 'A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed. Costs 40 aether.',
+    d: 'A cry inside every head: living enemies nearby freeze for 3 s, machines are slowed. Costs 40 energy.',
   },
   sap: {
     n: 'Sap of Life', type: 'self', r: 9, cd: 45, en: 60, heal: .4,
-    d: 'All your units around the tree get back 40% of their health at once. Costs 60 aether.',
+    d: 'All your units around the tree get back 40% of their health at once. Costs 60 energy.',
   },
   wither: {
     n: 'Last Breath', type: 'point', r: 3.6, cd: 80, first: 40, en: 120, t: 4, dps: 90, ash: 60,
     d: 'Draws the life out of any place you can see: plants, overgrowth, beasts and people, friend or foe, lose 90 health a second for 4 s, '
-      + 'enemy machines a third of that. Half of it flows into the tree. Nothing grows there for a minute. Costs 120 aether.',
+      + 'enemy machines a third of that. Half of it flows into the tree. Nothing grows there for a minute. Costs 120 energy.',
   },
   swarm: { n: 'Swarm Rush', type: 'self', cd: 15, d: 'Double speed for 2.5 s.' },
   hunt: { n: 'Directive: Hunt', type: 'self', cd: 12, set: 1, d: 'Every machine moves 20% faster until the mind decides otherwise.' },
@@ -757,22 +766,22 @@ export const ABILITIES = {
   },
   jump: {
     n: 'Jump', type: 'point', rg: 30, cd: 60, en: 50, t: 2,
-    d: 'The drives gather for 2 s, then the cruiser is somewhere else: up to 30 cells away, at any place you have explored. Costs 50 aether.',
+    d: 'The drives gather for 2 s, then the cruiser is somewhere else: up to 30 cells away, at any place you have explored. Costs 50 energy.',
   },
   dragonfire: {
     n: 'Dragonfire', type: 'point', rg: 10, r: 1.5, cd: 28, en: 40, t: 4, dmg: 110, heal: 150, fire: { dps: 12, t: 2 }, lawn: 1.8, last: 18,
     d: 'Breathes along a line of 10 cells: 110 damage to every enemy on it, in the air too, and the ground burns for 4 s. Your own creatures '
-      + 'on the line get back 150 health, and behind the fire it turns green. Costs 40 aether.',
+      + 'on the line get back 150 health, and behind the fire it turns green. Costs 40 energy.',
   },
   dawn: {
-    n: 'Daybreak Cannon', type: 'point', rg: 12, r: 1.6, cd: 45, en: 40, t: 3, dmg: 450,
-    d: 'The great gun gathers light for 3 s, then it burns the strongest enemy under the mark: 450 damage, on the ground or in the air, '
-      + 'and a third of that to everything next to it. The cruiser stands still meanwhile. Costs 40 aether.',
+    n: 'Daybreak Cannon', type: 'point', rg: 12, r: 1.6, cd: 45, en: 40, t: 3, last: 3, speed: 5, dmg: 450,
+    d: 'The great gun gathers light for 3 s, and everybody can see where it points. Then it burns for 3 s and follows the strongest enemy under the '
+      + 'mark: 450 damage, on the ground or in the air, and a third of that to everything next to it. The cruiser stands still meanwhile. Costs 40 energy.',
   },
   unite: {
     n: 'Joined Beam', type: 'point', rg: 9, r: 1.6, cd: 22, en: 20, t: 1.6, dmg: 70, link: 6, crew: 5, gain: .15,
     d: 'One Lancer takes aim at the strongest enemy on the ground, and up to five others within 6 cells send it their light for 1.6 s. Then one beam '
-      + 'fires: 70 damage alone, 161 with two, 273 with three, 406 with four, 735 with six. Nobody moves meanwhile. Costs 20 aether.',
+      + 'fires: 70 damage alone, 161 with two, 273 with three, 406 with four, 735 with six. Nobody moves meanwhile. Costs 20 energy.',
   },
   ion: {
     n: 'Ion Pulse', type: 'point', rg: 7.5, r: 2.4, cd: 26,
@@ -780,17 +789,17 @@ export const ABILITIES = {
   },
   cloak: {
     n: 'Vanish', type: 'self', cd: 26, en: 15, t: 14,
-    d: 'The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers and hounds from five. A shot gives it '
-      + 'away for a moment. Costs 15 aether.',
+    d: 'The suit bends light for 14 s. Enemies only notice the Spectre from two cells away, towers and wolves from five. A shot gives it '
+      + 'away for a moment. Costs 15 energy.',
   },
   snipe: {
     n: 'Dead Eye', type: 'point', rg: 11, r: .9, cd: 20, en: 25, dmg: 185,
-    d: 'One perfect shot at the strongest enemy under the mark: 185 damage, and armour does not count. Costs 25 aether.',
+    d: 'One perfect shot at the strongest enemy under the mark: 185 damage, and armour does not count. Costs 25 energy.',
   },
   strike: {
     n: 'Mark for the Fleet', type: 'point', rg: 10, r: 3.2, cd: 90, en: 90, t: 3, dmg: 240,
     d: 'Holds a laser on the ground for 3 s. If the Spectre lives that long, the fleet drops a rod of tungsten there: 240 '
-      + 'damage to every enemy below, half of that to friends. Costs 90 aether.',
+      + 'damage to every enemy below, half of that to friends. Costs 90 energy.',
   },
   sunfall: {
     n: 'Atomic Strike', type: 'point', r: 7, cd: 150, first: 90, en: 300, ore: 200, t: 11, dmg: 720, wreck: 1.1, ash: 80,
@@ -836,7 +845,7 @@ export const ABILITIES = {
   },
   lance: {
     f: 'e', tier: 3, n: 'Orbital Lance', type: 'point', r: 2.2, cd: 150, en: 100, wait: 3, t: 3, dps: 90,
-    d: 'The fleet takes aim at a place you can see. Everybody has 3 s to get out of there, then it burns for 3 s: 90 damage/s, buildings included. Costs 100 aether.',
+    d: 'The fleet takes aim at a place you can see. Everybody has 3 s to get out of there, then it burns for 3 s: 90 damage/s, buildings included. Costs 100 energy.',
   },
   bulwark: {
     f: 'e', tier: 2, n: 'Bulwark', type: 'point', r: 4.5, cd: 120, t: 8,

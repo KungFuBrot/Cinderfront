@@ -12,19 +12,15 @@ const CARRY = { s_worker: ['torso', .36, .13, 0, 1.25], e_worker: ['torso', .36,
 
 const jetTime = e => (e.def.w?.[0].fx === 'flame' ? e.def.w[0].cd : 0); // seconds between two bursts of a flamethrower
 
-// Buildings that sometimes have something to do and sometimes not. The rest (homes, towers, dynamos) never sleeps
+// Buildings that sometimes have something to do and sometimes not. The rest (homes, towers, power houses) never sleeps
 const SHOP = {},
   isShop = d => (SHOP[d.id] ??=
-    !d.special && (trains(d.id).length || d.up || d.gas || Object.values(UNITS).some(u => u.f === 'm' && needs(u).includes(d.id))) ? 1 : 0);
+    !d.special && (trains(d.id).length || d.up || d.hold || Object.values(UNITS).some(u => u.f === 'm' && needs(u).includes(d.id))) ? 1 : 0);
 
 export const units = {
   // Is this building busy? Mutants work in their pods, so whatever the creature in the pod needs is busy
   atWork(e, st) {
-    if (e.q.length) return 1;
-    if (e.def.gas) {
-      if (e.busy) st.pumped = this.time;
-      return (e.def.auto ? this.sim.byId.get(e.node)?.amt > 0 : this.time - (st.pumped ?? -9) < 4) ? 1 : 0;
-    }
+    if (e.q.length || e.inside?.length) return 1;
     return e.def.f === 'm'
         && this.sim.list.some(p =>
           p.uid && !p.dead && p.pl === e.pl && (UNITS[p.uid].from === e.def.id || needs(UNITS[p.uid]).includes(e.def.id)))
@@ -42,8 +38,7 @@ export const units = {
     if (e.kind === 'n') {
       if (!this.shows(e) || !near(x, z) || e.cover) return;
       const b = this.model(e.t);
-      this.put(b, this.solve(b, x, g, z, st.seed * 6, e.t === 'ore' ? .75 + .45 * e.amt / e.max : 1), [.5, .5, .5]);
-      if (e.t === 'gas' && this.lit(x, z) && R() < dt * 4) this.pSmoke.add(x, g + .4, z, 0, .9, 0, 2.5, .5, 1.6, .5, .35, .8, .35);
+      this.put(b, this.solve(b, x, g, z, st.seed * 6, .35 + .9 * e.amt / e.max), [.5, .5, .5]); // as large as what is left
       return;
     }
     const air = e.def.air, house = e.def.house, base = house ? DEF[house] : e.def, ty = air ? Math.max(LV, g) + 3 + (e.alt || 0) : g;
@@ -170,6 +165,15 @@ export const units = {
   daybreak(e, st, x, z, dt, ring) {
     const k = this.gather(e), c = Math.cos(st.yaw), n = Math.sin(st.yaw), X = x + c * 4.08 * e.scale, Z = z + n * 4.08 * e.scale, Y = st.y + 1.24 * e.scale,
       m = e.mark, t = this.st.get(m.to), g = this.groundY(m.x, m.y), T = this.time;
+    if (m.end) { // it burns
+      const Q = (t?.y ?? g) + .6, w = 1 + Math.sin(T * 41) * .12;
+      this.beam(X, Y, Z, m.x, Q, m.y, .42 * w, [.45, .75, 1], .04, 3, RAY);
+      this.beam(X, Y, Z, m.x, Q, m.y, .95 * w, [.12, .42, 1], .04, 1, RAY);
+      this.glow(m.x, m.y, 7, [.2, .5, 1], .7, .08, 2);
+      if (R() < dt * 30) this.spark(m.x, Q, m.y, 5, [.6, .85, 1], 7, .12);
+      if (R() < dt * 9 && !m.air) this.burnt(m.x, m.y, 1.6);
+      return;
+    }
     // light runs together between the prongs
     for (let i = R() < (dt * (40 + 90 * k)) % 1 ? 1 : 0, l = Math.floor(dt * (40 + 90 * k)) + i; l > 0; l--) {
       const a = R() * 6.28, b = R() * 3.14, r = 1.1 + R() * 1.6, dx = Math.cos(a) * Math.sin(b), dy = Math.cos(b), dz = Math.sin(a) * Math.sin(b), v = r / .42;
@@ -419,11 +423,10 @@ export const units = {
   },
   // What a worker carries: in both arms, or on its back
   freight(e, st, b, mats, dt) {
-    if (e.load) st.ware = e.load[0];
-    const [part, x, y, z, k] = CARRY[e.def.id] || CARRY.s_worker, M = mats[b.back ??= b.M.parts.findIndex(p => p.n === part)], L = this.model(st.ware ? 'load_gas' : 'load_ore'), q = k * st.ld * (e.load ? 1 + .25 * Math.max(0, Math.sin(st.ld * 3.14)) : 1);
+    const [part, x, y, z, k] = CARRY[e.def.id] || CARRY.s_worker, M = mats[b.back ??= b.M.parts.findIndex(p => p.n === part)], L = this.model('load_ore'), q = k * st.ld * (e.load ? 1 + .25 * Math.max(0, Math.sin(st.ld * 3.14)) : 1);
     if (!L.mats[0] || q < .02) return;
     this.put(L, [tm.copy(M).multiply(tm2.makeTranslation(x, y, z)).multiply(tm3.makeScale(q, q, q))], this.teamCol(e.pl), 999, .05);
-    const o = st.ware ? [.6, .4, 1] : [.4, .85, 1];
+    const o = [.4, .85, 1];
     if (R() < dt * 7) { tv.set(x, y, z).applyMatrix4(M); this.pAdd.add(tv.x, tv.y + .1, tv.z, (R() - .5) * .3, .4, (R() - .5) * .3, .5, .09, .03, ...o, 1, 0, 0, STAR); }
   },
 };

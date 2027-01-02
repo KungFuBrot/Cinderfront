@@ -54,6 +54,7 @@ void fragment() {
 			o = vec4((mix(c * c * c, c, h) * h * 1.9 + vec3(1., .75, .4) * pow(h, 5.) * .9) * a, a * .35);
 		}
 	}
+	if (max(o.a, max(o.r, max(o.g, o.b))) < .004) discard; // many empty layers on top of each other would leave a dark halo
 	ALBEDO = o.rgb;
 	ALPHA = o.a;
 	// the colour already contains the strength, so that fire can also just shine

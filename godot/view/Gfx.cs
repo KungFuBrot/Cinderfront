@@ -5,7 +5,7 @@ namespace Cinderfront;
 /// <summary>Graphics settings. Every part can be changed on its own, a preset sets all of them at once.</summary>
 public sealed class Gfx {
   public string name = "mid";
-  public int models = 2, surface = 1, shadows = 2, effects = 2, nature = 2, edges = 1, glow = 1;
+  public int models = 2, surface = 1, shadows = 2, effects = 2, nature = 2, edges = 1, glow = 1, weather = 2;
   /// <summary>Share of the pixels of the screen that are really drawn. 0: as many as the machine can take, see View.Pace.</summary>
   public double resolution, auto = 1;
   public double Scale => resolution > 0 ? resolution : auto;
@@ -14,20 +14,21 @@ public sealed class Gfx {
     ("models", "Models", ["Simple", "Reduced", "Medium", "Fine", "Very fine"]), ("surface", "Surfaces", ["Plain", "Detailed"]),
     ("shadows", "Shadows", ["Off", "Low", "Medium", "High", "Very high"]), ("effects", "Smoke and explosions", ["Few", "Reduced", "Full"]),
     ("nature", "Plants and animals", ["Few", "Reduced", "Full"]), ("edges", "Smooth edges", ["Off", "Fast", "Good", "Best"]), ("glow", "Glow", ["Off", "On"]),
+    ("weather", "Weather", ["Off", "Day and night", "Everything"]),
   ];
   public static readonly OrderedDictionary<string, string> Names = new() {
     ["min"] = "Very low", ["low"] = "Low", ["mid"] = "Medium", ["high"] = "High", ["max"] = "Very high", ["own"] = "Custom",
   };
   public static Gfx Preset(string n) {
     int[] v = n switch {
-      "min" => [0, 0, 0, 0, 0, 0, 0], "low" => [1, 0, 1, 1, 1, 1, 0], "high" => [3, 1, 3, 2, 2, 3, 1], "max" => [4, 1, 4, 2, 2, 3, 1], _ => [2, 1, 2, 2, 2, 2, 1],
+      "min" => [0, 0, 0, 0, 0, 0, 0, 1], "low" => [1, 0, 1, 1, 1, 1, 0, 2], "high" => [3, 1, 3, 2, 2, 3, 1, 2], "max" => [4, 1, 4, 2, 2, 3, 1, 2], _ => [2, 1, 2, 2, 2, 2, 1, 2],
     };
     Gfx g = new() { name = n, auto = 1 };
     for (int i = 0; i < v.Length; i++) g[Options[i].key] = v[i];
     return g;
   }
   public int this[string k] {
-    get => k switch { "models" => models, "surface" => surface, "shadows" => shadows, "effects" => effects, "nature" => nature, "edges" => edges, _ => glow };
+    get => k switch { "models" => models, "surface" => surface, "shadows" => shadows, "effects" => effects, "nature" => nature, "edges" => edges, "weather" => weather, _ => glow };
     set {
       switch (k) {
         case "models": models = value; break;
@@ -36,6 +37,7 @@ public sealed class Gfx {
         case "effects": effects = value; break;
         case "nature": nature = value; break;
         case "edges": edges = value; break;
+        case "weather": weather = value; break;
         default: glow = value; break;
       }
     }

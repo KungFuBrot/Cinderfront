@@ -100,7 +100,7 @@ export class Lab {
   place(id, g, many) {
     const d = DEF[id], s = this.s, pl = owner(d.f, this.side);
     if (d.kind === 'b') {
-      if (!room(s, id, g.x, g.y)) { s.err(this.ui.pl, d.gas ? 'Must be on a free aether well' : 'Space is blocked'); return false; }
+      if (!room(s, id, g.x, g.y)) { s.err(this.ui.pl, 'Space is blocked'); return false; }
       s.build(id, pl, g.x, g.y);
     } else for (let i = 0, n = many ? 5 : 1; i < n; i++) {
       const a = i * 2.4, r = i ? d.r * 2.2 + .2 : 0;

@@ -326,7 +326,10 @@ export const triHead = (e = 'glowR') => [
 // Living things never move evenly: noise, sudden twitches, weight that swings after every turn, legs that shift while standing
 export const nz = (t, k) => (sin(t * 1.31 + k) + sin(t * 2.13 + k * 1.7) + sin(t * .71 + k * 2.9)) / 3,
   hash = n => { const v = sin(n * 91.7) * 4375.5; return (v - Math.floor(v)) * 2 - 1; };
+// calm: somebody who is only looked at, in the codex or as a portrait, moves softly
+export const still = { calm: false };
 export const twitch = (t, k, len = 1.6) => {
+  if (still.calm) return (sin(t * .9 / len + k * 2.1) + sin(t * 1.7 / len + k * 5.3)) * .3;
   const q = t / len + k * 7.3, i = Math.floor(q), f = Math.min(1, (q - i) * 7), e = f * f * (3 - 2 * f);
   return hash(i + k * 13 - 1) * (1 - e) + hash(i + k * 13) * e;
 };

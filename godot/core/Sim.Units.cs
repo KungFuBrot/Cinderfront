@@ -49,7 +49,7 @@ public sealed partial class Sim {
     if (u.lift > 0 && T >= u.lift) {
       double back = Math.Max(Orbit.Stay, (1 - u.hp / u.hpMax) / Orbit.Heal);
       orbit.Add(new InOrbit {
-        def = d.id, pl = u.pl, x = u.x, y = u.y, back = T + back * Rules.Tick,
+        def = d.@base ?? d.id, pl = u.pl, x = u.x, y = u.y, back = T + back * Rules.Tick,
         state = new Healed { scale = u.scale, r = u.r, hpMax = u.hpMax, might = u.might },
       });
       Say(new Ev { t = "beam", x = u.x, y = u.y, pl = u.pl, def = d.id });
@@ -76,6 +76,13 @@ public sealed partial class Sim {
         u.wp = false;
       }
       return;
+    }
+    if (u.whirl > T && T % 5 == 0) {
+      Ability A = Data.Abilities["dance"];
+      foreach (Entity e in Near(u.x, u.y, A.r, e => Hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {
+        Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = 11, fx = "claw" });
+        Damage(e, A.dps / 4, u.id, u.pl);
+      }
     }
     if (u.trample > T && T % 5 == 0) foreach (Entity e in Near(u.x, u.y, u.r + .4, e => Hostile(u.pl, e.pl) && !e.def.air)) if (!e.def.inert) {
       Say(new Ev { t = "hurt", id = e.id, by = u.id, x = u.x, y = u.y, d = 14, fx = "smash" });

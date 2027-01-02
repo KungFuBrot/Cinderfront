@@ -312,7 +312,7 @@ const flat = (players, seed) => new Sim(
   );
   s.count();
   assert(s.train(F.id, 's_fort') && !s.train(F.id, 's_fort'), 'only one at a time');
-  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_cobra', 1, 45, 36 + i));
+  const b = s.spawn('s_fort', 0, 40, 40), l = Array.from({ length: 8 }, (_, i) => s.spawn('m_lotus', 1, 45, 36 + i));
   l.forEach(u => s.order([u.id], { t: 'hold' }));
   s.order([b.id], { t: 'hold' });
   run(s, 4);
@@ -814,8 +814,18 @@ for (const f in FACTIONS) {
   assert(r.lost[0] > 100 && r.lost[1] > 0, 'the blade sweeps');
   r = field('m_wasp', [['r_titan', 23, 30]], 5);
   assert(r.l[0].rust > 1, 'the sting carries poison');
-  r = field('m_cobra', [['s_gun', 21.6, 30]], 2);
-  assert(r.l[0].dead || r.l[0].slow > r.s.tick, 'its threads slow whoever it bites');
+  r = field('m_lotus', [['e_wing', 25, 30]], 4);
+  assert(r.lost[0] > 0, 'the discus reaches whoever flies');
+  r = field('r_titan', [['s_tank', 23.4, 30]], 3);
+  assert(r.l[0].dead || r.lost[0] > 200, 'the chainsaw');
+}
+{ // the dance of the Lotus Fury: hurts everybody around her, and she takes only half
+  const s = flat([{ faction: 'm', know: 1, res: [0, 300] }, { faction: 's' }]), D = s.spawn('m_lotus', 0, 30, 30), l = [0, 1, 2, 3].map(i => s.spawn('s_gun', 1, 30 + Math.cos(i * 1.57) * 1.7, 30 + Math.sin(i * 1.57) * 1.7));
+  const bite = () => { const was = D.hp; s.damage(D, 40, 0, 1); return was - D.hp; }, plain = bite();
+  assert(s.ability([D.id], 'dance'));
+  assert(Math.abs(bite() - plain / 2) < 1, 'half');
+  run(s, 2);
+  assert(l.every(u => u.dead || u.hp < u.hpMax), 'all around her');
 }
 { // the shield of the Paladin covers the front and nothing else
   const s = flat([{ faction: 'e' }, { faction: 's' }]), P = s.spawn('e_exo', 0, 30, 30), w = UNITS.s_walk.w[0], hit = (x, y) => {
@@ -851,6 +861,40 @@ for (const f in FACTIONS) {
   };
   assert(Math.max(...sizes('s_tank')) === 3, 'spires join whatever each of them was aiming at');
   assert(Math.max(...sizes('s_worker')) === 1, 'one is enough for somebody weak');
+}
+{ // the Inquisitor: comes in pieces, boxes, turns into an aircraft and back, and stays the same one
+  const s = flat([{ faction: 'e', res: [0, 300] }, { faction: 's' }]), at = (id, x, y) => s.spawn(id, 1, x, y);
+  s.players[1].still = true;
+  run(s, .1);
+  s.drop('e_inq', 0, 30, 30);
+  run(s, 2.1);
+  const u = s.units(0)[0], foe = at('s_tank', 33, 30);
+  assert(u.def.id === 'e_inq' && u.kit > s.tick, 'it has landed in pieces');
+  s.order([u.id], { t: 'attack', id: foe.id });
+  run(s, 3);
+  assert(foe.hp === foe.hpMax && u.x === u.px, 'and can do nothing before it stands');
+  const blows = [];
+  for (let i = 0; i < 120; i++) { s.step(); for (const e of s.events) if (e.t === 'shot' && e.id === u.id) blows.push(e.size); s.events.length = 0; }
+  assert(foe.hp < foe.hpMax && blows.length > 4 && blows.every((n, i) => n === (i % 4 === 3 ? 2 : 1)), 'every fourth blow is a kick');
+  u.hp = 400;
+  assert(s.ability([u.id], 'morph'), 'nobody has to research it');
+  assert(u.def.id === 'e_inq_jet' && u.def.air && u.hp === 400 && s.units(0)[0] === u, 'the same one, in the air');
+  foe.hp = 0;
+  s.kill(foe, 0);
+  const wing = at('e_wing', 34, 30);
+  run(s, 6);
+  assert(wing.hp < wing.hpMax || wing.dead, 'up there it hits what flies');
+  const near = at('s_gun', u.x + 1, u.y);
+  assert(s.ability([u.id], 'morph') && u.def.id === 'e_inq');
+  run(s, .8);
+  assert(near.hp < near.hpMax, 'and comes down like a hammer');
+  s.ability([u.id], 'morph');
+  s.players[0].know.recall = true;
+  run(s, 6);
+  s.ability([u.id], 'morph');
+  s.ability([u.id], 'recall');
+  run(s, 3);
+  assert(s.orbit[0]?.def === 'e_inq', 'goes home as what it was built as');
 }
 { // the bunker: people go in, shoot farther, cannot be hurt, and climb out again
   const s = flat([{ faction: 's', res: [500, 0] }, { faction: 'r' }]), b = s.build('s_bunk', 0, 20.5, 30.5), l = [0, 1, 2, 3, 4].map(i => s.spawn('s_gun', 0, 24, 27 + i)),

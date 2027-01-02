@@ -31,6 +31,7 @@ export const ON = {
     if (!this.lit(e.x, e.y) && !this.lit(e.tx, e.ty)) return;
     const u = s.byId.get(e.id), to = s.byId.get(e.to), M = u && MODELS[u.def.id], st = u && this.st.get(e.id),
       a = Math.atan2(e.ty - e.y, e.tx - e.x), k = u?.scale || 1;
+    if (st && e.fx === 'saw') st.sawn = this.time;
     const own = e.mz ? M?.gunMuzzles?.[u.def.guns?.findIndex(g => g.at === e.mz)] : null,
       mz = own || (e.mz && e.mz.map(n => n * (M.grow || 1))) || (u?.sieged ? M.siegeMuzzle : M?.muzzle || [.4, (M?.h || 1) * .6, 0]),
       side = M?.side ? (R() < .5 ? -1 : 1) : 1, ox = mz[0] * k * (M?.side === 2 ? R() * 2 - .8 : 1),
@@ -140,6 +141,14 @@ export const ON = {
         this.pSmoke.add(x, y, z, Math.cos(a), .4, Math.sin(a), .6, .3, .8, .6, .58, .55, .5);
         this.pAdd.add(x, y, z, 0, 0, 0, .18, .2, 1, .9, .8, .6, .5, 0, 0, RING);
         break;
+      case 'fist': { // one, two, an uppercut; the fourth is a kick
+        const w = e.size > 1 ? 2.6 : 1.3;
+        this.pAdd.add(X, Y, Z, 0, 0, 0, .14, w * .5, w * 1.5, .55, .8, 1, .9, 0, 0, RING);
+        if (e.size > 1) this.pAdd.add(X, Y - .2, Z, 0, 0, 0, .26, 2.4, 3.6, .45, .75, 1, .8, 0, 0, SLASH, 0, -a + 1.4);
+        this.flash(X, Y, Z, w * .8, BLUE, .08);
+        this.spark(X, Y, Z, e.size > 1 ? 16 : 7, [.75, .9, 1], 4, .09);
+        break;
+      }
       case 'blade':
         this.pAdd.add(X, Y, Z, 0, 0, 0, .2, 2.4, 3, .35, .75, 1, .9, 0, 0, SLASH, 0, -a + (R() - .5));
         this.glow(X, Z, 2, BLUE, .5, .2);
@@ -464,6 +473,12 @@ export const ON = {
     this.bubble(e.x, g, e.y, 1.5, c.m, .4, 1.1, .4, 1);
     this.wave(e.x, g, e.y, 1.9, [.5, 1, .2], .45, .8);
   },
+  slam(e) { // down on both feet
+    if (!this.lit(e.x, e.y)) return;
+    const g = this.groundY(e.x, e.y);
+    this.dust(e.x, g, e.y, 2.2);
+    this.wave(e.x, g, e.y, e.r * 1.6, BLUE, .4, .9);
+  },
   land(e) {
     if (!this.lit(e.x, e.y)) return;
     const g = this.groundY(e.x, e.y);
@@ -647,14 +662,9 @@ export const ON = {
         const a = i / 26 * 6.28;
         this.pSmoke.add(e.x, g + .6, e.y, Math.cos(a) * 5, .5, Math.sin(a) * 5, .9 + R() * .4, .4, 1.8, .75, .7, .66, .5, 0, 2);
       }
-    } else if (e.ab === 'web') { // thrown from the hind part, and it opens like a hand
-      const w = [.86, .88, .9], r = e.r;
-      this.beam(e.x0, this.groundY(e.x0, e.y0) + 1.5, e.y0, e.x, g + .4, e.y, .03, w, .3, 1.1, ROPE);
-      for (let i = 0; i < 11; i++) {
-        const p = i * .5712, n = p + .5712, at = (b, q) => [e.x + Math.cos(b) * r * q, g + .2 - q * .1, e.y + Math.sin(b) * r * q];
-        this.beam(...at(p, 0), ...at(p, 1.05), .018, w, 4.6, .9, ROPE);
-        for (const q of [.28, .5, .72, .93]) this.beam(...at(p, q), ...at(n, q), .012, w, 4.6, .8, ROPE);
-      }
+    } else if (e.ab === 'dance') {
+      this.petals(e.x, g + 1, e.y, 26, 4, 1);
+      this.wave(e.x, g, e.y, e.r * 1.3, [1, .55, .75], .5, .9);
     } else if (e.ab === 'snare') {
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * 6.28;

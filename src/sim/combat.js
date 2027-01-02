@@ -148,7 +148,9 @@ export const combat = {
     u.shots = (u.shots || 0) + 1;
     const n = w.join ? this.joined(u, e, w, k) : 0;
     if (n) k *= (1 + n) * (1 + w.join.gain * n);
-    this.launch(u, e, w, k, u.pl, w.at, n + 1);
+    const C = w.combo && u.shots % w.combo.n === 0 ? w.combo : null;
+    this.launch(u, e, w, C ? k * C.mul : k, u.pl, w.at, C ? 2 : n + 1);
+    if (C && !e.dead) this.knock(e, u.x, u.y, C.push);
     if (w.suicide) this.kill(u, null);
   },
   // Towers of the same kind that stand close and are ready give their light to this shot, whatever they were aiming at: whoever is ready first
@@ -388,7 +390,7 @@ export const combat = {
     d *= this.players[e.pl].dmgTaken;
     e.hurtAt = this.tick;
     e.hurtBy = src;
-    if (e.brace > this.tick) d *= .5;
+    if (e.brace > this.tick || e.whirl > this.tick) d *= .5;
     if (e.ward > this.tick) d *= ORBIT.ward;
     if (e.shield > this.tick) d *= .4;
     this.log?.(src, pl, d, e);

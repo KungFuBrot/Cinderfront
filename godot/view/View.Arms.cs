@@ -138,6 +138,14 @@ public sealed partial class View {
         if (R() < .12) Petals(x, y, z, 1, .8, .1);
         return true;
       }
+      case "disc": { // a ring of gold that turns as it flies
+        for (int i = 0; i < 8; i++) {
+          double q = T * 21 + i * .785, c = q + .785;
+          Beam(x + Cos(q) * .3, y, z + Sin(q) * .3, x + Cos(c) * .3, y, z + Sin(c) * .3, .05, new Rgb(1, .78, .35), .03, 1.5, ROPE);
+        }
+        Beam(x - X * .9, y - dy * .9, z - Z * .9, x, y, z, .14, new Rgb(1, .6, .3), .05, .7, TRACE);
+        return true;
+      }
       case "coconut": case "bird": {
         Batch M = Get(fx == "bird" ? "m_bird" : "m_nut");
         flown.t = T + p.id * .37;

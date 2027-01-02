@@ -12,7 +12,7 @@ public sealed partial class Sim {
     if (d.life > 0 || d.house != null || d.w?[0].suicide == true) return;
     bool mech = d.Has(Tag.Mech);
     if (!players.Any(p => !p.wild && (p.f == 'm' || p.f == (mech ? 's' : 'r')))) return;
-    if (mech) { LeaveWreck(d, e.x, e.y, e.ang, tick + Wreck.Last * Rules.Tick); return; }
+    if (mech) { LeaveWreck(d.@base != null ? Data.All[d.@base] : d, e.x, e.y, e.ang, tick + Wreck.Last * Rules.Tick); return; }
     double v = Math.Max(8, d.Price / d.pair * Growth.Part);
     if (Any(e.hurtBy) is Entity k && k.def.eat && Gap(k, e) < 1.5) { Feed(k, v * Grid.Meat, e.x, e.y); return; }
     remains.Add(new Remains { id = nextId++, x = e.x, y = e.y, v = v, max = v, end = tick + Growth.Last * Rules.Tick, born = tick });

@@ -62,6 +62,10 @@ public sealed class Entity {
   public int last, from, home, mendId;
   public bool guard, sieged, guest, starved;
   public double stim, slow, snare, dash, trample, brace, blind, siegeAt, veil, held, lift, rage, away, salvo = -99, post = -99, ward, stun, shield;
+  /// <summary>The tick at which it has put itself together.</summary>
+  public double kit;
+  /// <summary>Dances until then.</summary>
+  public double whirl;
   public Leap? leap;
   public Fly? fly;
   public Jump? jump;

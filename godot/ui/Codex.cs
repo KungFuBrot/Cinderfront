@@ -10,7 +10,7 @@ namespace Cinderfront;
 public sealed class Codex {
   static readonly Dictionary<string, string> guns = new() {
     ["cannon"] = "Side gun", ["mg"] = "Machine gun", ["glob"] = "Squeezed toad", ["flame"] = "Flamethrower", ["beam"] = "Stolen heat ray", ["harpoon"] = "Harpoon", ["rocket"] = "Rocket rack", ["torpedo"] = "Great rocket", ["thorn"] = "Thorns", ["laser"] = "Laser",
-    ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret", ["slug"] = "Autocannon", ["bite"] = "The wolf", ["coconut"] = "Coconuts", ["bird"] = "Bird",
+    ["lash"] = "Tentacle", ["mind"] = "Whisper", ["plasma"] = "Plasma turret", ["ebeam"] = "Beam turret", ["slug"] = "Autocannon", ["bite"] = "The wolf", ["coconut"] = "Coconuts", ["bird"] = "Bird", ["disc"] = "Discus", ["saw"] = "Chainsaw",
   }, kinds = new() { ["light"] = "Light", ["armored"] = "Armoured", ["bio"] = "Organic", ["mech"] = "Machine", ["massive"] = "Massive", ["building"] = "Building" };
   readonly Shell game;
   readonly char f;
@@ -143,6 +143,12 @@ public sealed class Codex {
     Line("Sight", Look.Num(d.si));
     Gun(d.w?[0], d.siege != null ? "Twin guns" : "Weapon");
     Gun(d.siege, "Siege gun");
+    if (d.jet != null) {
+      Def air = Data.All[d.jet];
+      Line("In the air", $"{air.n} · speed {Look.Num(air.sp)} · armour {air.ar}");
+      Gun(air.w![0], "Machine guns");
+      Gun(air.guns![0], "Missiles");
+    }
     foreach (var k in (d.guns ?? []).GroupBy(w => (w.fx, w.dmg))) Gun(k.First(), $"{k.Count()} × {guns[k.Key.fx]}"); // guns of the same kind share a row
     if (d.heal != null) Line("Repairs", $"{d.heal.rate} health per second · range {d.heal.rg}");
     if (d.life > 0) Line("Lifetime", $"{d.life} s");
@@ -153,7 +159,7 @@ public sealed class Codex {
     if (d.tier > 1) Line("Tier", $"{Rules.Roman[d.tier]} <small>({Data.All[Data.Factions[f].hq].n})</small>");
     if (!u) Line(f == 'm' ? "Grows" : f == 'r' ? "Builds" : "Trains", null, Data.Trains(d.id));
     Line("Unlocks", null, all.Where(q => q.req.Contains(d.id)));
-    foreach (string a in d.ab ?? []) Ability(a, u ? Data.Study[f][a] : null, "");
+    foreach (string a in d.ab ?? []) Ability(a, u ? Data.Study[f].GetValueOrDefault(a) : null, "");
     if (d.hq) {
       info.Add(Look.Label("Favours, one for each tier", 16, Look.Brass2, Look.Head));
       foreach (Ability a in Data.Specials(f)) Ability(a.id, null, Rules.Roman[a.tier] + " · ");
@@ -175,11 +181,12 @@ public sealed class Codex {
     if (d.ab?.Contains("dawn") == true) l.Add(("work", "Charge"));
     if (d.eat) l.Add(("work", "Devour"));
     if (d.siege != null) l.Add(("siege", "Siege mode"));
+    if (d.jet != null) l.Add(("jet", "Aircraft"));
     if (d.hq) l.AddRange([("tier2", "Tier II"), ("tier3", "Tier III")]);
     else if (!d.unit && (Data.Trains(d.id).Count > 0 || d.up)) l.Add(("work", "At work"));
     foreach (var (m, n) in l) modes.Add(Look.Btn(n, () => {
       if (m == table.mode) return;
-      if (m == "siege" || table.mode == "siege") Sound.Play("siege", gain: .45);
+      if (m is "siege" or "jet" || table.mode is "siege" or "jet") Sound.Play("siege", gain: .45);
       if (m == "work") Sound.Play(d.F switch { 'm' => "grow", 'e' => "unfold", 'r' => "weld", _ => "hammer" }, gain: .35);
       table.mode = m;
       Modes();

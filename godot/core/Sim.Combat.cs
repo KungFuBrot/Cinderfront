@@ -151,7 +151,9 @@ public sealed partial class Sim {
     u.shots++;
     int n = w.join != null ? Joined(u, e, w, k) : 0;
     if (n > 0) k *= (1 + n) * (1 + w.join!.gain * n);
-    Launch(u, e, w, k, u.pl, w.at, n + 1);
+    Combo? C = w.combo != null && u.shots % w.combo.n == 0 ? w.combo : null;
+    Launch(u, e, w, C != null ? k * C.mul : k, u.pl, w.at, C != null ? 2 : n + 1);
+    if (C != null && !e.dead) Knock(e, u.x, u.y, C.push);
     if (w.suicide) Kill(u, -1);
   }
   // Towers of the same kind that stand close and are ready give their light to this shot, whatever they were aiming at: whoever is ready first
@@ -408,7 +410,7 @@ public sealed partial class Sim {
     d *= P.dmgTaken;
     e.hurtAt = tick;
     e.hurtBy = src;
-    if (e.brace > tick) d *= .5;
+    if (e.brace > tick || e.whirl > tick) d *= .5;
     if (e.ward > tick) d *= Orbit.Ward;
     if (e.shield > tick) d *= .4;
     log?.Invoke(src, pl, d, e);

@@ -146,7 +146,7 @@ export const orders = {
     return true;
   },
   // Abilities: whoever has not learned one cannot use it
-  knows(e, ab) { const p = this.players[e.pl]; return e.kind === 'b' || e.def.f !== p.f || !!p.know[ab]; },
+  knows(e, ab) { const p = this.players[e.pl]; return e.kind === 'b' || e.def.f !== p.f || !!ABILITIES[ab].free || !!p.know[ab]; },
   study(bid, ab) {
     const b = this.get(bid), p = b && this.players[b.pl], l = p && STUDY[p.f][ab];
     if (!l || b.prog < 1 || l.at !== b.def.id || p.know[ab] || p.busy[ab]) return false;
@@ -230,6 +230,23 @@ export const orders = {
     u.tgt = 0;
     u.jump = null;
   },
+  // Somebody becomes something else and stays who it is: same number, same wounds, same orders. On the way down it comes as a blow
+  morph(u, A) {
+    const T = this.tick, d = DEF[u.def.jet || u.def.base];
+    Object.assign(u, {
+      def: d, r: d.r * u.scale, busy: T + A.t * TICK, cd: Math.max(u.cd, 1), charge: 0, guns: undefined, tgt: 0, wp: null, best: 0, v: 0, vx: 0, vy: 0, gx: u.x, gy: u.y,
+    });
+    if (d.air) return;
+    this.later(.6, () => {
+      if (u.dead) return;
+      this.ev('slam', { id: u.id, x: u.x, y: u.y, r: A.r });
+      for (const e of this.near(u.x, u.y, A.r, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {
+        this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'smash' });
+        this.knock(e, u.x, u.y, 1.4);
+        this.damage(e, A.dmg, u.id, u.pl);
+      }
+    });
+  },
   cast(u, ab, x, y) {
     const A = ABILITIES[ab], T = this.tick, p = this.players[u.pl];
     if (A.en) {
@@ -252,7 +269,7 @@ export const orders = {
       this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: A.dmg, fx: 'vent' });
       this.damage(e, A.dmg, u.id, u.pl);
     }
-    else if (ab === 'snare' || ab === 'web') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
+    else if (ab === 'snare') for (const e of this.near(x, y, A.r, e => e.kind === 'u' && this.hostile(u.pl, e.pl))) e.snare = T + 100;
     else if (ab === 'leap') {
       const d = hyp(x - u.x, y - u.y) || 1;
       let k = Math.min(1, A.rg / d);
@@ -274,7 +291,9 @@ export const orders = {
       u.cd = Math.max(u.cd, 1.5);
       u.gx = u.x;
       u.gy = u.y;
-    } else if (ab === 'brood') for (let i = 0; i < 4; i++) {
+    } else if (ab === 'dance') u.dash = u.whirl = T + A.t * TICK;
+    else if (ab === 'morph') this.morph(u, A);
+    else if (ab === 'brood') for (let i = 0; i < 4; i++) {
       const b = this.spawn('m_brood', u.pl, u.x + Math.cos(i * 1.57) * 1.2, u.y + Math.sin(i * 1.57) * 1.2, { ang: u.ang });
       b.q = u.q.filter(o => o.t === 'amove').map(o => ({ ...o }));
     }

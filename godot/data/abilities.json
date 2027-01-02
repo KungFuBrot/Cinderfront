@@ -35,13 +35,14 @@
   "id": "snare"
  },
  {
-  "n": "Cast Web",
-  "type": "point",
-  "rg": 7,
-  "r": 2.2,
+  "n": "Lotus Dance",
+  "type": "self",
   "cd": 18,
-  "d": "Throws a web: all enemies in the area are slowed to a crawl for 5 s, aircraft included.",
-  "id": "web"
+  "t": 3,
+  "r": 2,
+  "dps": 44,
+  "d": "Whirls for 3 s with all six arms, twice as fast: 44 damage a second to everybody on the ground around her, and she takes only half of what is thrown at her.",
+  "id": "dance"
  },
  {
   "n": "Siege Mode",
@@ -53,6 +54,21 @@
    "d": "Pulls in the supports. The tank can drive again."
   },
   "id": "siege"
+ },
+ {
+  "n": "Transform",
+  "type": "self",
+  "cd": 5,
+  "t": 1.1,
+  "free": 1,
+  "dmg": 26,
+  "r": 1.8,
+  "d": "Turns into an aircraft with machine guns and missiles within a second.",
+  "off": {
+   "n": "Land",
+   "d": "Comes down as a fighting machine: 26 damage to ground enemies next to it, and they are thrown back."
+  },
+  "id": "morph"
  },
  {
   "n": "Carpet Bombing",

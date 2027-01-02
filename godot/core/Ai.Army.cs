@@ -394,6 +394,13 @@ public partial class Ai {
         }
         case "stim": if (u.hp > 35 && T - u.shotAt < 15) Now(); break;
         case "siege": if (Foes(u, u.sieged ? 13.5 : 11, Ground).Count > 0 != u.sieged) Now(); break;
+        case "morph": { // up against whatever flies, down to everybody else
+          List<Entity> l = Foes(u, 10, e => !e.def.inert);
+          int sky = l.Count(e => e.def.air), low = l.Count - sky;
+          if (u.def.air ? low > 0 && low >= sky : sky > low) Now();
+          break;
+        }
+        case "dance": if (Foes(u, 3, Ground).Count > 1) Now(); break;
         case "vent": if (Foes(u, 2.6, Ground).Count > 1) Now(); break;
         case "stampede": if (Foes(u, 7, Ground).Count > 1) Now(); break;
         case "detonate": if (Foes(u, 1.9, e => e.kind == Kind.Unit && !e.def.air).Count > 3) Now(); break;

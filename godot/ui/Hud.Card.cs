@@ -76,9 +76,9 @@ public sealed partial class Hud {
         continue;
       }
       double left = same.Min(u => u.Ready(ab) - sim.tick);
-      bool dug = ab == "siege" && same.TrueForAll(u => u.sieged);
+      bool dug = ab == "siege" && same.TrueForAll(u => u.sieged) || ab == "morph" && d.@base != null;
       C[i] = new Cmd {
-        glyph = dug ? "unsiege" : ab, ab = ab, n = dug ? A.off!.n : A.n, d = (dug ? A.off!.d : A.d) + (A.cd > 3 ? $"<br><small>Cooldown {Look.Num(A.cd)} s</small>" : ""),
+        glyph = dug ? ab == "morph" ? "unmorph" : "unsiege" : ab, ab = ab, n = dug ? A.off!.n : A.n, d = (dug ? A.off!.d : A.d) + (A.cd > 3 ? $"<br><small>Cooldown {Look.Num(A.cd)} s</small>" : ""),
         cd = Max(0, left / (A.cd * Rules.Tick)), off = left > 0, why = "Not ready yet", act = mode?.ab == ab,
         run = _ => {
           if (A.type != "self") { mode = new Mode { t = "ability", ab = ab }; return; }
@@ -149,7 +149,7 @@ public sealed partial class Hud {
       string need = Tier.Req(p.f, next);
       bool ok = sim.Has(pl, need), rises = same.Exists(x => x.jobs is [{ tier: > 0 }, ..]);
       Ability A = Data.Specials(p.f).Find(a => a.tier == next)!;
-      IEnumerable<string> opens = Data.All.Values.Where(x => x.F == p.f && x.tier == next && !x.special).Select(x => x.n);
+      IEnumerable<string> opens = Data.All.Values.Where(x => x.F == p.f && x.tier == next && !x.special && x.@base == null).Select(x => x.n);
       C[9] = new Cmd {
         glyph = "tier" + next, n = $"{d.n} {Rules.Roman[next]}", cost = Tier.Cost[next],
         d = $"{Data.TierLook[p.f][next]}. +{Tier.Hp[next] - Tier.Hp[next - 1]} health."

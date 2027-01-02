@@ -28,7 +28,7 @@ const U = undefined,
     arm: U, charge: 0, yaw: U, v: 0, vx: 0, vy: 0, went: 0, z: LV, slope: 0, claim: 0, doom: 0, own: U, by: U, cap: 0, raid: 0, shots: 0,
     mendId: U, inside: U, ward: 0, stun: 0, lift: 0, guns: U, rage: 0, dodge: 0, away: 0, salvo: -99, post: -99,
     // units
-    guest: U, shield: 0, tier: 0,
+    guest: U, shield: 0, tier: 0, kit: 0, whirl: 0,
     fed: U, stage: U, might: U, line: U, hot: U, hotId: U, food: U, fast: 0, eatAt: 0, ate: U, starved: U,
   });
 
@@ -135,7 +135,7 @@ export class Sim {
 
   // ---------- creation ----------
   spawn(id, pl, x, y, opt = {}) {
-    const def = UNITS[id];
+    const def = DEF[id];
     if (!def.air && this.blocked(x, y)) [x, y] = this.freeSpot(x, y);
     const u = this.add({
       kind: 'u', def, pl, x, y, px: x, py: y, ang: opt.ang ?? 0, r: def.r * (opt.scale || 1), scale: opt.scale || 1, hpMax: def.hp,
@@ -143,6 +143,8 @@ export class Sim {
       die: def.life ? this.tick + def.life * TICK : 0, z: this.h(x, y),
     });
     u.hp = u.hpMax;
+    // whoever comes in pieces needs a moment. Not at the start of a match, when everybody already stands there
+    if (def.kit && this.tick > 0) u.kit = u.busy = this.tick + def.kit * TICK;
     this.ev('spawn', { id: u.id, x, y, pl, def: id });
     return u;
   }
@@ -533,7 +535,7 @@ export class Sim {
     if (u.lift && T >= u.lift) {
       const back = Math.max(ORBIT.stay, (1 - u.hp / u.hpMax) / ORBIT.heal);
       this.orbit.push({
-        def: d.id, pl: u.pl, x: u.x, y: u.y, back: T + back * TICK, state: { scale: u.scale, r: u.r, hpMax: u.hpMax, might: u.might },
+        def: d.base || d.id, pl: u.pl, x: u.x, y: u.y, back: T + back * TICK, state: { scale: u.scale, r: u.r, hpMax: u.hpMax, might: u.might },
       });
       this.ev('beam', { x: u.x, y: u.y, pl: u.pl, def: d.id });
       this.kill(u, null, true);
@@ -559,6 +561,10 @@ export class Sim {
         u.wp = null;
       }
       return;
+    }
+    if (u.whirl > T && T % 5 === 0) for (const e of this.near(u.x, u.y, ABILITIES.dance.r, e => this.hostile(u.pl, e.pl) && !e.def.air && !e.def.inert)) {
+      this.ev('hurt', { id: e.id, by: u.id, x: u.x, y: u.y, d: 11, fx: 'claw' });
+      this.damage(e, ABILITIES.dance.dps / 4, u.id, u.pl);
     }
     if (u.trample > T && T % 5 === 0)
       for (const e of this.near(u.x, u.y, u.r + .4, e => this.hostile(u.pl, e.pl) && !e.def.air)) if (!e.def.inert) {

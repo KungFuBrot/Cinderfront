@@ -515,7 +515,7 @@ def war_guns(s, c, last=84):
 
 def war_beasts(s, c, last=80):
     r = field(s, c, last, 3, (.35, .30, .06))
-    C, A, B, M, K = Figure('m_claw', wet=.7), Figure('m_acid', wet=.8), Figure('m_brute', wet=.7), Figure('m_col', wet=.6), Figure('m_cobra', wet=.6)
+    C, A, B, M, K = Figure('m_claw', wet=.7), Figure('m_acid', wet=.8), Figure('m_brute', wet=.7), Figure('m_col', wet=.6), Figure('m_lotus', wet=.6)
     army(c, C, 'run', [(-11 - i % 4 * 2.2 + r.uniform(-.6, .6), (i // 4 - 2.5) * 2.1 + r.uniform(-.4, .4)) for i in range(24)], 0, last, 1.35, 10.5, 1.15, 1)
     army(c, B, 'walk', [(-13, -.4), (-16, 5.6), (-17, -5.2)], 0, last, 1.35, 8.2, 1.3, 2)
     army(c, M, 'run', [(-15.5, 2.6), (-20, -2.4)], 0, last, 1.45, 11.5, 1.0, 3)

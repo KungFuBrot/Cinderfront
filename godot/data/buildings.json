@@ -534,7 +534,7 @@
   "req": [
    "m_den"
   ],
-  "d": "Unlocks the Web Cobra and the giants, and wakes what they can do.",
+  "d": "Unlocks the Lotus Fury and the giants, and wakes what they can do.",
   "id": "m_bone",
   "f": "m",
   "kind": "b",
@@ -1069,7 +1069,7 @@
    "e_bar"
   ],
   "aloft": 1,
-  "d": "Paladins and Lancers, straight from the hold.",
+  "d": "Paladins, Lancers and Inquisitors, straight from the hold.",
   "id": "e_fac",
   "f": "e",
   "kind": "b",

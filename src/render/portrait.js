@@ -31,7 +31,7 @@ export const portraits = {
     // half as often when the machine is busy
     let q = this.pU.get(cv);
     if (!q || q.id !== id || q.e !== e?.id) this.pU.set(cv, (q = {
-      id, e: e?.id, t: Math.random() * 9, w: 0, mv: 0, wk: 0, sg: e?.sieged ? 1 : 0, acc: 1, talk: 0,
+      id, e: e?.id, t: Math.random() * 9, w: 0, mv: 0, wk: 0, sg: e?.sieged || d?.base ? 1 : 0, acc: 1, talk: 0,
     }));
     q.acc += dt;
     if (q.acc < (o ? .015 : this.avg > .03 ? .06 : .03)) return;
@@ -47,7 +47,7 @@ export const portraits = {
     q.mv += ((e?.move || o?.mode === 'walk' ? 1 : 0) - q.mv) * Math.min(1, dt * 7);
     q.w += dt * (d?.sp || 0) * .85 * q.mv;
     q.wk += (busy - q.wk) * Math.min(1, dt * 6);
-    q.sg = Math.max(0, Math.min(1, q.sg + (sg ? dt : -dt) / 1.4));
+    q.sg = Math.max(0, Math.min(1, q.sg + (sg || d?.base || o?.mode === 'jet' ? dt : -dt) / 1.4));
     q.talk += (talk - q.talk) * Math.min(1, dt * 12);
     q.tier = (q.tier ?? 1) + ((o ? { tier2: 2, tier3: 3 }[o.mode] || 1 : e?.tier || 1) - (q.tier ?? 1)) * Math.min(1, dt * 3);
     const u = {

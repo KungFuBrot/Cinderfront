@@ -29,6 +29,11 @@ public sealed class State {
   public double rayX = double.NaN, rayZ;
   /// <summary>How much its beam burns and where the emitter points; how high a house hangs; how much of its load a worker shows (crystals: their size).</summary>
   public double bm, bmY, bmZ, up, ld;
+  /// <summary>Was in the air a moment ago; how far it has put itself together.</summary>
+  public bool sky;
+  /// <summary>When its saw last cut.</summary>
+  public double sawn = -9;
+  public double built = 1;
   /// <summary>When it arrived from a jump.</summary>
   public double came = -9;
   /// <summary>Flame of a burner: length and slope, and where the nozzle was in the last frame.</summary>

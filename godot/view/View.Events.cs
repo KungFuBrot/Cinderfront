@@ -12,7 +12,7 @@ public sealed partial class View {
   // Weight of a shot for the one who fires it: positive pushes back, negative lunges forward
   static readonly Dictionary<string, double> Kick = new() {
     ["mg"] = .6, ["thorn"] = 1, ["resin"] = 2.6, ["broadside"] = .25, ["cannon"] = 2.4, ["shell"] = 3, ["harpoon"] = 2.6, ["acid"] = 1, ["glob"] = 2.6, ["laser"] = .35, ["rocket"] = 1.6, ["torpedo"] = 3, ["plasma"] = 1.2,
-    ["rail"] = 2.6, ["ebeam"] = .3, ["nova"] = 1.6, ["beam"] = .2, ["claw"] = -1.6, ["bite"] = -1.6, ["blade"] = -2.2, ["prism"] = .4, ["coconut"] = .5, ["melee"] = -1, ["smash"] = -2.8, ["lash"] = -1.2,
+    ["rail"] = 2.6, ["ebeam"] = .3, ["nova"] = 1.6, ["beam"] = .2, ["claw"] = -1.6, ["bite"] = -1.6, ["blade"] = -2.2, ["fist"] = -1.2, ["prism"] = .4, ["coconut"] = .5, ["melee"] = -1, ["smash"] = -2.8, ["lash"] = -1.2,
     ["scatter"] = 2.6, ["sniper"] = 2.4, ["sting"] = .7, ["missile"] = 2.2, ["gatling"] = .35, ["slug"] = .8, ["pulse"] = .15, ["arc"] = .5, ["cryo"] = .2,
   };
   /// <summary>Something has happened in the simulation.</summary>
@@ -27,6 +27,7 @@ public sealed partial class View {
       case "eat": OnEat(e); break;
       case "bulk": OnBulk(e); break;
       case "land": OnLand(e); break;
+      case "slam": OnSlam(e); break;
       case "beam": OnBeam(e); break;
       case "headless": OnHeadless(e); break;
       case "sprout": OnSprout(e); break;
@@ -71,6 +72,7 @@ public sealed partial class View {
     var to = Who(e.to);
     Model? M = u != null ? Model.Get(u.def.id) : null;
     State? st = StateOf(e.id);
+    if (st != null && e.fx == "saw") st.sawn = time;
     double a = Atan2(e.ty - e.y, e.tx - e.x);
     double k = Or(u?.scale, 1);
     double[] mz = e.mz != null ? Array.ConvertAll(e.mz, n => n * (M?.grow ?? 1)) : (u?.sieged == true ? M?.siegeMuzzle : null) ?? M?.muzzle ?? [.4, (M?.h ?? 1) * .6, 0];
@@ -103,6 +105,7 @@ public sealed partial class View {
         }
         pSmoke.Add(x, y, z, R() - .5, .3, R() - .5, .9, .2, .9, .3, .28, .26, .4);
         break;
+      case "disc": Petals(x, y, z, 4, 2, .2); break;
       case "thorn" or "bees" or "dust" or "resin" or "sting" or "bird": Hurled(e.fx, x, y, z, a); break;
       case "mg" or "scatter" or "gatling" or "slug" or "pulse" or "arc" or "cryo" or "sniper": Volley(e.fx, x, y, z, X, Y, Z, a); break;
       // see flamer()
@@ -171,6 +174,22 @@ public sealed partial class View {
         pSmoke.Add(x, y, z, Cos(a), .4, Sin(a), .6, .3, .8, .6, .58, .55, .5);
         pAdd.Add(x, y, z, 0, 0, 0, .18, .2, 1, .9, .8, .6, .5, 0, 0, RING);
         break;
+      case "fist": { // one, two, an uppercut; the fourth is a kick, see combo in the rules
+        bool boot = e.size > 1;
+        double w = boot ? 2.6 : 1.3;
+        pAdd.Add(X, Y, Z, 0, 0, 0, .14, w * .5, w * 1.5, .55, .8, 1, .9, 0, 0, RING);
+        pAdd.Add(X, Y, Z, 0, 0, 0, .09, w, w * .4, .8, .92, 1, 1, 0, 0, STAR);
+        if (boot) {
+          pAdd.Add(X, Y - .2, Z, 0, 0, 0, .26, 2.4, 3.6, .45, .75, 1, .8, 0, 0, SLASH, 0, -a + 1.4);
+          Shock(X, Y, Z, 2.4, .3, .5);
+          Dust(e.x, GroundY(e.x, e.y), e.y, .9);
+          ShakeAt(X, Z, .14);
+        }
+        Flash(X, Y, Z, w * .8, BLUE, .08);
+        Spark(X, Y, Z, boot ? 16 : 7, new Rgb(.75, .9, 1), boot ? 6 : 4, .09);
+        Glow(X, Z, w * 1.5, BLUE, .5, .14);
+        break;
+      }
       case "blade": { // a sickle of light through everybody in front of it
         bool across = u?.shots % 2 != 0;
         for (int i = 0; i < 3; i++) pAdd.Add(X, Y + .1 * i, Z, 0, 0, 0, .2 + i * .05, 2.2 + i * .3, 3.3, .3 + i * .2, .7 + i * .1, 1, .9 - i * .25, 0, 0, SLASH, 0, -a + (across ? 1.3 : .2) + (R() - .5) * .3);
@@ -526,6 +545,18 @@ public sealed partial class View {
     Bubble(e.x, g, e.y, 1.5, Fx.m, .4, 1.1, .4, 1);
     Wave(e.x, g, e.y, 1.9, new Rgb(.5, 1, .2), .45, .8);
   }
+  // Whoever comes down on both feet: the ground gives way, dust runs out in a ring
+  void OnSlam(Ev e) {
+    if (!Lit(e.x, e.y)) return;
+    double g = GroundY(e.x, e.y);
+    Dust(e.x, g, e.y, 2.2);
+    Wave(e.x, g, e.y, e.r * 1.6, new Rgb(.75, .85, 1), .4, .9);
+    Shock(e.x, g + .3, e.y, e.r * 1.7, .4, .6);
+    Chunks(e.x, g + .2, e.y, 12, 5, new Rgb(.16, .12, .1), .15);
+    Glow(e.x, e.y, 3.4, BLUE, .6, .3);
+    Burnt(e.x, e.y, 1.1);
+    ShakeAt(e.x, e.y, .3);
+  }
   void OnLand(Ev e) {
     if (!Lit(e.x, e.y)) return;
     double g = GroundY(e.x, e.y);
@@ -541,6 +572,7 @@ public sealed partial class View {
       pSmoke.Add(e.x + Cos(a) * .4, g + .15, e.y + Sin(a) * .4, Cos(a) * v, .35, Sin(a) * v, .9 + R() * .4, .18, .9, .72, .76, .8, .32, 0, 1.8);
     }
     ShakeAt(e.x, e.y, .1);
+    if (Data.All[e.def!].kit > 0) return; // see OnSpawn
     if (pods.Count < 40) pods.Add(new Capsule { x = e.x, z = e.y, g = g, r = Data.All[e.def!].r, ang = Who(e.id)?.ang ?? 1, pl = e.pl, id = e.id });
   }
   void OnBeam(Ev e) {
@@ -721,18 +753,9 @@ public sealed partial class View {
         double a = i / 26.0 * 6.28;
         pSmoke.Add(e.x, g + .6, e.y, Cos(a) * 5, .5, Sin(a) * 5, .9 + R() * .4, .4, 1.8, .75, .7, .66, .5, 0, 2);
       }
-    } else if (e.ab == "web") { // thrown from the hind part, and it opens like a hand
-      double y0 = GroundY(e.x0, e.y0) + 1.5, r = e.r;
-      Rgb w = new Rgb(.86, .88, .9);
-      for (int i = 0; i < 4; i++) Beam(e.x0, y0, e.y0, e.x + (R() - .5) * r, g + .4, e.y + (R() - .5) * r, .018, w, .3, 1.1, ROPE);
-      const int spokes = 11;
-      for (int i = 0; i < spokes; i++) {
-        double a = i * Tau / spokes, b = a + Tau / spokes, l = r * (.9 + R() * .25);
-        Beam(e.x, g + .22, e.y, e.x + Cos(a) * l, g + .07, e.y + Sin(a) * l, .018, w, 4.6, .9, ROPE);
-        foreach (double q in new[] { .28, .5, .72, .93 }) // the threads between the spokes hang through a little
-          Beam(e.x + Cos(a) * r * q, g + .2 - q * .1, e.y + Sin(a) * r * q, e.x + Cos(b) * r * q, g + .2 - q * .1, e.y + Sin(b) * r * q, .012, w, 4.6, .8, ROPE);
-      }
-      Dust(e.x, g, e.y, .8);
+    } else if (e.ab == "dance") {
+      Petals(e.x, g + 1, e.y, 26, 4, 1);
+      Wave(e.x, g, e.y, e.r * 1.3, new Rgb(1, .55, .75), .5, .9);
     } else if (e.ab == "snare") {
       for (int i = 0; i < 8; i++) {
         double a = i / 8.0 * 6.28;
@@ -767,6 +790,15 @@ public sealed partial class View {
   void OnSpawn(Ev e) {
     if (!Lit(e.x, e.y)) return;
     double g = GroundY(e.x, e.y);
+    if (Data.All[e.def!].kit > 0 && Who(e.id) is { kit: > 0 }) { // six boxes in a ring
+      double turn = Who(e.id)?.ang ?? 1;
+      for (int i = 0; i < Pieces; i++) {
+        double a = turn + i * Tau / Pieces, X = e.x + Cos(a) * Ring6, Z = e.y + Sin(a) * Ring6;
+        pods.Add(new Capsule { x = X, z = Z, g = GroundY(X, Z), r = Small, ang = a, pl = e.pl, id = e.id });
+        Dust(X, g, Z, .7);
+      }
+      return;
+    }
     if (e.def![0] == 'm') {
       Petals(e.x, g + .3, e.y, 9, 2.8);
       Gore(e.x, g + .4, e.y, 5, 0, 0, 2);

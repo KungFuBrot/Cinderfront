@@ -39,6 +39,7 @@ public sealed class Weapon {
   public Join? join;
   /// <summary>A spray that heals its own side and lets the ground bloom.</summary>
   public Bloom? bloom;
+  public Combo? combo;
   public Cloud? pool;
   public Weapon? bomb;
   [JsonIgnore] public (Tag tag, double d)[] extra = [];
@@ -54,6 +55,8 @@ public sealed class Weapon {
 public sealed class Mass { public double acc, stop, turn, turret; public bool glide; }
 /// <summary>Cells to the next tower, how many of them help, and how much every one more adds for all.</summary>
 public sealed class Join { public double link, gain; public int crew; }
+/// <summary>Every n-th blow does mul times the damage and throws the victim push cells back.</summary>
+public sealed class Combo { public int n; public double mul, push; }
 public sealed class Trap { public double r, dmg, hold, again, spl; public Cloud? cloud; }
 public sealed class Cloud { public double r, dps, t; }
 public sealed class Bloom { public double heal, lawn, last; }
@@ -83,6 +86,9 @@ public sealed class Def {
   public double block;
   public bool foot;
   public int hold;
+  /// <summary>Seconds it needs to put itself together after it has landed in pieces; what it turns into in the air, and what it was on the ground.</summary>
+  public double kit;
+  public string? jet, @base;
   public Heal? heal;
   public Mass? mass;
   public string? body, gene;
@@ -122,7 +128,8 @@ public sealed class Ability {
   public double cd, hp, r, dmg, rg, dps, en, ore;
   /// <summary>Seconds it lasts, seconds of warning before it starts, seconds until it is ready for the first time.</summary>
   public double t, wait, first, wreck, ash, heal, gain, speed;
-  public bool each, set;
+  /// <summary>free: nobody has to research it.</summary>
+  public bool each, set, free;
   public int shells;
   /// <summary>Joined Beam: how close the others have to be, how many of them, and how much each one more adds for all (gain).</summary>
   public double link;
@@ -172,7 +179,7 @@ public static class Data {
     if (All.Count > 0) return;
     foreach (string file in new[] { "units", "buildings" }) foreach (Def d in JsonSerializer.Deserialize<List<Def>>(read(file), Json)!) {
       d.Ready();
-      (d.unit ? Units : Buildings).Add(d);
+      if (d.@base == null) (d.unit ? Units : Buildings).Add(d); // what somebody turns into is in no list, only All knows it
       All[d.id] = d;
     }
     foreach (Def b in Buildings) if (b.aloft) { // nobody trains it and it is in no list, only All knows it
@@ -206,6 +213,7 @@ public static class Data {
   static OrderedDictionary<string, Lesson> Lessons(char f) {
     OrderedDictionary<string, Lesson> all = [];
     foreach (Def u in Units) if (u.F == f) foreach (string ab in u.ab ?? []) {
+      if (Abilities[ab].free) continue;
       if (!all.TryGetValue(ab, out Lesson? l)) all[ab] = l = new Lesson { ab = ab, at = LabAt(f, ab) };
       l.who.Add(u);
       l.tier = Math.Min(l.tier, u.tier);

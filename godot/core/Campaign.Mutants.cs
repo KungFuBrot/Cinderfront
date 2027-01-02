@@ -29,7 +29,7 @@ sealed class M1 : Story {
     g.Aim("pts", "Wake the sleepers (0/3)");
     g.Aim("camp", "Destroy the Central Core");
     Search(g, "old", "Find the oldest of the sleepers in the north-west", (20, 28, () => {
-      Squad(g, 0, "m_cobra:2 m_veil:1", 20, 28);
+      Squad(g, 0, "m_lotus:2 m_veil:1", 20, 28);
       g.Say(Many, "This one slept before there was a mine. It does not know what a machine is. It wants to find out how they break.");
     }));
     Bonus(g, "fat", "Let four of you grow by eating the dead");

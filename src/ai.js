@@ -23,9 +23,9 @@ const SWARMED = goals('e_sup:1 e_bar:1 e_sup:2 e_bar:2 T:2 e_fac:1 e_bar:3 e_tur
 // of unit
 const MIX = {
   s: { s_gun: 8, s_burn: 3, s_catch: 1, s_walk: 1.5, s_beast: 1.5, s_tank: 6, s_ship: 2.5, s_fort: .4 },
-  m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_cobra: 2, m_spore: 2, m_wasp: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: 1.2, m_drake: .4 },
+  m: { m_claw: 5, m_acid: 9, m_burst: 1, m_brute: 3, m_lotus: 2, m_spore: 2, m_wasp: 1.5, m_veil: .6, m_vat: 1.8, m_deep: .8, m_col: 1.2, m_drake: .4 },
   r: { r_mite: 12, r_auto: 10, r_tri: 2.5, r_tetra: 3, r_weld: 1, r_harb: .6, r_bomb: 3, r_titan: .4 },
-  e: { e_guard: 7, e_rail: 1.6, e_aegis: 1, e_exo: 2.5, e_tank: 4, e_wing: 1.2, e_frig: 2.4, e_dread: .4 },
+  e: { e_guard: 7, e_rail: 1.6, e_aegis: 1, e_exo: 2.5, e_inq: 1.5, e_tank: 4, e_wing: 1.2, e_frig: 2.4, e_dread: .4 },
 };
 const VERSUS = {
   s: {
@@ -34,7 +34,7 @@ const VERSUS = {
   },
   m: {
     s: { m_claw: 6, m_acid: 4, m_spore: 4, m_brute: .5, m_wasp: 3, m_veil: 1 },
-    r: { m_claw: 2, m_acid: 10, m_spore: 2, m_brute: .7, m_cobra: 2, m_vat: 2, m_burst: 0, m_wasp: .3, m_veil: .3 },
+    r: { m_claw: 2, m_acid: 10, m_spore: 2, m_brute: .7, m_lotus: 2, m_vat: 2, m_burst: 0, m_wasp: .3, m_veil: .3 },
     e: { m_claw: 2.5, m_spore: 2.5, m_burst: .5, m_wasp: .4, m_veil: .2 },
   },
   r: { s: { r_mite: 5, r_auto: 7, r_tri: 2, r_tetra: 4.5, r_harb: .7, r_bomb: 4 }, m: { r_mite: 8, r_tri: 3, r_harb: .5, r_tetra: 1.6 }, e: { r_mite: 10, r_tetra: 3.5 } },
@@ -819,6 +819,11 @@ export class AI {
       } else if (ab === 'siege') {
         const n = foes(u, u.sieged ? 13.5 : 11, e => !e.def.air).length;
         if (!!n !== !!u.sieged) s.ability(id, ab);
+      } else if (ab === 'morph') { // up against whatever flies, down to everybody else
+        const l = foes(u, 10, e => !e.def.inert), sky = l.filter(e => e.def.air).length, low = l.length - sky;
+        if (u.def.air ? low > 0 && low >= sky : sky > low) s.ability(id, ab);
+      } else if (ab === 'dance') {
+        if (foes(u, 3, e => !e.def.air).length > 1) s.ability(id, ab);
       } else if (ab === 'vent') {
         if (foes(u, 2.6, e => !e.def.air).length > 1) s.ability(id, ab);
       } else if (ab === 'stampede') {

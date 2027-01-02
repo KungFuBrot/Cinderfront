@@ -98,7 +98,12 @@ export const arsenal = {
   thrown(fx, p, x, y, z, X, Z, dy) {
     const A = this.pAdd, D = this.pSmoke, T = this.time;
     if (fx === 'coconut') D.add(x, y, z, 0, 0, 0, .045, .26, .26, .3, .17, .08, 1, 0, 0, CHUNK);
-    else if (fx === 'bird') { // wings that beat
+    else if (fx === 'disc') { // a ring of gold that turns as it flies
+      for (let i = 0; i < 8; i++) {
+        const q = T * 21 + i * .785, c = q + .785;
+        this.beam(x + Math.cos(q) * .3, y, z + Math.sin(q) * .3, x + Math.cos(c) * .3, y, z + Math.sin(c) * .3, .05, [1, .78, .35], .03, 1.5, ROPE);
+      }
+    } else if (fx === 'bird') { // wings that beat
       const w = Math.sin(T * 26 + p.x0) * .22;
       this.beam(x - X * .2, y, z - Z * .2, x + X * .2, y, z + Z * .2, .05, [.5, .1, .08], .04, 1, ROPE);
       for (const s of [-1, 1]) this.beam(x, y, z, x - Z * .38 * s, y + w, z + X * .38 * s, .06, [.75, .16, .1], .04, 1, ROPE);

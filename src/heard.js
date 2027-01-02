@@ -3,14 +3,14 @@ import { DEF } from './data.js';
 
 // Sounds of impacts and abilities; everything else plays the sound named like its weapon
 const HIT = {
-  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', coconut: 'clang', bird: 'pierce', thorn: 'pierce', sting: 'pierce', missile: 'impact', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
+  shell: 'impact', cannon: 'pop', harpoon: 'pierce', acid: 'sizzle', glob: 'splash', resin: 'sizzle', coconut: 'clang', disc: 'pierce', bird: 'pierce', thorn: 'pierce', sting: 'pierce', missile: 'impact', rocket: 'pop', plasma: 'zap', torpedo: 'impact', bomblet: 'pop',
 };
 const CAST = {
-  pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', web: 'web', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
+  pool: 'acid', siege: 'siege', vent: 'steam', snare: 'harpoon', dance: 'claw', net: 'harpoon', leap: 'claw', bombs: 'bombs', barrage: 'bombs',
   detonate: 'burst', hurl: 'smash', stampede: 'smash', scorch: 'ignite', sear: 'sweep', assemble: 'siege', brace: 'siege', lance: 'lance', dawn: 'charge', unite: 'charge',
   ion: 'storm', swarm: 'claw', allguns: 'siege', scream: 'storm', dominate: 'sweep', sap: 'cast_m', wither: 'collapse', tunnel: 'collapse',
   thunder: 'cannon',
-  frenzy: 'cast_m', grasp: 'collapse', cargo: 'rocket', blackout: 'storm', bulwark: 'shield', jump: 'leapout', dragonfire: 'roar',
+  frenzy: 'cast_m', grasp: 'collapse', cargo: 'rocket', blackout: 'storm', bulwark: 'shield', jump: 'leapout', morph: 'siege', dragonfire: 'roar',
 };
 const burning = new Map(); // flamethrowers hiss once per burst, not once per flame
 
@@ -46,6 +46,7 @@ export function heard(e, { sim, view: v, play, k: loud, me }) {
     const f = DEF[e.def].f;
     if (f === 'r' || f === 'e') play(f === 'r' ? 'fall' : 'haul', ...at(e.x, e.y));
   } else if (e.t === 'impact') play('slam', ...at(e.x, e.y));
+  else if (e.t === 'slam') play('slam', ...at(e.x, e.y));
   else if (e.t === 'touch') play('setdown', ...at(e.x, e.y));
   else if (e.t === 'aloft' || e.t === 'sink') play('liftoff', ...at(e.x, e.y));
   else if (e.t === 'raise') play('siege', ...at(e.x, e.y));

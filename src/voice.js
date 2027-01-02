@@ -34,7 +34,7 @@ export const voice = {
   say(id, kind, must) {
     if (!pack[id[0]]) { this.load(id[0]); return false; } // a captured machine or a tamed mutant: next time it will answer
     const P = pack[id[0]];
-    const l = P?.lines[id]?.[kind], t = now(), [gap] = GAP[this.mode];
+    const l = P?.lines[id.replace('_jet', '')]?.[kind], t = now(), [gap] = GAP[this.mode];
     if (!l || !P.buf || this.mode === 'off' || vol.sfx < .02 || on || t < (must ? until - gap + .5 : until)) return false;
     let i = Math.floor(Math.random() * l.length);
     if (l.length > 1 && i === last[id + kind]) i = (i + 1) % l.length;

@@ -45,7 +45,7 @@ export const MAT = {
   grove: [0x3c5c22, 0, .75, .02], grove2: [0x67772c, 0, .75, .02], rose: [0x6b1620, 0, .55, .09], abyss: [0x0b2a2b, .1, .08, .08], dusk: [0x54385f, 0, .6, .09], wilt: [0x6d5a3c, 0, .95], ashwood: [0x8d887c, 0, .85],
   honey: [0xffb028, 0, .25, .7], comb: [0xb27a2a, 0, .5], pond: [0x1f8f86, .1, .08, .22], coral: [0xe8604a, 0, .6, .12], jelly: [0x8fd8ff, 0, .2, .6],
   glowC: [0x35e6c4, 0, .5, 1.5],
-  serpent: [0x2f3a20, 0, .38], wasp: [0xd8981c, 0, .42, .05], wing: [0x8c9a8a, .1, .25, .04],
+  azure: [0x38597a, -.5, .5], serpent: [0x2f3a20, 0, .38], wasp: [0xd8981c, 0, .42, .05], wing: [0x8c9a8a, .1, .25, .04],
   // the Elites: enamelled armour, the pressure suit under it, a visor that lets no light in
   shellw: [0xb9c2cc, .32, .3], shelln: [0x243553, .4, .32], eva: [0xa9afb6, -1, .85], under: [0x1b212b, -.8, .7],
   mirror: [0x2f8fe0, .6, .1, .6], amber: [0xe0962a, .85, .14, .12],

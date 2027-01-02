@@ -71,14 +71,14 @@ export const card = {
       }
       (d.ab || []).forEach((ab, i) => {
         const A = ABILITIES[ab], left = Math.min(...same.map(u => (u.ab[ab] || 0) - s.tick));
-        const O = ab === 'siege' && same.every(u => u.sieged) ? A.off : A;
+        const O = (ab === 'siege' && same.every(u => u.sieged)) || (ab === 'morph' && d.base) ? A.off : A;
         if (same[0] && !s.knows(same[0], ab)) {
           const l = STUDY[p.f][ab];
           C[i] = { g: ab, n: A.n, d: A.d, off: true, lock: 1, why: p.busy[ab] ? 'Is being researched' : lesson(l), run: () => {} };
           return;
         }
         C[i] = {
-          g: O === A ? ab : 'unsiege', ab, n: O.n, d: O.d + (A.cd > 3 ? `<br><small>Cooldown ${A.cd} s</small>` : ''),
+          g: O === A ? ab : ab === 'morph' ? 'unmorph' : 'unsiege', ab, n: O.n, d: O.d + (A.cd > 3 ? `<br><small>Cooldown ${A.cd} s</small>` : ''),
           cd: Math.max(0, left / (A.cd * TICK)), off: left > 0, why: 'Not ready yet', act: this.mode?.ab === ab,
           run: () => {
             if (A.type === 'self') {
@@ -154,7 +154,7 @@ export const card = {
       if (d.hq && next < 4) {
         const need = TIER.req[p.f][next], ok = s.has(this.pl, need),
           A = specials(p.f).find(a => a.tier === next),
-          opens = Object.values(DEF).filter(x => x.f === p.f && x.tier === next && !x.special);
+          opens = Object.values(DEF).filter(x => x.f === p.f && x.tier === next && !x.special && !x.base);
         C[9] = {
           g: 'tier' + next, n: `${d.n} ${ROMAN[next]}`, cost: TIER.cost[next],
           d: `${TIER.look[p.f][next]}. +${TIER.hp[next] - TIER.hp[next - 1]} health.`
